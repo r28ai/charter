@@ -550,6 +550,16 @@ _SETUP: Dict[str, _Setup] = {
             " the API needs a Luma Plus subscription — then `export LUMA_API_KEY=…`."
         ),
     ),
+    "elevenlabs": _Setup(
+        need="An API key",
+        where="[elevenlabs.io/app/settings/api-keys](https://elevenlabs.io/app/settings/api-keys)",
+        env="`ELEVENLABS_API_KEY`",
+        lead=(
+            "**Get a key:** at [elevenlabs.io/app/settings/api-keys](https://elevenlabs.io/app/settings/api-keys)"
+            " create a key — it can be restricted to some endpoints, and a tool outside"
+            " them raises `InsufficientScope` — then `export ELEVENLABS_API_KEY=…`."
+        ),
+    ),
     "granola": _Setup(
         need="An API key, on a Business or Enterprise plan",
         where=(

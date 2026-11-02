@@ -299,7 +299,7 @@ def test_the_readme_counts_the_shipped_tools_right():
 
     total = sum(len(importlib.import_module(f"charter.packs.{p}").TOOLS) for p in PACKS)
     text = README.read_text()
-    assert f"{total} tools across seventeen APIs" in text and len(PACKS) == 17
+    assert f"{total} tools across eighteen APIs" in text and len(PACKS) == 18
     assert "https://docs.r28.ai/charter/packs/overview#coverage" in text
 
 

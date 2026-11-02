@@ -244,7 +244,9 @@ def test_the_sample_call_names_the_tool_and_the_pack(pack):
     """The one block a reader copies. It must not be curl, and must not be fiction."""
     for tool in GEN.pack_module(pack).TOOLS:
         text = _page(pack, tool)
-        assert "```python" in text and "curl" not in text
+        # The sample, not the page: a provider's own field description may say
+        # "curl" (ElevenLabs' pronunciation dictionary locators do).
+        assert "```python" in text and "curl" not in _sample_source(pack, tool)
         assert f"from charter.packs import {pack}" in text
         assert f"{pack}.{tool.name}.ainvoke(" in text
 
@@ -296,7 +298,10 @@ def test_arguments_are_grouped_by_where_the_value_lands(pack):
     """Path, query and body are the reader's first question about an argument."""
     for tool in GEN.pack_module(pack).TOOLS:
         text = _page(pack, tool)
-        placements = set(GEN._placements(tool).values())
+        # Only what the model is offered: a withheld argument is on no page, so a
+        # tool whose one query parameter is deprecated has no query section.
+        published = tool.to_json_schema()["parameters"].get("properties") or {}
+        placements = {where for key, where in GEN._placements(tool).items() if key in published}
         for where, heading in GEN._SECTIONS:
             if where in placements:
                 assert f"## {heading}" in text, f"{pack}.{tool.name} has no {heading}"

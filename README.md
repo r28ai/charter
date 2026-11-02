@@ -211,7 +211,7 @@ short scripts, numbered in reading order, and none of them needs a key or an acc
 | Example | Shows |
 |---|---|
 | [`03_errors_for_the_model.py`](https://github.com/r28ai/charter/blob/main/examples/basics/03_errors_for_the_model.py) | A bad argument refused before sending, with a fix the model can apply |
-| [`08_many_tools.py`](https://github.com/r28ai/charter/blob/main/examples/basics/08_many_tools.py) | 687 tools in one session, starting from 5,009 tokens |
+| [`08_many_tools.py`](https://github.com/r28ai/charter/blob/main/examples/basics/08_many_tools.py) | 1040 tools in one session, starting from 7,771 tokens |
 | [`11_one_tool_per_plan.py`](https://github.com/r28ai/charter/blob/main/examples/basics/11_one_tool_per_plan.py) | One tool with a different field set per plan |
 | [`14_act_for_one_customer.py`](https://github.com/r28ai/charter/blob/main/examples/basics/14_act_for_one_customer.py) | Your app says whose account each call is for: another customer's order is refused |
 | [`use_a_pack.py`](https://github.com/r28ai/charter/blob/main/examples/connect/use_a_pack.py) | A shipped tool, with your GitHub token: GitHub sends 346.6 KB, the model gets 10.7 KB |
@@ -348,7 +348,7 @@ tools = to_openai_tools(session)  # function definitions for any chat-completion
 
 ## Ready-made tools
 
-687 tools across seventeen APIs ship with Charter, from Gmail and Slack to Stripe and Linear
+1040 tools across eighteen APIs ship with Charter, from Gmail and Slack to Stripe and Linear
 ([full list](https://docs.r28.ai/charter/packs/overview#coverage)). You can extend them with
 your own tools, [request a pack](https://github.com/r28ai/charter/issues), and [contributions are welcome](https://github.com/r28ai/charter/blob/main/CONTRIBUTING.md).
 

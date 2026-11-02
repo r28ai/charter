@@ -234,7 +234,7 @@ def test_every_shipped_name_is_valid_for_the_strictest_surface():
 
     from charter.mcp import PACKS
 
-    assert len(PACKS) == 17, "a pack was added or removed; this test must cover all of them"
+    assert len(PACKS) == 18, "a pack was added or removed; this test must cover all of them"
     names = [
         qualified_name(t)
         for p in PACKS
@@ -268,10 +268,16 @@ def test_naming_a_server_after_its_pack_is_what_the_budget_cannot_afford():
         for t in importlib.import_module(f"charter.packs.{p}").TOOLS
     ]
     per_pack = [f"mcp__charter-{n.split('_', 1)[0]}__{n}" for n in names]
-    assert sorted(c for c in per_pack if len(c) > 64) == [
+    over = [c for c in per_pack if len(c) > 64]
+    assert sorted(c for c in over if "charter-gsheets" in c) == [
         "mcp__charter-gsheets__gsheets_spreadsheets_developer_metadata_get",
         "mcp__charter-gsheets__gsheets_spreadsheets_developer_metadata_search",
     ], "the per-pack overruns changed; re-check the advice in docs/using/mcp.mdx"
+    # `charter-elevenlabs` spends eleven characters, and that pack's names are long.
+    assert len([c for c in over if "charter-elevenlabs" in c]) == 28, (
+        "the per-pack overruns changed; re-check the advice in docs/using/mcp.mdx"
+    )
+    assert len(over) == 30
 
 
 def test_qualifying_is_a_single_pass_over_its_input():

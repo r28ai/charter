@@ -84,6 +84,7 @@ PACK_NAMES = [
     "tavily",
     "outlook",
     "luma",
+    "elevenlabs",
 ]
 
 PACKS = {name: importlib.import_module(f"charter.packs.{name}") for name in PACK_NAMES}
@@ -114,6 +115,8 @@ PAGING_TOOLS = [(n, t) for n, t in ALL_TOOLS if t.pagination is not None]
 POST_LIST_ENDPOINTS = {
     ("notion", "search"),
     ("notion", "data_sources_query"),
+    # The agents that depend on any of a list of knowledge base documents.
+    ("elevenlabs", "documents_get_bulk_agents"),
 }
 
 # PATCH endpoints that are an *operation* rather than a partial update of a

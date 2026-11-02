@@ -64,7 +64,7 @@ src/charter/
   adapters/    openai, langchain, mcp  (extras)
   packs/       gmail, gcalendar, gsheets, gdocs, gdrive, gforms, slack, github,
                stripe, linear, shopify, firecrawl, notion, granola, tavily,
-               outlook, luma (generated: scripts/openapi_to_pack.py)
+               outlook, luma, elevenlabs (generated: scripts/openapi_to_pack.py)
 ```
 
 ## Common tasks
@@ -176,7 +176,8 @@ apply to it automatically.
 rather than transcribing fields, then review the draft by editing it like any
 other pack, starting from the list the script prints. When the vendor's spec
 moves, draft it again into a scratch directory (`--out`) and diff against the
-pack; the script refuses to write over one. Luma was built this way.
+pack; the script refuses to write over one. Luma and ElevenLabs were built
+this way.
 
 **Conformance.** `tests/test_conformance.py` checks the properties every pack must
 have, across all of them at once. Most of its checks exist because the property was

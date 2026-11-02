@@ -9,6 +9,30 @@ here, with the migration in the same entry.
 
 ## [Unreleased]
 
+### Added
+
+- **An ElevenLabs pack, `charter.packs.elevenlabs`: 353 tools**, drafted from
+  ElevenLabs' OpenAPI document and then reviewed by hand: text to speech, speech
+  to text, voices, dubbing, music, Studio, the ElevenAgents platform and the
+  workspace. Not included: the twenty-two operations whose input is a file
+  upload, since Charter has no multipart body, and the thirteen ElevenLabs
+  deprecates, each of which has a replacement in the pack. Charter now ships 1040
+  tools across eighteen APIs.
+- **`openapi_to_pack.py --token-header`**, for a spec that declares its API key
+  as a header parameter of every operation instead of as a security scheme. The
+  header becomes the credential and is dropped from every tool.
+
+### Fixed
+
+- **`openapi_to_pack.py` drafted packs that could not be imported** when a model's
+  field named a recursive union through an alias, and when two aliases named each
+  other (a value that may be a list of values). The first is now resolved like any
+  forward reference. The second is broken one level down as `Any` and reported for
+  the review.
+- `openapi_to_pack.py` no longer offers an empty request body as an argument, no
+  longer glosses an empty-string default as ``Defaults to `` when omitted``, and
+  fetches a spec with its own User-Agent, which ElevenLabs' docs host requires.
+
 ## [0.6.0] — 2026-10-29
 
 ### Added

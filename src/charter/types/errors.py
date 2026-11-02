@@ -77,6 +77,7 @@ _PROVIDER_PAGES = {
     "firecrawl": "packs/firecrawl#authenticating",
     "tavily": "packs/tavily#authenticating",
     "luma": "packs/luma#authenticating",
+    "elevenlabs": "packs/elevenlabs#authenticating",
 }
 
 

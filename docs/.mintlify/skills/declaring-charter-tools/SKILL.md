@@ -8,7 +8,7 @@ description: Give an agent tools for any HTTP API with Charter, from the API's d
 A pack is a set of `Tool`s for one API, plus the schemas they are built from. The
 schema *is* the integration: if it is right, there is no glue code left to write.
 
-Use this for any API the user names, their own service included. The seventeen packs
+Use this for any API the user names, their own service included. The eighteen packs
 that ship with Charter are examples of the result.
 
 Work through this checklist in order. Do not skip the crawl.

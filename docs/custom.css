@@ -358,7 +358,8 @@ body:has(#navigation-items a[href*="/packs/"]) #header .eyebrow + div {
    rather than keeping a second file per logo. */
 .dark .pack-grid img[src*="/images/logos/github.svg"],
 .dark .pack-grid img[src*="/images/logos/notion.svg"],
-.dark .pack-grid img[src*="/images/logos/tavily.svg"] {
+.dark .pack-grid img[src*="/images/logos/tavily.svg"],
+.dark .pack-grid img[src*="/images/logos/elevenlabs.png"] {
   filter: invert(1);
 }
 

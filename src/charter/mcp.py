@@ -73,6 +73,7 @@ PACKS = (
     "tavily",
     "outlook",
     "luma",
+    "elevenlabs",
 )
 
 

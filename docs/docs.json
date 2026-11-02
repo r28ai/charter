@@ -1573,6 +1573,952 @@
                     ]
                   }
                 ]
+              },
+              {
+                "group": "ElevenLabs",
+                "expanded": false,
+                "pages": [
+                  "packs/elevenlabs",
+                  {
+                    "group": "Branches",
+                    "pages": [
+                      "packs/elevenlabs/branches/branches_list",
+                      "packs/elevenlabs/branches/branches_create",
+                      "packs/elevenlabs/branches/branches_get",
+                      "packs/elevenlabs/branches/branches_update",
+                      "packs/elevenlabs/branches/branches_preview_merge",
+                      "packs/elevenlabs/branches/branches_merge",
+                      "packs/elevenlabs/branches/branches_preview_rebase",
+                      "packs/elevenlabs/branches/branches_rebase",
+                      "packs/elevenlabs/branches/objects"
+                    ]
+                  },
+                  {
+                    "group": "Procedures",
+                    "pages": [
+                      "packs/elevenlabs/procedures/procedures_list",
+                      "packs/elevenlabs/procedures/procedures_create",
+                      "packs/elevenlabs/procedures/procedures_compile",
+                      "packs/elevenlabs/procedures/procedures_get",
+                      "packs/elevenlabs/procedures/procedures_remove",
+                      "packs/elevenlabs/procedures/objects"
+                    ]
+                  },
+                  {
+                    "group": "Drafts",
+                    "pages": [
+                      "packs/elevenlabs/drafts/drafts_get",
+                      "packs/elevenlabs/drafts/drafts_delete",
+                      "packs/elevenlabs/drafts/drafts_update",
+                      "packs/elevenlabs/drafts/drafts_create",
+                      "packs/elevenlabs/drafts/agent_drafts_delete",
+                      "packs/elevenlabs/drafts/objects"
+                    ]
+                  },
+                  {
+                    "group": "Merge proposals",
+                    "pages": [
+                      "packs/elevenlabs/merge_proposals/merge_proposals_list",
+                      "packs/elevenlabs/merge_proposals/merge_proposals_create",
+                      "packs/elevenlabs/merge_proposals/merge_proposals_get",
+                      "packs/elevenlabs/merge_proposals/merge_proposals_update",
+                      "packs/elevenlabs/merge_proposals/merge_proposals_submit_review",
+                      "packs/elevenlabs/merge_proposals/merge_proposals_add_comment",
+                      "packs/elevenlabs/merge_proposals/merge_proposals_merge",
+                      "packs/elevenlabs/merge_proposals/objects"
+                    ]
+                  },
+                  {
+                    "group": "Deployments",
+                    "pages": [
+                      "packs/elevenlabs/deployments/deployments_create",
+                      "packs/elevenlabs/deployments/deployments_list",
+                      "packs/elevenlabs/deployments/objects"
+                    ]
+                  },
+                  {
+                    "group": "Versions",
+                    "pages": [
+                      "packs/elevenlabs/versions/versions_get"
+                    ]
+                  },
+                  {
+                    "group": "Hold audio",
+                    "pages": [
+                      "packs/elevenlabs/hold_audio/hold_audio_delete"
+                    ]
+                  },
+                  {
+                    "group": "Agents",
+                    "pages": [
+                      "packs/elevenlabs/agents/agents_create",
+                      "packs/elevenlabs/agents/agents_get",
+                      "packs/elevenlabs/agents/agents_update",
+                      "packs/elevenlabs/agents/agents_delete",
+                      "packs/elevenlabs/agents/agents_list",
+                      "packs/elevenlabs/agents/agents_duplicate",
+                      "packs/elevenlabs/agents/agents_run_tests",
+                      "packs/elevenlabs/agents/objects"
+                    ]
+                  },
+                  {
+                    "group": "Link",
+                    "pages": [
+                      "packs/elevenlabs/link/link_get"
+                    ]
+                  },
+                  {
+                    "group": "Llm usage",
+                    "pages": [
+                      "packs/elevenlabs/llm_usage/llm_usage_calculate",
+                      "packs/elevenlabs/llm_usage/llm_usage_calculate_for_config",
+                      "packs/elevenlabs/llm_usage/objects"
+                    ]
+                  },
+                  {
+                    "group": "Summaries",
+                    "pages": [
+                      "packs/elevenlabs/summaries/agent_summaries_get",
+                      "packs/elevenlabs/summaries/knowledge_base_summaries_get"
+                    ]
+                  },
+                  {
+                    "group": "Analysis",
+                    "pages": [
+                      "packs/elevenlabs/analysis/analysis_run",
+                      "packs/elevenlabs/analysis/analysis_run_evaluation",
+                      "packs/elevenlabs/analysis/objects"
+                    ]
+                  },
+                  {
+                    "group": "Messages",
+                    "pages": [
+                      "packs/elevenlabs/messages/messages_text_search",
+                      "packs/elevenlabs/messages/messages_search",
+                      "packs/elevenlabs/messages/objects"
+                    ]
+                  },
+                  {
+                    "group": "Topics",
+                    "pages": [
+                      "packs/elevenlabs/topics/topics_get",
+                      "packs/elevenlabs/topics/objects"
+                    ]
+                  },
+                  {
+                    "group": "Tags",
+                    "pages": [
+                      "packs/elevenlabs/tags/tags_list",
+                      "packs/elevenlabs/tags/tags_create",
+                      "packs/elevenlabs/tags/tags_get",
+                      "packs/elevenlabs/tags/tags_update",
+                      "packs/elevenlabs/tags/tags_delete",
+                      "packs/elevenlabs/tags/tags_assign",
+                      "packs/elevenlabs/tags/tags_unassign"
+                    ]
+                  },
+                  {
+                    "group": "Conversations",
+                    "pages": [
+                      "packs/elevenlabs/conversations/conversations_list",
+                      "packs/elevenlabs/conversations/conversations_get",
+                      "packs/elevenlabs/conversations/conversations_delete",
+                      "packs/elevenlabs/conversations/conversations_get_summary",
+                      "packs/elevenlabs/conversations/conversations_get_signed_url",
+                      "packs/elevenlabs/conversations/conversations_get_webrtc_token",
+                      "packs/elevenlabs/conversations/conversations_get_sip_messages",
+                      "packs/elevenlabs/conversations/conversations_resolve",
+                      "packs/elevenlabs/conversations/objects"
+                    ]
+                  },
+                  {
+                    "group": "Audio",
+                    "pages": [
+                      "packs/elevenlabs/audio/conversations_audio_get",
+                      "packs/elevenlabs/audio/pvc_samples_audio_get",
+                      "packs/elevenlabs/audio/pvc_samples_speakers_audio_get",
+                      "packs/elevenlabs/audio/samples_audio_get"
+                    ]
+                  },
+                  {
+                    "group": "Realtime",
+                    "pages": [
+                      "packs/elevenlabs/realtime/realtime_create_client_secret",
+                      "packs/elevenlabs/realtime/objects"
+                    ]
+                  },
+                  {
+                    "group": "Feedback",
+                    "pages": [
+                      "packs/elevenlabs/feedback/feedback_create",
+                      "packs/elevenlabs/feedback/objects"
+                    ]
+                  },
+                  {
+                    "group": "Files",
+                    "pages": [
+                      "packs/elevenlabs/files/files_delete"
+                    ]
+                  },
+                  {
+                    "group": "Triage tickets",
+                    "pages": [
+                      "packs/elevenlabs/triage_tickets/triage_tickets_list_for_workspace",
+                      "packs/elevenlabs/triage_tickets/triage_tickets_create",
+                      "packs/elevenlabs/triage_tickets/triage_tickets_list",
+                      "packs/elevenlabs/triage_tickets/triage_tickets_create_manual",
+                      "packs/elevenlabs/triage_tickets/triage_tickets_list_assignable_users",
+                      "packs/elevenlabs/triage_tickets/triage_tickets_get",
+                      "packs/elevenlabs/triage_tickets/triage_tickets_update",
+                      "packs/elevenlabs/triage_tickets/triage_tickets_delete",
+                      "packs/elevenlabs/triage_tickets/triage_tickets_add_comment",
+                      "packs/elevenlabs/triage_tickets/triage_tickets_add_turn_comment",
+                      "packs/elevenlabs/triage_tickets/triage_tickets_merge",
+                      "packs/elevenlabs/triage_tickets/objects"
+                    ]
+                  },
+                  {
+                    "group": "Users",
+                    "pages": [
+                      "packs/elevenlabs/users/users_list",
+                      "packs/elevenlabs/users/objects"
+                    ]
+                  },
+                  {
+                    "group": "Tools",
+                    "pages": [
+                      "packs/elevenlabs/tools/tools_list",
+                      "packs/elevenlabs/tools/tools_create",
+                      "packs/elevenlabs/tools/tools_get",
+                      "packs/elevenlabs/tools/tools_update",
+                      "packs/elevenlabs/tools/tools_delete",
+                      "packs/elevenlabs/tools/tools_get_dependent_agents",
+                      "packs/elevenlabs/tools/mcp_server_tools_list",
+                      "packs/elevenlabs/tools/objects"
+                    ]
+                  },
+                  {
+                    "group": "Executions",
+                    "pages": [
+                      "packs/elevenlabs/executions/executions_get"
+                    ]
+                  },
+                  {
+                    "group": "Knowledge base",
+                    "pages": [
+                      "packs/elevenlabs/knowledge_base/knowledge_base_list",
+                      "packs/elevenlabs/knowledge_base/rag_indexes_get_or_create",
+                      "packs/elevenlabs/knowledge_base/knowledge_base_search",
+                      "packs/elevenlabs/knowledge_base/knowledge_base_size",
+                      "packs/elevenlabs/knowledge_base/objects"
+                    ]
+                  },
+                  {
+                    "group": "Documents",
+                    "pages": [
+                      "packs/elevenlabs/documents/documents_delete",
+                      "packs/elevenlabs/documents/documents_get",
+                      "packs/elevenlabs/documents/documents_update",
+                      "packs/elevenlabs/documents/documents_bulk_delete",
+                      "packs/elevenlabs/documents/documents_create_from_url",
+                      "packs/elevenlabs/documents/documents_create_from_text",
+                      "packs/elevenlabs/documents/documents_get_content",
+                      "packs/elevenlabs/documents/documents_get_source_file_url",
+                      "packs/elevenlabs/documents/documents_create_folder",
+                      "packs/elevenlabs/documents/documents_move",
+                      "packs/elevenlabs/documents/documents_bulk_move",
+                      "packs/elevenlabs/documents/documents_get_agents",
+                      "packs/elevenlabs/documents/documents_get_bulk_agents",
+                      "packs/elevenlabs/documents/objects"
+                    ]
+                  },
+                  {
+                    "group": "Chunk",
+                    "pages": [
+                      "packs/elevenlabs/chunk/chunk_get",
+                      "packs/elevenlabs/chunk/objects"
+                    ]
+                  },
+                  {
+                    "group": "Document",
+                    "pages": [
+                      "packs/elevenlabs/document/document_refresh",
+                      "packs/elevenlabs/document/document_compute_rag_index"
+                    ]
+                  },
+                  {
+                    "group": "Chunks",
+                    "pages": [
+                      "packs/elevenlabs/chunks/chunks_list"
+                    ]
+                  },
+                  {
+                    "group": "Conversational ai",
+                    "pages": [
+                      "packs/elevenlabs/conversational_ai/document_rag_indexes_list",
+                      "packs/elevenlabs/conversational_ai/conversational_ai_rag_index_overview",
+                      "packs/elevenlabs/conversational_ai/document_rag_index_delete"
+                    ]
+                  },
+                  {
+                    "group": "Crawl jobs",
+                    "pages": [
+                      "packs/elevenlabs/crawl_jobs/crawl_jobs_list",
+                      "packs/elevenlabs/crawl_jobs/crawl_jobs_create",
+                      "packs/elevenlabs/crawl_jobs/crawl_jobs_get",
+                      "packs/elevenlabs/crawl_jobs/crawl_jobs_cancel"
+                    ]
+                  },
+                  {
+                    "group": "Tests",
+                    "pages": [
+                      "packs/elevenlabs/tests/tests_list",
+                      "packs/elevenlabs/tests/tests_get",
+                      "packs/elevenlabs/tests/tests_update",
+                      "packs/elevenlabs/tests/tests_delete",
+                      "packs/elevenlabs/tests/tests_create",
+                      "packs/elevenlabs/tests/tests_summaries",
+                      "packs/elevenlabs/tests/tests_move",
+                      "packs/elevenlabs/tests/objects"
+                    ]
+                  },
+                  {
+                    "group": "Folders",
+                    "pages": [
+                      "packs/elevenlabs/folders/folders_create",
+                      "packs/elevenlabs/folders/folders_get",
+                      "packs/elevenlabs/folders/folders_update",
+                      "packs/elevenlabs/folders/folders_delete"
+                    ]
+                  },
+                  {
+                    "group": "Invocations",
+                    "pages": [
+                      "packs/elevenlabs/invocations/invocations_get",
+                      "packs/elevenlabs/invocations/invocations_update",
+                      "packs/elevenlabs/invocations/invocations_resubmit",
+                      "packs/elevenlabs/invocations/invocations_cancel",
+                      "packs/elevenlabs/invocations/invocations_list"
+                    ]
+                  },
+                  {
+                    "group": "Phone numbers",
+                    "pages": [
+                      "packs/elevenlabs/phone_numbers/phone_numbers_create",
+                      "packs/elevenlabs/phone_numbers/phone_numbers_list",
+                      "packs/elevenlabs/phone_numbers/phone_numbers_get",
+                      "packs/elevenlabs/phone_numbers/phone_numbers_update",
+                      "packs/elevenlabs/phone_numbers/phone_numbers_delete",
+                      "packs/elevenlabs/phone_numbers/phone_numbers_get_sip_messages",
+                      "packs/elevenlabs/phone_numbers/phone_numbers_list_v2",
+                      "packs/elevenlabs/phone_numbers/objects"
+                    ]
+                  },
+                  {
+                    "group": "Widget",
+                    "pages": [
+                      "packs/elevenlabs/widget/widget_get"
+                    ]
+                  },
+                  {
+                    "group": "Settings",
+                    "pages": [
+                      "packs/elevenlabs/settings/settings_get",
+                      "packs/elevenlabs/settings/settings_update",
+                      "packs/elevenlabs/settings/dashboard_settings_get",
+                      "packs/elevenlabs/settings/dashboard_settings_update",
+                      "packs/elevenlabs/settings/settings_get_default",
+                      "packs/elevenlabs/settings/voice_settings_get",
+                      "packs/elevenlabs/settings/voice_settings_update",
+                      "packs/elevenlabs/settings/objects"
+                    ]
+                  },
+                  {
+                    "group": "Secrets",
+                    "pages": [
+                      "packs/elevenlabs/secrets/secrets_list",
+                      "packs/elevenlabs/secrets/secrets_create",
+                      "packs/elevenlabs/secrets/secrets_get",
+                      "packs/elevenlabs/secrets/secrets_update",
+                      "packs/elevenlabs/secrets/secrets_delete",
+                      "packs/elevenlabs/secrets/secrets_get_dependencies",
+                      "packs/elevenlabs/secrets/objects"
+                    ]
+                  },
+                  {
+                    "group": "Sip trunk",
+                    "pages": [
+                      "packs/elevenlabs/sip_trunk/sip_trunk_outbound_call",
+                      "packs/elevenlabs/sip_trunk/objects"
+                    ]
+                  },
+                  {
+                    "group": "Twilio",
+                    "pages": [
+                      "packs/elevenlabs/twilio/twilio_outbound_call",
+                      "packs/elevenlabs/twilio/twilio_register_call",
+                      "packs/elevenlabs/twilio/objects"
+                    ]
+                  },
+                  {
+                    "group": "Exotel",
+                    "pages": [
+                      "packs/elevenlabs/exotel/exotel_outbound_call"
+                    ]
+                  },
+                  {
+                    "group": "Whatsapp accounts",
+                    "pages": [
+                      "packs/elevenlabs/whatsapp_accounts/whatsapp_accounts_list",
+                      "packs/elevenlabs/whatsapp_accounts/whatsapp_accounts_get",
+                      "packs/elevenlabs/whatsapp_accounts/whatsapp_accounts_update",
+                      "packs/elevenlabs/whatsapp_accounts/whatsapp_accounts_delete"
+                    ]
+                  },
+                  {
+                    "group": "Whatsapp",
+                    "pages": [
+                      "packs/elevenlabs/whatsapp/whatsapp_outbound_call",
+                      "packs/elevenlabs/whatsapp/whatsapp_outbound_message",
+                      "packs/elevenlabs/whatsapp/objects"
+                    ]
+                  },
+                  {
+                    "group": "Batch calls",
+                    "pages": [
+                      "packs/elevenlabs/batch_calls/batch_calls_create",
+                      "packs/elevenlabs/batch_calls/batch_calls_list",
+                      "packs/elevenlabs/batch_calls/batch_calls_get",
+                      "packs/elevenlabs/batch_calls/batch_calls_delete",
+                      "packs/elevenlabs/batch_calls/batch_calls_export",
+                      "packs/elevenlabs/batch_calls/batch_calls_cancel",
+                      "packs/elevenlabs/batch_calls/batch_calls_retry",
+                      "packs/elevenlabs/batch_calls/objects"
+                    ]
+                  },
+                  {
+                    "group": "Llm",
+                    "pages": [
+                      "packs/elevenlabs/llm/llm_list"
+                    ]
+                  },
+                  {
+                    "group": "Mcp servers",
+                    "pages": [
+                      "packs/elevenlabs/mcp_servers/mcp_servers_create",
+                      "packs/elevenlabs/mcp_servers/mcp_servers_list",
+                      "packs/elevenlabs/mcp_servers/mcp_servers_delete",
+                      "packs/elevenlabs/mcp_servers/mcp_servers_get",
+                      "packs/elevenlabs/mcp_servers/mcp_servers_update",
+                      "packs/elevenlabs/mcp_servers/objects"
+                    ]
+                  },
+                  {
+                    "group": "Tool approvals",
+                    "pages": [
+                      "packs/elevenlabs/tool_approvals/tool_approvals_create",
+                      "packs/elevenlabs/tool_approvals/tool_approvals_delete",
+                      "packs/elevenlabs/tool_approvals/objects"
+                    ]
+                  },
+                  {
+                    "group": "Tool configs",
+                    "pages": [
+                      "packs/elevenlabs/tool_configs/tool_configs_create",
+                      "packs/elevenlabs/tool_configs/tool_configs_get",
+                      "packs/elevenlabs/tool_configs/tool_configs_update",
+                      "packs/elevenlabs/tool_configs/tool_configs_delete",
+                      "packs/elevenlabs/tool_configs/objects"
+                    ]
+                  },
+                  {
+                    "group": "Live count",
+                    "pages": [
+                      "packs/elevenlabs/live_count/live_count_get"
+                    ]
+                  },
+                  {
+                    "group": "Environment variables",
+                    "pages": [
+                      "packs/elevenlabs/environment_variables/environment_variables_list",
+                      "packs/elevenlabs/environment_variables/environment_variables_create",
+                      "packs/elevenlabs/environment_variables/environment_variables_get",
+                      "packs/elevenlabs/environment_variables/environment_variables_update",
+                      "packs/elevenlabs/environment_variables/environment_variables_delete",
+                      "packs/elevenlabs/environment_variables/objects"
+                    ]
+                  },
+                  {
+                    "group": "Environments",
+                    "pages": [
+                      "packs/elevenlabs/environments/environments_list",
+                      "packs/elevenlabs/environments/environments_create",
+                      "packs/elevenlabs/environments/environments_delete"
+                    ]
+                  },
+                  {
+                    "group": "Text to speech",
+                    "pages": [
+                      "packs/elevenlabs/text_to_speech/text_to_speech_convert",
+                      "packs/elevenlabs/text_to_speech/text_to_speech_with_timestamps",
+                      "packs/elevenlabs/text_to_speech/flows_text_to_speech_list",
+                      "packs/elevenlabs/text_to_speech/flows_text_to_speech_create",
+                      "packs/elevenlabs/text_to_speech/flows_text_to_speech_get",
+                      "packs/elevenlabs/text_to_speech/objects"
+                    ]
+                  },
+                  {
+                    "group": "Transcripts",
+                    "pages": [
+                      "packs/elevenlabs/transcripts/transcripts_get",
+                      "packs/elevenlabs/transcripts/transcripts_delete"
+                    ]
+                  },
+                  {
+                    "group": "Speech to text",
+                    "pages": [
+                      "packs/elevenlabs/speech_to_text/speech_to_text_convert",
+                      "packs/elevenlabs/speech_to_text/objects"
+                    ]
+                  },
+                  {
+                    "group": "Music",
+                    "pages": [
+                      "packs/elevenlabs/music/music_compose",
+                      "packs/elevenlabs/music/music_compose_detailed",
+                      "packs/elevenlabs/music/objects"
+                    ]
+                  },
+                  {
+                    "group": "Composition plan",
+                    "pages": [
+                      "packs/elevenlabs/composition_plan/composition_plan_create"
+                    ]
+                  },
+                  {
+                    "group": "Finetunes",
+                    "pages": [
+                      "packs/elevenlabs/finetunes/finetunes_list",
+                      "packs/elevenlabs/finetunes/finetunes_get",
+                      "packs/elevenlabs/finetunes/finetunes_delete",
+                      "packs/elevenlabs/finetunes/finetunes_update",
+                      "packs/elevenlabs/finetunes/objects"
+                    ]
+                  },
+                  {
+                    "group": "Speech engine",
+                    "pages": [
+                      "packs/elevenlabs/speech_engine/speech_engine_create",
+                      "packs/elevenlabs/speech_engine/speech_engine_list",
+                      "packs/elevenlabs/speech_engine/speech_engine_get",
+                      "packs/elevenlabs/speech_engine/speech_engine_update",
+                      "packs/elevenlabs/speech_engine/speech_engine_delete",
+                      "packs/elevenlabs/speech_engine/speech_engine_duplicate",
+                      "packs/elevenlabs/speech_engine/objects"
+                    ]
+                  },
+                  {
+                    "group": "Voices",
+                    "pages": [
+                      "packs/elevenlabs/voices/voices_get_shared",
+                      "packs/elevenlabs/voices/voices_share",
+                      "packs/elevenlabs/voices/voices_get",
+                      "packs/elevenlabs/voices/voices_delete",
+                      "packs/elevenlabs/voices/voices_update",
+                      "packs/elevenlabs/voices/voices_search",
+                      "packs/elevenlabs/voices/voices_replicate_to_isolated_env",
+                      "packs/elevenlabs/voices/objects"
+                    ]
+                  },
+                  {
+                    "group": "Pvc",
+                    "pages": [
+                      "packs/elevenlabs/pvc/pvc_create",
+                      "packs/elevenlabs/pvc/pvc_update",
+                      "packs/elevenlabs/pvc/pvc_train"
+                    ]
+                  },
+                  {
+                    "group": "Samples",
+                    "pages": [
+                      "packs/elevenlabs/samples/samples_update",
+                      "packs/elevenlabs/samples/samples_delete",
+                      "packs/elevenlabs/samples/voice_samples_delete"
+                    ]
+                  },
+                  {
+                    "group": "Waveform",
+                    "pages": [
+                      "packs/elevenlabs/waveform/waveform_get"
+                    ]
+                  },
+                  {
+                    "group": "Speakers",
+                    "pages": [
+                      "packs/elevenlabs/speakers/speakers_get",
+                      "packs/elevenlabs/speakers/speakers_separate"
+                    ]
+                  },
+                  {
+                    "group": "Captcha",
+                    "pages": [
+                      "packs/elevenlabs/captcha/captcha_get"
+                    ]
+                  },
+                  {
+                    "group": "Collections",
+                    "pages": [
+                      "packs/elevenlabs/collections/collections_list",
+                      "packs/elevenlabs/collections/collections_create",
+                      "packs/elevenlabs/collections/collections_get",
+                      "packs/elevenlabs/collections/collections_delete",
+                      "packs/elevenlabs/collections/collections_update",
+                      "packs/elevenlabs/collections/collections_add_voice",
+                      "packs/elevenlabs/collections/collections_remove_voice"
+                    ]
+                  },
+                  {
+                    "group": "Accents",
+                    "pages": [
+                      "packs/elevenlabs/accents/accents_get"
+                    ]
+                  },
+                  {
+                    "group": "Text to dialogue",
+                    "pages": [
+                      "packs/elevenlabs/text_to_dialogue/text_to_dialogue_convert",
+                      "packs/elevenlabs/text_to_dialogue/text_to_dialogue_with_timestamps",
+                      "packs/elevenlabs/text_to_dialogue/objects"
+                    ]
+                  },
+                  {
+                    "group": "Audio effects",
+                    "pages": [
+                      "packs/elevenlabs/audio_effects/audio_effects_get_catalog"
+                    ]
+                  },
+                  {
+                    "group": "Text to voice",
+                    "pages": [
+                      "packs/elevenlabs/text_to_voice/text_to_voice_design",
+                      "packs/elevenlabs/text_to_voice/text_to_voice_create",
+                      "packs/elevenlabs/text_to_voice/text_to_voice_remix",
+                      "packs/elevenlabs/text_to_voice/objects"
+                    ]
+                  },
+                  {
+                    "group": "Preview",
+                    "pages": [
+                      "packs/elevenlabs/preview/preview_stream"
+                    ]
+                  },
+                  {
+                    "group": "Text to sound effects",
+                    "pages": [
+                      "packs/elevenlabs/text_to_sound_effects/text_to_sound_effects_convert",
+                      "packs/elevenlabs/text_to_sound_effects/objects"
+                    ]
+                  },
+                  {
+                    "group": "Audio isolation",
+                    "pages": [
+                      "packs/elevenlabs/audio_isolation/audio_isolation_list",
+                      "packs/elevenlabs/audio_isolation/audio_isolation_delete"
+                    ]
+                  },
+                  {
+                    "group": "Project",
+                    "pages": [
+                      "packs/elevenlabs/project/dubbing_project_create",
+                      "packs/elevenlabs/project/dubbing_project_list",
+                      "packs/elevenlabs/project/dubbing_project_get",
+                      "packs/elevenlabs/project/dubbing_project_delete",
+                      "packs/elevenlabs/project/objects"
+                    ]
+                  },
+                  {
+                    "group": "Language",
+                    "pages": [
+                      "packs/elevenlabs/language/language_create",
+                      "packs/elevenlabs/language/language_list",
+                      "packs/elevenlabs/language/language_get",
+                      "packs/elevenlabs/language/language_delete",
+                      "packs/elevenlabs/language/objects"
+                    ]
+                  },
+                  {
+                    "group": "Transcript",
+                    "pages": [
+                      "packs/elevenlabs/transcript/transcript_get",
+                      "packs/elevenlabs/transcript/transcript_create_segment",
+                      "packs/elevenlabs/transcript/transcript_update_segment",
+                      "packs/elevenlabs/transcript/transcript_delete_segment",
+                      "packs/elevenlabs/transcript/transcript_update_segments",
+                      "packs/elevenlabs/transcript/target_transcript_get",
+                      "packs/elevenlabs/transcript/target_transcript_update_segment",
+                      "packs/elevenlabs/transcript/target_transcript_update_segments",
+                      "packs/elevenlabs/transcript/transcript_regenerate",
+                      "packs/elevenlabs/transcript/objects"
+                    ]
+                  },
+                  {
+                    "group": "Pronunciation dictionaries",
+                    "pages": [
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_create",
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_get",
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_update",
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_download",
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_list",
+                      "packs/elevenlabs/pronunciation_dictionaries/projects_pronunciation_dictionaries_add",
+                      "packs/elevenlabs/pronunciation_dictionaries/objects"
+                    ]
+                  },
+                  {
+                    "group": "Rules",
+                    "pages": [
+                      "packs/elevenlabs/rules/rules_set",
+                      "packs/elevenlabs/rules/rules_add",
+                      "packs/elevenlabs/rules/rules_remove"
+                    ]
+                  },
+                  {
+                    "group": "Audio native",
+                    "pages": [
+                      "packs/elevenlabs/audio_native/audio_native_create",
+                      "packs/elevenlabs/audio_native/audio_native_get_settings",
+                      "packs/elevenlabs/audio_native/audio_native_update_content_from_url",
+                      "packs/elevenlabs/audio_native/objects"
+                    ]
+                  },
+                  {
+                    "group": "Video",
+                    "pages": [
+                      "packs/elevenlabs/video/flows_video_list",
+                      "packs/elevenlabs/video/flows_video_create",
+                      "packs/elevenlabs/video/flows_video_get",
+                      "packs/elevenlabs/video/objects"
+                    ]
+                  },
+                  {
+                    "group": "Image",
+                    "pages": [
+                      "packs/elevenlabs/image/flows_image_list",
+                      "packs/elevenlabs/image/flows_image_create",
+                      "packs/elevenlabs/image/flows_image_get",
+                      "packs/elevenlabs/image/objects"
+                    ]
+                  },
+                  {
+                    "group": "Templates",
+                    "pages": [
+                      "packs/elevenlabs/templates/templates_list",
+                      "packs/elevenlabs/templates/templates_get"
+                    ]
+                  },
+                  {
+                    "group": "Runs",
+                    "pages": [
+                      "packs/elevenlabs/runs/runs_list",
+                      "packs/elevenlabs/runs/runs_create",
+                      "packs/elevenlabs/runs/runs_get",
+                      "packs/elevenlabs/runs/objects"
+                    ]
+                  },
+                  {
+                    "group": "Assets",
+                    "pages": [
+                      "packs/elevenlabs/assets/assets_list",
+                      "packs/elevenlabs/assets/assets_get",
+                      "packs/elevenlabs/assets/assets_delete"
+                    ]
+                  },
+                  {
+                    "group": "Projects",
+                    "pages": [
+                      "packs/elevenlabs/projects/projects_list",
+                      "packs/elevenlabs/projects/projects_create",
+                      "packs/elevenlabs/projects/projects_update",
+                      "packs/elevenlabs/projects/projects_get",
+                      "packs/elevenlabs/projects/projects_delete",
+                      "packs/elevenlabs/projects/projects_convert",
+                      "packs/elevenlabs/projects/projects_get_muted_tracks",
+                      "packs/elevenlabs/projects/objects"
+                    ]
+                  },
+                  {
+                    "group": "Content",
+                    "pages": [
+                      "packs/elevenlabs/content/content_update"
+                    ]
+                  },
+                  {
+                    "group": "Snapshots",
+                    "pages": [
+                      "packs/elevenlabs/snapshots/project_snapshots_list",
+                      "packs/elevenlabs/snapshots/project_snapshots_stream",
+                      "packs/elevenlabs/snapshots/project_snapshots_stream_archive",
+                      "packs/elevenlabs/snapshots/chapter_snapshots_list",
+                      "packs/elevenlabs/snapshots/chapter_snapshots_stream",
+                      "packs/elevenlabs/snapshots/chapter_snapshots_get",
+                      "packs/elevenlabs/snapshots/project_snapshots_get"
+                    ]
+                  },
+                  {
+                    "group": "Chapters",
+                    "pages": [
+                      "packs/elevenlabs/chapters/chapters_list",
+                      "packs/elevenlabs/chapters/chapters_create",
+                      "packs/elevenlabs/chapters/chapters_get",
+                      "packs/elevenlabs/chapters/chapters_update",
+                      "packs/elevenlabs/chapters/chapters_delete",
+                      "packs/elevenlabs/chapters/chapters_convert",
+                      "packs/elevenlabs/chapters/objects"
+                    ]
+                  },
+                  {
+                    "group": "Studio",
+                    "pages": [
+                      "packs/elevenlabs/studio/studio_create_podcast",
+                      "packs/elevenlabs/studio/objects"
+                    ]
+                  },
+                  {
+                    "group": "History",
+                    "pages": [
+                      "packs/elevenlabs/history/history_list",
+                      "packs/elevenlabs/history/history_get",
+                      "packs/elevenlabs/history/history_delete",
+                      "packs/elevenlabs/history/history_get_audio",
+                      "packs/elevenlabs/history/history_download",
+                      "packs/elevenlabs/history/objects"
+                    ]
+                  },
+                  {
+                    "group": "Models",
+                    "pages": [
+                      "packs/elevenlabs/models/models_list"
+                    ]
+                  },
+                  {
+                    "group": "Single use",
+                    "pages": [
+                      "packs/elevenlabs/single_use/single_use_create",
+                      "packs/elevenlabs/single_use/objects"
+                    ]
+                  },
+                  {
+                    "group": "Requests",
+                    "pages": [
+                      "packs/elevenlabs/requests/requests_get",
+                      "packs/elevenlabs/requests/objects"
+                    ]
+                  },
+                  {
+                    "group": "Usage",
+                    "pages": [
+                      "packs/elevenlabs/usage/usage_get_usage_by_product_over_time",
+                      "packs/elevenlabs/usage/objects"
+                    ]
+                  },
+                  {
+                    "group": "User",
+                    "pages": [
+                      "packs/elevenlabs/user/user_get"
+                    ]
+                  },
+                  {
+                    "group": "Subscription",
+                    "pages": [
+                      "packs/elevenlabs/subscription/subscription_get"
+                    ]
+                  },
+                  {
+                    "group": "Service accounts",
+                    "pages": [
+                      "packs/elevenlabs/service_accounts/service_accounts_list",
+                      "packs/elevenlabs/service_accounts/service_accounts_create",
+                      "packs/elevenlabs/service_accounts/objects"
+                    ]
+                  },
+                  {
+                    "group": "Api keys",
+                    "pages": [
+                      "packs/elevenlabs/api_keys/api_keys_list",
+                      "packs/elevenlabs/api_keys/api_keys_create",
+                      "packs/elevenlabs/api_keys/api_keys_delete",
+                      "packs/elevenlabs/api_keys/api_keys_update",
+                      "packs/elevenlabs/api_keys/api_keys_disable",
+                      "packs/elevenlabs/api_keys/workspace_api_keys_disable",
+                      "packs/elevenlabs/api_keys/objects"
+                    ]
+                  },
+                  {
+                    "group": "Workspace",
+                    "pages": [
+                      "packs/elevenlabs/workspace/workspace_set_third_party_policy"
+                    ]
+                  },
+                  {
+                    "group": "Audit logs",
+                    "pages": [
+                      "packs/elevenlabs/audit_logs/audit_logs_list"
+                    ]
+                  },
+                  {
+                    "group": "Auth connections",
+                    "pages": [
+                      "packs/elevenlabs/auth_connections/auth_connections_list",
+                      "packs/elevenlabs/auth_connections/auth_connections_create",
+                      "packs/elevenlabs/auth_connections/auth_connections_delete",
+                      "packs/elevenlabs/auth_connections/auth_connections_update",
+                      "packs/elevenlabs/auth_connections/objects"
+                    ]
+                  },
+                  {
+                    "group": "Groups",
+                    "pages": [
+                      "packs/elevenlabs/groups/groups_list",
+                      "packs/elevenlabs/groups/groups_search"
+                    ]
+                  },
+                  {
+                    "group": "Members",
+                    "pages": [
+                      "packs/elevenlabs/members/members_remove",
+                      "packs/elevenlabs/members/members_add",
+                      "packs/elevenlabs/members/members_list",
+                      "packs/elevenlabs/members/members_update",
+                      "packs/elevenlabs/members/objects"
+                    ]
+                  },
+                  {
+                    "group": "Invites",
+                    "pages": [
+                      "packs/elevenlabs/invites/invites_create",
+                      "packs/elevenlabs/invites/invites_create_batch",
+                      "packs/elevenlabs/invites/invites_delete"
+                    ]
+                  },
+                  {
+                    "group": "Resources",
+                    "pages": [
+                      "packs/elevenlabs/resources/resources_get",
+                      "packs/elevenlabs/resources/resources_share",
+                      "packs/elevenlabs/resources/resources_unshare",
+                      "packs/elevenlabs/resources/objects"
+                    ]
+                  },
+                  {
+                    "group": "Webhooks",
+                    "pages": [
+                      "packs/elevenlabs/webhooks/webhooks_list",
+                      "packs/elevenlabs/webhooks/webhooks_create",
+                      "packs/elevenlabs/webhooks/webhooks_delete",
+                      "packs/elevenlabs/webhooks/webhooks_update",
+                      "packs/elevenlabs/webhooks/objects"
+                    ]
+                  }
+                ]
               }
             ]
           },
@@ -4423,6 +5369,1390 @@
     {
       "source": "/packs/luma/tools/organizations_events_transfer_calendar",
       "destination": "/packs/luma/organizations/organizations_events_transfer_calendar"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/branches_list",
+      "destination": "/packs/elevenlabs/branches/branches_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/branches_create",
+      "destination": "/packs/elevenlabs/branches/branches_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/branches_get",
+      "destination": "/packs/elevenlabs/branches/branches_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/branches_update",
+      "destination": "/packs/elevenlabs/branches/branches_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/branches_preview_merge",
+      "destination": "/packs/elevenlabs/branches/branches_preview_merge"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/branches_merge",
+      "destination": "/packs/elevenlabs/branches/branches_merge"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/branches_preview_rebase",
+      "destination": "/packs/elevenlabs/branches/branches_preview_rebase"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/branches_rebase",
+      "destination": "/packs/elevenlabs/branches/branches_rebase"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/procedures_list",
+      "destination": "/packs/elevenlabs/procedures/procedures_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/procedures_create",
+      "destination": "/packs/elevenlabs/procedures/procedures_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/procedures_compile",
+      "destination": "/packs/elevenlabs/procedures/procedures_compile"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/procedures_get",
+      "destination": "/packs/elevenlabs/procedures/procedures_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/procedures_remove",
+      "destination": "/packs/elevenlabs/procedures/procedures_remove"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/drafts_get",
+      "destination": "/packs/elevenlabs/drafts/drafts_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/drafts_delete",
+      "destination": "/packs/elevenlabs/drafts/drafts_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/drafts_update",
+      "destination": "/packs/elevenlabs/drafts/drafts_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/merge_proposals_list",
+      "destination": "/packs/elevenlabs/merge_proposals/merge_proposals_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/merge_proposals_create",
+      "destination": "/packs/elevenlabs/merge_proposals/merge_proposals_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/merge_proposals_get",
+      "destination": "/packs/elevenlabs/merge_proposals/merge_proposals_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/merge_proposals_update",
+      "destination": "/packs/elevenlabs/merge_proposals/merge_proposals_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/merge_proposals_submit_review",
+      "destination": "/packs/elevenlabs/merge_proposals/merge_proposals_submit_review"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/merge_proposals_add_comment",
+      "destination": "/packs/elevenlabs/merge_proposals/merge_proposals_add_comment"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/merge_proposals_merge",
+      "destination": "/packs/elevenlabs/merge_proposals/merge_proposals_merge"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/deployments_create",
+      "destination": "/packs/elevenlabs/deployments/deployments_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/deployments_list",
+      "destination": "/packs/elevenlabs/deployments/deployments_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/drafts_create",
+      "destination": "/packs/elevenlabs/drafts/drafts_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/agent_drafts_delete",
+      "destination": "/packs/elevenlabs/drafts/agent_drafts_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/versions_get",
+      "destination": "/packs/elevenlabs/versions/versions_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/hold_audio_delete",
+      "destination": "/packs/elevenlabs/hold_audio/hold_audio_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/agents_create",
+      "destination": "/packs/elevenlabs/agents/agents_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/agents_get",
+      "destination": "/packs/elevenlabs/agents/agents_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/agents_update",
+      "destination": "/packs/elevenlabs/agents/agents_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/agents_delete",
+      "destination": "/packs/elevenlabs/agents/agents_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/agents_list",
+      "destination": "/packs/elevenlabs/agents/agents_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/agents_duplicate",
+      "destination": "/packs/elevenlabs/agents/agents_duplicate"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/link_get",
+      "destination": "/packs/elevenlabs/link/link_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/llm_usage_calculate",
+      "destination": "/packs/elevenlabs/llm_usage/llm_usage_calculate"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/agent_summaries_get",
+      "destination": "/packs/elevenlabs/summaries/agent_summaries_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/analysis_run",
+      "destination": "/packs/elevenlabs/analysis/analysis_run"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/analysis_run_evaluation",
+      "destination": "/packs/elevenlabs/analysis/analysis_run_evaluation"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/messages_text_search",
+      "destination": "/packs/elevenlabs/messages/messages_text_search"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/messages_search",
+      "destination": "/packs/elevenlabs/messages/messages_search"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/topics_get",
+      "destination": "/packs/elevenlabs/topics/topics_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tags_list",
+      "destination": "/packs/elevenlabs/tags/tags_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tags_create",
+      "destination": "/packs/elevenlabs/tags/tags_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tags_get",
+      "destination": "/packs/elevenlabs/tags/tags_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tags_update",
+      "destination": "/packs/elevenlabs/tags/tags_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tags_delete",
+      "destination": "/packs/elevenlabs/tags/tags_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tags_assign",
+      "destination": "/packs/elevenlabs/tags/tags_assign"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tags_unassign",
+      "destination": "/packs/elevenlabs/tags/tags_unassign"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/conversations_list",
+      "destination": "/packs/elevenlabs/conversations/conversations_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/conversations_get",
+      "destination": "/packs/elevenlabs/conversations/conversations_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/conversations_delete",
+      "destination": "/packs/elevenlabs/conversations/conversations_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/conversations_get_summary",
+      "destination": "/packs/elevenlabs/conversations/conversations_get_summary"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/conversations_audio_get",
+      "destination": "/packs/elevenlabs/audio/conversations_audio_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/conversations_get_signed_url",
+      "destination": "/packs/elevenlabs/conversations/conversations_get_signed_url"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/conversations_get_webrtc_token",
+      "destination": "/packs/elevenlabs/conversations/conversations_get_webrtc_token"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/realtime_create_client_secret",
+      "destination": "/packs/elevenlabs/realtime/realtime_create_client_secret"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/feedback_create",
+      "destination": "/packs/elevenlabs/feedback/feedback_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/files_delete",
+      "destination": "/packs/elevenlabs/files/files_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/conversations_get_sip_messages",
+      "destination": "/packs/elevenlabs/conversations/conversations_get_sip_messages"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/conversations_resolve",
+      "destination": "/packs/elevenlabs/conversations/conversations_resolve"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_list_for_workspace",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_list_for_workspace"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_create",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_list",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_create_manual",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_create_manual"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_list_assignable_users",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_list_assignable_users"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_get",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_update",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_delete",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_add_comment",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_add_comment"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_add_turn_comment",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_add_turn_comment"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/triage_tickets_merge",
+      "destination": "/packs/elevenlabs/triage_tickets/triage_tickets_merge"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/users_list",
+      "destination": "/packs/elevenlabs/users/users_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/executions_get",
+      "destination": "/packs/elevenlabs/executions/executions_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/knowledge_base_list",
+      "destination": "/packs/elevenlabs/knowledge_base/knowledge_base_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_delete",
+      "destination": "/packs/elevenlabs/documents/documents_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_get",
+      "destination": "/packs/elevenlabs/documents/documents_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_update",
+      "destination": "/packs/elevenlabs/documents/documents_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_bulk_delete",
+      "destination": "/packs/elevenlabs/documents/documents_bulk_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_create_from_url",
+      "destination": "/packs/elevenlabs/documents/documents_create_from_url"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_create_from_text",
+      "destination": "/packs/elevenlabs/documents/documents_create_from_text"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_get_content",
+      "destination": "/packs/elevenlabs/documents/documents_get_content"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chunk_get",
+      "destination": "/packs/elevenlabs/chunk/chunk_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_get_source_file_url",
+      "destination": "/packs/elevenlabs/documents/documents_get_source_file_url"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/document_refresh",
+      "destination": "/packs/elevenlabs/document/document_refresh"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chunks_list",
+      "destination": "/packs/elevenlabs/chunks/chunks_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_create_folder",
+      "destination": "/packs/elevenlabs/documents/documents_create_folder"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_move",
+      "destination": "/packs/elevenlabs/documents/documents_move"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_bulk_move",
+      "destination": "/packs/elevenlabs/documents/documents_bulk_move"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/document_compute_rag_index",
+      "destination": "/packs/elevenlabs/document/document_compute_rag_index"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/document_rag_indexes_list",
+      "destination": "/packs/elevenlabs/conversational_ai/document_rag_indexes_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/conversational_ai_rag_index_overview",
+      "destination": "/packs/elevenlabs/conversational_ai/conversational_ai_rag_index_overview"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/rag_indexes_get_or_create",
+      "destination": "/packs/elevenlabs/knowledge_base/rag_indexes_get_or_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/document_rag_index_delete",
+      "destination": "/packs/elevenlabs/conversational_ai/document_rag_index_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/crawl_jobs_list",
+      "destination": "/packs/elevenlabs/crawl_jobs/crawl_jobs_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/crawl_jobs_create",
+      "destination": "/packs/elevenlabs/crawl_jobs/crawl_jobs_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/crawl_jobs_get",
+      "destination": "/packs/elevenlabs/crawl_jobs/crawl_jobs_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/crawl_jobs_cancel",
+      "destination": "/packs/elevenlabs/crawl_jobs/crawl_jobs_cancel"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/knowledge_base_search",
+      "destination": "/packs/elevenlabs/knowledge_base/knowledge_base_search"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_get_agents",
+      "destination": "/packs/elevenlabs/documents/documents_get_agents"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_get_bulk_agents",
+      "destination": "/packs/elevenlabs/documents/documents_get_bulk_agents"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/knowledge_base_size",
+      "destination": "/packs/elevenlabs/knowledge_base/knowledge_base_size"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/knowledge_base_summaries_get",
+      "destination": "/packs/elevenlabs/summaries/knowledge_base_summaries_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tests_list",
+      "destination": "/packs/elevenlabs/tests/tests_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tests_get",
+      "destination": "/packs/elevenlabs/tests/tests_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tests_update",
+      "destination": "/packs/elevenlabs/tests/tests_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tests_delete",
+      "destination": "/packs/elevenlabs/tests/tests_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tests_create",
+      "destination": "/packs/elevenlabs/tests/tests_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tests_summaries",
+      "destination": "/packs/elevenlabs/tests/tests_summaries"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/agents_run_tests",
+      "destination": "/packs/elevenlabs/agents/agents_run_tests"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/folders_create",
+      "destination": "/packs/elevenlabs/folders/folders_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/folders_get",
+      "destination": "/packs/elevenlabs/folders/folders_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/folders_update",
+      "destination": "/packs/elevenlabs/folders/folders_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/folders_delete",
+      "destination": "/packs/elevenlabs/folders/folders_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tests_move",
+      "destination": "/packs/elevenlabs/tests/tests_move"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/invocations_get",
+      "destination": "/packs/elevenlabs/invocations/invocations_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/invocations_update",
+      "destination": "/packs/elevenlabs/invocations/invocations_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/invocations_resubmit",
+      "destination": "/packs/elevenlabs/invocations/invocations_resubmit"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/invocations_cancel",
+      "destination": "/packs/elevenlabs/invocations/invocations_cancel"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/invocations_list",
+      "destination": "/packs/elevenlabs/invocations/invocations_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/phone_numbers_create",
+      "destination": "/packs/elevenlabs/phone_numbers/phone_numbers_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/phone_numbers_list",
+      "destination": "/packs/elevenlabs/phone_numbers/phone_numbers_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/phone_numbers_get",
+      "destination": "/packs/elevenlabs/phone_numbers/phone_numbers_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/phone_numbers_update",
+      "destination": "/packs/elevenlabs/phone_numbers/phone_numbers_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/phone_numbers_delete",
+      "destination": "/packs/elevenlabs/phone_numbers/phone_numbers_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/phone_numbers_get_sip_messages",
+      "destination": "/packs/elevenlabs/phone_numbers/phone_numbers_get_sip_messages"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/phone_numbers_list_v2",
+      "destination": "/packs/elevenlabs/phone_numbers/phone_numbers_list_v2"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/widget_get",
+      "destination": "/packs/elevenlabs/widget/widget_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/settings_get",
+      "destination": "/packs/elevenlabs/settings/settings_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/settings_update",
+      "destination": "/packs/elevenlabs/settings/settings_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/secrets_list",
+      "destination": "/packs/elevenlabs/secrets/secrets_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/secrets_create",
+      "destination": "/packs/elevenlabs/secrets/secrets_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/secrets_get",
+      "destination": "/packs/elevenlabs/secrets/secrets_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/secrets_update",
+      "destination": "/packs/elevenlabs/secrets/secrets_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/secrets_delete",
+      "destination": "/packs/elevenlabs/secrets/secrets_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/secrets_get_dependencies",
+      "destination": "/packs/elevenlabs/secrets/secrets_get_dependencies"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/dashboard_settings_get",
+      "destination": "/packs/elevenlabs/settings/dashboard_settings_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/dashboard_settings_update",
+      "destination": "/packs/elevenlabs/settings/dashboard_settings_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/sip_trunk_outbound_call",
+      "destination": "/packs/elevenlabs/sip_trunk/sip_trunk_outbound_call"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/twilio_outbound_call",
+      "destination": "/packs/elevenlabs/twilio/twilio_outbound_call"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/twilio_register_call",
+      "destination": "/packs/elevenlabs/twilio/twilio_register_call"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/exotel_outbound_call",
+      "destination": "/packs/elevenlabs/exotel/exotel_outbound_call"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/whatsapp_accounts_list",
+      "destination": "/packs/elevenlabs/whatsapp_accounts/whatsapp_accounts_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/whatsapp_accounts_get",
+      "destination": "/packs/elevenlabs/whatsapp_accounts/whatsapp_accounts_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/whatsapp_accounts_update",
+      "destination": "/packs/elevenlabs/whatsapp_accounts/whatsapp_accounts_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/whatsapp_accounts_delete",
+      "destination": "/packs/elevenlabs/whatsapp_accounts/whatsapp_accounts_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/whatsapp_outbound_call",
+      "destination": "/packs/elevenlabs/whatsapp/whatsapp_outbound_call"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/whatsapp_outbound_message",
+      "destination": "/packs/elevenlabs/whatsapp/whatsapp_outbound_message"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/batch_calls_create",
+      "destination": "/packs/elevenlabs/batch_calls/batch_calls_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/batch_calls_list",
+      "destination": "/packs/elevenlabs/batch_calls/batch_calls_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/batch_calls_get",
+      "destination": "/packs/elevenlabs/batch_calls/batch_calls_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/batch_calls_delete",
+      "destination": "/packs/elevenlabs/batch_calls/batch_calls_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/batch_calls_export",
+      "destination": "/packs/elevenlabs/batch_calls/batch_calls_export"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/batch_calls_cancel",
+      "destination": "/packs/elevenlabs/batch_calls/batch_calls_cancel"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/batch_calls_retry",
+      "destination": "/packs/elevenlabs/batch_calls/batch_calls_retry"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/llm_list",
+      "destination": "/packs/elevenlabs/llm/llm_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/llm_usage_calculate_for_config",
+      "destination": "/packs/elevenlabs/llm_usage/llm_usage_calculate_for_config"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/mcp_servers_create",
+      "destination": "/packs/elevenlabs/mcp_servers/mcp_servers_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/mcp_servers_list",
+      "destination": "/packs/elevenlabs/mcp_servers/mcp_servers_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/mcp_servers_delete",
+      "destination": "/packs/elevenlabs/mcp_servers/mcp_servers_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/mcp_servers_get",
+      "destination": "/packs/elevenlabs/mcp_servers/mcp_servers_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/mcp_servers_update",
+      "destination": "/packs/elevenlabs/mcp_servers/mcp_servers_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tool_approvals_create",
+      "destination": "/packs/elevenlabs/tool_approvals/tool_approvals_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tool_approvals_delete",
+      "destination": "/packs/elevenlabs/tool_approvals/tool_approvals_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tool_configs_create",
+      "destination": "/packs/elevenlabs/tool_configs/tool_configs_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tool_configs_get",
+      "destination": "/packs/elevenlabs/tool_configs/tool_configs_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tool_configs_update",
+      "destination": "/packs/elevenlabs/tool_configs/tool_configs_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/tool_configs_delete",
+      "destination": "/packs/elevenlabs/tool_configs/tool_configs_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/live_count_get",
+      "destination": "/packs/elevenlabs/live_count/live_count_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/environment_variables_list",
+      "destination": "/packs/elevenlabs/environment_variables/environment_variables_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/environment_variables_create",
+      "destination": "/packs/elevenlabs/environment_variables/environment_variables_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/environment_variables_get",
+      "destination": "/packs/elevenlabs/environment_variables/environment_variables_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/environment_variables_update",
+      "destination": "/packs/elevenlabs/environment_variables/environment_variables_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/environment_variables_delete",
+      "destination": "/packs/elevenlabs/environment_variables/environment_variables_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/environments_list",
+      "destination": "/packs/elevenlabs/environments/environments_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/environments_create",
+      "destination": "/packs/elevenlabs/environments/environments_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/environments_delete",
+      "destination": "/packs/elevenlabs/environments/environments_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/text_to_speech_convert",
+      "destination": "/packs/elevenlabs/text_to_speech/text_to_speech_convert"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/text_to_speech_with_timestamps",
+      "destination": "/packs/elevenlabs/text_to_speech/text_to_speech_with_timestamps"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/transcripts_get",
+      "destination": "/packs/elevenlabs/transcripts/transcripts_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/transcripts_delete",
+      "destination": "/packs/elevenlabs/transcripts/transcripts_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/speech_to_text_convert",
+      "destination": "/packs/elevenlabs/speech_to_text/speech_to_text_convert"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/music_compose",
+      "destination": "/packs/elevenlabs/music/music_compose"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/music_compose_detailed",
+      "destination": "/packs/elevenlabs/music/music_compose_detailed"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/composition_plan_create",
+      "destination": "/packs/elevenlabs/composition_plan/composition_plan_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/finetunes_list",
+      "destination": "/packs/elevenlabs/finetunes/finetunes_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/finetunes_get",
+      "destination": "/packs/elevenlabs/finetunes/finetunes_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/finetunes_delete",
+      "destination": "/packs/elevenlabs/finetunes/finetunes_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/finetunes_update",
+      "destination": "/packs/elevenlabs/finetunes/finetunes_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/speech_engine_create",
+      "destination": "/packs/elevenlabs/speech_engine/speech_engine_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/speech_engine_list",
+      "destination": "/packs/elevenlabs/speech_engine/speech_engine_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/speech_engine_get",
+      "destination": "/packs/elevenlabs/speech_engine/speech_engine_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/speech_engine_update",
+      "destination": "/packs/elevenlabs/speech_engine/speech_engine_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/speech_engine_delete",
+      "destination": "/packs/elevenlabs/speech_engine/speech_engine_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/speech_engine_duplicate",
+      "destination": "/packs/elevenlabs/speech_engine/speech_engine_duplicate"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voices_get_shared",
+      "destination": "/packs/elevenlabs/voices/voices_get_shared"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voices_share",
+      "destination": "/packs/elevenlabs/voices/voices_share"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pvc_create",
+      "destination": "/packs/elevenlabs/pvc/pvc_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pvc_update",
+      "destination": "/packs/elevenlabs/pvc/pvc_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pvc_train",
+      "destination": "/packs/elevenlabs/pvc/pvc_train"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/samples_update",
+      "destination": "/packs/elevenlabs/samples/samples_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/samples_delete",
+      "destination": "/packs/elevenlabs/samples/samples_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pvc_samples_audio_get",
+      "destination": "/packs/elevenlabs/audio/pvc_samples_audio_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/waveform_get",
+      "destination": "/packs/elevenlabs/waveform/waveform_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/speakers_get",
+      "destination": "/packs/elevenlabs/speakers/speakers_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/speakers_separate",
+      "destination": "/packs/elevenlabs/speakers/speakers_separate"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pvc_samples_speakers_audio_get",
+      "destination": "/packs/elevenlabs/audio/pvc_samples_speakers_audio_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/captcha_get",
+      "destination": "/packs/elevenlabs/captcha/captcha_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/samples_audio_get",
+      "destination": "/packs/elevenlabs/audio/samples_audio_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voice_samples_delete",
+      "destination": "/packs/elevenlabs/samples/voice_samples_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/settings_get_default",
+      "destination": "/packs/elevenlabs/settings/settings_get_default"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voice_settings_get",
+      "destination": "/packs/elevenlabs/settings/voice_settings_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voice_settings_update",
+      "destination": "/packs/elevenlabs/settings/voice_settings_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voices_get",
+      "destination": "/packs/elevenlabs/voices/voices_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voices_delete",
+      "destination": "/packs/elevenlabs/voices/voices_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voices_update",
+      "destination": "/packs/elevenlabs/voices/voices_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voices_search",
+      "destination": "/packs/elevenlabs/voices/voices_search"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voices_replicate_to_isolated_env",
+      "destination": "/packs/elevenlabs/voices/voices_replicate_to_isolated_env"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/collections_list",
+      "destination": "/packs/elevenlabs/collections/collections_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/collections_create",
+      "destination": "/packs/elevenlabs/collections/collections_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/collections_get",
+      "destination": "/packs/elevenlabs/collections/collections_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/collections_delete",
+      "destination": "/packs/elevenlabs/collections/collections_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/collections_update",
+      "destination": "/packs/elevenlabs/collections/collections_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/collections_add_voice",
+      "destination": "/packs/elevenlabs/collections/collections_add_voice"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/collections_remove_voice",
+      "destination": "/packs/elevenlabs/collections/collections_remove_voice"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/accents_get",
+      "destination": "/packs/elevenlabs/accents/accents_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/text_to_dialogue_convert",
+      "destination": "/packs/elevenlabs/text_to_dialogue/text_to_dialogue_convert"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/text_to_dialogue_with_timestamps",
+      "destination": "/packs/elevenlabs/text_to_dialogue/text_to_dialogue_with_timestamps"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/audio_effects_get_catalog",
+      "destination": "/packs/elevenlabs/audio_effects/audio_effects_get_catalog"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/text_to_voice_design",
+      "destination": "/packs/elevenlabs/text_to_voice/text_to_voice_design"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/text_to_voice_create",
+      "destination": "/packs/elevenlabs/text_to_voice/text_to_voice_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/text_to_voice_remix",
+      "destination": "/packs/elevenlabs/text_to_voice/text_to_voice_remix"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/preview_stream",
+      "destination": "/packs/elevenlabs/preview/preview_stream"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/text_to_sound_effects_convert",
+      "destination": "/packs/elevenlabs/text_to_sound_effects/text_to_sound_effects_convert"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/audio_isolation_list",
+      "destination": "/packs/elevenlabs/audio_isolation/audio_isolation_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/audio_isolation_delete",
+      "destination": "/packs/elevenlabs/audio_isolation/audio_isolation_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/dubbing_project_create",
+      "destination": "/packs/elevenlabs/project/dubbing_project_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/dubbing_project_list",
+      "destination": "/packs/elevenlabs/project/dubbing_project_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/dubbing_project_get",
+      "destination": "/packs/elevenlabs/project/dubbing_project_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/dubbing_project_delete",
+      "destination": "/packs/elevenlabs/project/dubbing_project_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/language_create",
+      "destination": "/packs/elevenlabs/language/language_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/language_list",
+      "destination": "/packs/elevenlabs/language/language_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/language_get",
+      "destination": "/packs/elevenlabs/language/language_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/language_delete",
+      "destination": "/packs/elevenlabs/language/language_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/transcript_get",
+      "destination": "/packs/elevenlabs/transcript/transcript_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/transcript_create_segment",
+      "destination": "/packs/elevenlabs/transcript/transcript_create_segment"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/transcript_update_segment",
+      "destination": "/packs/elevenlabs/transcript/transcript_update_segment"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/transcript_delete_segment",
+      "destination": "/packs/elevenlabs/transcript/transcript_delete_segment"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/transcript_update_segments",
+      "destination": "/packs/elevenlabs/transcript/transcript_update_segments"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/target_transcript_get",
+      "destination": "/packs/elevenlabs/transcript/target_transcript_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/target_transcript_update_segment",
+      "destination": "/packs/elevenlabs/transcript/target_transcript_update_segment"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/target_transcript_update_segments",
+      "destination": "/packs/elevenlabs/transcript/target_transcript_update_segments"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/transcript_regenerate",
+      "destination": "/packs/elevenlabs/transcript/transcript_regenerate"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pronunciation_dictionaries_create",
+      "destination": "/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pronunciation_dictionaries_get",
+      "destination": "/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pronunciation_dictionaries_update",
+      "destination": "/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pronunciation_dictionaries_download",
+      "destination": "/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_download"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pronunciation_dictionaries_list",
+      "destination": "/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/rules_set",
+      "destination": "/packs/elevenlabs/rules/rules_set"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/rules_add",
+      "destination": "/packs/elevenlabs/rules/rules_add"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/rules_remove",
+      "destination": "/packs/elevenlabs/rules/rules_remove"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/audio_native_create",
+      "destination": "/packs/elevenlabs/audio_native/audio_native_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/audio_native_get_settings",
+      "destination": "/packs/elevenlabs/audio_native/audio_native_get_settings"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/audio_native_update_content_from_url",
+      "destination": "/packs/elevenlabs/audio_native/audio_native_update_content_from_url"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/flows_video_list",
+      "destination": "/packs/elevenlabs/video/flows_video_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/flows_video_create",
+      "destination": "/packs/elevenlabs/video/flows_video_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/flows_video_get",
+      "destination": "/packs/elevenlabs/video/flows_video_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/flows_image_list",
+      "destination": "/packs/elevenlabs/image/flows_image_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/flows_image_create",
+      "destination": "/packs/elevenlabs/image/flows_image_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/flows_image_get",
+      "destination": "/packs/elevenlabs/image/flows_image_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/flows_text_to_speech_list",
+      "destination": "/packs/elevenlabs/text_to_speech/flows_text_to_speech_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/flows_text_to_speech_create",
+      "destination": "/packs/elevenlabs/text_to_speech/flows_text_to_speech_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/flows_text_to_speech_get",
+      "destination": "/packs/elevenlabs/text_to_speech/flows_text_to_speech_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/templates_list",
+      "destination": "/packs/elevenlabs/templates/templates_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/templates_get",
+      "destination": "/packs/elevenlabs/templates/templates_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/runs_list",
+      "destination": "/packs/elevenlabs/runs/runs_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/runs_create",
+      "destination": "/packs/elevenlabs/runs/runs_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/runs_get",
+      "destination": "/packs/elevenlabs/runs/runs_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/assets_list",
+      "destination": "/packs/elevenlabs/assets/assets_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/assets_get",
+      "destination": "/packs/elevenlabs/assets/assets_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/assets_delete",
+      "destination": "/packs/elevenlabs/assets/assets_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/projects_list",
+      "destination": "/packs/elevenlabs/projects/projects_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/projects_create",
+      "destination": "/packs/elevenlabs/projects/projects_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/projects_update",
+      "destination": "/packs/elevenlabs/projects/projects_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/projects_get",
+      "destination": "/packs/elevenlabs/projects/projects_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/projects_delete",
+      "destination": "/packs/elevenlabs/projects/projects_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/projects_convert",
+      "destination": "/packs/elevenlabs/projects/projects_convert"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/content_update",
+      "destination": "/packs/elevenlabs/content/content_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/project_snapshots_list",
+      "destination": "/packs/elevenlabs/snapshots/project_snapshots_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/projects_get_muted_tracks",
+      "destination": "/packs/elevenlabs/projects/projects_get_muted_tracks"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/project_snapshots_stream",
+      "destination": "/packs/elevenlabs/snapshots/project_snapshots_stream"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/project_snapshots_stream_archive",
+      "destination": "/packs/elevenlabs/snapshots/project_snapshots_stream_archive"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chapters_list",
+      "destination": "/packs/elevenlabs/chapters/chapters_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chapters_create",
+      "destination": "/packs/elevenlabs/chapters/chapters_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chapters_get",
+      "destination": "/packs/elevenlabs/chapters/chapters_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chapters_update",
+      "destination": "/packs/elevenlabs/chapters/chapters_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chapters_delete",
+      "destination": "/packs/elevenlabs/chapters/chapters_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chapters_convert",
+      "destination": "/packs/elevenlabs/chapters/chapters_convert"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chapter_snapshots_list",
+      "destination": "/packs/elevenlabs/snapshots/chapter_snapshots_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chapter_snapshots_stream",
+      "destination": "/packs/elevenlabs/snapshots/chapter_snapshots_stream"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/projects_pronunciation_dictionaries_add",
+      "destination": "/packs/elevenlabs/pronunciation_dictionaries/projects_pronunciation_dictionaries_add"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/studio_create_podcast",
+      "destination": "/packs/elevenlabs/studio/studio_create_podcast"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/chapter_snapshots_get",
+      "destination": "/packs/elevenlabs/snapshots/chapter_snapshots_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/project_snapshots_get",
+      "destination": "/packs/elevenlabs/snapshots/project_snapshots_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/history_list",
+      "destination": "/packs/elevenlabs/history/history_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/history_get",
+      "destination": "/packs/elevenlabs/history/history_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/history_delete",
+      "destination": "/packs/elevenlabs/history/history_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/history_get_audio",
+      "destination": "/packs/elevenlabs/history/history_get_audio"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/history_download",
+      "destination": "/packs/elevenlabs/history/history_download"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/models_list",
+      "destination": "/packs/elevenlabs/models/models_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/single_use_create",
+      "destination": "/packs/elevenlabs/single_use/single_use_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/requests_get",
+      "destination": "/packs/elevenlabs/requests/requests_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/usage_get_usage_by_product_over_time",
+      "destination": "/packs/elevenlabs/usage/usage_get_usage_by_product_over_time"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/user_get",
+      "destination": "/packs/elevenlabs/user/user_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/subscription_get",
+      "destination": "/packs/elevenlabs/subscription/subscription_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/service_accounts_list",
+      "destination": "/packs/elevenlabs/service_accounts/service_accounts_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/service_accounts_create",
+      "destination": "/packs/elevenlabs/service_accounts/service_accounts_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/api_keys_list",
+      "destination": "/packs/elevenlabs/api_keys/api_keys_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/api_keys_create",
+      "destination": "/packs/elevenlabs/api_keys/api_keys_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/api_keys_delete",
+      "destination": "/packs/elevenlabs/api_keys/api_keys_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/api_keys_update",
+      "destination": "/packs/elevenlabs/api_keys/api_keys_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/api_keys_disable",
+      "destination": "/packs/elevenlabs/api_keys/api_keys_disable"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/workspace_api_keys_disable",
+      "destination": "/packs/elevenlabs/api_keys/workspace_api_keys_disable"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/workspace_set_third_party_policy",
+      "destination": "/packs/elevenlabs/workspace/workspace_set_third_party_policy"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/audit_logs_list",
+      "destination": "/packs/elevenlabs/audit_logs/audit_logs_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/auth_connections_list",
+      "destination": "/packs/elevenlabs/auth_connections/auth_connections_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/auth_connections_create",
+      "destination": "/packs/elevenlabs/auth_connections/auth_connections_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/auth_connections_delete",
+      "destination": "/packs/elevenlabs/auth_connections/auth_connections_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/auth_connections_update",
+      "destination": "/packs/elevenlabs/auth_connections/auth_connections_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/groups_list",
+      "destination": "/packs/elevenlabs/groups/groups_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/groups_search",
+      "destination": "/packs/elevenlabs/groups/groups_search"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/members_remove",
+      "destination": "/packs/elevenlabs/members/members_remove"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/members_add",
+      "destination": "/packs/elevenlabs/members/members_add"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/invites_create",
+      "destination": "/packs/elevenlabs/invites/invites_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/invites_create_batch",
+      "destination": "/packs/elevenlabs/invites/invites_create_batch"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/invites_delete",
+      "destination": "/packs/elevenlabs/invites/invites_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/members_list",
+      "destination": "/packs/elevenlabs/members/members_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/members_update",
+      "destination": "/packs/elevenlabs/members/members_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/resources_get",
+      "destination": "/packs/elevenlabs/resources/resources_get"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/resources_share",
+      "destination": "/packs/elevenlabs/resources/resources_share"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/resources_unshare",
+      "destination": "/packs/elevenlabs/resources/resources_unshare"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/webhooks_list",
+      "destination": "/packs/elevenlabs/webhooks/webhooks_list"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/webhooks_create",
+      "destination": "/packs/elevenlabs/webhooks/webhooks_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/webhooks_delete",
+      "destination": "/packs/elevenlabs/webhooks/webhooks_delete"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/webhooks_update",
+      "destination": "/packs/elevenlabs/webhooks/webhooks_update"
     }
   ]
 }

@@ -129,6 +129,43 @@ The review's own edits show up in that diff too; they are the glosses on about
 sixty parameters the spec leaves undescribed, the conflict rules, two
 validators, and the tool descriptions and docstring.
 
+## ElevenLabs: two documents, and the larger one
+
+ElevenLabs' docs serve `https://elevenlabs.io/docs/openapi/api-reference.json`
+and `.../api-reference-2.json`, and the names say nothing. The first is the
+ElevenAgents platform alone (`/v1/convai`, 193 operations); the second is the
+whole API (395), those included, and it keeps constraints the first drops. Draft
+from the second. The API host's own `https://api.elevenlabs.io/openapi.json` is
+FastAPI's raw output, with 83 operations no reference page documents; it is not
+the public surface.
+
+Three traps, none of them visible in the spec's prose:
+
+- **The key is a parameter, not a security scheme.** `xi-api-key` is declared on
+  every operation, so a plain draft offers the model the credential as an
+  argument. Draft with `--token-header xi-api-key`. A bearer token is refused.
+- **Multipart endpoints read a urlencoded form too.** The server is FastAPI, so
+  an endpoint that takes a file *or* a URL (speech to text, dubbing) works with
+  `body_format="form"` once the file field is gone. Arrays do not: FastAPI reads
+  `a=x&a=y`, and Charter's form encoding writes `a[0]=x`.
+- **Operation IDs are flat and numbered** (`audio_get` to `audio_get_5`). Rename
+  the ones that collide after the resource they act on; the SDK's nesting is in
+  `llms.txt`'s "API reference > ..." breadcrumbs.
+
+The spec leaves about 150 parameters undescribed. ElevenLabs' guides (batch
+calling, WhatsApp outbound) describe many of them, and the same field is often
+described on a sibling operation (`speech_engine_create` for
+`speech_engine_update`): quote those in a `Gloss` before writing your own.
+
+```
+uv run python scripts/openapi_to_pack.py \
+    https://elevenlabs.io/docs/openapi/api-reference-2.json \
+    --pack elevenlabs --out /tmp/elevenlabs --env-var ELEVENLABS_API_KEY \
+    --token-header xi-api-key --cursor-param cursor --cursor-field next_cursor \
+    --more-field has_more
+diff -r /tmp/elevenlabs src/charter/packs/elevenlabs
+```
+
 ## `llms.txt` is a starting point, not a path list
 
 Granola's omits `/v1/audit`. Assume any `llms.txt` is missing endpoints, cross-check
