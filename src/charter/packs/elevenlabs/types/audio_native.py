@@ -9,17 +9,18 @@ Drafted from https://elevenlabs.io/docs/openapi/api-reference-2.json by scripts/
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated, List, Optional
 
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import (
     V1AudioNativePostRequestBodyContentMultipartFormDataSchemaApplyTextNormalization,
 )
-from charter.types import Body, Gloss, Path, WireName
+from charter.types import Body, FromContext, Gloss, Path, Upload, WireName
 from charter.types.model import PackModel
 
 __all__ = [
+    "AudioNativeUpdateRequest",
     "AudioNativeCreateRequest",
     "AudioNativeGetSettingsRequest",
     "AudioNativeUpdateContentFromUrlRequest",
@@ -32,7 +33,8 @@ class AudioNativeCreateRequest(PackModel):
     Creates Audio Native enabled project, optionally starts conversion and returns project
     ID and embeddable HTML snippet.
 
-    API Reference: https://elevenlabs.io/docs/openapi/api-reference-2.json
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
     """
 
     name: Annotated[
@@ -143,6 +145,22 @@ class AudioNativeCreateRequest(PackModel):
         Body(),
         WireName("model_id"),
     ]
+    file: Annotated[
+        Optional[Upload],
+        Field(
+            None,
+            description=(
+                "Either txt or HTML input file containing the article content. HTML "
+                "should be formatted as follows "
+                "'&lt;html&gt;&lt;body&gt;&lt;div&gt;&lt;p&gt;Your "
+                "content&lt;/p&gt;&lt;h3&gt;More of your "
+                "content&lt;/h3&gt;&lt;p&gt;Some more of your "
+                "content&lt;/p&gt;&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;'"
+            ),
+        ),
+        Body(),
+        FromContext(),
+    ]
     auto_convert: Annotated[
         Optional[bool],
         Field(None, description="Whether to auto convert the project to audio or not."),
@@ -162,6 +180,24 @@ class AudioNativeCreateRequest(PackModel):
                 "always be applied, while\n"
                 "    with 'off', it will be skipped. 'apply_english' is the same as "
                 "'on' but will assume that text is in English."
+            ),
+        ),
+        Body(),
+    ]
+    pronunciation_dictionary_locators: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description=(
+                "A list of pronunciation dictionary locators "
+                "(pronunciation_dictionary_id, version_id) encoded as a list of JSON "
+                "strings for pronunciation dictionaries to be applied to the text. A "
+                "list of json encoded strings is required as adding projects may occur "
+                "through formData as opposed to jsonBody. To specify multiple "
+                "dictionaries use multiple --form lines in your curl, such as --form "
+                '\'pronunciation_dictionary_locators="{\\"pronunciation_dictionary_id\\":\\"Vmd4Zor6fplcA7WrINey\\",\\"version_id\\":\\"hRPaxjlTdR7wFMhV4w0b\\"}"\''
+                " --form "
+                '\'pronunciation_dictionary_locators="{\\"pronunciation_dictionary_id\\":\\"JzWtcGQMJ6bnlWwyMo7e\\",\\"version_id\\":\\"lbmwxiLu4q6txYxgdZqn\\"}"\'.'
             ),
         ),
         Body(),
@@ -220,4 +256,58 @@ class AudioNativeUpdateContentFromUrlRequest(PackModel):
             ),
         ),
         Body(),
+    ]
+
+
+class AudioNativeUpdateRequest(PackModel):
+    """Update audio native project
+
+    Updates content for the specific AudioNative Project.
+
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
+    """
+
+    project_id: Annotated[
+        str,
+        Field(
+            ...,
+            description=(
+                "The ID of the project to be used. You can use the [List "
+                "projects](https://elevenlabs.io/docs/api-reference/studio/get-projects) endpoint to list "
+                "all the available projects."
+            ),
+        ),
+        Path(),
+    ]
+    file: Annotated[
+        Optional[Upload],
+        Field(
+            None,
+            description=(
+                "Either txt or HTML input file containing the article content. HTML "
+                "should be formatted as follows "
+                "'&lt;html&gt;&lt;body&gt;&lt;div&gt;&lt;p&gt;Your "
+                "content&lt;/p&gt;&lt;h5&gt;More of your "
+                "content&lt;/h5&gt;&lt;p&gt;Some more of your "
+                "content&lt;/p&gt;&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;'"
+            ),
+        ),
+        Body(),
+        FromContext(),
+    ]
+    auto_convert: Annotated[
+        Optional[bool],
+        Field(None, description="Whether to auto convert the project to audio or not."),
+        Body(),
+        Gloss("Defaults to `false` when omitted."),
+    ]
+    auto_publish: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description="Whether to auto publish the new project snapshot after it's converted.",
+        ),
+        Body(),
+        Gloss("Defaults to `false` when omitted."),
     ]

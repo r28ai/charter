@@ -34,12 +34,13 @@ here, with the migration in the same entry.
   that is not `FromContext()`, or on a tool that is not multipart, is refused when
   the tool is built. A debug log shows a file by name, type and size, never its
 bytes. Built on httpx's own multipart encoding: no new dependency.
-- **An ElevenLabs pack, `charter.packs.elevenlabs`: 353 tools**, drafted from
+- **An ElevenLabs pack, `charter.packs.elevenlabs`: 373 tools**, drafted from
   ElevenLabs' OpenAPI document and then reviewed by hand: text to speech, speech
-  to text, voices, dubbing, music, Studio, the ElevenAgents platform and the
-  workspace. Not included: the twenty-two operations whose input is a file
-  upload, and the thirteen ElevenLabs deprecates, each of which has a replacement
-  in the pack. Charter now ships 1040 tools across eighteen APIs.
+  to text, voices and voice cloning, dubbing, music, Studio, the ElevenAgents
+  platform and the workspace, the twenty-six that take a file among them. Not
+  included: the thirteen operations ElevenLabs deprecates, each of which has a
+  replacement in the pack, and the streamed twins of tools that are. Charter now
+  ships 1060 tools across eighteen APIs.
 - **`openapi_to_pack.py` drafts multipart endpoints**, as `body_format="multipart"`
   with each `format: binary` field an `Upload` marked `FromContext()`, and takes
   **`--token-header`** for a spec that declares its API key as a header parameter

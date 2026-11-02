@@ -38,7 +38,7 @@ result = asyncio.run(elevenlabs.topics_get.ainvoke({"agentId": ...}))
 | --- | --- | --- |
 | `pageSize` | `integer` | Number of top-level topic groups to return. <span className="field-constraints">≥ 1; ≤ 100</span> |
 | `sortBy` | [TopicSortBy](/packs/elevenlabs/topics/objects#topicsortby) | Column to rank topics by. Use conversations for volume, sentiment with sort_direction=asc for the most negative topics, and frustration with sort_direction=desc for the most frustrated ones. Topics with no score are always ranked last. |
-| `sortDirection` | [SortDirection](/packs/elevenlabs/agents/objects#sortdirection) | Direction to sort topics. |
+| `sortDirection` | [SortDirection](/packs/elevenlabs/finetunes/objects#sortdirection) | Direction to sort topics. |
 | `fromUnixSecs` | `integer` | Start of the window to view topics for. When set with to_unix_secs, the completed daily topic-discovery runs in the range are aggregated together, so the window scopes the metrics as well as the topic set. Floored to the start of its UTC day because runs cover whole UTC days; aggregated_run_count reports how many runs were summed. Omit both bounds to get the single latest run. |
 | `toUnixSecs` | `integer` | End of the window to view topics for. |
 | `includeEvaluationCriteria` | `boolean` | Include the per-criteria evaluation breakdown on each topic's metrics. Pass false to drop it: it dominates the payload and the weighted success_rate is returned either way. Defaults to `true` when omitted. |

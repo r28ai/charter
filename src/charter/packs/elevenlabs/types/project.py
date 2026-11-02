@@ -9,7 +9,7 @@ Drafted from https://elevenlabs.io/docs/openapi/api-reference-2.json by scripts/
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated, List, Optional
 
 from pydantic import Field
 
@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     V1DubbingProjectGetParametersSortDirection,
     V1DubbingProjectPostRequestBodyContentMultipartFormDataSchemaModelId,
 )
-from charter.types import Body, Gloss, Path, Query, WireName
+from charter.types import Body, FromContext, Gloss, Path, Query, Upload, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -46,9 +46,22 @@ class DubbingProjectCreateRequest(PackModel):
     Preparation can take minutes on a long source, so we recommend passing `webhook_ids` to
     be notified when the project turns `ready` or `failed`, rather than polling for it.
 
-    API Reference: https://elevenlabs.io/docs/openapi/api-reference-2.json
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
     """
 
+    file: Annotated[
+        Optional[Upload],
+        Field(
+            None,
+            description=(
+                "The source media file to dub: an audio or video file of at most 3 GiB."
+                " Provide this or `source_url`, not both."
+            ),
+        ),
+        Body(),
+        FromContext(),
+    ]
     source_url: Annotated[
         Optional[str],
         Field(
@@ -60,7 +73,6 @@ class DubbingProjectCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("This tool cannot upload a file, so a URL here is how its input arrives."),
     ]
     reference: Annotated[
         Optional[str],
@@ -100,6 +112,41 @@ class DubbingProjectCreateRequest(PackModel):
         Body(),
         WireName("model_id"),
     ]
+    keyterms: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description=(
+                "Key terms to bias transcription and translation toward (for example, "
+                "product or brand names). At most 1,000 terms; each term at most 50 "
+                "characters and 5 words; the characters `<>{}[]\\` are not allowed. "
+                "Terms are trimmed and deduplicated. Repeat the field once per term, or"
+                " pass a single JSON array."
+            ),
+        ),
+        Body(),
+    ]
+    webhook_ids: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description=(
+                "IDs of workspace webhooks to notify as this project progresses — the "
+                "alternative to polling, and what we recommend. Each receives a "
+                "`dubbing_project_ready` or `dubbing_project_failed` event for the "
+                "project, and a `dubbing_language_completed` or "
+                "`dubbing_language_failed` event for every language under it; "
+                "`dubbing_language_completed` carries the output download URLs. At most"
+                " 3 IDs, each already configured in your workspace — see "
+                "[Webhooks](https://elevenlabs.io/docs/eleven-api/resources/webhooks) "
+                "for how to create one and verify its signature. Repeat the field once "
+                "per ID, or pass a single JSON array or comma-separated string. "
+                "Delivery is best-effort and can repeat, so we recommend handling "
+                "events idempotently."
+            ),
+        ),
+        Body(),
+    ]
     target_language: Annotated[
         Optional[str],
         Field(
@@ -117,6 +164,25 @@ class DubbingProjectCreateRequest(PackModel):
             ),
         ),
         Body(),
+    ]
+    transcript: Annotated[
+        Optional[Upload],
+        Field(
+            None,
+            description=(
+                "Enterprise only. Optional JSON transcript to use instead of "
+                'transcribing the source: a `{"segments": [...]}` document, at most '
+                "20,000 segments and 4 MiB. See [Bring your own "
+                "transcript](https://elevenlabs.io/docs/eleven-api/guides/how-to/dubbing/bring-your-own-transcript)"
+                " for the segment fields and their constraints. `source_language` is "
+                "required whenever a transcript is provided. If any segment carries a "
+                "`translation`, `target_language` is required and every segment must "
+                "carry one; those translations seed the target created via "
+                "`target_language`, which then skips machine translation."
+            ),
+        ),
+        Body(),
+        FromContext(),
     ]
 
 

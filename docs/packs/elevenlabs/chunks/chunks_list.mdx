@@ -36,7 +36,7 @@ result = asyncio.run(elevenlabs.chunks_list.ainvoke({"documentationId": ..., "em
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `embeddingModel` <span className="required" title="required">*</span> | [EmbeddingModelEnum](/packs/elevenlabs/chunk/objects#embeddingmodelenum) | The embedding model used to retrieve the chunk. |
+| `embeddingModel` <span className="required" title="required">*</span> | [EmbeddingModelEnum](/packs/elevenlabs/document/objects#embeddingmodelenum) | The embedding model used to retrieve the chunk. |
 | `pageSize` | `integer` | How many documents to return at maximum. Can not exceed 100, defaults to 30. <span className="field-constraints">≥ 1; ≤ 100</span> |
 | `cursor` | `string` | Used for fetching next page. Cursor is returned in the response. |
 

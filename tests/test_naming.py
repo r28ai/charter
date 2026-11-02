@@ -274,10 +274,10 @@ def test_naming_a_server_after_its_pack_is_what_the_budget_cannot_afford():
         "mcp__charter-gsheets__gsheets_spreadsheets_developer_metadata_search",
     ], "the per-pack overruns changed; re-check the advice in docs/using/mcp.mdx"
     # `charter-elevenlabs` spends eleven characters, and that pack's names are long.
-    assert len([c for c in over if "charter-elevenlabs" in c]) == 28, (
+    assert len([c for c in over if "charter-elevenlabs" in c]) == 29, (
         "the per-pack overruns changed; re-check the advice in docs/using/mcp.mdx"
     )
-    assert len(over) == 30
+    assert len(over) == 31
 
 
 def test_qualifying_is_a_single_pass_over_its_input():

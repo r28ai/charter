@@ -16,14 +16,17 @@ from pydantic import Field
 from charter.packs.elevenlabs.types.common import (
     FinetuneCreatedBy,
     FinetuneVisibility,
+    MusicModelID,
     UpdateMusicFinetuneRequestModelVisibility,
     V1MusicFinetunesGetParametersSort,
     V1MusicFinetunesGetParametersSortDirection,
+    V1MusicFinetunesPostRequestBodyContentMultipartFormDataSchemaVisibility,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, FromContext, Gloss, Path, Query, Upload, WireName
 from charter.types.model import PackModel
 
 __all__ = [
+    "FinetunesCreateRequest",
     "FinetunesListRequest",
     "FinetunesGetRequest",
     "FinetunesDeleteRequest",
@@ -157,4 +160,54 @@ class FinetunesUpdateRequest(PackModel):
         Optional[UpdateMusicFinetuneRequestModelVisibility],
         Field(None, description="Finetune visibility. Only 'private' and 'workspace' can be set."),
         Body(),
+    ]
+
+
+class FinetunesCreateRequest(PackModel):
+    """Create Music Finetune
+
+    Create a new music finetune
+
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
+    """
+
+    name: Annotated[
+        str,
+        Field(
+            ...,
+            min_length=5,
+            max_length=200,
+            description="Name for the finetune (5-200 characters).",
+        ),
+        Body(),
+    ]
+    primary_genre: Annotated[
+        str,
+        Field(..., description="Primary musical genre of the finetune."),
+        Body(),
+    ]
+    files: Annotated[
+        Optional[List[Upload]],
+        Field(None, description="Audio files to train on."),
+        Body(),
+        FromContext(),
+    ]
+    tags: Annotated[
+        Optional[List[str]],
+        Field(None, description="Tags to associate with the finetune."),
+        Body(),
+        Gloss("Defaults to `[]` when omitted."),
+    ]
+    visibility: Annotated[
+        Optional[V1MusicFinetunesPostRequestBodyContentMultipartFormDataSchemaVisibility],
+        Field(None, description="Finetune visibility. Only 'private' and 'workspace' can be set."),
+        Body(),
+    ]
+    model_id_: Annotated[
+        Optional[MusicModelID],
+        Field(None, description="The model to create a finetune for."),
+        Body(),
+        WireName("model_id"),
+        Gloss("Defaults to `music_v1` when omitted."),
     ]

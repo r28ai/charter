@@ -33,7 +33,7 @@ result = asyncio.run(elevenlabs.knowledge_base_list.ainvoke({}))
 | `parentFolderId` | `string` | If set, the endpoint will return only documents that are direct children of the given folder. |
 | `ancestorFolderId` | `string` | If set, the endpoint will return only documents that are descendants of the given folder. |
 | `foldersFirst` | `boolean` | Whether folders should be returned first in the list of documents. Defaults to `false` when omitted. |
-| `sortDirection` | [SortDirection](/packs/elevenlabs/agents/objects#sortdirection) | The direction to sort the results |
+| `sortDirection` | [SortDirection](/packs/elevenlabs/finetunes/objects#sortdirection) | The direction to sort the results |
 | `sortBy` | [KnowledgeBaseSortBy](/packs/elevenlabs/knowledge_base/objects#knowledgebasesortby) | The field to sort the results by |
 | `cursor` | `string` | Used for fetching next page. Cursor is returned in the response. |
 

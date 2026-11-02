@@ -13,10 +13,11 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Gloss, Path, Query
+from charter.types import Body, FromContext, Gloss, Path, Query, Upload
 from charter.types.model import PackModel
 
 __all__ = [
+    "AssetsCreateRequest",
     "AssetsListRequest",
     "AssetsGetRequest",
     "AssetsDeleteRequest",
@@ -81,4 +82,26 @@ class AssetsDeleteRequest(PackModel):
         str,
         Field(..., description="ID of the asset."),
         Path(),
+    ]
+
+
+class AssetsCreateRequest(PackModel):
+    """Upload Asset
+
+    Upload a new asset.
+
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
+    """
+
+    asset: Annotated[
+        Upload,
+        Field(..., description="The file to upload."),
+        Body(),
+        FromContext(),
+    ]
+    name: Annotated[
+        str,
+        Field(..., description="Display name for the asset."),
+        Body(),
     ]

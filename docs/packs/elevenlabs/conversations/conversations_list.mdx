@@ -65,6 +65,6 @@ result = asyncio.run(elevenlabs.conversations_list.ainvoke({}))
 | `terminationReasons` | `string`[] | Filter conversations by their stored termination_reason (metadata.termination_reason). Repeat param to match any of several. |
 | `guardrailTypes` | [GuardrailType](/packs/elevenlabs/conversations/objects#guardrailtype)[] | Filter to conversations where a guardrail of any of these types triggered (metadata.triggered_guardrails.guardrail_type). Repeat param to match any of several. |
 | `customGuardrailNames` | `string`[] | Filter to conversations where a custom guardrail with any of these names triggered (metadata.triggered_guardrails.guardrail_name). Only custom guardrails carry a name. Repeat param to match any of several. |
-| `sortDirection` | [SortDirection](/packs/elevenlabs/agents/objects#sortdirection) | The direction to sort conversations by call start time. Defaults to descending (newest first). |
+| `sortDirection` | [SortDirection](/packs/elevenlabs/finetunes/objects#sortdirection) | The direction to sort conversations by call start time. Defaults to descending (newest first). |
 
 </div>

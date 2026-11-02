@@ -14,10 +14,11 @@ from typing import Annotated, List, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import KnowledgeBaseDependentType
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, FromContext, Gloss, Path, Query, Upload
 from charter.types.model import PackModel
 
 __all__ = [
+    "DocumentsCreateFromFileRequest",
     "DocumentsDeleteRequest",
     "DocumentsGetRequest",
     "DocumentsUpdateRequest",
@@ -499,4 +500,41 @@ class DocumentsGetBulkAgentsRequest(PackModel):
         List[str],
         Field(..., description="The ids of documents or folders from the knowledge base."),
         Body(envelop=True),
+    ]
+
+
+class DocumentsCreateFromFileRequest(PackModel):
+    """Create File Document
+
+    Create a knowledge base document generated form the uploaded file.
+
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
+    """
+
+    file: Annotated[
+        Upload,
+        Field(
+            ...,
+            description=(
+                "Documentation that the agent will have access to in order to interact with users."
+            ),
+        ),
+        Body(),
+        FromContext(),
+    ]
+    name: Annotated[
+        Optional[str],
+        Field(None, min_length=1, description="A custom, human-readable name for the document."),
+        Body(),
+    ]
+    parent_folder_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "If set, the created document or folder will be placed inside the given folder."
+            ),
+        ),
+        Body(),
     ]

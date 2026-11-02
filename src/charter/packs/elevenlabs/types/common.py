@@ -18,6 +18,25 @@ from charter.types import Gloss, Mode, WireName
 from charter.types.model import PackModel, resolve_forward_refs
 
 __all__ = [
+    "ExportOptionsDocx",
+    "ExportOptionsHtml",
+    "ExportOptionsPdf",
+    "ExportOptionsSegmentedJson",
+    "ExportOptionsSrt",
+    "ExportOptionsTxt",
+    "ExportOptions",
+    "AdditionalFormats",
+    "V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaWebhookMetadata",
+    "V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaEntityDetection",
+    "V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaEntityRedaction",
+    "V1MusicUploadPostRequestBodyContentMultipartFormDataSchemaExtractCompositionPlan",
+    "V1MusicStemSeparationPostRequestBodyContentMultipartFormDataSchemaStemVariationId",
+    "V1MusicFinetunesPostRequestBodyContentMultipartFormDataSchemaVisibility",
+    "V1VoicesVoiceIdEditPostRequestBodyContentMultipartFormDataSchemaLabels",
+    "V1VoicesAddPostRequestBodyContentMultipartFormDataSchemaLabels",
+    "V1VoiceChangerVoiceIdPostParametersOutputFormat",
+    "V1VoiceChangerVoiceIdPostRequestBodyContentMultipartFormDataSchemaFileFormat",
+    "V1AudioIsolationPostRequestBodyContentMultipartFormDataSchemaFileFormat",
     "PositionInput",
     "WorkflowEndNodeOutcome",
     "AgentWorkflowRequestModelNodesEnd",
@@ -396,7 +415,6 @@ __all__ = [
     "UserFeedback",
     "ConversationHistoryTranscriptCommonModelInput",
     "ToolMockConfig",
-    "ConversationSimulationSpecification",
     "ExpiresAfter",
     "AudioInputPacing",
     "AudioFormat",
@@ -792,19 +810,6 @@ __all__ = [
     "WorkspaceResourceType",
     "BodyShareWorkspaceResourceV1WorkspaceResourcesResourceIdSharePostRole",
     "WorkspaceWebhookEventType",
-    "V1DubbingPostRequestBodyContentMultipartFormDataSchemaMode",
-    "V1DubbingGetParametersDubbingStatus",
-    "V1DubbingGetParametersDubbingStatusesSchemaItems",
-    "V1DubbingGetParametersDubbingModelsSchemaItems",
-    "V1DubbingGetParametersCreationSourcesSchemaItems",
-    "V1DubbingGetParametersFilterByCreator",
-    "V1DubbingGetParametersOrderBy",
-    "V1DubbingGetParametersOrderDirection",
-    "V1DubbingDubbingIdTranscriptsLanguageCodeFormatFormatTypeGetParametersFormatType",
-    "V1DubbingDubbingIdTranscriptLanguageCodeGetParametersFormatType",
-    "BreakdownTypes",
-    "UsageAggregationInterval",
-    "MetricType",
 ]
 
 
@@ -10673,33 +10678,6 @@ class ToolMockConfig(PackModel):
     ]
 
 
-class ConversationSimulationSpecification(PackModel):
-    """A specification that will be used to simulate a conversation between an agent and an AI user."""
-
-    simulated_user_config: Annotated[
-        AgentConfigAPIModelInput,
-        Field(...),
-    ]
-    tool_mock_config: Annotated[
-        Optional[Dict[str, ToolMockConfig]],
-        Field(None),
-    ]
-    partial_conversation_history: Annotated[
-        Optional[List[ConversationHistoryTranscriptCommonModelInput]],
-        Field(
-            None,
-            description=(
-                "A partial conversation history to start the simulation from. If empty,"
-                " simulation starts fresh."
-            ),
-        ),
-    ]
-    dynamic_variables: Annotated[
-        Optional[Dict[str, Any]],
-        Field(None),
-    ]
-
-
 class ExpiresAfter(PackModel):
     """ExpiresAfter"""
 
@@ -17501,76 +17479,250 @@ WorkspaceWebhookEventType = Literal[
 ]
 
 
-V1DubbingPostRequestBodyContentMultipartFormDataSchemaMode = Literal["automatic", "manual"]
+V1VoicesAddPostRequestBodyContentMultipartFormDataSchemaLabels = Union[Dict[str, str], str]
 
+V1VoiceChangerVoiceIdPostParametersOutputFormat = V1TextToSpeechVoiceIdPostParametersOutputFormat
 
-V1DubbingGetParametersDubbingStatus = Literal["dubbing", "dubbed", "failed"]
+V1VoiceChangerVoiceIdPostRequestBodyContentMultipartFormDataSchemaFileFormat = Literal[
+    "pcm_s16le_16", "other"
+]
 
-
-V1DubbingGetParametersDubbingStatusesSchemaItems = Literal[
-    "queued", "preparing", "dubbing", "dubbed", "failed"
+V1AudioIsolationPostRequestBodyContentMultipartFormDataSchemaFileFormat = Literal[
+    "pcm_s16le_16", "other"
 ]
 
 
-V1DubbingGetParametersDubbingModelsSchemaItems = Literal["dubbing_v1", "dubbing_v2"]
+class ExportOptionsDocx(PackModel):
+    """DocxExportOptions variant"""
+
+    format: Annotated[
+        Literal["docx"],
+        Field(..., description="Discriminator value: docx"),
+    ]
+    include_speakers: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    include_timestamps: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    segment_on_silence_longer_than_s: Annotated[
+        Optional[float],
+        Field(None),
+    ]
+    max_segment_duration_s: Annotated[
+        Optional[float],
+        Field(None),
+    ]
+    max_segment_chars: Annotated[
+        Optional[int],
+        Field(None),
+    ]
 
 
-V1DubbingGetParametersCreationSourcesSchemaItems = Literal["flow_node", "dubbing_ui", "dubbing_api"]
+class ExportOptionsHtml(PackModel):
+    """HtmlExportOptions variant"""
+
+    format: Annotated[
+        Literal["html"],
+        Field(...),
+    ]
+    include_speakers: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    include_timestamps: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    segment_on_silence_longer_than_s: Annotated[
+        Optional[float],
+        Field(None),
+    ]
+    max_segment_duration_s: Annotated[
+        Optional[float],
+        Field(None),
+    ]
+    max_segment_chars: Annotated[
+        Optional[int],
+        Field(None),
+    ]
 
 
-V1DubbingGetParametersFilterByCreator = Literal["personal", "others", "all"]
+class ExportOptionsPdf(PackModel):
+    """PdfExportOptions variant"""
+
+    format: Annotated[
+        Literal["pdf"],
+        Field(...),
+    ]
+    include_speakers: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    include_timestamps: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    segment_on_silence_longer_than_s: Annotated[
+        Optional[float],
+        Field(None),
+    ]
+    max_segment_duration_s: Annotated[
+        Optional[float],
+        Field(None),
+    ]
+    max_segment_chars: Annotated[
+        Optional[int],
+        Field(None),
+    ]
 
 
-V1DubbingGetParametersOrderBy = Literal["created_at", "name"]
+class ExportOptionsSegmentedJson(PackModel):
+    """SegmentedJsonExportOptions variant"""
+
+    format: Annotated[
+        Literal["segmented_json"],
+        Field(...),
+    ]
+    include_speakers: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    include_timestamps: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    segment_on_silence_longer_than_s: Annotated[
+        Optional[float],
+        Field(None),
+    ]
+    max_segment_duration_s: Annotated[
+        Optional[float],
+        Field(None),
+    ]
+    max_segment_chars: Annotated[
+        Optional[int],
+        Field(None),
+    ]
 
 
-V1DubbingGetParametersOrderDirection = Literal["DESCENDING", "ASCENDING"]
+class ExportOptionsSrt(PackModel):
+    """SrtExportOptions variant"""
+
+    format: Annotated[
+        Literal["srt"],
+        Field(...),
+    ]
+    max_characters_per_line: Annotated[
+        Optional[int],
+        Field(None),
+        Gloss("Defaults to `42` when omitted."),
+    ]
+    include_speakers: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `false` when omitted."),
+    ]
+    include_timestamps: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    segment_on_silence_longer_than_s: Annotated[
+        Optional[float],
+        Field(None),
+        Gloss("Defaults to `0.8` when omitted."),
+    ]
+    max_segment_duration_s: Annotated[
+        Optional[float],
+        Field(None),
+        Gloss("Defaults to `4` when omitted."),
+    ]
+    max_segment_chars: Annotated[
+        Optional[int],
+        Field(None),
+        Gloss("Defaults to `84` when omitted."),
+    ]
 
 
-V1DubbingDubbingIdTranscriptsLanguageCodeFormatFormatTypeGetParametersFormatType = Literal[
-    "srt", "webvtt", "json"
+class ExportOptionsTxt(PackModel):
+    """TxtExportOptions variant"""
+
+    format: Annotated[
+        Literal["txt"],
+        Field(...),
+    ]
+    max_characters_per_line: Annotated[
+        Optional[int],
+        Field(None),
+        Gloss("Defaults to `100` when omitted."),
+    ]
+    include_speakers: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    include_timestamps: Annotated[
+        Optional[bool],
+        Field(None),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    segment_on_silence_longer_than_s: Annotated[
+        Optional[float],
+        Field(None),
+    ]
+    max_segment_duration_s: Annotated[
+        Optional[float],
+        Field(None),
+    ]
+    max_segment_chars: Annotated[
+        Optional[int],
+        Field(None),
+    ]
+
+
+ExportOptions = Union[
+    ExportOptionsDocx,
+    ExportOptionsHtml,
+    ExportOptionsPdf,
+    ExportOptionsSegmentedJson,
+    ExportOptionsSrt,
+    ExportOptionsTxt,
 ]
 
+AdditionalFormats = List[ExportOptions]
 
-V1DubbingDubbingIdTranscriptLanguageCodeGetParametersFormatType = (
-    V1DubbingDubbingIdTranscriptsLanguageCodeFormatFormatTypeGetParametersFormatType
-)
-
-
-BreakdownTypes = Literal[
-    "none",
-    "voice",
-    "voice_multiplier",
-    "user",
-    "groups",
-    "api_keys",
-    "all_api_keys",
-    "product_type",
-    "model",
-    "resource",
-    "request_queue",
-    "region",
-    "subresource_id",
-    "reporting_workspace_id",
-    "has_api_key",
-    "request_source",
+V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaWebhookMetadata = Union[
+    str, Dict[str, Any]
 ]
 
+V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaEntityDetection = Union[str, List[str]]
 
-UsageAggregationInterval = Literal["hour", "day", "week", "month", "cumulative"]
+V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaEntityRedaction = Union[str, List[str]]
 
-
-MetricType = Literal[
-    "credits",
-    "tts_characters",
-    "minutes_used",
-    "request_count",
-    "ttfb_avg",
-    "ttfb_p95",
-    "fiat_units_spent",
-    "concurrency",
-    "concurrency_average",
+V1MusicUploadPostRequestBodyContentMultipartFormDataSchemaExtractCompositionPlan = Union[
+    bool, MusicModelID
 ]
+
+V1MusicStemSeparationPostRequestBodyContentMultipartFormDataSchemaStemVariationId = Literal[
+    "two_stems_v1", "six_stems_v1"
+]
+
+V1MusicFinetunesPostRequestBodyContentMultipartFormDataSchemaVisibility = Literal[
+    "private", "workspace"
+]
+
+V1VoicesVoiceIdEditPostRequestBodyContentMultipartFormDataSchemaLabels = Union[Dict[str, str], str]
 
 
 resolve_forward_refs(

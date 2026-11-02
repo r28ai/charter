@@ -32,8 +32,20 @@ result = asyncio.run(elevenlabs.content_update.ainvoke({"projectId": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `fromUrl` | `string` | An optional URL from which we will extract content to initialize the Studio project. If this is set, 'from_url' and 'from_content' must be null. If neither 'from_url', 'from_document', 'from_content' are provided we will initialize the Studio project as blank. This tool cannot upload a file, so a URL here is how its input arrives. |
+| `fromUrl` | `string` | An optional URL from which we will extract content to initialize the Studio project. If this is set, 'from_url' and 'from_content' must be null. If neither 'from_url', 'from_document', 'from_content' are provided we will initialize the Studio project as blank. |
 | `fromContentJson` | `string` | An optional content to initialize the Studio project with. If this is set, 'from_url' and 'from_document' must be null. If neither 'from_url', 'from_document', 'from_content' are provided we will initialize the Studio project as blank. Example: [&#123;"name": "Chapter A", "blocks": [&#123;"sub_type": "p", "nodes": [&#123;"voice_id": "6lCwbsX1yVjD49QmpkT0", "text": "A", "type": "tts_node"&#125;, &#123;"voice_id": "6lCwbsX1yVjD49QmpkT1", "text": "B", "type": "tts_node"&#125;]&#125;, &#123;"sub_type": "h1", "nodes": [&#123;"voice_id": "6lCwbsX1yVjD49QmpkT0", "text": "C", "type": "tts_node"&#125;, &#123;"voice_id": "6lCwbsX1yVjD49QmpkT1", "text": "D", "type": "tts_node"&#125;]&#125;]&#125;, &#123;"name": "Chapter B", "blocks": [&#123;"sub_type": "p", "nodes": [&#123;"voice_id": "6lCwbsX1yVjD49QmpkT0", "text": "E", "type": "tts_node"&#125;, &#123;"voice_id": "6lCwbsX1yVjD49QmpkT1", "text": "F", "type": "tts_node"&#125;]&#125;, &#123;"sub_type": "h2", "nodes": [&#123;"voice_id": "6lCwbsX1yVjD49QmpkT0", "text": "G", "type": "tts_node"&#125;, &#123;"voice_id": "6lCwbsX1yVjD49QmpkT1", "text": "H", "type": "tts_node"&#125;]&#125;]&#125;] |
 | `autoConvert` | `boolean` | Whether to auto convert the Studio project to audio or not. Defaults to `false` when omitted. |
+
+</div>
+
+## From your application
+
+Passed by your application in `context=` on each call, never by the model: these are absent from the schema it fills in. A file is an [`Upload`](/reference/markers#upload).
+
+<div className="reference-table">
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `from_document` | `Upload` | An optional .epub, .pdf, .txt or similar file can be provided. If provided, we will initialize the Studio project with its content. If this is set, 'from_url' and 'from_content' must be null. If neither 'from_url', 'from_document', 'from_content' are provided we will initialize the Studio project as blank. |
 
 </div>

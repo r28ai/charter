@@ -48,8 +48,8 @@ The cost is the schemas, so serve the packs you need rather than all eighteen:
 | `gsheets` | 17 | 62,705 |
 | `notion` | 35 | 67,811 |
 | `linear` | 128 | 95,929 |
-| `elevenlabs` | 353 | 549,572 |
-| all eighteen | 1040 | 1,047,420 |
+| `elevenlabs` | 373 | 556,003 |
+| all eighteen | 1060 | 1,053,851 |
 
 A [projection](/tools/projections) is how a pack gets smaller without losing a tool you use. Claude Code defers MCP schemas with its own tool search once they grow large, so there the size costs little.
 
@@ -143,7 +143,7 @@ agent = LlmAgent(name="assistant", model="gemini-2.5-flash", tools=[charter])
 
 </CodeGroup>
 
-**One entry, however many packs.** Name the server `charter` and give `--pack` a list. This is worth getting right, because the name your host composes is built from the key you write here, not from anything the server reports. Under `charter` a tool arrives as `mcp__charter__gsheets_values_get`; under a key named after the pack, `charter-gsheets`, it arrives as `mcp__charter-gsheets__gsheets_values_get`, which says `gsheets` twice and spends eight more of the 64 characters a function name is allowed. Two gsheets tools stop being callable that way, and under `charter-elevenlabs`, which spends eleven, twenty-eight ElevenLabs tools do.
+**One entry, however many packs.** Name the server `charter` and give `--pack` a list. This is worth getting right, because the name your host composes is built from the key you write here, not from anything the server reports. Under `charter` a tool arrives as `mcp__charter__gsheets_values_get`; under a key named after the pack, `charter-gsheets`, it arrives as `mcp__charter-gsheets__gsheets_values_get`, which says `gsheets` twice and spends eight more of the 64 characters a function name is allowed. Two gsheets tools stop being callable that way, and under `charter-elevenlabs`, which spends eleven, twenty-nine ElevenLabs tools do.
 
 **Tool names carry one underscore.** `gmail_messages_list`, never `gmail__messages_list`: hosts join server and tool with `__`, and Grok Build drops any tool whose own name contains it. See [naming](/tools/naming).
 

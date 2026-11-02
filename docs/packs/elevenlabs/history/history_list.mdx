@@ -32,7 +32,7 @@ result = asyncio.run(elevenlabs.history_list.ainvoke({}))
 | `model_id` | `string` | Search term used for filtering history items. If provided, source becomes required. |
 | `dateBeforeUnix` | `integer` | Unix timestamp to filter history items before this date (exclusive). |
 | `dateAfterUnix` | `integer` | Unix timestamp to filter history items after this date (inclusive). |
-| `sortDirection` | [SortDirection](/packs/elevenlabs/agents/objects#sortdirection) | Sort direction for the results. Defaults to `desc` when omitted. |
+| `sortDirection` | [SortDirection](/packs/elevenlabs/finetunes/objects#sortdirection) | Sort direction for the results. Defaults to `desc` when omitted. |
 | `search` | `string` | search term used for filtering |
 | `source` | [V1HistoryGetParametersSourceSchema](/packs/elevenlabs/history/objects#v1historygetparameterssourceschema) | Source of the generated history item |
 

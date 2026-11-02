@@ -17,12 +17,14 @@ from charter.packs.elevenlabs.types.common import (
     BodyAddAPronunciationDictionaryV1PronunciationDictionariesAddFromRulesPostRulesItems,
     BodyAddAPronunciationDictionaryV1PronunciationDictionariesAddFromRulesPostWorkspaceAccess,
     PronunciationDictionaryVersionLocatorDBModel,
+    V1PronunciationDictionariesAddFromFilePostRequestBodyContentMultipartFormDataSchemaWorkspaceAccess,
     V1PronunciationDictionariesGetParametersSortSchema,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, FromContext, Gloss, Path, Query, Upload
 from charter.types.model import PackModel
 
 __all__ = [
+    "PronunciationDictionariesUploadRequest",
     "PronunciationDictionariesCreateRequest",
     "PronunciationDictionariesGetRequest",
     "PronunciationDictionariesUpdateRequest",
@@ -255,4 +257,55 @@ class ProjectsPronunciationDictionariesAddRequest(PackModel):
         ),
         Body(),
         Gloss("Defaults to `true` when omitted."),
+    ]
+
+
+class PronunciationDictionariesUploadRequest(PackModel):
+    """Create a pronunciation dictionary from a file
+
+    Creates a new pronunciation dictionary from a lexicon .PLS file
+
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
+    """
+
+    name: Annotated[
+        str,
+        Field(
+            ...,
+            description="The name of the pronunciation dictionary, used for identification only.",
+        ),
+        Body(),
+    ]
+    file: Annotated[
+        Optional[Upload],
+        Field(
+            None,
+            description="A lexicon .pls file which we will use to initialize the project with.",
+        ),
+        Body(),
+        FromContext(),
+    ]
+    description: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "A description of the pronunciation dictionary, used for identification only."
+            ),
+        ),
+        Body(),
+    ]
+    workspace_access: Annotated[
+        Optional[
+            V1PronunciationDictionariesAddFromFilePostRequestBodyContentMultipartFormDataSchemaWorkspaceAccess
+        ],
+        Field(
+            None,
+            description=(
+                "Should be one of 'admin', 'editor' or 'viewer'. If not provided, "
+                "defaults to no access."
+            ),
+        ),
+        Body(),
     ]

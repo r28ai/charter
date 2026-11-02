@@ -28,7 +28,7 @@ result = asyncio.run(elevenlabs.speech_engine_list.ainvoke({}))
 | --- | --- | --- |
 | `pageSize` | `integer` | How many Speech Engines to return at maximum. Can not exceed 100, defaults to 30. <span className="field-constraints">≤ 100</span> |
 | `search` | `string` | Search term to filter Speech Engines by name |
-| `sortDirection` | [SortDirection](/packs/elevenlabs/agents/objects#sortdirection) | The direction to sort the results |
+| `sortDirection` | [SortDirection](/packs/elevenlabs/finetunes/objects#sortdirection) | The direction to sort the results |
 | `sortBy` | [AgentSortBy](/packs/elevenlabs/agents/objects#agentsortby) | The field to sort the results by |
 | `cursor` | `string` | Used for fetching next page. Cursor is returned in the response. |
 

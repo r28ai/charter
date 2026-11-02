@@ -16,8 +16,9 @@ from __future__ import annotations
 
 import json
 import typing
-from typing import Any, Literal, Union, get_args, get_origin
-from urllib.parse import parse_qsl
+from email import policy as email_policy
+from email.parser import BytesParser
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union, get_args, get_origin
 
 import annotated_types
 import httpx
@@ -26,10 +27,10 @@ import pytest
 import respx
 from pydantic import BaseModel
 
-from charter import CredentialError
+from charter import CredentialError, Upload
 from charter.packs import elevenlabs
-from charter.types import Body, Header, Path, Query, WireName
-from charter.types.errors import InsufficientScope
+from charter.types import Body, FromContext, Header, Path, Query, WireName
+from charter.types.errors import ContextError, InsufficientScope, ToolValidationError
 
 API = "https://api.elevenlabs.io/"
 
@@ -154,48 +155,128 @@ async def test_a_json_body_is_snake_case_with_its_nested_objects():
     }
 
 
+def _parts(request: httpx.Request) -> List[Tuple[str, Optional[str], bytes]]:
+    """A multipart body as (name, filename, content) per part, read by the stdlib."""
+    head = f"Content-Type: {request.headers['content-type']}\r\n\r\n".encode()
+    message = BytesParser(policy=email_policy.HTTP).parsebytes(head + request.content)
+    return [
+        (
+            part.get_param("name", header="content-disposition"),
+            part.get_filename(),
+            part.get_payload(decode=True) or b"",
+        )
+        for part in message.iter_parts()
+    ]
+
+
+def _fields(request: httpx.Request) -> Dict[str, Any]:
+    """The parts that are not files, as name -> text, or a list where a name repeats."""
+    fields: Dict[str, Any] = {}
+    for name, filename, content in _parts(request):
+        if filename is not None:
+            continue
+        text = content.decode()
+        if name in fields:
+            held = fields[name]
+            fields[name] = [*held, text] if isinstance(held, list) else [held, text]
+        else:
+            fields[name] = text
+    return fields
+
+
 @respx.mock
-async def test_a_multipart_endpoint_with_a_url_in_place_of_the_file_is_sent_as_a_form():
-    """FastAPI reads form fields from a urlencoded body too; JSON it refuses with 422."""
+async def test_a_file_the_host_passes_is_a_file_part_beside_the_model_s_fields():
+    """The model chose the model and the terms; the host supplied the recording."""
     route = respx.post(f"{API}v1/speech-to-text").mock(
         return_value=httpx.Response(200, json={"text": "Hello."})
     )
+    recording = bytes(range(256)) * 4
     await elevenlabs.speech_to_text_convert.ainvoke(
-        model_id="scribe_v2",
-        cloud_storage_url="https://example.com/call.mp3",
-        diarize=True,
-        num_speakers=2,
+        {
+            "model_id": "scribe_v2",
+            "keyterms": ["Charter", "ElevenLabs"],
+            "diarize": True,
+            "num_speakers": 2,
+            "additional_formats": [{"format": "txt"}],
+        },
+        context={"file": Upload(recording, "call.mp3", "audio/mpeg")},
     )
     request = route.calls[0].request
-    assert request.headers["content-type"].startswith("application/x-www-form-urlencoded")
-    assert dict(parse_qsl(request.content.decode())) == {
+    assert request.headers["content-type"].startswith("multipart/form-data")
+    files = [(name, filename, content) for name, filename, content in _parts(request) if filename]
+    assert files == [("file", "call.mp3", recording)]
+    assert _fields(request) == {
         "model_id": "scribe_v2",
-        "cloud_storage_url": "https://example.com/call.mp3",
+        "keyterms": ["Charter", "ElevenLabs"],
         "diarize": "true",
         "num_speakers": "2",
+        # A structure is one JSON part: ElevenLabs ignores `additional_formats[0][format]`.
+        "additional_formats": '[{"format":"txt"}]',
     }
 
 
-def test_a_form_tool_offers_neither_the_file_nor_an_array():
-    """A file cannot be sent, and an array would go out as `a[0]=x`, which FastAPI ignores."""
-    form = [t for t in elevenlabs.TOOLS if t.body_format == "form"]
-    assert sorted(t.name for t in form) == [
-        "audio_native_create",
-        "content_update",
-        "dubbing_project_create",
-        "projects_create",
-        "speech_to_text_convert",
-        "voices_update",
+@respx.mock
+async def test_a_url_in_place_of_the_file_is_still_multipart():
+    route = respx.post(f"{API}v1/speech-to-text").mock(return_value=httpx.Response(200, json={}))
+    await elevenlabs.speech_to_text_convert.ainvoke(
+        model_id="scribe_v2", cloud_storage_url="https://example.com/call.mp3"
+    )
+    request = route.calls[0].request
+    assert request.headers["content-type"].startswith("multipart/form-data")
+    assert _fields(request) == {
+        "model_id": "scribe_v2",
+        "cloud_storage_url": "https://example.com/call.mp3",
+    }
+
+
+@respx.mock
+async def test_several_files_are_one_part_each_under_one_name():
+    route = respx.post(f"{API}v1/voices/add").mock(
+        return_value=httpx.Response(200, json={"voice_id": "v-1"})
+    )
+    await elevenlabs.ivc_create.ainvoke(
+        {"name": "Ada"},
+        context={
+            "files": [
+                Upload(b"RIFF-one", "one.wav", "audio/wav"),
+                Upload(b"RIFF-two", "two.wav", "audio/wav"),
+            ]
+        },
+    )
+    parts = _parts(route.calls[0].request)
+    assert [(n, f, c) for n, f, c in parts if f] == [
+        ("files", "one.wav", b"RIFF-one"),
+        ("files", "two.wav", b"RIFF-two"),
     ]
-    for tool in form:
-        for name, field in tool.args_schema.model_fields.items():
-            if not any(isinstance(m, Body) for m in field.metadata):
-                continue
-            assert "List[" not in str(field.annotation), f"{tool.name}.{name}"
-            assert "Dict[" not in str(field.annotation), f"{tool.name}.{name}"
-    stt = elevenlabs.speech_to_text_convert.llm_schema().model_fields
-    assert {"file", "keyterms", "additional_formats"}.isdisjoint(stt)
-    assert "file" not in elevenlabs.dubbing_project_create.llm_schema().model_fields
+
+
+def test_every_file_is_the_host_s_and_never_the_model_s():
+    """26 tools take a file; in each one it is withheld, for context, and named for it."""
+    from charter.egress import egress_map
+    from charter.naming import qualified_name
+
+    multipart = [t for t in elevenlabs.TOOLS if t.body_format == "multipart"]
+    assert len(multipart) == 26
+    for tool in multipart:
+        files = [
+            name
+            for name, field in tool.args_schema.model_fields.items()
+            if "Upload" in str(field.annotation)
+        ]
+        assert files, f"{tool.name} is multipart and takes no file"
+        offered = tool.llm_schema().model_fields
+        withheld = egress_map([tool])[qualified_name(tool)]["withheld"]
+        for name in files:
+            assert name not in offered, f"{tool.name}.{name} is offered to the model"
+            assert {"field": name, "reason": "context", "key": name} in withheld
+
+
+async def test_a_required_file_the_host_forgot_is_refused_before_sending():
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.route(url__startswith=API)
+        with pytest.raises(ContextError, match="'audio'"):
+            await elevenlabs.audio_isolation_convert.ainvoke({})
+        assert not route.called
 
 
 @respx.mock
@@ -275,6 +356,8 @@ def _minimal(annotation: Any, name: str, metadata: Any = ()) -> Any:
         floor = _bound(metadata, annotated_types.Ge, annotated_types.Gt)
         start = 0 if floor is None else getattr(floor, "ge", getattr(floor, "gt", 0))
         return annotation(start + 1) if annotation is int else start + 1.5
+    if annotation is Upload:
+        return Upload(f"{name} bytes".encode(), f"{name}.bin")
     if origin is Literal:
         return get_args(annotation)[0]
     if origin is list:
@@ -311,14 +394,18 @@ async def test_the_no_argument_call_sends_nothing_it_was_not_asked_to(tool):
     route = respx.route(method=tool.method, url__startswith=API).mock(
         return_value=httpx.Response(200, json={})
     )
-    args, query, body, headers = {}, {}, {}, {}
+    args, query, body, headers, context = {}, {}, {}, {}, {}
     for name, field in tool.args_schema.model_fields.items():
         if not field.is_required():
             continue
         wire = _wire_name(name, field)
         value = _minimal(field.annotation, name, field.metadata)
-        args[name] = value
         markers = field.metadata
+        # A file is the host's to pass, not an argument.
+        if any(isinstance(m, FromContext) for m in markers):
+            context[name] = value
+        else:
+            args[name] = value
         if any(isinstance(m, Path) for m in markers):
             continue
         if any(isinstance(m, Query) for m in markers):
@@ -327,7 +414,7 @@ async def test_the_no_argument_call_sends_nothing_it_was_not_asked_to(tool):
             headers[name] = value
         else:
             body[wire] = value
-    await tool.ainvoke(args)
+    await tool.ainvoke(args, context=context)
 
     request = route.calls[0].request
     params = request.url.params
@@ -350,11 +437,22 @@ async def test_the_no_argument_call_sends_nothing_it_was_not_asked_to(tool):
         expected = {**(tool.static_body or {}), **body[declared[0][0]]}
     if not expected:
         assert not request.content, f"{tool.name} sends {request.content!r}"
-    elif tool.body_format == "form":
-        sent = dict(parse_qsl(request.content.decode()))
-        assert sent == {
-            k: str(v).lower() if isinstance(v, bool) else str(v) for k, v in expected.items()
-        }
+    elif tool.body_format == "multipart":
+        sent: Dict[str, Any] = {}
+        for name, filename, content in _parts(request):
+            sent.setdefault(name, []).append(
+                Upload(content, filename) if filename else content.decode()
+            )
+        want: Dict[str, Any] = {}
+        for name, value in expected.items():
+            for item in value if isinstance(value, list) else [value]:
+                if isinstance(item, Upload):
+                    want.setdefault(name, []).append(Upload(item.content, item.filename))
+                else:
+                    want.setdefault(name, []).append(
+                        str(item).lower() if isinstance(item, bool) else str(item)
+                    )
+        assert sent == want, f"{tool.name} sends {sent}"
     else:
         assert json.loads(request.content) == expected, f"{tool.name} sends {request.content!r}"
 
@@ -443,14 +541,22 @@ def test_a_constant_of_false_is_still_a_constant():
     LiteralJsonSchemaProperty(type="boolean", constant_value=False, is_omitted=False)
 
 
-def test_speaker_roles_need_diarization_and_one_channel():
-    llm = elevenlabs.speech_to_text_convert.llm_schema()
+async def test_speaker_roles_need_diarization_and_one_channel():
+    """Checked on the call: a tool with a host-fed file runs its rules on the whole call,
+    the host's values merged in, before anything is sent."""
+    tool = elevenlabs.speech_to_text_convert
     base = {"model_id": "scribe_v2", "cloud_storage_url": "https://example.com/a.mp3"}
-    with pytest.raises(pydantic.ValidationError, match="requires diarize"):
-        llm(**base, detect_speaker_roles=True)
-    with pytest.raises(pydantic.ValidationError, match="use_multi_channel"):
-        llm(**base, detect_speaker_roles=True, diarize=True, use_multi_channel=True)
-    llm(**base, detect_speaker_roles=True, diarize=True)
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post(f"{API}v1/speech-to-text").mock(return_value=httpx.Response(200, json={}))
+        with pytest.raises(ToolValidationError, match="requires diarize"):
+            await tool.ainvoke({**base, "detect_speaker_roles": True})
+        with pytest.raises(ToolValidationError, match="use_multi_channel"):
+            await tool.ainvoke(
+                {**base, "detect_speaker_roles": True, "diarize": True, "use_multi_channel": True}
+            )
+        assert not route.called
+        await tool.ainvoke({**base, "detect_speaker_roles": True, "diarize": True})
+        assert route.called
 
 
 def test_hold_audio_is_the_server_s_to_set():
@@ -490,13 +596,13 @@ def test_a_template_run_takes_a_value_or_a_list_of_values():
     )
 
 
-def test_the_tools_that_need_a_file_and_the_deprecated_ones_are_not_offered():
+def test_the_streamed_twins_and_the_deprecated_operations_are_not_offered():
     names = {t.name for t in elevenlabs.TOOLS}
+    for here in ("ivc_create", "speech_to_speech_convert", "forced_alignment_create"):
+        assert here in names
     for gone in (
-        "ivc_create",
-        "speech_to_speech_convert",
-        "audio_isolation_convert",
-        "forced_alignment_create",
+        "speech_to_speech_stream",
+        "audio_isolation_stream",
         "text_to_speech_stream",
         "music_stream",
         # Deprecated, each with a replacement that is offered.
@@ -508,7 +614,7 @@ def test_the_tools_that_need_a_file_and_the_deprecated_ones_are_not_offered():
         assert gone not in names
     for replacement in ("dubbing_project_create", "voices_search", "tests_create"):
         assert replacement in names
-    assert len(elevenlabs.TOOLS) == 353
+    assert len(elevenlabs.TOOLS) == 373
 
 
 def test_the_numbered_operation_ids_are_named_for_what_they_act_on():

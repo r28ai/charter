@@ -16,11 +16,13 @@ from pydantic import Field
 from charter.packs.elevenlabs.types.common import (
     V1SharedVoicesGetParametersCategory,
     V1SharedVoicesGetParametersSort,
+    V1VoicesVoiceIdEditPostRequestBodyContentMultipartFormDataSchemaLabels,
 )
-from charter.types import Body, Gloss, Mode, Path, Query
+from charter.types import Body, FromContext, Gloss, Mode, Path, Query, Upload
 from charter.types.model import PackModel
 
 __all__ = [
+    "VoicesFindSimilarVoicesRequest",
     "VoicesGetSharedRequest",
     "VoicesShareRequest",
     "VoicesGetRequest",
@@ -255,7 +257,8 @@ class VoicesUpdateRequest(PackModel):
 
     Edit a voice created by you.
 
-    API Reference: https://elevenlabs.io/docs/openapi/api-reference-2.json
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
     """
 
     voice_id: Annotated[
@@ -281,6 +284,12 @@ class VoicesUpdateRequest(PackModel):
         ),
         Body(),
     ]
+    files: Annotated[
+        Optional[List[Upload]],
+        Field(None, description="Audio files to add to the voice"),
+        Body(),
+        FromContext(),
+    ]
     remove_background_noise: Annotated[
         Optional[bool],
         Field(
@@ -300,7 +309,7 @@ class VoicesUpdateRequest(PackModel):
         Body(),
     ]
     labels: Annotated[
-        Optional[str],
+        Optional[V1VoicesVoiceIdEditPostRequestBodyContentMultipartFormDataSchemaLabels],
         Field(
             None, description="Labels for the voice. Keys can be language, accent, gender, or age."
         ),
@@ -569,6 +578,48 @@ class VoicesReplicateToIsolatedEnvRequest(PackModel):
             description=(
                 "When true (default) the replicated voice keeps the same voice ID in "
                 "the target residency; set to false to assign a new voice ID."
+            ),
+        ),
+        Body(),
+    ]
+
+
+class VoicesFindSimilarVoicesRequest(PackModel):
+    """List similar voices
+
+    Returns a list of shared voices similar to the provided audio sample. If neither
+    similarity_threshold nor top_k is provided, we will apply default values.
+
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
+    """
+
+    audio_file: Annotated[
+        Optional[Upload],
+        Field(None),
+        Body(),
+        FromContext(),
+    ]
+    similarity_threshold: Annotated[
+        Optional[float],
+        Field(
+            None,
+            description=(
+                "Threshold for voice similarity between provided sample and library "
+                "voices. Values range from 0 to 2. The smaller the value the more "
+                "similar voices will be returned."
+            ),
+        ),
+        Body(),
+    ]
+    top_k: Annotated[
+        Optional[int],
+        Field(
+            None,
+            description=(
+                "Number of most similar voices to return. If similarity_threshold is "
+                "provided, less than this number of voices may be returned. Values "
+                "range from 1 to 100."
             ),
         ),
         Body(),

@@ -13,10 +13,11 @@ from typing import Annotated, List, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Gloss, Path
+from charter.types import Body, FromContext, Gloss, Path, Upload
 from charter.types.model import PackModel
 
 __all__ = [
+    "SamplesCreateRequest",
     "SamplesUpdateRequest",
     "SamplesDeleteRequest",
     "VoiceSamplesDeleteRequest",
@@ -159,4 +160,45 @@ class VoiceSamplesDeleteRequest(PackModel):
             ),
         ),
         Path(),
+    ]
+
+
+class SamplesCreateRequest(PackModel):
+    """Add Samples To Pvc Voice
+
+    Add audio samples to a PVC voice
+
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
+    """
+
+    voice_id: Annotated[
+        str,
+        Field(
+            ...,
+            description=(
+                "Voice ID to be used, you can use https://api.elevenlabs.io/v1/voices "
+                "to list all the available voices."
+            ),
+        ),
+        Path(),
+    ]
+    files: Annotated[
+        List[Upload],
+        Field(..., description="Audio files used to create the voice."),
+        Body(),
+        FromContext(),
+    ]
+    remove_background_noise: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "If set will remove background noise for voice samples using our audio "
+                "isolation model. If the samples do not include background noise, it "
+                "can make the quality worse."
+            ),
+        ),
+        Body(),
+        Gloss("Defaults to `false` when omitted."),
     ]

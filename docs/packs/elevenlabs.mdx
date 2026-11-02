@@ -6,7 +6,7 @@ sidebarTitle: "Overview"
 
 {/* generated:summary start — do not edit by hand; run scripts/generate_pack_docs.py */}
 <div className="pack-summary">
-  <span><Visibility for="humans"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg></Visibility>353 tools</span>
+  <span><Visibility for="humans"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg></Visibility>373 tools</span>
   <span><Visibility for="humans"><svg viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" /><path d="m21 2-9.6 9.6" /><circle cx="7.5" cy="15.5" r="5.5" /></svg></Visibility>API key</span>
 </div>
 {/* generated:summary end */}
@@ -84,7 +84,7 @@ elevenlabs_api_client = oauth_tool_factory(
     # the token is not sent in Authorization
     token_header="xi-api-key",
     pack="elevenlabs",
-    # except speech_to_text_convert, voices_update, dubbing_project_create, audio_native_create, projects_create and content_update
+    # except assets_create, audio_native_update, pronunciation_dictionaries_upload, forced_alignment_create, audio_isolation_convert, speech_to_speech_convert, voices_find_similar_voices, ivc_create, captcha_verify, verification_request, samples_create, finetunes_create, music_separate_stems, music_upload, music_video_to_music, avatar_create, document_update_file, documents_create_from_file, files_create, hold_audio_create, speech_to_text_convert, voices_update, dubbing_project_create, audio_native_create, projects_create and content_update
     body_format="json",
     array_format="repeat",
     body_case="snake",
@@ -101,7 +101,7 @@ elevenlabs_api_client = oauth_tool_factory(
 )
 
 # static_body is per tool, not per API: type differs across 2 of
-# 353 tools.
+# 373 tools.
 ```
 
 ```python With the pack
@@ -112,7 +112,7 @@ from charter.packs import elevenlabs
 elevenlabs.configure(api_key=os.environ["ELEVENLABS_API_KEY"])
 
 # The base URL, the casing, the envelope and the pagination are
-# already declared. 353 tools, ready to hand to a model:
+# already declared. 373 tools, ready to hand to a model:
 tools = elevenlabs.TOOLS
 ```
 
@@ -192,7 +192,7 @@ history_list = elevenlabs_api_client(
 ```
 
 <Note>
-Pagination is declared on `merge_proposals_list`, `agents_list`, `messages_text_search`, `messages_search`, `topics_get`, `tags_list`, `conversations_list`, `conversations_get_sip_messages`, `triage_tickets_list_for_workspace`, `triage_tickets_list`, `users_list`, `tools_list`, `tools_get_dependent_agents`, `executions_get`, `knowledge_base_list`, `chunks_list`, `crawl_jobs_list`, `knowledge_base_search`, `documents_get_agents`, `documents_get_bulk_agents`, `tests_list`, `invocations_list`, `phone_numbers_get_sip_messages`, `phone_numbers_list_v2`, `secrets_list`, `secrets_get_dependencies`, `environment_variables_list`, `finetunes_list`, `speech_engine_list`, `dubbing_project_list`, `language_list`, `pronunciation_dictionaries_list`, `flows_video_list`, `flows_image_list`, `flows_text_to_speech_list`, `templates_list`, `runs_list`, `assets_list`, `audit_logs_list`, `batch_calls_list`, `voices_search` and `history_list`. The other 311 take no cursor.
+Pagination is declared on `merge_proposals_list`, `agents_list`, `messages_text_search`, `messages_search`, `topics_get`, `tags_list`, `conversations_list`, `conversations_get_sip_messages`, `triage_tickets_list_for_workspace`, `triage_tickets_list`, `users_list`, `tools_list`, `tools_get_dependent_agents`, `executions_get`, `knowledge_base_list`, `chunks_list`, `crawl_jobs_list`, `knowledge_base_search`, `documents_get_agents`, `documents_get_bulk_agents`, `tests_list`, `invocations_list`, `phone_numbers_get_sip_messages`, `phone_numbers_list_v2`, `secrets_list`, `secrets_get_dependencies`, `environment_variables_list`, `finetunes_list`, `speech_engine_list`, `dubbing_project_list`, `language_list`, `pronunciation_dictionaries_list`, `flows_video_list`, `flows_image_list`, `flows_text_to_speech_list`, `templates_list`, `runs_list`, `assets_list`, `audit_logs_list`, `batch_calls_list`, `voices_search` and `history_list`. The other 331 take no cursor.
 </Note>
 {/* generated:wire end */}
 
@@ -201,20 +201,36 @@ reason in `detail`. Most list tools page on `has_more`, sending `next_cursor` ba
 as `cursor`; `voices_search`, `history_list` and `batch_calls_list` name theirs
 differently and declare their own.
 
-Six endpoints that take a file upload can also do without one — speech to text and
-dubbing projects from a URL, Studio projects from a URL or from content — and
-those are sent as a form, which the server reads as it reads a multipart upload. Audio comes back as `{"raw_base64", "content_type",
-"size_bytes"}`: save or play it in your own code rather than handing it to a model,
-where a few seconds of speech is tens of thousands of tokens.
+## Files
+
+Twenty-six tools take a file — speech to text, voice cloning, the voice changer,
+audio isolation, forced alignment, music upload, dubbing and Studio projects among
+them. A model has no recording to give, so the file is never one of its
+arguments: you pass it for the call, as an [`Upload`](/reference/markers#upload).
+
+```python
+from charter import Upload
+
+with open("call.mp3", "rb") as f:
+    recording = f.read()
+
+transcript = await elevenlabs.speech_to_text_convert.ainvoke(
+    {"model_id": "scribe_v2", "diarize": True},
+    context={"file": Upload(recording, "call.mp3", "audio/mpeg")},
+)
+```
+
+The model fills in `model_id` and `diarize`; it never sees `file`. Where ElevenLabs
+takes a URL instead, as speech to text and dubbing projects do, the model can give
+one and you pass nothing. A list is a repeated part and an object one part holding
+JSON, which is how ElevenLabs reads them.
+
+Audio comes back as `{"raw_base64", "content_type", "size_bytes"}`: save or play it
+in your own code rather than handing it to a model, where a few seconds of speech
+is tens of thousands of tokens.
 
 ## Limits
 
-- **A file cannot be uploaded.** Charter has no multipart body, so the
-  twenty-two endpoints whose input is a file are not here: instant voice cloning,
-  the voice changer, audio isolation, forced alignment, music upload and stem
-  separation, professional voice samples, avatars, hold audio, knowledge base and
-  conversation files, and assets among them. The form-encoded tools above also
-  cannot send an array, so speech to text's `keyterms`, for one, is not offered.
 - **Deprecated operations are left out**, each for the replacement beside it: the
   legacy dubbing API for the `dubbing_project_*` tools, `voices_get_all` for
   `voices_search`, conversation simulation for agent tests.
@@ -223,6 +239,8 @@ where a few seconds of speech is tens of thousands of tokens.
   ticket's assignee, an API key's `allowed_ips` — can be set but not cleared.
 - **One region.** Calls go to `api.elevenlabs.io`; the US, EU, India and
   Singapore data-residency hosts are not selectable.
+- **Streamed twins are left out.** The `/stream` routes return what the tool beside
+  them returns, and Charter reads a response whole either way.
 - **`agents_create` and `agents_update` are large**, about 255KB of schema each,
   because an agent's whole configuration is one request. A
   [projection](/tools/projections) keeps what an agent should set.
@@ -234,6 +252,296 @@ Each is a [`Tool`](/reference/tool), called with
 
 {/* generated:tools start — do not edit by hand; run scripts/generate_pack_docs.py */}
 <div className="tool-list">
+  <span className="tool-list-group">Assets</span>
+  <a className="tool-row" href="/packs/elevenlabs/assets/assets_create">
+    <span className="tool-row-head"><span className="tool-row-name">assets_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Upload a new asset.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/assets/assets_list">
+    <span className="tool-row-head"><span className="tool-row-name">assets_list</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">List assets in the workspace, most recently created first.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/assets/assets_get">
+    <span className="tool-row-head"><span className="tool-row-name">assets_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Retrieve a single asset by ID.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/assets/assets_delete">
+    <span className="tool-row-head"><span className="tool-row-name">assets_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
+    <span className="tool-row-desc">Delete an asset by ID.</span>
+  </a>
+  <span className="tool-list-group">Audio native</span>
+  <a className="tool-row" href="/packs/elevenlabs/audio_native/audio_native_update">
+    <span className="tool-row-head"><span className="tool-row-name">audio_native_update</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Updates content for the specific AudioNative Project.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/audio_native/audio_native_create">
+    <span className="tool-row-head"><span className="tool-row-name">audio_native_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Creates Audio Native enabled project, optionally starts conversion and returns project ID and embeddable HTML snippet.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/audio_native/audio_native_get_settings">
+    <span className="tool-row-head"><span className="tool-row-name">audio_native_get_settings</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Get player settings for the specific project.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/audio_native/audio_native_update_content_from_url">
+    <span className="tool-row-head"><span className="tool-row-name">audio_native_update_content_from_url</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Finds an AudioNative project matching the provided URL, extracts content from the URL, updates the project content, and queues it for conversion and auto-publishing.</span>
+  </a>
+  <span className="tool-list-group">Pronunciation dictionaries</span>
+  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_upload">
+    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_upload</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Creates a new pronunciation dictionary from a lexicon .PLS file</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_create">
+    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Creates a new pronunciation dictionary from provided rules.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_get">
+    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Get metadata for a pronunciation dictionary</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_update">
+    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_update</span><span className="tool-row-method" data-method="PATCH">PATCH</span></span>
+    <span className="tool-row-desc">Partially update the pronunciation dictionary without changing the version</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_download">
+    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_download</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Get a PLS file with a pronunciation dictionary version rules</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_list">
+    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_list</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Get a list of the pronunciation dictionaries you have access to and their metadata</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/projects_pronunciation_dictionaries_add">
+    <span className="tool-row-head"><span className="tool-row-name">projects_pronunciation_dictionaries_add</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Create a set of pronunciation dictionaries acting on a project.</span>
+  </a>
+  <span className="tool-list-group">Forced alignment</span>
+  <a className="tool-row" href="/packs/elevenlabs/forced_alignment/forced_alignment_create">
+    <span className="tool-row-head"><span className="tool-row-name">forced_alignment_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Force align an audio file to text.</span>
+  </a>
+  <span className="tool-list-group">Audio isolation</span>
+  <a className="tool-row" href="/packs/elevenlabs/audio_isolation/audio_isolation_convert">
+    <span className="tool-row-head"><span className="tool-row-name">audio_isolation_convert</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Removes background noise from audio.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/audio_isolation/audio_isolation_list">
+    <span className="tool-row-head"><span className="tool-row-name">audio_isolation_list</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Returns a list of all your audio isolation generations.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/audio_isolation/audio_isolation_delete">
+    <span className="tool-row-head"><span className="tool-row-name">audio_isolation_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
+    <span className="tool-row-desc">Deletes a specific audio isolation history item and the associated media files.</span>
+  </a>
+  <span className="tool-list-group">Speech to speech</span>
+  <a className="tool-row" href="/packs/elevenlabs/speech_to_speech/speech_to_speech_convert">
+    <span className="tool-row-head"><span className="tool-row-name">speech_to_speech_convert</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Transform audio from one voice to another.</span>
+  </a>
+  <span className="tool-list-group">Voices</span>
+  <a className="tool-row" href="/packs/elevenlabs/voices/voices_find_similar_voices">
+    <span className="tool-row-head"><span className="tool-row-name">voices_find_similar_voices</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Returns a list of shared voices similar to the provided audio sample.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/voices/voices_get_shared">
+    <span className="tool-row-head"><span className="tool-row-name">voices_get_shared</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Retrieves a list of shared voices.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/voices/voices_share">
+    <span className="tool-row-head"><span className="tool-row-name">voices_share</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Add a shared voice to your collection of Voices</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/voices/voices_get">
+    <span className="tool-row-head"><span className="tool-row-name">voices_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Returns metadata about a specific voice.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/voices/voices_delete">
+    <span className="tool-row-head"><span className="tool-row-name">voices_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
+    <span className="tool-row-desc">Deletes a voice by its ID.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/voices/voices_update">
+    <span className="tool-row-head"><span className="tool-row-name">voices_update</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Edit a voice created by you.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/voices/voices_search">
+    <span className="tool-row-head"><span className="tool-row-name">voices_search</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Gets a list of all available voices for a user with search, filtering and pagination.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/voices/voices_replicate_to_isolated_env">
+    <span className="tool-row-head"><span className="tool-row-name">voices_replicate_to_isolated_env</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Replicates an Instant Voice Clone or Voice Design voice to a workspace in a different data residency.</span>
+  </a>
+  <span className="tool-list-group">Ivc</span>
+  <a className="tool-row" href="/packs/elevenlabs/ivc/ivc_create">
+    <span className="tool-row-head"><span className="tool-row-name">ivc_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Create a voice clone and add it to your Voices</span>
+  </a>
+  <span className="tool-list-group">Captcha</span>
+  <a className="tool-row" href="/packs/elevenlabs/captcha/captcha_verify">
+    <span className="tool-row-head"><span className="tool-row-name">captcha_verify</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Submit captcha verification for PVC voice.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/captcha/captcha_get">
+    <span className="tool-row-head"><span className="tool-row-name">captcha_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Get captcha for PVC voice verification.</span>
+  </a>
+  <span className="tool-list-group">Verification</span>
+  <a className="tool-row" href="/packs/elevenlabs/verification/verification_request">
+    <span className="tool-row-head"><span className="tool-row-name">verification_request</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Request manual verification for a PVC voice.</span>
+  </a>
+  <span className="tool-list-group">Samples</span>
+  <a className="tool-row" href="/packs/elevenlabs/samples/samples_create">
+    <span className="tool-row-head"><span className="tool-row-name">samples_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Add audio samples to a PVC voice</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/samples/samples_update">
+    <span className="tool-row-head"><span className="tool-row-name">samples_update</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Update a PVC voice sample - apply noise removal, select speaker, change trim times or file name.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/samples/samples_delete">
+    <span className="tool-row-head"><span className="tool-row-name">samples_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
+    <span className="tool-row-desc">Delete a sample from a PVC voice.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/samples/voice_samples_delete">
+    <span className="tool-row-head"><span className="tool-row-name">voice_samples_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
+    <span className="tool-row-desc">Removes a sample by its ID.</span>
+  </a>
+  <span className="tool-list-group">Finetunes</span>
+  <a className="tool-row" href="/packs/elevenlabs/finetunes/finetunes_create">
+    <span className="tool-row-head"><span className="tool-row-name">finetunes_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Create a new music finetune</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/finetunes/finetunes_list">
+    <span className="tool-row-head"><span className="tool-row-name">finetunes_list</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">List music finetunes accessible to you (your own, workspace-shared, and ElevenLabs-curated), with optional filtering, sorting, and cursor pagination.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/finetunes/finetunes_get">
+    <span className="tool-row-head"><span className="tool-row-name">finetunes_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Get a music finetune.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/finetunes/finetunes_delete">
+    <span className="tool-row-head"><span className="tool-row-name">finetunes_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
+    <span className="tool-row-desc">Delete a music finetune</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/finetunes/finetunes_update">
+    <span className="tool-row-head"><span className="tool-row-name">finetunes_update</span><span className="tool-row-method" data-method="PATCH">PATCH</span></span>
+    <span className="tool-row-desc">Update a music finetune.</span>
+  </a>
+  <span className="tool-list-group">Music</span>
+  <a className="tool-row" href="/packs/elevenlabs/music/music_separate_stems">
+    <span className="tool-row-head"><span className="tool-row-name">music_separate_stems</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Separate an audio file into individual stems.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/music/music_upload">
+    <span className="tool-row-head"><span className="tool-row-name">music_upload</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Upload a music file to be later used for inpainting.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/music/music_video_to_music">
+    <span className="tool-row-head"><span className="tool-row-name">music_video_to_music</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Generate background music from one or more video files.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/music/music_compose">
+    <span className="tool-row-head"><span className="tool-row-name">music_compose</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Compose a song from a prompt or a composition plan.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/music/music_compose_detailed">
+    <span className="tool-row-head"><span className="tool-row-name">music_compose_detailed</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Compose a song from a prompt or a composition plan.</span>
+  </a>
+  <span className="tool-list-group">Avatar</span>
+  <a className="tool-row" href="/packs/elevenlabs/avatar/avatar_create">
+    <span className="tool-row-head"><span className="tool-row-name">avatar_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Sets the avatar for an agent displayed in the widget</span>
+  </a>
+  <span className="tool-list-group">Document</span>
+  <a className="tool-row" href="/packs/elevenlabs/document/document_update_file">
+    <span className="tool-row-head"><span className="tool-row-name">document_update_file</span><span className="tool-row-method" data-method="PATCH">PATCH</span></span>
+    <span className="tool-row-desc">Update the source file of a file document.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/document/document_refresh">
+    <span className="tool-row-head"><span className="tool-row-name">document_refresh</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Manually refresh a URL document by re-fetching its content from the source URL.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/document/document_compute_rag_index">
+    <span className="tool-row-head"><span className="tool-row-name">document_compute_rag_index</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">In case the document is not RAG indexed, it triggers rag indexing task, otherwise it just returns the current status.</span>
+  </a>
+  <span className="tool-list-group">Documents</span>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_create_from_file">
+    <span className="tool-row-head"><span className="tool-row-name">documents_create_from_file</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Create a knowledge base document generated form the uploaded file.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_delete">
+    <span className="tool-row-head"><span className="tool-row-name">documents_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
+    <span className="tool-row-desc">Delete a document or folder from the knowledge base.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_get">
+    <span className="tool-row-head"><span className="tool-row-name">documents_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Get details about a specific documentation making up the agent's knowledge base</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_update">
+    <span className="tool-row-head"><span className="tool-row-name">documents_update</span><span className="tool-row-method" data-method="PATCH">PATCH</span></span>
+    <span className="tool-row-desc">Update the name and/or content of a document.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_bulk_delete">
+    <span className="tool-row-head"><span className="tool-row-name">documents_bulk_delete</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Delete multiple documents or folders from the knowledge base.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_create_from_url">
+    <span className="tool-row-head"><span className="tool-row-name">documents_create_from_url</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Create a knowledge base document generated by scraping the given webpage.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_create_from_text">
+    <span className="tool-row-head"><span className="tool-row-name">documents_create_from_text</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Create a knowledge base document containing the provided text.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_get_content">
+    <span className="tool-row-head"><span className="tool-row-name">documents_get_content</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Get the entire content of a document from the knowledge base</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_get_source_file_url">
+    <span className="tool-row-head"><span className="tool-row-name">documents_get_source_file_url</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Get a signed URL to download the original source file of a file-type document from the knowledge base</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_create_folder">
+    <span className="tool-row-head"><span className="tool-row-name">documents_create_folder</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Create a folder used for grouping documents together.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_move">
+    <span className="tool-row-head"><span className="tool-row-name">documents_move</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Moves the entity from one folder to another.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_bulk_move">
+    <span className="tool-row-head"><span className="tool-row-name">documents_bulk_move</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Moves multiple entities from one folder to another.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_get_agents">
+    <span className="tool-row-head"><span className="tool-row-name">documents_get_agents</span><span className="tool-row-method" data-method="GET">GET</span></span>
+    <span className="tool-row-desc">Get a list of agents depending on this knowledge base document</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/documents/documents_get_bulk_agents">
+    <span className="tool-row-head"><span className="tool-row-name">documents_get_bulk_agents</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Get a list of agents depending on any of the given knowledge base documents.</span>
+  </a>
+  <span className="tool-list-group">Files</span>
+  <a className="tool-row" href="/packs/elevenlabs/files/files_create">
+    <span className="tool-row-head"><span className="tool-row-name">files_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Upload an image, PDF, or text file for a conversation.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/files/files_delete">
+    <span className="tool-row-head"><span className="tool-row-name">files_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
+    <span className="tool-row-desc">Remove a file upload from a conversation.</span>
+  </a>
+  <span className="tool-list-group">Hold audio</span>
+  <a className="tool-row" href="/packs/elevenlabs/hold_audio/hold_audio_create">
+    <span className="tool-row-head"><span className="tool-row-name">hold_audio_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
+    <span className="tool-row-desc">Sets the custom hold audio played on loop to callers waiting in the agent's concurrency wait queue.</span>
+  </a>
+  <a className="tool-row" href="/packs/elevenlabs/hold_audio/hold_audio_delete">
+    <span className="tool-row-head"><span className="tool-row-name">hold_audio_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
+    <span className="tool-row-desc">Removes the agent's custom hold audio; queued callers hear the default hold tone again.</span>
+  </a>
   <span className="tool-list-group">Branches</span>
   <a className="tool-row" href="/packs/elevenlabs/branches/branches_list">
     <span className="tool-row-head"><span className="tool-row-name">branches_list</span><span className="tool-row-method" data-method="GET">GET</span></span>
@@ -351,11 +659,6 @@ Each is a [`Tool`](/reference/tool), called with
   <a className="tool-row" href="/packs/elevenlabs/versions/versions_get">
     <span className="tool-row-head"><span className="tool-row-name">versions_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
     <span className="tool-row-desc">Get metadata for a specific agent version</span>
-  </a>
-  <span className="tool-list-group">Hold audio</span>
-  <a className="tool-row" href="/packs/elevenlabs/hold_audio/hold_audio_delete">
-    <span className="tool-row-head"><span className="tool-row-name">hold_audio_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
-    <span className="tool-row-desc">Removes the agent's custom hold audio; queued callers hear the default hold tone again.</span>
   </a>
   <span className="tool-list-group">Agents</span>
   <a className="tool-row" href="/packs/elevenlabs/agents/agents_create">
@@ -521,11 +824,6 @@ Each is a [`Tool`](/reference/tool), called with
     <span className="tool-row-head"><span className="tool-row-name">feedback_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
     <span className="tool-row-desc">Send the feedback for the given conversation</span>
   </a>
-  <span className="tool-list-group">Files</span>
-  <a className="tool-row" href="/packs/elevenlabs/files/files_delete">
-    <span className="tool-row-head"><span className="tool-row-name">files_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
-    <span className="tool-row-desc">Remove a file upload from a conversation.</span>
-  </a>
   <span className="tool-list-group">Triage tickets</span>
   <a className="tool-row" href="/packs/elevenlabs/triage_tickets/triage_tickets_list_for_workspace">
     <span className="tool-row-head"><span className="tool-row-name">triage_tickets_list_for_workspace</span><span className="tool-row-method" data-method="GET">GET</span></span>
@@ -627,72 +925,10 @@ Each is a [`Tool`](/reference/tool), called with
     <span className="tool-row-head"><span className="tool-row-name">knowledge_base_size</span><span className="tool-row-method" data-method="GET">GET</span></span>
     <span className="tool-row-desc">Returns the number of pages in the agent's knowledge base.</span>
   </a>
-  <span className="tool-list-group">Documents</span>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_delete">
-    <span className="tool-row-head"><span className="tool-row-name">documents_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
-    <span className="tool-row-desc">Delete a document or folder from the knowledge base.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_get">
-    <span className="tool-row-head"><span className="tool-row-name">documents_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Get details about a specific documentation making up the agent's knowledge base</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_update">
-    <span className="tool-row-head"><span className="tool-row-name">documents_update</span><span className="tool-row-method" data-method="PATCH">PATCH</span></span>
-    <span className="tool-row-desc">Update the name and/or content of a document.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_bulk_delete">
-    <span className="tool-row-head"><span className="tool-row-name">documents_bulk_delete</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Delete multiple documents or folders from the knowledge base.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_create_from_url">
-    <span className="tool-row-head"><span className="tool-row-name">documents_create_from_url</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Create a knowledge base document generated by scraping the given webpage.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_create_from_text">
-    <span className="tool-row-head"><span className="tool-row-name">documents_create_from_text</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Create a knowledge base document containing the provided text.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_get_content">
-    <span className="tool-row-head"><span className="tool-row-name">documents_get_content</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Get the entire content of a document from the knowledge base</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_get_source_file_url">
-    <span className="tool-row-head"><span className="tool-row-name">documents_get_source_file_url</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Get a signed URL to download the original source file of a file-type document from the knowledge base</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_create_folder">
-    <span className="tool-row-head"><span className="tool-row-name">documents_create_folder</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Create a folder used for grouping documents together.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_move">
-    <span className="tool-row-head"><span className="tool-row-name">documents_move</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Moves the entity from one folder to another.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_bulk_move">
-    <span className="tool-row-head"><span className="tool-row-name">documents_bulk_move</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Moves multiple entities from one folder to another.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_get_agents">
-    <span className="tool-row-head"><span className="tool-row-name">documents_get_agents</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Get a list of agents depending on this knowledge base document</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/documents/documents_get_bulk_agents">
-    <span className="tool-row-head"><span className="tool-row-name">documents_get_bulk_agents</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Get a list of agents depending on any of the given knowledge base documents.</span>
-  </a>
   <span className="tool-list-group">Chunk</span>
   <a className="tool-row" href="/packs/elevenlabs/chunk/chunk_get">
     <span className="tool-row-head"><span className="tool-row-name">chunk_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
     <span className="tool-row-desc">Get details about a specific documentation part used by RAG.</span>
-  </a>
-  <span className="tool-list-group">Document</span>
-  <a className="tool-row" href="/packs/elevenlabs/document/document_refresh">
-    <span className="tool-row-head"><span className="tool-row-name">document_refresh</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Manually refresh a URL document by re-fetching its content from the source URL.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/document/document_compute_rag_index">
-    <span className="tool-row-head"><span className="tool-row-name">document_compute_rag_index</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">In case the document is not RAG indexed, it triggers rag indexing task, otherwise it just returns the current status.</span>
   </a>
   <span className="tool-list-group">Chunks</span>
   <a className="tool-row" href="/packs/elevenlabs/chunks/chunks_list">
@@ -1084,36 +1320,10 @@ Each is a [`Tool`](/reference/tool), called with
     <span className="tool-row-head"><span className="tool-row-name">speech_to_text_convert</span><span className="tool-row-method" data-method="POST">POST</span></span>
     <span className="tool-row-desc">Transcribe an audio or video file.</span>
   </a>
-  <span className="tool-list-group">Music</span>
-  <a className="tool-row" href="/packs/elevenlabs/music/music_compose">
-    <span className="tool-row-head"><span className="tool-row-name">music_compose</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Compose a song from a prompt or a composition plan.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/music/music_compose_detailed">
-    <span className="tool-row-head"><span className="tool-row-name">music_compose_detailed</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Compose a song from a prompt or a composition plan.</span>
-  </a>
   <span className="tool-list-group">Composition plan</span>
   <a className="tool-row" href="/packs/elevenlabs/composition_plan/composition_plan_create">
     <span className="tool-row-head"><span className="tool-row-name">composition_plan_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
     <span className="tool-row-desc">Create a composition plan for music generation.</span>
-  </a>
-  <span className="tool-list-group">Finetunes</span>
-  <a className="tool-row" href="/packs/elevenlabs/finetunes/finetunes_list">
-    <span className="tool-row-head"><span className="tool-row-name">finetunes_list</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">List music finetunes accessible to you (your own, workspace-shared, and ElevenLabs-curated), with optional filtering, sorting, and cursor pagination.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/finetunes/finetunes_get">
-    <span className="tool-row-head"><span className="tool-row-name">finetunes_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Get a music finetune.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/finetunes/finetunes_delete">
-    <span className="tool-row-head"><span className="tool-row-name">finetunes_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
-    <span className="tool-row-desc">Delete a music finetune</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/finetunes/finetunes_update">
-    <span className="tool-row-head"><span className="tool-row-name">finetunes_update</span><span className="tool-row-method" data-method="PATCH">PATCH</span></span>
-    <span className="tool-row-desc">Update a music finetune.</span>
   </a>
   <span className="tool-list-group">Speech engine</span>
   <a className="tool-row" href="/packs/elevenlabs/speech_engine/speech_engine_create">
@@ -1140,35 +1350,6 @@ Each is a [`Tool`](/reference/tool), called with
     <span className="tool-row-head"><span className="tool-row-name">speech_engine_duplicate</span><span className="tool-row-method" data-method="POST">POST</span></span>
     <span className="tool-row-desc">Create a new Speech Engine resource by duplicating an existing one</span>
   </a>
-  <span className="tool-list-group">Voices</span>
-  <a className="tool-row" href="/packs/elevenlabs/voices/voices_get_shared">
-    <span className="tool-row-head"><span className="tool-row-name">voices_get_shared</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Retrieves a list of shared voices.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/voices/voices_share">
-    <span className="tool-row-head"><span className="tool-row-name">voices_share</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Add a shared voice to your collection of Voices</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/voices/voices_get">
-    <span className="tool-row-head"><span className="tool-row-name">voices_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Returns metadata about a specific voice.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/voices/voices_delete">
-    <span className="tool-row-head"><span className="tool-row-name">voices_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
-    <span className="tool-row-desc">Deletes a voice by its ID.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/voices/voices_update">
-    <span className="tool-row-head"><span className="tool-row-name">voices_update</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Edit a voice created by you.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/voices/voices_search">
-    <span className="tool-row-head"><span className="tool-row-name">voices_search</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Gets a list of all available voices for a user with search, filtering and pagination.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/voices/voices_replicate_to_isolated_env">
-    <span className="tool-row-head"><span className="tool-row-name">voices_replicate_to_isolated_env</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Replicates an Instant Voice Clone or Voice Design voice to a workspace in a different data residency.</span>
-  </a>
   <span className="tool-list-group">Pvc</span>
   <a className="tool-row" href="/packs/elevenlabs/pvc/pvc_create">
     <span className="tool-row-head"><span className="tool-row-name">pvc_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
@@ -1181,19 +1362,6 @@ Each is a [`Tool`](/reference/tool), called with
   <a className="tool-row" href="/packs/elevenlabs/pvc/pvc_train">
     <span className="tool-row-head"><span className="tool-row-name">pvc_train</span><span className="tool-row-method" data-method="POST">POST</span></span>
     <span className="tool-row-desc">Start PVC training process for a voice.</span>
-  </a>
-  <span className="tool-list-group">Samples</span>
-  <a className="tool-row" href="/packs/elevenlabs/samples/samples_update">
-    <span className="tool-row-head"><span className="tool-row-name">samples_update</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Update a PVC voice sample - apply noise removal, select speaker, change trim times or file name.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/samples/samples_delete">
-    <span className="tool-row-head"><span className="tool-row-name">samples_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
-    <span className="tool-row-desc">Delete a sample from a PVC voice.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/samples/voice_samples_delete">
-    <span className="tool-row-head"><span className="tool-row-name">voice_samples_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
-    <span className="tool-row-desc">Removes a sample by its ID.</span>
   </a>
   <span className="tool-list-group">Waveform</span>
   <a className="tool-row" href="/packs/elevenlabs/waveform/waveform_get">
@@ -1208,11 +1376,6 @@ Each is a [`Tool`](/reference/tool), called with
   <a className="tool-row" href="/packs/elevenlabs/speakers/speakers_separate">
     <span className="tool-row-head"><span className="tool-row-name">speakers_separate</span><span className="tool-row-method" data-method="POST">POST</span></span>
     <span className="tool-row-desc">Start speaker separation process for a sample</span>
-  </a>
-  <span className="tool-list-group">Captcha</span>
-  <a className="tool-row" href="/packs/elevenlabs/captcha/captcha_get">
-    <span className="tool-row-head"><span className="tool-row-name">captcha_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Get captcha for PVC voice verification.</span>
   </a>
   <span className="tool-list-group">Collections</span>
   <a className="tool-row" href="/packs/elevenlabs/collections/collections_list">
@@ -1285,15 +1448,6 @@ Each is a [`Tool`](/reference/tool), called with
     <span className="tool-row-head"><span className="tool-row-name">text_to_sound_effects_convert</span><span className="tool-row-method" data-method="POST">POST</span></span>
     <span className="tool-row-desc">Turn text into sound effects for your videos, voice-overs or video games using the most advanced sound effects models in the world.</span>
   </a>
-  <span className="tool-list-group">Audio isolation</span>
-  <a className="tool-row" href="/packs/elevenlabs/audio_isolation/audio_isolation_list">
-    <span className="tool-row-head"><span className="tool-row-name">audio_isolation_list</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Returns a list of all your audio isolation generations.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/audio_isolation/audio_isolation_delete">
-    <span className="tool-row-head"><span className="tool-row-name">audio_isolation_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
-    <span className="tool-row-desc">Deletes a specific audio isolation history item and the associated media files.</span>
-  </a>
   <span className="tool-list-group">Project</span>
   <a className="tool-row" href="/packs/elevenlabs/project/dubbing_project_create">
     <span className="tool-row-head"><span className="tool-row-name">dubbing_project_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
@@ -1365,31 +1519,6 @@ Each is a [`Tool`](/reference/tool), called with
     <span className="tool-row-head"><span className="tool-row-name">transcript_regenerate</span><span className="tool-row-method" data-method="POST">POST</span></span>
     <span className="tool-row-desc">Enterprise only.</span>
   </a>
-  <span className="tool-list-group">Pronunciation dictionaries</span>
-  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_create">
-    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Creates a new pronunciation dictionary from provided rules.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_get">
-    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Get metadata for a pronunciation dictionary</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_update">
-    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_update</span><span className="tool-row-method" data-method="PATCH">PATCH</span></span>
-    <span className="tool-row-desc">Partially update the pronunciation dictionary without changing the version</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_download">
-    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_download</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Get a PLS file with a pronunciation dictionary version rules</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_list">
-    <span className="tool-row-head"><span className="tool-row-name">pronunciation_dictionaries_list</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Get a list of the pronunciation dictionaries you have access to and their metadata</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/pronunciation_dictionaries/projects_pronunciation_dictionaries_add">
-    <span className="tool-row-head"><span className="tool-row-name">projects_pronunciation_dictionaries_add</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Create a set of pronunciation dictionaries acting on a project.</span>
-  </a>
   <span className="tool-list-group">Rules</span>
   <a className="tool-row" href="/packs/elevenlabs/rules/rules_set">
     <span className="tool-row-head"><span className="tool-row-name">rules_set</span><span className="tool-row-method" data-method="POST">POST</span></span>
@@ -1402,19 +1531,6 @@ Each is a [`Tool`](/reference/tool), called with
   <a className="tool-row" href="/packs/elevenlabs/rules/rules_remove">
     <span className="tool-row-head"><span className="tool-row-name">rules_remove</span><span className="tool-row-method" data-method="POST">POST</span></span>
     <span className="tool-row-desc">Remove rules from the pronunciation dictionary</span>
-  </a>
-  <span className="tool-list-group">Audio native</span>
-  <a className="tool-row" href="/packs/elevenlabs/audio_native/audio_native_create">
-    <span className="tool-row-head"><span className="tool-row-name">audio_native_create</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Creates Audio Native enabled project, optionally starts conversion and returns project ID and embeddable HTML snippet.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/audio_native/audio_native_get_settings">
-    <span className="tool-row-head"><span className="tool-row-name">audio_native_get_settings</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Get player settings for the specific project.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/audio_native/audio_native_update_content_from_url">
-    <span className="tool-row-head"><span className="tool-row-name">audio_native_update_content_from_url</span><span className="tool-row-method" data-method="POST">POST</span></span>
-    <span className="tool-row-desc">Finds an AudioNative project matching the provided URL, extracts content from the URL, updates the project content, and queues it for conversion and auto-publishing.</span>
   </a>
   <span className="tool-list-group">Video</span>
   <a className="tool-row" href="/packs/elevenlabs/video/flows_video_list">
@@ -1463,19 +1579,6 @@ Each is a [`Tool`](/reference/tool), called with
   <a className="tool-row" href="/packs/elevenlabs/runs/runs_get">
     <span className="tool-row-head"><span className="tool-row-name">runs_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
     <span className="tool-row-desc">Retrieve a template run: its <code>status</code>, rolled up from its outputs, and each output's own status and download URL once completed.</span>
-  </a>
-  <span className="tool-list-group">Assets</span>
-  <a className="tool-row" href="/packs/elevenlabs/assets/assets_list">
-    <span className="tool-row-head"><span className="tool-row-name">assets_list</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">List assets in the workspace, most recently created first.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/assets/assets_get">
-    <span className="tool-row-head"><span className="tool-row-name">assets_get</span><span className="tool-row-method" data-method="GET">GET</span></span>
-    <span className="tool-row-desc">Retrieve a single asset by ID.</span>
-  </a>
-  <a className="tool-row" href="/packs/elevenlabs/assets/assets_delete">
-    <span className="tool-row-head"><span className="tool-row-name">assets_delete</span><span className="tool-row-method" data-method="DELETE">DELETE</span></span>
-    <span className="tool-row-desc">Delete an asset by ID.</span>
   </a>
   <span className="tool-list-group">Projects</span>
   <a className="tool-row" href="/packs/elevenlabs/projects/projects_list">

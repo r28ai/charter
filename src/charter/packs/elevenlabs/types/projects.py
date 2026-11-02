@@ -9,7 +9,7 @@ Drafted from https://elevenlabs.io/docs/openapi/api-reference-2.json by scripts/
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated, List, Optional
 
 from pydantic import Field
 
@@ -20,7 +20,7 @@ from charter.packs.elevenlabs.types.common import (
     V1StudioProjectsPostRequestBodyContentMultipartFormDataSchemaSourceType,
     V1StudioProjectsPostRequestBodyContentMultipartFormDataSchemaTargetAudience,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, FromContext, Gloss, Path, Query, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -49,7 +49,8 @@ class ProjectsCreateRequest(PackModel):
     Creates a new Studio project, it can be either initialized as blank, from a document or
     from a URL.
 
-    API Reference: https://elevenlabs.io/docs/openapi/api-reference-2.json
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
     """
 
     name: Annotated[
@@ -98,7 +99,21 @@ class ProjectsCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("This tool cannot upload a file, so a URL here is how its input arrives."),
+    ]
+    from_document: Annotated[
+        Optional[Upload],
+        Field(
+            None,
+            description=(
+                "An optional .epub, .pdf, .txt or similar file can be provided. If "
+                "provided, we will initialize the Studio project with its content. If "
+                "this is set, 'from_url' and 'from_content' must be null. If neither "
+                "'from_url', 'from_document', 'from_content' are provided we will "
+                "initialize the Studio project as blank."
+            ),
+        ),
+        Body(),
+        FromContext(),
     ]
     from_content_json: Annotated[
         Optional[str],
@@ -174,6 +189,11 @@ class ProjectsCreateRequest(PackModel):
     description: Annotated[
         Optional[str],
         Field(None, description="An optional description of the Studio project."),
+        Body(),
+    ]
+    genres: Annotated[
+        Optional[List[str]],
+        Field(None, description="An optional list of genres associated with the Studio project."),
         Body(),
     ]
     target_audience: Annotated[
@@ -258,6 +278,24 @@ class ProjectsCreateRequest(PackModel):
         ),
         Body(),
         Gloss("Defaults to `false` when omitted."),
+    ]
+    pronunciation_dictionary_locators: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description=(
+                "A list of pronunciation dictionary locators "
+                "(pronunciation_dictionary_id, version_id) encoded as a list of JSON "
+                "strings for pronunciation dictionaries to be applied to the text. A "
+                "list of json encoded strings is required as adding projects may occur "
+                "through formData as opposed to jsonBody. To specify multiple "
+                "dictionaries use multiple --form lines in your curl, such as --form "
+                '\'pronunciation_dictionary_locators="{\\"pronunciation_dictionary_id\\":\\"Vmd4Zor6fplcA7WrINey\\",\\"version_id\\":\\"hRPaxjlTdR7wFMhV4w0b\\"}"\''
+                " --form "
+                '\'pronunciation_dictionary_locators="{\\"pronunciation_dictionary_id\\":\\"JzWtcGQMJ6bnlWwyMo7e\\",\\"version_id\\":\\"lbmwxiLu4q6txYxgdZqn\\"}"\'.'
+            ),
+        ),
+        Body(),
     ]
     callback_url: Annotated[
         Optional[str],
@@ -374,6 +412,22 @@ class ProjectsCreateRequest(PackModel):
     source_type: Annotated[
         Optional[V1StudioProjectsPostRequestBodyContentMultipartFormDataSchemaSourceType],
         Field(None, description="The type of Studio project to create."),
+        Body(),
+    ]
+    voice_settings: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description=(
+                "Optional voice settings overrides for the project, encoded as a list "
+                "of JSON strings.\n"
+                "\n"
+                "    Example:\n"
+                '    ["{\\"voice_id\\": \\"21m00Tcm4TlvDq8ikWAM\\", \\"stability\\": 0.7, '
+                '\\"similarity_boost\\": 0.8, \\"style\\": 0.5, \\"speed\\": 1.0, '
+                '\\"use_speaker_boost\\": true}"]'
+            ),
+        ),
         Body(),
     ]
     create_publishing_read: Annotated[

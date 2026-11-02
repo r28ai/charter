@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 R28 AI, Inc.
 # SPDX-License-Identifier: Apache-2.0
 """
-ElevenLabs — 353 tools over the ElevenLabs API: text to speech, speech to text,
+ElevenLabs — 373 tools over the ElevenLabs API: text to speech, speech to text,
 voices, dubbing, music, sound effects, Studio, the ElevenAgents platform (agents,
 conversations, knowledge bases, tools, phone numbers, batch calls, WhatsApp) and
 the workspace itself.
@@ -11,7 +11,8 @@ the workspace itself.
     elevenlabs.configure(api_key="...")
     voices = await elevenlabs.voices_search.ainvoke(search="narrator", page_size=10)
     transcript = await elevenlabs.speech_to_text_convert.ainvoke(
-        model_id="scribe_v2", cloud_storage_url="https://example.com/call.mp3"
+        {"model_id": "scribe_v2", "diarize": True},
+        context={"file": Upload(recording, "call.mp3", "audio/mpeg")},
     )
 
 ``configure()`` is optional if ``$ELEVENLABS_API_KEY`` is set. The key travels in
@@ -39,37 +40,37 @@ role does not reach it, gets ``403 insufficient_permissions``, which raises
 spec nor the error names the permission an operation needs, so no tool declares
 scopes.
 
-**A file cannot be uploaded.** Twenty-two operations take a multipart upload as
-their input — among them instant voice cloning, the voice changer, audio
-isolation, forced alignment, music upload and stem separation, professional voice
-samples, avatars, hold audio, knowledge base and conversation files, and assets —
-and Charter has no multipart body, so they are not here. Six more can do without
-the file, given a URL in its place or nothing to upload at all: speech to text,
-dubbing projects, Studio projects and their content, Audio Native projects and
-voice edits. Those are here, form-encoded:
-the server is FastAPI, which reads form fields from a urlencoded body as well
-(checked against speech to text on 2026-11-02).
-Their file fields are gone, and so are their array fields, because Charter writes
-``a[0]=x`` where this server reads ``a=x``: speech to text's ``keyterms`` and
-``additional_formats``, a dubbing project's ``keyterms`` and ``webhook_ids``,
-Studio's ``genres`` and ``voice_settings``, and the pronunciation dictionaries of
-Studio and Audio Native. A field that took a string or a list or object takes the
-string.
+**A file is the host's to pass.** Twenty-six operations take a file — speech to
+text, instant voice cloning and voice edits, the voice changer, audio isolation,
+forced alignment, music upload and stem separation, dubbing and Studio projects,
+professional voice samples, avatars, hold audio, knowledge base and conversation
+files, assets and Audio Native among them — and they are multipart. A model cannot
+hold a recording, so each file field is ``FromContext()``: absent from the schema
+the model fills in, and passed by the host as an ``Upload`` in ``context=``. Where
+the API takes a URL instead (speech to text, dubbing projects), the model can
+still give one and the host passes nothing.
 
-**Neither are the deprecated operations.** ElevenLabs marks thirteen deprecated,
+The server is FastAPI, which shapes the body: a list is a repeated part
+(``keyterms=a``, ``keyterms=b``), and an object or a list of them is one part
+holding JSON — ``additional_formats`` arrives as ``[{"format": "txt"}]``, and the
+bracketed spelling is ignored without an error. Both were checked against
+ElevenLabs on 2026-11-02.
+
+**The deprecated operations are not here.** ElevenLabs marks thirteen deprecated,
 each with a replacement here, and two tools for one job make the model choose:
 the legacy dubbing API (the ``dubbing_project_*`` tools replace it),
 ``voices_get_all`` (``voices_search``), uploading a knowledge base document
-(``documents_create_from_url`` and ``_from_text``), simulating a conversation
+(``documents_create_from_file``, ``_from_url`` and ``_from_text``), simulating a conversation
 (``tests_create`` and ``agents_run_tests``), ``text_to_voice_create_previews``
 (``text_to_voice_design``), an MCP server's approval policy
 (``mcp_servers_update``) and character usage
 (``usage_get_usage_by_product_over_time``). Deprecated fields are withheld for the
 same reason, with ``Mode("disabled")``.
 
-**The streamed twins are not here.** The ``/stream`` routes of text to speech, text
-to dialogue, music and conversation simulation return what the tool beside them
-returns, and Charter reads a response whole either way.
+**Nor are the streamed twins.** The ``/stream`` routes of text to speech, text to
+dialogue, music, the voice changer, audio isolation and conversation simulation
+return what the tool beside them returns, and Charter reads a response whole
+either way.
 
 **Audio comes back as bytes.** Text to speech, dialogue, music, sound effects, and
 history and sample audio answer with the file, which arrives as
@@ -82,7 +83,7 @@ tokens of base64.
 ``pvc_samples_audio_get``, ``samples_audio_get``, ``chapter_snapshots_list`` —
 dubbing projects carry ``dubbing_`` so they do not read as Studio's ``projects_*``,
 and the Flows generations carry ``flows_`` so they do not read as text to speech.
-Seven names were shortened to fit a 64-character MCP tool name under a server
+Eight names were shortened to fit a 64-character MCP tool name under a server
 called ``charter``: ``text_to_dialogue_with_timestamps``, for one.
 
 **Pages are cursors.** ``cursor`` takes ``next_cursor``, and ``has_more`` says
@@ -134,20 +135,24 @@ from charter.packs.elevenlabs.types import (
     ApiKeysDisableRequest,
     ApiKeysListRequest,
     ApiKeysUpdateRequest,
+    AssetsCreateRequest,
     AssetsDeleteRequest,
     AssetsGetRequest,
     AssetsListRequest,
     AudioEffectsGetCatalogRequest,
+    AudioIsolationConvertRequest,
     AudioIsolationDeleteRequest,
     AudioIsolationListRequest,
     AudioNativeCreateRequest,
     AudioNativeGetSettingsRequest,
     AudioNativeUpdateContentFromUrlRequest,
+    AudioNativeUpdateRequest,
     AuditLogsListRequest,
     AuthConnectionsCreateRequest,
     AuthConnectionsDeleteRequest,
     AuthConnectionsListRequest,
     AuthConnectionsUpdateRequest,
+    AvatarCreateRequest,
     BatchCallsCancelRequest,
     BatchCallsCreateRequest,
     BatchCallsDeleteRequest,
@@ -164,6 +169,7 @@ from charter.packs.elevenlabs.types import (
     BranchesRebaseRequest,
     BranchesUpdateRequest,
     CaptchaGetRequest,
+    CaptchaVerifyRequest,
     ChaptersConvertRequest,
     ChaptersCreateRequest,
     ChaptersDeleteRequest,
@@ -209,6 +215,7 @@ from charter.packs.elevenlabs.types import (
     DocumentsBulkDeleteRequest,
     DocumentsBulkMoveRequest,
     DocumentsCreateFolderRequest,
+    DocumentsCreateFromFileRequest,
     DocumentsCreateFromTextRequest,
     DocumentsCreateFromUrlRequest,
     DocumentsDeleteRequest,
@@ -219,6 +226,7 @@ from charter.packs.elevenlabs.types import (
     DocumentsGetSourceFileUrlRequest,
     DocumentsMoveRequest,
     DocumentsUpdateRequest,
+    DocumentUpdateFileRequest,
     DraftsCreateRequest,
     DraftsDeleteRequest,
     DraftsGetRequest,
@@ -238,7 +246,9 @@ from charter.packs.elevenlabs.types import (
     ExecutionsGetRequest,
     ExotelOutboundCallRequest,
     FeedbackCreateRequest,
+    FilesCreateRequest,
     FilesDeleteRequest,
+    FinetunesCreateRequest,
     FinetunesDeleteRequest,
     FinetunesGetRequest,
     FinetunesListRequest,
@@ -256,6 +266,7 @@ from charter.packs.elevenlabs.types import (
     FoldersDeleteRequest,
     FoldersGetRequest,
     FoldersUpdateRequest,
+    ForcedAlignmentCreateRequest,
     GroupsListRequest,
     GroupsSearchRequest,
     HistoryDeleteRequest,
@@ -263,6 +274,7 @@ from charter.packs.elevenlabs.types import (
     HistoryGetAudioRequest,
     HistoryGetRequest,
     HistoryListRequest,
+    HoldAudioCreateRequest,
     HoldAudioDeleteRequest,
     InvitesCreateBatchRequest,
     InvitesCreateRequest,
@@ -272,6 +284,7 @@ from charter.packs.elevenlabs.types import (
     InvocationsListRequest,
     InvocationsResubmitRequest,
     InvocationsUpdateRequest,
+    IvcCreateRequest,
     KnowledgeBaseListRequest,
     KnowledgeBaseSearchRequest,
     KnowledgeBaseSizeRequest,
@@ -307,6 +320,9 @@ from charter.packs.elevenlabs.types import (
     ModelsListRequest,
     MusicComposeDetailedRequest,
     MusicComposeRequest,
+    MusicSeparateStemsRequest,
+    MusicUploadRequest,
+    MusicVideoToMusicRequest,
     PhoneNumbersCreateRequest,
     PhoneNumbersDeleteRequest,
     PhoneNumbersGetRequest,
@@ -337,6 +353,7 @@ from charter.packs.elevenlabs.types import (
     PronunciationDictionariesGetRequest,
     PronunciationDictionariesListRequest,
     PronunciationDictionariesUpdateRequest,
+    PronunciationDictionariesUploadRequest,
     PvcCreateRequest,
     PvcSamplesAudioGetRequest,
     PvcSamplesSpeakersAudioGetRequest,
@@ -355,6 +372,7 @@ from charter.packs.elevenlabs.types import (
     RunsGetRequest,
     RunsListRequest,
     SamplesAudioGetRequest,
+    SamplesCreateRequest,
     SamplesDeleteRequest,
     SamplesUpdateRequest,
     SecretsCreateRequest,
@@ -378,6 +396,7 @@ from charter.packs.elevenlabs.types import (
     SpeechEngineGetRequest,
     SpeechEngineListRequest,
     SpeechEngineUpdateRequest,
+    SpeechToSpeechConvertRequest,
     SpeechToTextConvertRequest,
     StudioCreatePodcastRequest,
     SubscriptionGetRequest,
@@ -445,11 +464,13 @@ from charter.packs.elevenlabs.types import (
     UsageGetUsageByProductOverTimeRequest,
     UserGetRequest,
     UsersListRequest,
+    VerificationRequestRequest,
     VersionsGetRequest,
     VoiceSamplesDeleteRequest,
     VoicesDeleteRequest,
     VoiceSettingsGetRequest,
     VoiceSettingsUpdateRequest,
+    VoicesFindSimilarVoicesRequest,
     VoicesGetRequest,
     VoicesGetSharedRequest,
     VoicesReplicateToIsolatedEnvRequest,
@@ -2479,7 +2500,7 @@ speech_to_text_convert = _elevenlabs(
         "correlation and tracking."
     ),
     action_label="Create transcript",
-    body_format_override="form",
+    body_format_override="multipart",
 )
 
 music_compose = _elevenlabs(
@@ -2814,7 +2835,7 @@ voices_update = _elevenlabs(
     url_template="v1/voices/{voice_id}/edit",
     description="Edit a voice created by you.",
     action_label="Edit voice",
-    body_format_override="form",
+    body_format_override="multipart",
 )
 
 voices_search = _elevenlabs(
@@ -3070,7 +3091,7 @@ dubbing_project_create = _elevenlabs(
         "rather than polling for it."
     ),
     action_label="Create Dubbing Project",
-    body_format_override="form",
+    body_format_override="multipart",
 )
 
 dubbing_project_list = _elevenlabs(
@@ -3391,7 +3412,7 @@ audio_native_create = _elevenlabs(
         " project ID and embeddable HTML snippet."
     ),
     action_label="Create audio native project",
-    body_format_override="form",
+    body_format_override="multipart",
 )
 
 audio_native_get_settings = _elevenlabs(
@@ -3631,7 +3652,7 @@ projects_create = _elevenlabs(
         "document or from a URL."
     ),
     action_label="Create Studio Project",
-    body_format_override="form",
+    body_format_override="multipart",
 )
 
 projects_update = _elevenlabs(
@@ -3682,7 +3703,7 @@ content_update = _elevenlabs(
     url_template="v1/studio/projects/{project_id}/content",
     description="Updates Studio project content.",
     action_label="Update Studio Project Content",
-    body_format_override="form",
+    body_format_override="multipart",
 )
 
 project_snapshots_list = _elevenlabs(
@@ -4311,7 +4332,259 @@ webhooks_update = _elevenlabs(
     action_label="Update Workspace Webhook",
 )
 
+hold_audio_create = _elevenlabs(
+    name="hold_audio_create",
+    args_schema=HoldAudioCreateRequest,
+    method="POST",
+    url_template="v1/convai/agents/{agent_id}/hold-audio",
+    description=(
+        "Sets the custom hold audio played on loop to callers waiting in the agent's "
+        "concurrency wait queue. Replaces any previously uploaded clip."
+    ),
+    action_label="Post Agent Hold Audio",
+    body_format_override="multipart",
+)
+
+files_create = _elevenlabs(
+    name="files_create",
+    args_schema=FilesCreateRequest,
+    method="POST",
+    url_template="v1/convai/conversations/{conversation_id}/files",
+    description=(
+        "Upload an image, PDF, or text file for a conversation. Returns a unique file "
+        "ID that can be used to reference the file in the conversation."
+    ),
+    action_label="Upload File",
+    body_format_override="multipart",
+)
+
+documents_create_from_file = _elevenlabs(
+    name="documents_create_from_file",
+    args_schema=DocumentsCreateFromFileRequest,
+    method="POST",
+    url_template="v1/convai/knowledge-base/file",
+    description="Create a knowledge base document generated form the uploaded file.",
+    action_label="Create File Document",
+    body_format_override="multipart",
+)
+
+document_update_file = _elevenlabs(
+    name="document_update_file",
+    args_schema=DocumentUpdateFileRequest,
+    method="PATCH",
+    url_template="v1/convai/knowledge-base/{documentation_id}/update-file",
+    description=(
+        "Update the source file of a file document. The document name, content, and "
+        "metadata are updated to reflect the new file. Any manual content edits will be"
+        " overwritten."
+    ),
+    action_label="Update File Document",
+    body_format_override="multipart",
+)
+
+avatar_create = _elevenlabs(
+    name="avatar_create",
+    args_schema=AvatarCreateRequest,
+    method="POST",
+    url_template="v1/convai/agents/{agent_id}/avatar",
+    description="Sets the avatar for an agent displayed in the widget",
+    action_label="Post Agent Avatar",
+    body_format_override="multipart",
+)
+
+music_video_to_music = _elevenlabs(
+    name="music_video_to_music",
+    args_schema=MusicVideoToMusicRequest,
+    method="POST",
+    url_template="v1/music/video-to-music",
+    description=(
+        "Generate background music from one or more video files. Videos are combined in"
+        " order. Optional description and style tags influence the generated music."
+    ),
+    action_label="Video To Music",
+    body_format_override="multipart",
+)
+
+music_upload = _elevenlabs(
+    name="music_upload",
+    args_schema=MusicUploadRequest,
+    method="POST",
+    url_template="v1/music/upload",
+    description=(
+        "Upload a music file to be later used for inpainting. Price for uploading is "
+        "the same as the one for song generation. All uploaded content gets inspected "
+        "for copyright infringement. If copyrighted content is detected, half of the "
+        "request cost is still charged."
+    ),
+    action_label="Upload Music",
+    body_format_override="multipart",
+)
+
+music_separate_stems = _elevenlabs(
+    name="music_separate_stems",
+    args_schema=MusicSeparateStemsRequest,
+    method="POST",
+    url_template="v1/music/stem-separation",
+    description=(
+        "Separate an audio file into individual stems. This endpoint might have high "
+        "latency, depending on the length of the audio file."
+    ),
+    action_label="Stem Separation",
+    body_format_override="multipart",
+)
+
+finetunes_create = _elevenlabs(
+    name="finetunes_create",
+    args_schema=FinetunesCreateRequest,
+    method="POST",
+    url_template="v1/music/finetunes",
+    description="Create a new music finetune",
+    action_label="Create Music Finetune",
+    body_format_override="multipart",
+)
+
+samples_create = _elevenlabs(
+    name="samples_create",
+    args_schema=SamplesCreateRequest,
+    method="POST",
+    url_template="v1/voices/pvc/{voice_id}/samples",
+    description="Add audio samples to a PVC voice",
+    action_label="Add Samples To Pvc Voice",
+    body_format_override="multipart",
+)
+
+verification_request = _elevenlabs(
+    name="verification_request",
+    args_schema=VerificationRequestRequest,
+    method="POST",
+    url_template="v1/voices/pvc/{voice_id}/verification",
+    description="Request manual verification for a PVC voice.",
+    action_label="Request Manual Verification",
+    body_format_override="multipart",
+)
+
+captcha_verify = _elevenlabs(
+    name="captcha_verify",
+    args_schema=CaptchaVerifyRequest,
+    method="POST",
+    url_template="v1/voices/pvc/{voice_id}/captcha",
+    description="Submit captcha verification for PVC voice.",
+    action_label="Verify Pvc Voice Captcha",
+    body_format_override="multipart",
+)
+
+ivc_create = _elevenlabs(
+    name="ivc_create",
+    args_schema=IvcCreateRequest,
+    method="POST",
+    url_template="v1/voices/add",
+    description="Create a voice clone and add it to your Voices",
+    action_label="Create voice clone",
+    body_format_override="multipart",
+)
+
+voices_find_similar_voices = _elevenlabs(
+    name="voices_find_similar_voices",
+    args_schema=VoicesFindSimilarVoicesRequest,
+    method="POST",
+    url_template="v1/similar-voices",
+    description=(
+        "Returns a list of shared voices similar to the provided audio sample. If "
+        "neither similarity_threshold nor top_k is provided, we will apply default "
+        "values."
+    ),
+    action_label="List similar voices",
+    body_format_override="multipart",
+)
+
+speech_to_speech_convert = _elevenlabs(
+    name="speech_to_speech_convert",
+    args_schema=SpeechToSpeechConvertRequest,
+    method="POST",
+    url_template="v1/voice-changer/{voice_id}",
+    description=(
+        "Transform audio from one voice to another. Maintain full control over emotion,"
+        " timing and delivery."
+    ),
+    action_label="Voice changer",
+    body_format_override="multipart",
+)
+
+audio_isolation_convert = _elevenlabs(
+    name="audio_isolation_convert",
+    args_schema=AudioIsolationConvertRequest,
+    method="POST",
+    url_template="v1/audio-isolation",
+    description="Removes background noise from audio.",
+    action_label="Audio isolation",
+    body_format_override="multipart",
+)
+
+forced_alignment_create = _elevenlabs(
+    name="forced_alignment_create",
+    args_schema=ForcedAlignmentCreateRequest,
+    method="POST",
+    url_template="v1/forced-alignment",
+    description=(
+        "Force align an audio file to text. Use this endpoint to get the timing "
+        "information for each character and word in an audio file based on a provided "
+        "text transcript."
+    ),
+    action_label="Create Forced Alignment",
+    body_format_override="multipart",
+)
+
+pronunciation_dictionaries_upload = _elevenlabs(
+    name="pronunciation_dictionaries_upload",
+    args_schema=PronunciationDictionariesUploadRequest,
+    method="POST",
+    url_template="v1/pronunciation-dictionaries/add-from-file",
+    description="Creates a new pronunciation dictionary from a lexicon .PLS file",
+    action_label="Create a pronunciation dictionary from a file",
+    body_format_override="multipart",
+)
+
+audio_native_update = _elevenlabs(
+    name="audio_native_update",
+    args_schema=AudioNativeUpdateRequest,
+    method="POST",
+    url_template="v1/audio-native/{project_id}/content",
+    description="Updates content for the specific AudioNative Project.",
+    action_label="Update audio native project",
+    body_format_override="multipart",
+)
+
+assets_create = _elevenlabs(
+    name="assets_create",
+    args_schema=AssetsCreateRequest,
+    method="POST",
+    url_template="v1/assets",
+    description="Upload a new asset.",
+    action_label="Upload Asset",
+    body_format_override="multipart",
+)
+
 TOOLS: list[Tool] = [
+    assets_create,
+    audio_native_update,
+    pronunciation_dictionaries_upload,
+    forced_alignment_create,
+    audio_isolation_convert,
+    speech_to_speech_convert,
+    voices_find_similar_voices,
+    ivc_create,
+    captcha_verify,
+    verification_request,
+    samples_create,
+    finetunes_create,
+    music_separate_stems,
+    music_upload,
+    music_video_to_music,
+    avatar_create,
+    document_update_file,
+    documents_create_from_file,
+    files_create,
+    hold_audio_create,
     branches_list,
     branches_create,
     branches_get,
@@ -4668,6 +4941,26 @@ TOOLS: list[Tool] = [
 ]
 
 __all__ = [
+    "assets_create",
+    "audio_native_update",
+    "pronunciation_dictionaries_upload",
+    "forced_alignment_create",
+    "audio_isolation_convert",
+    "speech_to_speech_convert",
+    "voices_find_similar_voices",
+    "ivc_create",
+    "captcha_verify",
+    "verification_request",
+    "samples_create",
+    "finetunes_create",
+    "music_separate_stems",
+    "music_upload",
+    "music_video_to_music",
+    "avatar_create",
+    "document_update_file",
+    "documents_create_from_file",
+    "files_create",
+    "hold_audio_create",
     "TOOLS",
     "configure",
     "BASE_URL",

@@ -13,7 +13,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Gloss, Path
+from charter.types import Body, FromContext, Gloss, Path, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -26,7 +26,8 @@ class ContentUpdateRequest(PackModel):
 
     Updates Studio project content.
 
-    API Reference: https://elevenlabs.io/docs/openapi/api-reference-2.json
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
     """
 
     project_id: Annotated[
@@ -53,7 +54,21 @@ class ContentUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("This tool cannot upload a file, so a URL here is how its input arrives."),
+    ]
+    from_document: Annotated[
+        Optional[Upload],
+        Field(
+            None,
+            description=(
+                "An optional .epub, .pdf, .txt or similar file can be provided. If "
+                "provided, we will initialize the Studio project with its content. If "
+                "this is set, 'from_url' and 'from_content' must be null. If neither "
+                "'from_url', 'from_document', 'from_content' are provided we will "
+                "initialize the Studio project as blank."
+            ),
+        ),
+        Body(),
+        FromContext(),
     ]
     from_content_json: Annotated[
         Optional[str],

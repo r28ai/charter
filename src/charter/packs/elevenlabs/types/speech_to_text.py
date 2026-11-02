@@ -9,16 +9,20 @@ Drafted from https://elevenlabs.io/docs/openapi/api-reference-2.json by scripts/
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated, List, Optional
 
 from pydantic import Field, model_validator
 
 from charter.packs.elevenlabs.types.common import (
+    AdditionalFormats,
+    V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaEntityDetection,
+    V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaEntityRedaction,
     V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaFileFormat,
     V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaMultichannelOutputStyle,
     V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaTimestampsGranularity,
+    V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaWebhookMetadata,
 )
-from charter.types import Body, Gloss, Query, WireName
+from charter.types import Body, FromContext, Gloss, Query, Upload, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -38,7 +42,8 @@ class SpeechToTextConvertRequest(PackModel):
     webhook_metadata parameter allows you to attach custom data that will be included in
     webhook responses for request correlation and tracking.
 
-    API Reference: https://elevenlabs.io/docs/openapi/api-reference-2.json
+    API Reference:
+    /private/tmp/claude-501/-Users-nathanqueme-Desktop-charter/61b0fca3-a577-4b83-8611-f536f991f57c/scratchpad/api-reference-2.json
     """
 
     enable_logging: Annotated[
@@ -60,6 +65,20 @@ class SpeechToTextConvertRequest(PackModel):
         Field(..., description="The ID of the model to use for transcription."),
         Body(),
         WireName("model_id"),
+    ]
+    file: Annotated[
+        Optional[Upload],
+        Field(
+            None,
+            description=(
+                "The file to transcribe (100ms minimum audio length). All major audio "
+                "and video formats are supported. Exactly one of the file or "
+                "cloud_storage_url parameters must be provided. The file size must be "
+                "less than 5.0GB."
+            ),
+        ),
+        Body(),
+        FromContext(),
     ]
     language_code: Annotated[
         Optional[str],
@@ -161,6 +180,11 @@ class SpeechToTextConvertRequest(PackModel):
         ),
         Body(),
     ]
+    additional_formats: Annotated[
+        Optional[AdditionalFormats],
+        Field(None, description="A list of additional formats to export the transcript to."),
+        Body(),
+    ]
     file_format: Annotated[
         Optional[V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaFileFormat],
         Field(
@@ -191,7 +215,6 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("This tool cannot upload a file, so a URL here is how its input arrives."),
     ]
     source_url: Annotated[
         Optional[str],
@@ -204,7 +227,6 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("This tool cannot upload a file, so a URL here is how its input arrives."),
     ]
     webhook: Annotated[
         Optional[bool],
@@ -298,7 +320,7 @@ class SpeechToTextConvertRequest(PackModel):
         Body(),
     ]
     webhook_metadata: Annotated[
-        Optional[str],
+        Optional[V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaWebhookMetadata],
         Field(
             None,
             description=(
@@ -311,7 +333,7 @@ class SpeechToTextConvertRequest(PackModel):
         Body(),
     ]
     entity_detection: Annotated[
-        Optional[str],
+        Optional[V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaEntityDetection],
         Field(
             None,
             description=(
@@ -367,7 +389,7 @@ class SpeechToTextConvertRequest(PackModel):
         Gloss("Defaults to `false` when omitted."),
     ]
     entity_redaction: Annotated[
-        Optional[str],
+        Optional[V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaEntityRedaction],
         Field(
             None,
             description=(
@@ -392,6 +414,27 @@ class SpeechToTextConvertRequest(PackModel):
         ),
         Body(),
         Gloss("Defaults to `enumerated_entity_type` when omitted."),
+    ]
+    keyterms: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description=(
+                "A list of keyterms to bias the transcription towards.           The "
+                "keyterms are words or phrases you want the model to recognise more "
+                "accurately.           The number of keyterms cannot exceed 1000."
+                "           The length of each keyterm must be less than 50 characters."
+                "           Keyterms can contain at most 5 words (after normalisation)."
+                '           For example ["hello", "world", "technical term"].'
+                "           The following characters are not supported: `<`, `>`, `{`, "
+                "`}`, `[`, `]`, `\\`.           Usage of this parameter will incur an "
+                "additional 20% surcharge on the base transcription cost.           "
+                "When more than 100 keyterms are provided, a minimum billable duration "
+                "of 20 seconds applies per request."
+            ),
+        ),
+        Body(),
+        Gloss("Defaults to `[]` when omitted."),
     ]
 
     @model_validator(mode="after")

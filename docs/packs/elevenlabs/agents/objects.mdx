@@ -242,7 +242,7 @@ RagConfig-Input
 | Field | Type | Description |
 | --- | --- | --- |
 | `enabled` | `boolean` | Defaults to `false` when omitted. |
-| `embeddingModel` | [EmbeddingModelEnum](/packs/elevenlabs/chunk/objects#embeddingmodelenum) | Defaults to `e5_mistral_7b_instruct` when omitted. |
+| `embeddingModel` | [EmbeddingModelEnum](/packs/elevenlabs/document/objects#embeddingmodelenum) | Defaults to `e5_mistral_7b_instruct` when omitted. |
 | `maxVectorDistance` | `number` | Maximum vector distance of retrieved chunks. Defaults to `0.6` when omitted. <span className="field-constraints">&gt; 0; &lt; 1</span> |
 | `maxDocumentsLength` | `integer` | Maximum total length of document chunks retrieved from RAG. Defaults to `50000` when omitted. <span className="field-constraints">&gt; 0; &lt; 10000000</span> |
 | `maxRetrievedRagChunksCount` | `integer` | Maximum number of RAG document chunks to initially retrieve from the vector store. These are then further filtered by vector distance and total length. Defaults to `20` when omitted. <span className="field-constraints">&gt; 0; ≤ 20</span> |
@@ -993,7 +993,7 @@ ContentThresholdGuardrail
 | Field | Type | Description |
 | --- | --- | --- |
 | `isEnabled` | `boolean` | Defaults to `false` when omitted. |
-| `threshold` | `number` \| [ContentThresholdGuardrailThreshold1](#contentthresholdguardrailthreshold1) | Defaults to `0.3` when omitted. |
+| `threshold` | `number` \| [ContentThresholdGuardrailThreshold1](/packs/elevenlabs/music/objects#contentthresholdguardrailthreshold1) | Defaults to `0.3` when omitted. |
 
 </div>
 
@@ -1301,18 +1301,6 @@ AdhocAgentConfigOverrideForTestRequestModel
 
 </div>
 
-## ContentThresholdGuardrailThreshold1
-
-<div className="enum-table">
-
-| Value |
-| --- |
-| `low` |
-| `medium` |
-| `high` |
-
-</div>
-
 ## GuardrailExecutionMode
 
 <div className="enum-table">
@@ -1466,17 +1454,6 @@ AdhocAgentConfigOverrideForTestRequestModel
 | `bottom-left` |
 | `bottom` |
 | `bottom-right` |
-
-</div>
-
-## SortDirection
-
-<div className="enum-table">
-
-| Value |
-| --- |
-| `asc` |
-| `desc` |
 
 </div>
 

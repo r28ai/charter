@@ -25,7 +25,7 @@ result = asyncio.run(elevenlabs.requests_get.ainvoke({}))
 | `startTime` | `integer` | Start of the time range as a Unix timestamp in milliseconds. <span className="field-constraints">≥ 1577836800000</span> |
 | `endTime` | `integer` | End of the time range as a Unix timestamp in milliseconds. <span className="field-constraints">≥ 1577836800000</span> |
 | `limit` | `integer` | Defaults to `100` when omitted. <span className="field-constraints">≥ 1; ≤ 1000</span> |
-| `sort` | [SortDirection](/packs/elevenlabs/agents/objects#sortdirection) | Optional timestamp sort direction. If omitted, defaults to desc when end_time is provided, otherwise asc. |
+| `sort` | [SortDirection](/packs/elevenlabs/finetunes/objects#sortdirection) | Optional timestamp sort direction. If omitted, defaults to desc when end_time is provided, otherwise asc. |
 | `filters` | [ColumnFilter](/packs/elevenlabs/requests/objects#columnfilter)[] | Column filters, each a column, an operation and its values. |
 | `search` | `string` | Free text to search the requests for. |
 

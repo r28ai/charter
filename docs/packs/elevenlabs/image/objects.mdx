@@ -125,7 +125,7 @@ Request body for the OpenAI GPT Image 1 model.
 | `prompt` <span className="required" title="required">*</span> | `string` | A text description of the image to generate. |
 | `images` | [ImageReferenceAsset](/packs/elevenlabs/video/objects#imagereferenceasset) \| [ImageReferenceGeneration](/packs/elevenlabs/video/objects#imagereferencegeneration) \| [ImageReferenceInlineBase64](/packs/elevenlabs/video/objects#imagereferenceinlinebase64)[] | Up to 5 reference images to edit or draw from. |
 | `mask` | [ImageReferenceAsset](/packs/elevenlabs/video/objects#imagereferenceasset) \| [ImageReferenceGeneration](/packs/elevenlabs/video/objects#imagereferencegeneration) \| [ImageReferenceInlineBase64](/packs/elevenlabs/video/objects#imagereferenceinlinebase64) | An image whose fully transparent areas mark where the first reference image may be edited; requires `images`. |
-| `quality` | [ContentThresholdGuardrailThreshold1](/packs/elevenlabs/agents/objects#contentthresholdguardrailthreshold1) | The quality of the output image. Defaults to `medium` when omitted. |
+| `quality` | [ContentThresholdGuardrailThreshold1](/packs/elevenlabs/music/objects#contentthresholdguardrailthreshold1) | The quality of the output image. Defaults to `medium` when omitted. |
 | `background` | [ImageGenerationRequestDiscriminatorMappingGptImage1Background](#imagegenerationrequestdiscriminatormappinggptimage1background) | The background of the output image. With `auto`, the model picks the background that suits the image. Defaults to `auto` when omitted. |
 | `aspectRatio` | [ImageGenerationRequestDiscriminatorMappingGptImage1AspectRatio](#imagegenerationrequestdiscriminatormappinggptimage1aspectratio) | The aspect ratio of the output image. Defaults to `1:1` when omitted. |
 
@@ -144,7 +144,7 @@ Request body for the OpenAI GPT Image 1.5 model.
 | `prompt` <span className="required" title="required">*</span> | `string` | A text description of the image to generate. |
 | `images` | [ImageReferenceAsset](/packs/elevenlabs/video/objects#imagereferenceasset) \| [ImageReferenceGeneration](/packs/elevenlabs/video/objects#imagereferencegeneration) \| [ImageReferenceInlineBase64](/packs/elevenlabs/video/objects#imagereferenceinlinebase64)[] | Up to 5 reference images to edit or draw from. |
 | `mask` | [ImageReferenceAsset](/packs/elevenlabs/video/objects#imagereferenceasset) \| [ImageReferenceGeneration](/packs/elevenlabs/video/objects#imagereferencegeneration) \| [ImageReferenceInlineBase64](/packs/elevenlabs/video/objects#imagereferenceinlinebase64) | An image whose fully transparent areas mark where the first reference image may be edited; requires `images`. |
-| `quality` | [ContentThresholdGuardrailThreshold1](/packs/elevenlabs/agents/objects#contentthresholdguardrailthreshold1) | The quality of the output image. Defaults to `medium` when omitted. |
+| `quality` | [ContentThresholdGuardrailThreshold1](/packs/elevenlabs/music/objects#contentthresholdguardrailthreshold1) | The quality of the output image. Defaults to `medium` when omitted. |
 | `background` | [ImageGenerationRequestDiscriminatorMappingGptImage1Background](#imagegenerationrequestdiscriminatormappinggptimage1background) | The background of the output image. With `auto`, the model picks the background that suits the image. Defaults to `auto` when omitted. |
 | `aspectRatio` | [ImageGenerationRequestDiscriminatorMappingGptImage1AspectRatio](#imagegenerationrequestdiscriminatormappinggptimage1aspectratio) | The aspect ratio of the output image. Defaults to `1:1` when omitted. |
 
@@ -163,7 +163,7 @@ Request body for the OpenAI GPT Image 2 model.
 | `prompt` <span className="required" title="required">*</span> | `string` | A text description of the image to generate. |
 | `images` | [ImageReferenceAsset](/packs/elevenlabs/video/objects#imagereferenceasset) \| [ImageReferenceGeneration](/packs/elevenlabs/video/objects#imagereferencegeneration) \| [ImageReferenceInlineBase64](/packs/elevenlabs/video/objects#imagereferenceinlinebase64)[] | Up to 10 reference images to edit or draw from. |
 | `mask` | [ImageReferenceAsset](/packs/elevenlabs/video/objects#imagereferenceasset) \| [ImageReferenceGeneration](/packs/elevenlabs/video/objects#imagereferencegeneration) \| [ImageReferenceInlineBase64](/packs/elevenlabs/video/objects#imagereferenceinlinebase64) | An image whose fully transparent areas mark where the first reference image may be edited; requires `images`. |
-| `quality` | [ContentThresholdGuardrailThreshold1](/packs/elevenlabs/agents/objects#contentthresholdguardrailthreshold1) | The quality of the output image. Defaults to `medium` when omitted. |
+| `quality` | [ContentThresholdGuardrailThreshold1](/packs/elevenlabs/music/objects#contentthresholdguardrailthreshold1) | The quality of the output image. Defaults to `medium` when omitted. |
 | `aspectRatio` | [ImageGenerationRequestDiscriminatorMappingGptImage2AspectRatio](#imagegenerationrequestdiscriminatormappinggptimage2aspectratio) | The aspect ratio of the output image. With `auto`, the model picks an aspect ratio based on the inputs. Defaults to `16:9` when omitted. |
 | `resolution` | [ImageGenerationRequestDiscriminatorMappingGemini3ProImageResolution](#imagegenerationrequestdiscriminatormappinggemini3proimageresolution) | The resolution of the output image. Defaults to `1K` when omitted. |
 

@@ -91,7 +91,7 @@ GenerationChunk-Input
 | `durationMs` <span className="required" title="required">*</span> | `integer` | The duration of the chunk in milliseconds. Must be between 3000ms and 120000ms. <span className="field-constraints">≥ 3000; ≤ 120000</span> |
 | `positiveStyles` <span className="required" title="required">*</span> | `string`[] | The styles and musical directions that should be present in this chunk. Use English language for best results. The styles for the first chunk are the most important as they set the overall tone and genre. Styles for subsequent chunks can be used to add nuance, progression, emphasis, or change the direction of the song. Aim to have at least 6-7 styles in early chunks until the direction is established. Generic styles like 'great production quality' are good default styles to append to the list. |
 | `negativeStyles` | `string`[] | The styles and musical directions that should not be present in this chunk. Use English language for best results. Leaving empty is a good default, only use this field if you want to explicitly avoid a particular style or direction. |
-| `contextAdherence` | [ContentThresholdGuardrailThreshold1](/packs/elevenlabs/agents/objects#contentthresholdguardrailthreshold1) | How much the model adheres to the context of its surrounding chunks. Low adherence means the model can deviate from the context and be more creative. High adherence means the model will be more consistent with the context. Defaults to `high` when omitted. |
+| `contextAdherence` | [ContentThresholdGuardrailThreshold1](#contentthresholdguardrailthreshold1) | How much the model adheres to the context of its surrounding chunks. Low adherence means the model can deviate from the context and be more creative. High adherence means the model will be more consistent with the context. Defaults to `high` when omitted. |
 | `conditioningRef` | [AudioRefChunk](#audiorefchunk) | The audio reference to condition the generation on. The first chunk is the most important as it will influence the generation of all subsequent chunks. Thus, if you want to apply conditioning to the entire song, start conditioning from the first chunk. |
 | `conditionStrength` | [ConditionStrength](#conditionstrength) | How strongly the model adheres to the conditioning reference. Low strength means the model will be more creative and deviate from the reference. High strength means the model will be more consistent with the reference. |
 
@@ -110,6 +110,29 @@ AudioRefChunk
 
 </div>
 
+## V1MusicStemSeparationPostRequestBodyContentMultipartFormDataSchemaStemVariationId
+
+<div className="enum-table">
+
+| Value |
+| --- |
+| `two_stems_v1` |
+| `six_stems_v1` |
+
+</div>
+
+## ContentThresholdGuardrailThreshold1
+
+<div className="enum-table">
+
+| Value |
+| --- |
+| `low` |
+| `medium` |
+| `high` |
+
+</div>
+
 ## ConditionStrength
 
 <div className="enum-table">
@@ -120,6 +143,36 @@ AudioRefChunk
 | `medium` |
 | `high` |
 | `xhigh` |
+
+</div>
+
+## V1TextToSpeechVoiceIdStreamPostParametersOutputFormat
+
+<div className="enum-table">
+
+| Value |
+| --- |
+| `mp3_22050_32` |
+| `mp3_24000_48` |
+| `mp3_44100_32` |
+| `mp3_44100_64` |
+| `mp3_44100_96` |
+| `mp3_44100_128` |
+| `mp3_44100_192` |
+| `pcm_8000` |
+| `pcm_16000` |
+| `pcm_22050` |
+| `pcm_24000` |
+| `pcm_32000` |
+| `pcm_44100` |
+| `pcm_48000` |
+| `ulaw_8000` |
+| `alaw_8000` |
+| `opus_48000_32` |
+| `opus_48000_64` |
+| `opus_48000_96` |
+| `opus_48000_128` |
+| `opus_48000_192` |
 
 </div>
 
@@ -155,17 +208,5 @@ AudioRefChunk
 | `opus_48000_96` |
 | `opus_48000_128` |
 | `opus_48000_192` |
-
-</div>
-
-## MusicModelID
-
-<div className="enum-table">
-
-| Value |
-| --- |
-| `music_v1` |
-| `music_v2` |
-| `music_v2_5` |
 
 </div>

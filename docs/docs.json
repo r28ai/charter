@@ -1580,6 +1580,173 @@
                 "pages": [
                   "packs/elevenlabs",
                   {
+                    "group": "Assets",
+                    "pages": [
+                      "packs/elevenlabs/assets/assets_create",
+                      "packs/elevenlabs/assets/assets_list",
+                      "packs/elevenlabs/assets/assets_get",
+                      "packs/elevenlabs/assets/assets_delete"
+                    ]
+                  },
+                  {
+                    "group": "Audio native",
+                    "pages": [
+                      "packs/elevenlabs/audio_native/audio_native_update",
+                      "packs/elevenlabs/audio_native/audio_native_create",
+                      "packs/elevenlabs/audio_native/audio_native_get_settings",
+                      "packs/elevenlabs/audio_native/audio_native_update_content_from_url",
+                      "packs/elevenlabs/audio_native/objects"
+                    ]
+                  },
+                  {
+                    "group": "Pronunciation dictionaries",
+                    "pages": [
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_upload",
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_create",
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_get",
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_update",
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_download",
+                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_list",
+                      "packs/elevenlabs/pronunciation_dictionaries/projects_pronunciation_dictionaries_add",
+                      "packs/elevenlabs/pronunciation_dictionaries/objects"
+                    ]
+                  },
+                  {
+                    "group": "Forced alignment",
+                    "pages": [
+                      "packs/elevenlabs/forced_alignment/forced_alignment_create"
+                    ]
+                  },
+                  {
+                    "group": "Audio isolation",
+                    "pages": [
+                      "packs/elevenlabs/audio_isolation/audio_isolation_convert",
+                      "packs/elevenlabs/audio_isolation/audio_isolation_list",
+                      "packs/elevenlabs/audio_isolation/audio_isolation_delete",
+                      "packs/elevenlabs/audio_isolation/objects"
+                    ]
+                  },
+                  {
+                    "group": "Speech to speech",
+                    "pages": [
+                      "packs/elevenlabs/speech_to_speech/speech_to_speech_convert",
+                      "packs/elevenlabs/speech_to_speech/objects"
+                    ]
+                  },
+                  {
+                    "group": "Voices",
+                    "pages": [
+                      "packs/elevenlabs/voices/voices_find_similar_voices",
+                      "packs/elevenlabs/voices/voices_get_shared",
+                      "packs/elevenlabs/voices/voices_share",
+                      "packs/elevenlabs/voices/voices_get",
+                      "packs/elevenlabs/voices/voices_delete",
+                      "packs/elevenlabs/voices/voices_update",
+                      "packs/elevenlabs/voices/voices_search",
+                      "packs/elevenlabs/voices/voices_replicate_to_isolated_env",
+                      "packs/elevenlabs/voices/objects"
+                    ]
+                  },
+                  {
+                    "group": "Ivc",
+                    "pages": [
+                      "packs/elevenlabs/ivc/ivc_create"
+                    ]
+                  },
+                  {
+                    "group": "Captcha",
+                    "pages": [
+                      "packs/elevenlabs/captcha/captcha_verify",
+                      "packs/elevenlabs/captcha/captcha_get"
+                    ]
+                  },
+                  {
+                    "group": "Verification",
+                    "pages": [
+                      "packs/elevenlabs/verification/verification_request"
+                    ]
+                  },
+                  {
+                    "group": "Samples",
+                    "pages": [
+                      "packs/elevenlabs/samples/samples_create",
+                      "packs/elevenlabs/samples/samples_update",
+                      "packs/elevenlabs/samples/samples_delete",
+                      "packs/elevenlabs/samples/voice_samples_delete"
+                    ]
+                  },
+                  {
+                    "group": "Finetunes",
+                    "pages": [
+                      "packs/elevenlabs/finetunes/finetunes_create",
+                      "packs/elevenlabs/finetunes/finetunes_list",
+                      "packs/elevenlabs/finetunes/finetunes_get",
+                      "packs/elevenlabs/finetunes/finetunes_delete",
+                      "packs/elevenlabs/finetunes/finetunes_update",
+                      "packs/elevenlabs/finetunes/objects"
+                    ]
+                  },
+                  {
+                    "group": "Music",
+                    "pages": [
+                      "packs/elevenlabs/music/music_separate_stems",
+                      "packs/elevenlabs/music/music_upload",
+                      "packs/elevenlabs/music/music_video_to_music",
+                      "packs/elevenlabs/music/music_compose",
+                      "packs/elevenlabs/music/music_compose_detailed",
+                      "packs/elevenlabs/music/objects"
+                    ]
+                  },
+                  {
+                    "group": "Avatar",
+                    "pages": [
+                      "packs/elevenlabs/avatar/avatar_create"
+                    ]
+                  },
+                  {
+                    "group": "Document",
+                    "pages": [
+                      "packs/elevenlabs/document/document_update_file",
+                      "packs/elevenlabs/document/document_refresh",
+                      "packs/elevenlabs/document/document_compute_rag_index",
+                      "packs/elevenlabs/document/objects"
+                    ]
+                  },
+                  {
+                    "group": "Documents",
+                    "pages": [
+                      "packs/elevenlabs/documents/documents_create_from_file",
+                      "packs/elevenlabs/documents/documents_delete",
+                      "packs/elevenlabs/documents/documents_get",
+                      "packs/elevenlabs/documents/documents_update",
+                      "packs/elevenlabs/documents/documents_bulk_delete",
+                      "packs/elevenlabs/documents/documents_create_from_url",
+                      "packs/elevenlabs/documents/documents_create_from_text",
+                      "packs/elevenlabs/documents/documents_get_content",
+                      "packs/elevenlabs/documents/documents_get_source_file_url",
+                      "packs/elevenlabs/documents/documents_create_folder",
+                      "packs/elevenlabs/documents/documents_move",
+                      "packs/elevenlabs/documents/documents_bulk_move",
+                      "packs/elevenlabs/documents/documents_get_agents",
+                      "packs/elevenlabs/documents/documents_get_bulk_agents",
+                      "packs/elevenlabs/documents/objects"
+                    ]
+                  },
+                  {
+                    "group": "Files",
+                    "pages": [
+                      "packs/elevenlabs/files/files_create",
+                      "packs/elevenlabs/files/files_delete"
+                    ]
+                  },
+                  {
+                    "group": "Hold audio",
+                    "pages": [
+                      "packs/elevenlabs/hold_audio/hold_audio_create",
+                      "packs/elevenlabs/hold_audio/hold_audio_delete"
+                    ]
+                  },
+                  {
                     "group": "Branches",
                     "pages": [
                       "packs/elevenlabs/branches/branches_list",
@@ -1640,12 +1807,6 @@
                     "group": "Versions",
                     "pages": [
                       "packs/elevenlabs/versions/versions_get"
-                    ]
-                  },
-                  {
-                    "group": "Hold audio",
-                    "pages": [
-                      "packs/elevenlabs/hold_audio/hold_audio_delete"
                     ]
                   },
                   {
@@ -1755,12 +1916,6 @@
                     ]
                   },
                   {
-                    "group": "Files",
-                    "pages": [
-                      "packs/elevenlabs/files/files_delete"
-                    ]
-                  },
-                  {
                     "group": "Triage tickets",
                     "pages": [
                       "packs/elevenlabs/triage_tickets/triage_tickets_list_for_workspace",
@@ -1814,36 +1969,9 @@
                     ]
                   },
                   {
-                    "group": "Documents",
-                    "pages": [
-                      "packs/elevenlabs/documents/documents_delete",
-                      "packs/elevenlabs/documents/documents_get",
-                      "packs/elevenlabs/documents/documents_update",
-                      "packs/elevenlabs/documents/documents_bulk_delete",
-                      "packs/elevenlabs/documents/documents_create_from_url",
-                      "packs/elevenlabs/documents/documents_create_from_text",
-                      "packs/elevenlabs/documents/documents_get_content",
-                      "packs/elevenlabs/documents/documents_get_source_file_url",
-                      "packs/elevenlabs/documents/documents_create_folder",
-                      "packs/elevenlabs/documents/documents_move",
-                      "packs/elevenlabs/documents/documents_bulk_move",
-                      "packs/elevenlabs/documents/documents_get_agents",
-                      "packs/elevenlabs/documents/documents_get_bulk_agents",
-                      "packs/elevenlabs/documents/objects"
-                    ]
-                  },
-                  {
                     "group": "Chunk",
                     "pages": [
-                      "packs/elevenlabs/chunk/chunk_get",
-                      "packs/elevenlabs/chunk/objects"
-                    ]
-                  },
-                  {
-                    "group": "Document",
-                    "pages": [
-                      "packs/elevenlabs/document/document_refresh",
-                      "packs/elevenlabs/document/document_compute_rag_index"
+                      "packs/elevenlabs/chunk/chunk_get"
                     ]
                   },
                   {
@@ -2082,27 +2210,9 @@
                     ]
                   },
                   {
-                    "group": "Music",
-                    "pages": [
-                      "packs/elevenlabs/music/music_compose",
-                      "packs/elevenlabs/music/music_compose_detailed",
-                      "packs/elevenlabs/music/objects"
-                    ]
-                  },
-                  {
                     "group": "Composition plan",
                     "pages": [
                       "packs/elevenlabs/composition_plan/composition_plan_create"
-                    ]
-                  },
-                  {
-                    "group": "Finetunes",
-                    "pages": [
-                      "packs/elevenlabs/finetunes/finetunes_list",
-                      "packs/elevenlabs/finetunes/finetunes_get",
-                      "packs/elevenlabs/finetunes/finetunes_delete",
-                      "packs/elevenlabs/finetunes/finetunes_update",
-                      "packs/elevenlabs/finetunes/objects"
                     ]
                   },
                   {
@@ -2118,32 +2228,11 @@
                     ]
                   },
                   {
-                    "group": "Voices",
-                    "pages": [
-                      "packs/elevenlabs/voices/voices_get_shared",
-                      "packs/elevenlabs/voices/voices_share",
-                      "packs/elevenlabs/voices/voices_get",
-                      "packs/elevenlabs/voices/voices_delete",
-                      "packs/elevenlabs/voices/voices_update",
-                      "packs/elevenlabs/voices/voices_search",
-                      "packs/elevenlabs/voices/voices_replicate_to_isolated_env",
-                      "packs/elevenlabs/voices/objects"
-                    ]
-                  },
-                  {
                     "group": "Pvc",
                     "pages": [
                       "packs/elevenlabs/pvc/pvc_create",
                       "packs/elevenlabs/pvc/pvc_update",
                       "packs/elevenlabs/pvc/pvc_train"
-                    ]
-                  },
-                  {
-                    "group": "Samples",
-                    "pages": [
-                      "packs/elevenlabs/samples/samples_update",
-                      "packs/elevenlabs/samples/samples_delete",
-                      "packs/elevenlabs/samples/voice_samples_delete"
                     ]
                   },
                   {
@@ -2157,12 +2246,6 @@
                     "pages": [
                       "packs/elevenlabs/speakers/speakers_get",
                       "packs/elevenlabs/speakers/speakers_separate"
-                    ]
-                  },
-                  {
-                    "group": "Captcha",
-                    "pages": [
-                      "packs/elevenlabs/captcha/captcha_get"
                     ]
                   },
                   {
@@ -2220,13 +2303,6 @@
                     ]
                   },
                   {
-                    "group": "Audio isolation",
-                    "pages": [
-                      "packs/elevenlabs/audio_isolation/audio_isolation_list",
-                      "packs/elevenlabs/audio_isolation/audio_isolation_delete"
-                    ]
-                  },
-                  {
                     "group": "Project",
                     "pages": [
                       "packs/elevenlabs/project/dubbing_project_create",
@@ -2262,32 +2338,11 @@
                     ]
                   },
                   {
-                    "group": "Pronunciation dictionaries",
-                    "pages": [
-                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_create",
-                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_get",
-                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_update",
-                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_download",
-                      "packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_list",
-                      "packs/elevenlabs/pronunciation_dictionaries/projects_pronunciation_dictionaries_add",
-                      "packs/elevenlabs/pronunciation_dictionaries/objects"
-                    ]
-                  },
-                  {
                     "group": "Rules",
                     "pages": [
                       "packs/elevenlabs/rules/rules_set",
                       "packs/elevenlabs/rules/rules_add",
                       "packs/elevenlabs/rules/rules_remove"
-                    ]
-                  },
-                  {
-                    "group": "Audio native",
-                    "pages": [
-                      "packs/elevenlabs/audio_native/audio_native_create",
-                      "packs/elevenlabs/audio_native/audio_native_get_settings",
-                      "packs/elevenlabs/audio_native/audio_native_update_content_from_url",
-                      "packs/elevenlabs/audio_native/objects"
                     ]
                   },
                   {
@@ -2322,14 +2377,6 @@
                       "packs/elevenlabs/runs/runs_create",
                       "packs/elevenlabs/runs/runs_get",
                       "packs/elevenlabs/runs/objects"
-                    ]
-                  },
-                  {
-                    "group": "Assets",
-                    "pages": [
-                      "packs/elevenlabs/assets/assets_list",
-                      "packs/elevenlabs/assets/assets_get",
-                      "packs/elevenlabs/assets/assets_delete"
                     ]
                   },
                   {
@@ -5369,6 +5416,86 @@
     {
       "source": "/packs/luma/tools/organizations_events_transfer_calendar",
       "destination": "/packs/luma/organizations/organizations_events_transfer_calendar"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/assets_create",
+      "destination": "/packs/elevenlabs/assets/assets_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/audio_native_update",
+      "destination": "/packs/elevenlabs/audio_native/audio_native_update"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/pronunciation_dictionaries_upload",
+      "destination": "/packs/elevenlabs/pronunciation_dictionaries/pronunciation_dictionaries_upload"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/forced_alignment_create",
+      "destination": "/packs/elevenlabs/forced_alignment/forced_alignment_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/audio_isolation_convert",
+      "destination": "/packs/elevenlabs/audio_isolation/audio_isolation_convert"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/speech_to_speech_convert",
+      "destination": "/packs/elevenlabs/speech_to_speech/speech_to_speech_convert"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/voices_find_similar_voices",
+      "destination": "/packs/elevenlabs/voices/voices_find_similar_voices"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/ivc_create",
+      "destination": "/packs/elevenlabs/ivc/ivc_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/captcha_verify",
+      "destination": "/packs/elevenlabs/captcha/captcha_verify"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/verification_request",
+      "destination": "/packs/elevenlabs/verification/verification_request"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/samples_create",
+      "destination": "/packs/elevenlabs/samples/samples_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/finetunes_create",
+      "destination": "/packs/elevenlabs/finetunes/finetunes_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/music_separate_stems",
+      "destination": "/packs/elevenlabs/music/music_separate_stems"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/music_upload",
+      "destination": "/packs/elevenlabs/music/music_upload"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/music_video_to_music",
+      "destination": "/packs/elevenlabs/music/music_video_to_music"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/avatar_create",
+      "destination": "/packs/elevenlabs/avatar/avatar_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/document_update_file",
+      "destination": "/packs/elevenlabs/document/document_update_file"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/documents_create_from_file",
+      "destination": "/packs/elevenlabs/documents/documents_create_from_file"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/files_create",
+      "destination": "/packs/elevenlabs/files/files_create"
+    },
+    {
+      "source": "/packs/elevenlabs/tools/hold_audio_create",
+      "destination": "/packs/elevenlabs/hold_audio/hold_audio_create"
     },
     {
       "source": "/packs/elevenlabs/tools/branches_list",

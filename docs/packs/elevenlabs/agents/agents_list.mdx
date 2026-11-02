@@ -31,7 +31,7 @@ result = asyncio.run(elevenlabs.agents_list.ainvoke({}))
 | `archived` | `boolean` | Filter agents by archived status Defaults to `false` when omitted. |
 | `createdByUserId` | `string` | Filter agents by creator user ID. When set, only agents created by this user are returned. Takes precedence over show_only_owned_agents. Use '@me' to refer to the authenticated user. |
 | `tags` | `string`[] | Filter agents by tag. Repeat the parameter to match any of several tags. |
-| `sortDirection` | [SortDirection](/packs/elevenlabs/agents/objects#sortdirection) | The direction to sort the results |
+| `sortDirection` | [SortDirection](/packs/elevenlabs/finetunes/objects#sortdirection) | The direction to sort the results |
 | `sortBy` | [AgentSortBy](/packs/elevenlabs/agents/objects#agentsortby) | The field to sort the results by |
 | `cursor` | `string` | Used for fetching next page. Cursor is returned in the response. |
 

@@ -31,6 +31,6 @@ result = asyncio.run(elevenlabs.finetunes_list.ainvoke({}))
 | `visibility` | [FinetuneVisibility](/packs/elevenlabs/finetunes/objects#finetunevisibility) | Filter by visibility. 'private' returns private finetunes; 'workspace' returns workspace-shared finetunes; 'public' returns public finetunes, which are currently ElevenLabs curated finetunes. Omit to return all accessible finetunes. |
 | `createdBy` | [FinetuneCreatedBy](/packs/elevenlabs/finetunes/objects#finetunecreatedby) | Filter by creator. 'self' returns finetunes you created; 'workspace' returns finetunes created by workspace teammates; 'elevenlabs' returns ElevenLabs curated finetunes. Omit to return finetunes from all creators. |
 | `sort` | [V1MusicFinetunesGetParametersSort](/packs/elevenlabs/finetunes/objects#v1musicfinetunesgetparameterssort) | Sort by field (created_at or name) Defaults to `created_at` when omitted. |
-| `sortDirection` | [SortDirection](/packs/elevenlabs/agents/objects#sortdirection) | Sort direction (asc or desc) Defaults to `desc` when omitted. |
+| `sortDirection` | [SortDirection](/packs/elevenlabs/finetunes/objects#sortdirection) | Sort direction (asc or desc) Defaults to `desc` when omitted. |
 
 </div>
