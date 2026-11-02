@@ -34,6 +34,10 @@ What it decides mechanically, and why each rule is the skill's rule:
 * ``readOnly`` is ``Mode("response_only")``; ``deprecated`` is
   ``Mode("disabled")``; ``format: byte`` is ``Format("base64")``.
 * A wire name the casing convention cannot produce gets ``WireName``.
+* The credential is never a tool argument. A spec that declares its API key as a
+  header parameter of every operation, rather than as a security scheme
+  (ElevenLabs' ``xi-api-key``), names it with ``--token-header`` and the
+  parameter is dropped.
 
 What it does not decide, and lists in the report it prints for the reviewer:
 kinds of credential and scopes beyond what the spec's ``security`` names, an
@@ -121,7 +125,10 @@ _NULL_HINT = re.compile(r"\bnull\b|\bnil\b", re.I)
 
 def load_spec(source: str) -> Dict[str, Any]:
     if re.match(r"https?://", source):
-        with urllib.request.urlopen(source, timeout=60) as response:  # noqa: S310
+        # urllib's own User-Agent is refused by some documentation hosts
+        # (ElevenLabs' answers 403), so the request names the script instead.
+        request = urllib.request.Request(source, headers={"User-Agent": "openapi_to_pack"})
+        with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
             text = response.read().decode("utf-8")
     else:
         text = Path(source).read_text(encoding="utf-8")
@@ -992,8 +999,9 @@ class Generator:
             markers.append(f'WireName("{wire_name}")')
         # The spec's default, told to the model rather than sent: a Gloss, so the
         # description stays the spec's own words.
+        # An empty string is not worth a sentence: "Defaults to `` when omitted".
         default = prop.get("default", resolved.get("default"))
-        if default is not None and not required and not (desc and "default" in desc.lower()):
+        if default not in (None, "") and not required and not (desc and "default" in desc.lower()):
             rendered = default if isinstance(default, str) else json.dumps(default)
             markers.append(call("Gloss", f"Defaults to `{rendered}` when omitted."))
         if nullable and desc and _NULL_HINT.search(desc) and not required:
@@ -1093,6 +1101,9 @@ class Generator:
                 continue
             if where == "header" and wire.lower() in ("authorization", "content-type", "accept"):
                 continue
+            if where == "header" and wire.lower() == (self.args.token_header or "").lower():
+                # The credential, declared as a parameter rather than a scheme.
+                continue
             if param.get("deprecated"):
                 schema = {**schema, "deprecated": True}
             if where == "query" and (
@@ -1141,7 +1152,14 @@ class Generator:
             if "allOf" in resolved:
                 resolved = self.merge_all_of(resolved) or resolved
             is_json = "json" in media or "form" in media
-            if (
+            empty = resolved.get("type") == "object" and not any(
+                resolved.get(k) for k in ("properties", "additionalProperties", "oneOf", "anyOf")
+            )
+            if is_json and empty:
+                # An object with nothing in it (FastAPI writes one for a route whose
+                # body parameters are all hidden): there is nothing for the model to send.
+                self.note("Empty bodies (nothing declared, nothing sent)", name)
+            elif (
                 is_json
                 and resolved.get("properties")
                 and not any(c in resolved for c in ("oneOf", "anyOf"))
@@ -1500,6 +1518,11 @@ def order(models: Dict[str, ModelDef], aliases: Dict[str, AliasDef]) -> List[str
     return done
 
 
+def _rename(source: str, name: str, replacement: str) -> str:
+    """``source`` with each bare mention of ``name`` replaced, quoted ones left."""
+    return re.sub(rf'(?<!["\w]){re.escape(name)}(?![\w"])', replacement, source)
+
+
 def write_pack(gen: Generator, out: Path, args: argparse.Namespace) -> List[Path]:
     written: List[Path] = []
     types_dir = out / "types"
@@ -1511,6 +1534,9 @@ def write_pack(gen: Generator, out: Path, args: argparse.Namespace) -> List[Path
 
     body = ""
     defined: Set[str] = set()
+    # Aliases that hold a quoted name: a model whose field names one has a
+    # forward reference too, though every name it spells itself is defined.
+    quoted: Set[str] = set()
     forward: List[str] = []
     for name in sequence:
         if name in gen.aliases:
@@ -1518,12 +1544,33 @@ def write_pack(gen: Generator, out: Path, args: argparse.Namespace) -> List[Path
             source = alias.source
             # An alias is evaluated when the module runs, so a class it names that
             # is not defined yet (a recursive union) has to be a string.
-            for dep in alias.deps - defined - {name}:
-                source = re.sub(rf'(?<!["\w]){re.escape(dep)}(?![\w"])', f'"{dep}"', source)
+            for dep in sorted(alias.deps - defined - {name}):
+                if dep in gen.aliases:
+                    # Two aliases naming each other (a value that may be a list of
+                    # values) recurse forever in pydantic, which cannot build a
+                    # recursive alias. The other one is inlined, and the name that
+                    # closes the cycle inside it becomes Any.
+                    inner = gen.aliases[dep]
+                    text = inner.source
+                    for back in inner.deps - defined - {dep}:
+                        text = _rename(text, back, "Any" if back in gen.aliases else f'"{back}"')
+                    source = _rename(source, dep, text)
+                    gen.note(
+                        "Not expressed",
+                        f"{name}: recursive through {dep}; past one level its values are Any",
+                    )
+                else:
+                    source = _rename(source, dep, f'"{dep}"')
+            if alias.deps - defined - {name} or alias.deps & quoted:
+                quoted.add(name)
             body += f"\n\n{name} = {source}\n"
         else:
             model = common_models[name]
-            if any(d not in defined and d != name for d in model.deps) or name in model.deps:
+            if (
+                any(d not in defined and d != name for d in model.deps)
+                or name in model.deps
+                or model.deps & quoted
+            ):
                 forward.append(name)
             body += render_model(model)
         defined.add(name)
@@ -1630,6 +1677,7 @@ def render_init(gen: Generator, args: argparse.Namespace) -> str:
             )
         elif kind == "http" and scheme.get("scheme", "").lower() == "basic":
             gen.note("Not expressed", "HTTP basic auth; Charter sends a bearer or a named header")
+    token_header = args.token_header or token_header
     env_var = args.env_var or f"{args.pack.upper()}_API_KEY"
 
     paginated = [t for t in gen.tools if t.paginated]
@@ -1769,6 +1817,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--pack", required=True, help="The pack's name, e.g. luma.")
     parser.add_argument("--out", help="Output directory (default src/charter/packs/<pack>).")
     parser.add_argument("--env-var", help="Credential variable (default <PACK>_API_KEY).")
+    parser.add_argument(
+        "--token-header",
+        help="The header the API key goes in, for a spec that declares it as a parameter "
+        "of each operation instead of a security scheme. It is dropped from every tool.",
+    )
     parser.add_argument(
         "--strip-prefix",
         default=r"^/v\d+(\.\d+)?/",

@@ -513,6 +513,176 @@ async def test_openapi_3_1_type_arrays_and_a_lone_array_keeps_its_key(packs_dir)
     assert route.calls[0].request.headers["x-notes-key"] == "n-1"
 
 
+@respx.mock
+async def test_a_key_declared_as_a_header_parameter_is_the_credential_not_an_argument(packs_dir):
+    """ElevenLabs' spec has no security scheme: `xi-api-key` is a parameter of each call."""
+    spec = copy.deepcopy(NOTES)
+    del spec["components"]
+    key = {"name": "xi-api-key", "in": "header", "required": False, "schema": {"type": "string"}}
+    for item in spec["paths"].values():
+        item["post"]["parameters"] = [key]
+    notes = _generate(packs_dir, "genkeyed", spec, "--token-header", "xi-api-key")
+    notes.configure(api_key="xi-1")
+
+    for tool in notes.TOOLS:
+        assert "xi_api_key" not in tool.args_schema.model_fields
+        assert "xi-api-key" not in json.dumps(tool.to_json_schema()).lower()
+    route = respx.post("https://notes.test/v1/notes/tags/add").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await notes.notes_tags_add.ainvoke(tags=["a"])
+    assert route.calls[0].request.headers["xi-api-key"] == "xi-1"
+    assert "authorization" not in route.calls[0].request.headers
+
+
+# The two recursive shapes in ElevenLabs' spec, cut down. A property schema whose
+# `items` is a named union that names the property schema itself, and a run input
+# that may be a list of run inputs: two aliases naming each other, no class between.
+SCHEMAS: Dict[str, Any] = {
+    "openapi": "3.1.0",
+    "info": {"title": "Schemas", "version": "1"},
+    "servers": [{"url": "https://schemas.test"}],
+    "components": {
+        "schemas": {
+            "Literal": {
+                "type": "object",
+                "properties": {"type": {"type": "string", "enum": ["string", "number"]}},
+            },
+            "Array": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "$ref": "#/components/schemas/ArrayItems",
+                        "description": "Schema for array elements.",
+                    }
+                },
+            },
+            "ArrayItems": {
+                "anyOf": [
+                    {"$ref": "#/components/schemas/Literal"},
+                    {"$ref": "#/components/schemas/Object"},
+                    {"$ref": "#/components/schemas/Array"},
+                ]
+            },
+            "Object": {
+                "type": "object",
+                "properties": {
+                    "properties": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "anyOf": [
+                                {"$ref": "#/components/schemas/Literal"},
+                                {"$ref": "#/components/schemas/Object"},
+                                {"$ref": "#/components/schemas/Array"},
+                            ]
+                        },
+                        "description": "Properties.",
+                    }
+                },
+            },
+            "RunInput": {
+                "oneOf": [
+                    {"type": "string"},
+                    {"type": "integer"},
+                    {"$ref": "#/components/schemas/RunInputList"},
+                ],
+                "description": "One value bound to an input port.",
+            },
+            "RunInputList": {"type": "array", "items": {"$ref": "#/components/schemas/RunInput"}},
+        }
+    },
+    "paths": {
+        "/v1/tools": {
+            "post": {
+                "operationId": "tools_create",
+                "summary": "Create Tool",
+                "requestBody": {
+                    "required": True,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {"schema": {"$ref": "#/components/schemas/Object"}},
+                            }
+                        }
+                    },
+                },
+            }
+        },
+        "/v1/runs": {
+            "post": {
+                "operationId": "runs_create",
+                "summary": "Create Run",
+                "requestBody": {
+                    "required": True,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["inputs"],
+                                "properties": {
+                                    "inputs": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "$ref": "#/components/schemas/RunInput"
+                                        },
+                                        "description": "Inputs by port.",
+                                    }
+                                },
+                            }
+                        }
+                    },
+                },
+            }
+        },
+    },
+}
+
+
+@respx.mock
+async def test_recursive_unions_and_aliases_import_and_validate(packs_dir):
+    """Both used to draft a pack that could not be imported."""
+    pack = _generate(packs_dir, "genschemas", SCHEMAS)
+    pack.configure(api_key="s-1")
+    nested = {"properties": {"tags": {"items": {"properties": {"name": {"type": "string"}}}}}}
+    pack.tools_create.llm_schema()(schema_=nested)
+    pack.runs_create.llm_schema()(inputs={"a": "x", "b": 2, "c": ["y", 3]})
+
+    route = respx.post("https://schemas.test/v1/runs").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await pack.runs_create.ainvoke(inputs={"c": ["y", 3]})
+    assert json.loads(route.calls[0].request.content) == {"inputs": {"c": ["y", 3]}}
+
+
+@respx.mock
+async def test_an_empty_body_is_not_an_argument_and_an_empty_default_is_not_a_gloss(packs_dir):
+    """FastAPI writes `{"type": "object", "properties": {}}` for a body it hides."""
+    spec = copy.deepcopy(NOTES)
+    create = spec["paths"]["/v1/notes/create"]["post"]
+    create["requestBody"]["content"]["application/json"]["schema"]["properties"]["body"][
+        "default"
+    ] = ""
+    spec["paths"]["/v1/notes/rebase"] = {
+        "post": {
+            "summary": "Rebase Notes",
+            "requestBody": {
+                "content": {"application/json": {"schema": {"type": "object", "properties": {}}}}
+            },
+        }
+    }
+    notes = _generate(packs_dir, "genempty", spec)
+    notes.configure(api_key="e-1")
+
+    assert not notes.notes_rebase.args_schema.model_fields
+    route = respx.post("https://notes.test/v1/notes/rebase").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await notes.notes_rebase.ainvoke()
+    assert not route.calls[0].request.content
+    assert "Defaults to ``" not in json.dumps(notes.notes_create.to_json_schema())
+
+
 def test_a_reviewed_pack_is_never_drafted_over(packs_dir):
     """The review edits the draft, so a second draft on top would erase it."""
     _generate(packs_dir, "gennotes", NOTES)
