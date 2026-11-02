@@ -26,7 +26,7 @@ from charter.auth import CredentialProvider
 from charter.auth.refusals import ScopeRefusal
 from charter.auth.scopes import ScopesDeclaration, merge_scopes, normalize_scopes
 from charter.execution.executor import ApiKeyHeaders, ResponseHandler
-from charter.execution.http import BaseUrl, BodyFormat, HTTPMethod, QueryFormat
+from charter.execution.http import ArrayFormat, BaseUrl, BodyFormat, HTTPMethod
 from charter.execution.routes import UrlTemplate
 from charter.execution.schema import SchemaStore
 from charter.naming import check_pack
@@ -75,7 +75,7 @@ def api_key_tool_factory(
     scope_refusals: Optional[Iterable[ScopeRefusal]] = None,
     pagination: Optional[Pagination] = None,
     body_format: BodyFormat = "json",
-    query_format: QueryFormat = "repeat",
+    array_format: ArrayFormat = "repeat",
     static_query: Optional[Dict[str, Any]] = None,
     static_headers: Optional[Dict[str, str]] = None,
     on_call: Optional[CallSink] = None,
@@ -105,7 +105,7 @@ def api_key_tool_factory(
         pagination: Where this API keeps its cursor.
         body_format: ``"json"`` (default) or ``"form"`` for form-encoded APIs
             such as Stripe and Twilio.
-        query_format: ``"repeat"`` (default) or ``"bracket"`` for APIs expecting
+        array_format: ``"repeat"`` (default) or ``"bracket"`` for APIs expecting
             ``expand[0]=x`` in the query string.
         static_query: Query parameters sent verbatim on every request.
         static_headers: Headers sent verbatim on every request — an Azure
@@ -222,7 +222,7 @@ def api_key_tool_factory(
             scope_refusals=refusals,
             pagination=pagination_override if pagination_override is not None else pagination,
             body_format=body_format_override if body_format_override is not None else body_format,
-            query_format=query_format,
+            array_format=array_format,
             static_query=static_query,
             static_headers=static_headers,
             static_body=static_body,
@@ -255,7 +255,7 @@ def oauth_tool_factory(
     scope_refusals: Optional[Iterable[ScopeRefusal]] = None,
     pagination: Optional[Pagination] = None,
     body_format: BodyFormat = "json",
-    query_format: QueryFormat = "repeat",
+    array_format: ArrayFormat = "repeat",
     static_query: Optional[Dict[str, Any]] = None,
     static_headers: Optional[Dict[str, str]] = None,
     on_call: Optional[CallSink] = None,
@@ -398,7 +398,7 @@ def oauth_tool_factory(
             scope_refusals=refusals,
             pagination=pagination_override if pagination_override is not None else pagination,
             body_format=body_format_override if body_format_override is not None else body_format,
-            query_format=query_format,
+            array_format=array_format,
             static_query=static_query,
             static_headers=static_headers,
             static_body=static_body,

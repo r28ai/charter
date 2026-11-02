@@ -39,10 +39,10 @@ from charter.auth.credentials import invalidate
 from charter.auth.refusals import ScopeRefusal
 from charter.auth.scopes import Kind, ScopeRequirement
 from charter.execution.http import (
+    ArrayFormat,
     BaseUrl,
     BodyFormat,
     HTTPMethod,
-    QueryFormat,
     call_api,
     render_header,
     unwraps_body,
@@ -62,6 +62,7 @@ from charter.types.markers import (
     TransportOverride,
     declared_body_fields,
 )
+from charter.types.upload import upload_fields
 
 __all__ = ["ToolExecutor", "ResponseHandler", "ApiKeyHeaders"]
 
@@ -111,6 +112,13 @@ async def pass_through(response: Any) -> Any:
 # -----------------------------------------------------
 # Transform Helpers
 # -----------------------------------------------------
+
+
+def _loggable(tool_input: BaseModel) -> Dict[str, Any]:
+    """The input for a debug log: a file by its name, type and size, never its bytes."""
+    files = upload_fields(tool_input)
+    logged = tool_input.model_dump(exclude_none=True, mode="json", exclude=files)
+    return {**logged, **{name: repr(getattr(tool_input, name)) for name in files}}
 
 
 def _dump_like_json(value: Any) -> Any:
@@ -196,7 +204,10 @@ def _create_auto_transformer(
     """
 
     def auto_transform(input_model: BaseModel) -> TransportOverride:
-        data = input_model.model_dump(exclude_none=True, mode="json")
+        # A file carries no Format, and its bytes are not text for a JSON dump.
+        data = input_model.model_dump(
+            exclude_none=True, mode="json", exclude=upload_fields(input_model)
+        )
         transformed_fields: Dict[str, Any] = {}
 
         for field_name, field_info in original_schema.model_fields.items():
@@ -349,7 +360,7 @@ class ToolExecutor:
         response_handler: Optional[ResponseHandler] = None,
         envelope: Optional[Envelope] = None,
         body_format: BodyFormat = "json",
-        query_format: QueryFormat = "repeat",
+        array_format: ArrayFormat = "repeat",
         static_query: Optional[Dict[str, Any]] = None,
         static_headers: Optional[Dict[str, str]] = None,
         static_body: Optional[Dict[str, Any]] = None,
@@ -418,7 +429,7 @@ class ToolExecutor:
         self._api_key_headers = api_key_headers
         self._envelope = envelope
         self._body_format: BodyFormat = body_format
-        self._query_format: QueryFormat = query_format
+        self._array_format: ArrayFormat = array_format
         self._static_query = static_query
         self._static_headers = static_headers
         self._static_body = static_body
@@ -468,7 +479,7 @@ class ToolExecutor:
             logger.debug(
                 "Tool call: %s",
                 tool_name,
-                extra={"charter_input": tool_input.model_dump(exclude_none=True, mode="json")},
+                extra={"charter_input": _loggable(tool_input)},
             )
 
         # 1. Apply build_request (format transforms) → TransportOverride
@@ -550,7 +561,7 @@ class ToolExecutor:
             envelope=self._envelope,
             request_headers=request_headers,
             body_format=self._body_format,
-            query_format=self._query_format,
+            array_format=self._array_format,
             static_query=self._static_query,
             static_headers=self._static_headers,
             static_body=self._static_body,
@@ -641,7 +652,7 @@ class ToolExecutor:
                 envelope=self._envelope,
                 request_headers=request_headers,
                 body_format=self._body_format,
-                query_format=self._query_format,
+                array_format=self._array_format,
                 static_query=self._static_query,
                 static_headers=self._static_headers,
                 static_body=self._static_body,

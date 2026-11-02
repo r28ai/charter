@@ -34,6 +34,9 @@ What it decides mechanically, and why each rule is the skill's rule:
 * ``readOnly`` is ``Mode("response_only")``; ``deprecated`` is
   ``Mode("disabled")``; ``format: byte`` is ``Format("base64")``.
 * A wire name the casing convention cannot produce gets ``WireName``.
+* A ``multipart/form-data`` body is ``body_format="multipart"``, and a
+  ``format: binary`` field is an ``Upload`` marked ``FromContext()``: a model
+  cannot hold a file, so the host passes it per call.
 * The credential is never a tool argument. A spec that declares its API key as a
   header parameter of every operation, rather than as a security scheme
   (ElevenLabs' ``xi-api-key``), names it with ``--token-header`` and the
@@ -681,8 +684,14 @@ class Generator:
             return "Dict[str, Any]", nullable, {}
 
         if types == "string":
-            if node.get("format") == "binary":
-                self.note("Not expressed", f"{parent}.{hint}: binary upload, typed str")
+            if node.get("format") == "binary" or node.get("contentMediaType"):
+                # A file. The model cannot hold one, so the field becomes the host's
+                # to fill per call: `field()` adds FromContext() beside it.
+                self.note(
+                    "Uploads (the host passes each in context=, as an Upload)",
+                    f"{parent}.{hint}",
+                )
+                return "Upload", nullable, {}
             return "str", nullable, _constraints(node, "string")
         if types == "integer":
             return "int", nullable, _constraints(node, "number")
@@ -997,6 +1006,9 @@ class Generator:
             markers.append(f'Header("{header}")' if location == "Header" else f"{location}()")
         if wire_name:
             markers.append(f'WireName("{wire_name}")')
+        if re.search(r"\bUpload\b", annotation):
+            # A file is never the model's to fill in: the host passes it.
+            markers.append("FromContext()")
         # The spec's default, told to the model rather than sent: a Gloss, so the
         # description stays the spec's own words.
         # An empty string is not worth a sentence: "Defaults to `` when omitted".
@@ -1146,7 +1158,7 @@ class Generator:
             if "form-urlencoded" in media:
                 body_format = "form"
             elif "multipart" in media:
-                self.note("Not expressed", f"{name}: multipart body declared as JSON fields")
+                body_format = "multipart"
             body_required = bool(body.get("required"))
             resolved = self.deref(schema)
             if "allOf" in resolved:
@@ -1470,6 +1482,7 @@ def _imports(text: str, local: Set[str]) -> str:
             "Body",
             "ConflictsWith",
             "Format",
+            "FromContext",
             "Gloss",
             "Header",
             "Mode",
@@ -1479,6 +1492,9 @@ def _imports(text: str, local: Set[str]) -> str:
         )
         if re.search(rf"\b{n}\(", text)
     ]
+    # A type, not a marker: named in an annotation rather than called.
+    if re.search(r"\bUpload\b", text):
+        marker_names = sorted([*marker_names, "Upload"])
     lines = ["from __future__ import annotations", ""]
     if typing_names:
         lines.append(f"from typing import {', '.join(typing_names)}")

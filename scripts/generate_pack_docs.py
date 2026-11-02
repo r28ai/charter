@@ -1370,7 +1370,7 @@ def wire_declarations(pack: str, module: ModuleType) -> str:
 
     for name, read in (
         ("body_format", lambda t: t.body_format),
-        ("query_format", lambda t: t.query_format),
+        ("array_format", lambda t: t.array_format),
         ("body_case", lambda t: t.body_case),
         ("query_case", lambda t: t.query_case),
         ("path_case", lambda t: t.path_case),

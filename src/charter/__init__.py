@@ -99,6 +99,7 @@ from charter.types import (
     ToolValidationError,
     TransformError,
     TransportOverride,
+    Upload,
     Value,
     WireName,
 )
@@ -178,6 +179,7 @@ __all__ = [
     "Envelope",
     "GRAPHQL_ENVELOPE",
     "Pagination",
+    "Upload",
     # markers
     "Path",
     "Query",

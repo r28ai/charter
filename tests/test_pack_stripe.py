@@ -47,7 +47,7 @@ def test_the_whole_pack_is_form_encoded_in_both_directions():
     """Stripe speaks form encoding with bracket notation for query and body."""
     for tool in stripe.TOOLS:
         assert tool.body_format == "form"
-        assert tool.query_format == "bracket"
+        assert tool.array_format == "bracket"
         assert tool.body_case == "snake"
         assert tool.query_case == "snake"
 

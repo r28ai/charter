@@ -287,9 +287,14 @@ def test_the_sample_check_catches_an_empty_call_the_tool_refuses(monkeypatch):
 
 @pytest.mark.parametrize("pack", PACKS)
 def test_every_argument_reaches_the_page(pack):
-    """Nothing the LLM schema exposes may be dropped on the way to the page."""
+    """Nothing the LLM schema exposes may be dropped on the way to the page, and
+    nothing the host must pass either: a file the model never sees is still one
+    the reader has to supply, under the context key it is read from."""
+    from charter.types.markers import context_fields
+
     for tool in GEN.pack_module(pack).TOOLS:
         expected = set(tool.to_json_schema()["parameters"].get("properties", {}))
+        expected |= set(context_fields(tool.args_schema).values())
         assert _field_names(_page(pack, tool)) == expected, f"{pack}.{tool.name}"
 
 
@@ -308,14 +313,15 @@ def test_arguments_are_grouped_by_where_the_value_lands(pack):
 
 
 def _hidden(field: Any, modes: Any) -> bool:
-    """Absent from a tool's view: ``response_only``/``disabled``, or a custom ``Mode``
-    the tool is not in — Calendar's import-only ``iCalUID`` on ``events_insert``."""
+    """Absent from a tool's view: ``response_only``/``disabled``, a custom ``Mode``
+    the tool is not in — Calendar's import-only ``iCalUID`` on ``events_insert`` —
+    or ``FromContext``, which the host fills in: ElevenLabs' files."""
     from charter.execution.schema import should_include_field
-    from charter.types import Mode
+    from charter.types import FromContext, Mode
 
     withheld = any(
         isinstance(m, Mode) and m.modes & {"response_only", "disabled"} for m in field.metadata
-    )
+    ) or any(isinstance(m, FromContext) for m in field.metadata)
     return withheld or not should_include_field(field, modes)
 
 

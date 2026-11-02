@@ -683,6 +683,100 @@ async def test_an_empty_body_is_not_an_argument_and_an_empty_default_is_not_a_gl
     assert "Defaults to ``" not in json.dumps(notes.notes_create.to_json_schema())
 
 
+UPLOADS: Dict[str, Any] = {
+    "openapi": "3.1.0",
+    "info": {"title": "Uploads", "version": "1"},
+    "servers": [{"url": "https://uploads.test"}],
+    "paths": {
+        "/v1/transcribe": {
+            "post": {
+                "operationId": "transcribe",
+                "summary": "Transcribe",
+                "requestBody": {
+                    "required": True,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["model_id"],
+                                "properties": {
+                                    "model_id": {"type": "string", "description": "Model."},
+                                    "keyterms": {
+                                        "type": "array",
+                                        "items": {"type": "string"},
+                                        "description": "Terms.",
+                                    },
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "The recording.",
+                                    },
+                                },
+                            }
+                        }
+                    },
+                },
+            }
+        },
+        "/v1/clone": {
+            "post": {
+                "operationId": "clone",
+                "summary": "Clone",
+                "requestBody": {
+                    "required": True,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["files"],
+                                "properties": {
+                                    "files": {
+                                        "type": "array",
+                                        "items": {"type": "string", "format": "binary"},
+                                        "description": "Samples.",
+                                    }
+                                },
+                            }
+                        }
+                    },
+                },
+            }
+        },
+    },
+}
+
+
+@respx.mock
+async def test_a_multipart_body_sends_the_host_s_files_and_repeats_its_arrays(packs_dir):
+    """A model cannot hold a file, so a binary field is the host's, through context."""
+    from charter import Upload
+
+    pack = _generate(packs_dir, "genuploads", UPLOADS)
+    pack.configure(api_key="u-1")
+    assert pack.transcribe.body_format == "multipart"
+    assert "file" not in pack.transcribe.llm_schema().model_fields
+    assert "files" not in pack.clone.llm_schema().model_fields
+
+    route = respx.post("https://uploads.test/v1/transcribe").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await pack.transcribe.ainvoke(
+        {"model_id": "m", "keyterms": ["a", "b"]},
+        context={"file": Upload(b"\x00ID3", "call.mp3", "audio/mpeg")},
+    )
+    request = route.calls[0].request
+    assert request.headers["content-type"].startswith("multipart/form-data")
+    body = request.content
+    assert body.count(b'name="keyterms"') == 2
+    assert b'name="file"; filename="call.mp3"' in body and b"\x00ID3" in body
+
+    cloned = respx.post("https://uploads.test/v1/clone").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await pack.clone.ainvoke({}, context={"files": [Upload(b"1", "a.wav"), Upload(b"2", "b.wav")]})
+    assert cloned.calls[0].request.content.count(b'name="files"; filename=') == 2
+
+
 def test_a_reviewed_pack_is_never_drafted_over(packs_dir):
     """The review edits the draft, so a second draft on top would erase it."""
     _generate(packs_dir, "gennotes", NOTES)

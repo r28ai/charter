@@ -28,7 +28,7 @@ def api_key_tool_factory(
     scope_refusals: Optional[Iterable[ScopeRefusal]] = None,
     pagination: Optional[Pagination] = None,
     body_format: BodyFormat = "json",
-    query_format: QueryFormat = "repeat",
+    array_format: ArrayFormat = "repeat",
     static_query: Optional[Dict[str, Any]] = None,
     static_headers: Optional[Dict[str, str]] = None,
     on_call: Optional[CallSink] = None,
@@ -87,12 +87,14 @@ def api_key_tool_factory(
   accept is worse than no declaration.
 </ParamField>
 
-<ParamField path="body_format" type='"json" | "form"' default='"json"'>
-  `"form"` for form-encoded APIs such as Stripe and Twilio.
+<ParamField path="body_format" type='"json" | "form" | "multipart" | "raw"' default='"json"'>
+  `"form"` for form-encoded APIs such as Stripe and Twilio, `"multipart"` for an
+  endpoint that takes a file (see [`Upload`](/reference/markers#upload)).
 </ParamField>
 
-<ParamField path="query_format" type='"repeat" | "bracket"' default='"repeat"'>
-  `"bracket"` for APIs expecting `expand[0]=x` in the query string.
+<ParamField path="array_format" type='"repeat" | "bracket"' default='"repeat"'>
+  How the API spells a list, in the query and in a form or multipart body:
+  `"bracket"` for APIs expecting `expand[0]=x`, as Stripe does.
 </ParamField>
 
 <ParamField path="static_query" type="Optional[Dict[str, Any]]" default="None">
@@ -163,7 +165,7 @@ def oauth_tool_factory(
     scope_refusals: Optional[Iterable[ScopeRefusal]] = None,
     pagination: Optional[Pagination] = None,
     body_format: BodyFormat = "json",
-    query_format: QueryFormat = "repeat",
+    array_format: ArrayFormat = "repeat",
     static_query: Optional[Dict[str, Any]] = None,
     static_headers: Optional[Dict[str, str]] = None,
     on_call: Optional[CallSink] = None,
@@ -176,7 +178,7 @@ def oauth_tool_factory(
 
 The keyword parameters it shares with `api_key_tool_factory` — `body_case`,
 `query_case`, `path_case`, `timeout`, `quota_doc_url`, `envelope`, `scope_refusals`, `pagination`,
-`body_format`, `query_format`, `static_query`, `static_headers`, `on_call`,
+`body_format`, `array_format`, `static_query`, `static_headers`, `on_call`,
 `credential_statuses`, `follow_redirects` — behave identically. The five that
 differ:
 
@@ -280,8 +282,8 @@ Two details of how overrides resolve:
   `on_call_override`, `follow_redirects_override`, `api_key_headers_override`
   and `scopes_override` replace the factory value when they are not `None`.
   Passing `None` keeps the factory's.
-- `body_format_override` is applied with `or`, so `"json"` and `"form"` both
-  work but a falsy value falls back to the factory's.
+- `body_format_override` is applied with `or`, so `"json"`, `"form"` and
+  `"multipart"` all work but a falsy value falls back to the factory's.
 
 `static_body` is per tool rather than per factory because the constant belongs
 to the operation: every Linear tool POSTs to the same `graphql` URL, and the

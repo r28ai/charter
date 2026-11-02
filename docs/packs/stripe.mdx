@@ -81,7 +81,7 @@ stripe_api_client = oauth_tool_factory(
     credential_provider=StaticTokenProvider(api_key),
     pack="stripe",
     body_format="form",
-    query_format="bracket",
+    array_format="bracket",
     body_case="snake",
     query_case="snake",
     path_case="snake",
@@ -450,7 +450,7 @@ links to its parameters, its response and what it costs.
 ## Form-encoded, in both directions
 
 Stripe speaks `application/x-www-form-urlencoded` with bracket notation.
-`body_format="form"` and `query_format="bracket"` say so once on the factory, and
+`body_format="form"` and `array_format="bracket"` say so once on the factory, and
 a nested schema serialises the way Stripe expects:
 
 | Schema value | On the wire |

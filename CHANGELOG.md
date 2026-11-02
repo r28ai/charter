@@ -9,18 +9,42 @@ here, with the migration in the same entry.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: `query_format` is now `array_format`**, on `Tool`, both factories and
+  `call_api`, and `QueryFormat` is `ArrayFormat`. It says how an API spells a list
+  in name=value pairs, and it now governs form and multipart bodies as well as the
+  query, since that is one fact about an API: Stripe brackets in both, FastAPI
+  servers repeat in both. Rename the argument; nothing else changes for a JSON API.
+- **Breaking: a form body's lists follow `array_format`**, so under the default
+  `"repeat"` `ids=["a", "b"]` is sent as `ids=a&ids=b` rather than
+  `ids[0]=a&ids[1]=b`. Mappings and lists of objects are bracketed as before. An
+  API that reads brackets in its body sets `array_format="bracket"`, as the Stripe
+  pack already does, so no shipped pack's requests change.
+
 ### Added
 
+- **File uploads: `body_format="multipart"` and `Upload`.** A file field is
+  `Annotated[Upload, Body(), FromContext()]`, and the host passes
+  `Upload(content, filename, media_type)` per call in `context=`: a model has no
+  file to give, so the field is absent from its schema and the egress map reports
+  it withheld for `context`. Every other field is a part, a list of scalars one
+  part per item and a structure one part holding JSON (OpenAPI's default, and what
+  FastAPI reads), so the body stays multipart on a call with no file. An `Upload`
+  that is not `FromContext()`, or on a tool that is not multipart, is refused when
+  the tool is built. A debug log shows a file by name, type and size, never its
+bytes. Built on httpx's own multipart encoding: no new dependency.
 - **An ElevenLabs pack, `charter.packs.elevenlabs`: 353 tools**, drafted from
   ElevenLabs' OpenAPI document and then reviewed by hand: text to speech, speech
   to text, voices, dubbing, music, Studio, the ElevenAgents platform and the
   workspace. Not included: the twenty-two operations whose input is a file
-  upload, since Charter has no multipart body, and the thirteen ElevenLabs
-  deprecates, each of which has a replacement in the pack. Charter now ships 1040
-  tools across eighteen APIs.
-- **`openapi_to_pack.py --token-header`**, for a spec that declares its API key
-  as a header parameter of every operation instead of as a security scheme. The
-  header becomes the credential and is dropped from every tool.
+  upload, and the thirteen ElevenLabs deprecates, each of which has a replacement
+  in the pack. Charter now ships 1040 tools across eighteen APIs.
+- **`openapi_to_pack.py` drafts multipart endpoints**, as `body_format="multipart"`
+  with each `format: binary` field an `Upload` marked `FromContext()`, and takes
+  **`--token-header`** for a spec that declares its API key as a header parameter
+  of every operation instead of as a security scheme. The header becomes the
+  credential and is dropped from every tool.
 
 ### Fixed
 

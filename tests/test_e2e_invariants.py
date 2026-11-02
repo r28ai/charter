@@ -682,11 +682,11 @@ def test_a_list_query_repeats_its_key(sent):
     assert sent.query == "label_ids=A&label_ids=B"
 
 
-def test_bracket_query_format_indexes_a_list(sent):
+def test_bracket_array_format_indexes_a_list(sent):
     class Q(BaseModel):
         expand: Annotated[Optional[List[str]], Query()] = None
 
-    api(query_format="bracket")(name="t", args_schema=Q, method="GET", url_template="e").invoke(
+    api(array_format="bracket")(name="t", args_schema=Q, method="GET", url_template="e").invoke(
         {"expand": ["a", "b"]}
     )
     assert sent.last.url.params["expand[0]"] == "a"

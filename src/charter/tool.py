@@ -51,7 +51,7 @@ from charter.auth.scopes import (
     normalize_scopes,
 )
 from charter.execution.executor import ApiKeyHeaders, ResponseHandler, ToolExecutor
-from charter.execution.http import BaseUrl, BodyFormat, HTTPMethod, QueryFormat
+from charter.execution.http import ArrayFormat, BaseUrl, BodyFormat, HTTPMethod
 from charter.execution.routes import UrlTemplate, check_routes, routes_of
 from charter.execution.schema import (
     _get_field_modes,
@@ -350,6 +350,50 @@ def _check_context_fields(
         )
 
 
+def _names_upload(annotation: Any) -> bool:
+    """Whether an annotation is ``Upload``, or ``Optional``/``List``/``Union`` of one."""
+    from charter.types.upload import Upload
+
+    if annotation is Upload:
+        return True
+    return any(_names_upload(arg) for arg in get_args(annotation))
+
+
+def _check_upload_fields(schema: Type[BaseModel], body_format: str, tool_name: str) -> None:
+    """A file is the host's to pass, and only a multipart body has a place for it.
+
+    Both are facts of the declaration, so both are checked when the tool is built
+    rather than on the first call that carries a file. Offered to the model, an
+    ``Upload`` would be an object with a ``content`` string it cannot fill
+    honestly: there is no recording in its context, only text it could invent.
+    """
+    from charter.types.errors import DeclarationError
+    from charter.types.markers import FromContext
+
+    files = [name for name, field in schema.model_fields.items() if _names_upload(field.annotation)]
+    if not files:
+        return
+    listed = ", ".join(repr(name) for name in files)
+    offered = [
+        name
+        for name in files
+        if not any(isinstance(m, FromContext) for m in schema.model_fields[name].metadata)
+    ]
+    if offered:
+        raise DeclarationError(
+            f"{tool_name!r}: {', '.join(repr(n) for n in offered)} holds an Upload and is "
+            "not FromContext(), so the model would be asked for a file it does not have. "
+            "Mark it FromContext() and pass the file in context= on each call.",
+            docs="reference/markers#upload",
+        )
+    if body_format != "multipart":
+        raise DeclarationError(
+            f"{tool_name!r}: {listed} holds an Upload, and a {body_format} body has no "
+            'place for a file. Declare the tool with body_format="multipart".',
+            docs="reference/markers#upload",
+        )
+
+
 def _check_schema_resolvable(
     args_schema: Type[BaseModel],
     name: str,
@@ -574,7 +618,7 @@ class Tool:
         scope_refusals: Optional[Iterable[ScopeRefusal]] = None,
         pagination: Optional[Pagination] = None,
         body_format: BodyFormat = "json",
-        query_format: QueryFormat = "repeat",
+        array_format: ArrayFormat = "repeat",
         static_query: Optional[Dict[str, Any]] = None,
         static_headers: Optional[Dict[str, str]] = None,
         static_body: Optional[Dict[str, Any]] = None,
@@ -630,7 +674,7 @@ class Tool:
         self.scope_refusals: Tuple[ScopeRefusal, ...] = tuple(scope_refusals or ())
         self.pagination = pagination
         self.body_format: BodyFormat = body_format
-        self.query_format: QueryFormat = query_format
+        self.array_format: ArrayFormat = array_format
         self.static_query = dict(static_query) if static_query else None
         self.static_headers = dict(static_headers) if static_headers else None
         self.static_body = dict(static_body) if static_body is not None else None
@@ -717,6 +761,9 @@ class Tool:
             ],
         )
 
+        # A file field is the host's, and travels only in a multipart body.
+        _check_upload_fields(args_schema, body_format, name)
+
         # The label itself, before anything resolves against it. An empty one
         # reads as "no mode at all" everywhere downstream, which is the widest
         # view rather than the narrowest — the one direction a deployer's label
@@ -765,7 +812,7 @@ class Tool:
             scope_requirements=lambda kind: _requirements(self, kind),
             name=name,
             body_format=body_format,
-            query_format=query_format,
+            array_format=array_format,
             static_query=self.static_query,
             static_headers=self.static_headers,
             static_body=self.static_body,
@@ -1249,7 +1296,7 @@ class Tool:
             scope_refusals=self.scope_refusals,
             pagination=self.pagination,
             body_format=self.body_format,
-            query_format=self.query_format,
+            array_format=self.array_format,
             static_query=self.static_query,
             static_headers=self.static_headers,
             static_body=self.static_body,

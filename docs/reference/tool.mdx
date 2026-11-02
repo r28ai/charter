@@ -37,7 +37,7 @@ def Tool(
     scope_refusals: Optional[Iterable[ScopeRefusal]] = None,
     pagination: Optional[Pagination] = None,
     body_format: BodyFormat = "json",
-    query_format: QueryFormat = "repeat",
+    array_format: ArrayFormat = "repeat",
     static_query: Optional[Dict[str, Any]] = None,
     static_headers: Optional[Dict[str, str]] = None,
     static_body: Optional[Dict[str, Any]] = None,
@@ -148,14 +148,18 @@ both, or neither, raises [`DeclarationError`](/reference/errors#declarationerror
   Case convention for path keys.
 </ParamField>
 
-<ParamField path="body_format" type='"json" | "form"' default='"json"'>
-  `"form"` sends `application/x-www-form-urlencoded` with bracket notation for
-  nested values — what Stripe, Twilio and OAuth2 token endpoints expect.
+<ParamField path="body_format" type='"json" | "form" | "multipart" | "raw"' default='"json"'>
+  `"form"` sends `application/x-www-form-urlencoded`, what Stripe, Twilio and
+  OAuth2 token endpoints expect. `"multipart"` sends `multipart/form-data`, the
+  format of an endpoint that takes a file: see [`Upload`](/reference/markers#upload).
+  `"raw"` sends one field's bytes as the whole body.
 </ParamField>
 
-<ParamField path="query_format" type='"repeat" | "bracket"' default='"repeat"'>
-  `"repeat"` sends a list as repeated keys (`labelIds=A&labelIds=B`);
-  `"bracket"` sends `expand[0]=A`.
+<ParamField path="array_format" type='"repeat" | "bracket"' default='"repeat"'>
+  How the API spells a list in name=value pairs, in the query and in a form or
+  multipart body alike: `"repeat"` sends repeated keys (`labelIds=A&labelIds=B`),
+  `"bracket"` sends `expand[0]=A`. Formerly `query_format`, renamed when form and
+  multipart bodies began to read it too.
 </ParamField>
 
 <ParamField path="static_query" type="Optional[Dict[str, Any]]" default="None">

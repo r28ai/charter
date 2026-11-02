@@ -39,7 +39,7 @@ _MISSING = object()
 _UNKNOWN = object()
 
 # Keywords `ainvoke` takes for itself rather than passing to the tool.
-_CALL_OPTIONS = {"headers", "client"}
+_CALL_OPTIONS = {"headers", "client", "context"}
 
 # Each of these is a scope of its own, so a name inside one is not the
 # enclosing function's.

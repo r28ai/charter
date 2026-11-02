@@ -187,7 +187,12 @@ For the body, pick the shape the API actually wants:
 Before writing tools, settle the facts that are true of every call:
 
 - **Body format.** JSON is the default; set `body_format="form"` for Stripe,
-  Twilio, or any OAuth2 token endpoint.
+  Twilio, or any OAuth2 token endpoint, and `body_format="multipart"` for an
+  endpoint that takes a file. A file field is `Annotated[Upload, Body(),
+  FromContext()]`: the host passes the file per call in `context=`, because a
+  model has none to give. Set `array_format` to how the API spells a list —
+  `"repeat"` (`a=x&a=y`) or `"bracket"` (`a[0]=x`) — once, for the query and the
+  body alike.
 - **Constants.** An `api-version` query parameter, a version header, a GraphQL
   query document — these go in `static_query` / `static_headers` / `static_body`,
   never in the schema, where the model would see them and could change them.

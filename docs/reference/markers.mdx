@@ -1,6 +1,6 @@
 ---
 title: "Schema markers"
-description: "Path, Query, Body, Header, FromContext, Format, Mode, Case, ConflictsWith, WireName, Gloss, KeyCase and TransportOverride: what each takes and where it is legal."
+description: "Path, Query, Body, Header, FromContext, Upload, Format, Mode, Case, ConflictsWith, WireName, Gloss, KeyCase and TransportOverride: what each takes and where it is legal."
 ---
 
 Markers are `Annotated` metadata on the fields of an `args_schema`. They are
@@ -76,7 +76,7 @@ class Query:
 ```
 
 Marks a query-string parameter. Lists are serialised according to
-`query_format`: repeated keys by default, `expand[0]=x` under `"bracket"`.
+`array_format`: repeated keys by default, `expand[0]=x` under `"bracket"`.
 `None` is omitted rather than sent empty.
 
 ## `Body`
@@ -264,6 +264,70 @@ asyncio.run(main())
   the reason `context` and the key it is read from.
 
 See [per-call context](/tools/wire-contract#per-call-context).
+
+## `Upload`
+
+```python
+@dataclass(frozen=True)
+class Upload:
+    content: bytes
+    filename: str
+    media_type: str = "application/octet-stream"
+```
+
+A file, sent as one part of a `multipart/form-data` body. Not a marker but the
+type of a field, and always a [`FromContext`](#fromcontext) one: a model has no
+recording to hand over, only text it could invent, so the host passes the file
+for the call.
+
+```python
+from typing import Annotated, List, Optional
+
+from pydantic import BaseModel
+from charter import Body, FromContext, Upload, api_key_tool_factory
+
+
+class Transcribe(BaseModel):
+    model_id: Annotated[str, Body()]
+    keyterms: Annotated[Optional[List[str]], Body()] = None
+    file: Annotated[Upload, Body(), FromContext()]
+
+
+speech = api_key_tool_factory(
+    pack="speech",
+    base_url="https://api.example.com/",
+    api_key_headers={"X-Key": "k"},
+    body_format="multipart",
+)
+transcribe = speech(
+    name="transcribe",
+    description="Transcribe a recording.",
+    method="POST",
+    url_template="v1/speech-to-text",
+    args_schema=Transcribe,
+)
+
+
+async def run(recording: bytes) -> None:
+    await transcribe.ainvoke(
+        {"model_id": "scribe_v2", "keyterms": ["Charter"]},
+        context={"file": Upload(recording, "call.mp3", "audio/mpeg")},
+    )
+```
+
+- **A file part per `Upload`.** `List[Upload]` sends one part per file, all under
+  the field's name. A file nested inside a structure is refused: multipart has a
+  file at the top level or nowhere.
+- **Every other field is a part too**, so the body stays multipart on a call with
+  no file, where `httpx` would otherwise urlencode it. A list of scalars is one
+  part per item, and a mapping or a list of them is one part holding JSON, which
+  is OpenAPI's default for an object in a multipart body and what FastAPI servers
+  read. `array_format="bracket"` flattens them the Rack way instead.
+- **Refused when the tool is built** if the field is not `FromContext()`, or if the
+  tool's `body_format` is not `"multipart"`. A host that passes bytes or a path
+  instead of an `Upload` gets a `ContextError` naming the type.
+- **Never in a log line.** A debug log shows `Upload('call.mp3', 'audio/mpeg',
+  1024 bytes)`, never the bytes.
 
 ## `Format`
 

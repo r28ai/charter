@@ -48,12 +48,14 @@ from charter.types.markers import (
 from charter.types.pagination import Pagination
 from charter.types.protobuf import FieldMask, ListValue, NullValue, Struct, Value
 from charter.types.semantic import CalendarEvent, DocumentContent, EmailContent, FileContent
+from charter.types.upload import Upload
 
 __all__ = [
     # envelope
     "Envelope",
     "GRAPHQL_ENVELOPE",
     "Pagination",
+    "Upload",
     # markers
     "Path",
     "Query",

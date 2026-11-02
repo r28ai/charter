@@ -209,14 +209,14 @@ overridden per tool.
   [the cascade](/tools/key-case-cascade).
 </ParamField>
 
-<ParamField path="body_format" type='"json" | "form"' default='"json"'>
-  `"form"` for `application/x-www-form-urlencoded`. Per tool:
-  `body_format_override`.
+<ParamField path="body_format" type='"json" | "form" | "multipart" | "raw"' default='"json"'>
+  `"form"` for `application/x-www-form-urlencoded`, `"multipart"` for an
+  endpoint that takes a file. Per tool: `body_format_override`.
 </ParamField>
 
-<ParamField path="query_format" type='"repeat" | "bracket"' default='"repeat"'>
-  How structured query values serialise. Factory-wide; there is no per-tool
-  override.
+<ParamField path="array_format" type='"repeat" | "bracket"' default='"repeat"'>
+  How the API spells a list, in the query and in a form or multipart body.
+  Factory-wide; there is no per-tool override.
 </ParamField>
 
 Nothing here is read from a config file or an environment variable other than

@@ -63,7 +63,8 @@ from typing_extensions import get_args, get_origin
 
 from charter.mcp import PACKS
 from charter.tool import Tool
-from charter.types.markers import Case, Format, Header, Mode, WireName
+from charter.types.markers import Case, Format, Header, Mode, WireName, context_fields
+from charter.types.upload import Upload
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -717,13 +718,71 @@ def code_sample(pack: str, tool: Tool) -> str:
     if choice is not None:
         named.append(choice)
     args = ", ".join(f'"{name}": ...' for name in named)
+    # What the host must pass for the call to run: a required file is the one a
+    # reader cannot guess from the arguments, because the model never sees it.
+    hosted = [
+        (key, _names_upload(tool.args_schema.model_fields[name].annotation))
+        for name, key in context_fields(tool.args_schema).items()
+        if tool.args_schema.model_fields[name].is_required()
+    ]
+    context = ", ".join(
+        f'"{key}": ' + ("Upload(...)" if upload else "...") for key, upload in hosted
+    )
+    uses_upload = any(upload for _, upload in hosted)
+    call = f"{{{args}}}" + (f", context={{{context}}}" if hosted else "")
     return (
         f"```python {pack}_{tool.name}.py\n"
         "import asyncio\n\n"
-        f"from charter.packs import {pack}\n\n"
-        f"result = asyncio.run({pack}.{tool.name}.ainvoke({{{args}}}))\n"
+        + ("from charter import Upload\n" if uses_upload else "")
+        + f"from charter.packs import {pack}\n\n"
+        f"result = asyncio.run({pack}.{tool.name}.ainvoke({call}))\n"
         "```"
     )
+
+
+def _names_upload(annotation: Any) -> bool:
+    return annotation is Upload or any(_names_upload(a) for a in get_args(annotation))
+
+
+def _type_label(annotation: Any) -> str:
+    """``Upload``, ``Upload``[] or the plain type, for the host's table."""
+    inner = [a for a in get_args(annotation) if a is not type(None)]
+    if annotation is Upload:
+        return "`Upload`"
+    if get_origin(annotation) is list and inner:
+        return _type_label(inner[0]) + "[]"
+    if inner and len(inner) == 1:
+        return _type_label(inner[0])
+    return f"`{getattr(annotation, '__name__', str(annotation))}`"
+
+
+def hosted_section(tool: Tool) -> List[str]:
+    """The fields the host fills in per call, which no table above lists.
+
+    They are absent from the schema the model fills in, so the argument tables
+    cannot show them, and a tool that needs a file whose page never said so
+    would be learned at the first `ContextError`.
+    """
+    hosted = context_fields(tool.args_schema)
+    if not hosted:
+        return []
+    rows: List[str] = []
+    for name, key in hosted.items():
+        field = tool.args_schema.model_fields[name]
+        required = (
+            ' <span className="required" title="required">*</span>' if field.is_required() else ""
+        )
+        description = mdx(field.description or "")
+        rows.append(f"| `{key}`{required} | {_type_label(field.annotation)} | {description} |")
+    lead = (
+        "Passed by your application in `context=` on each call, never by the model: "
+        "these are absent from the schema it fills in. A file is an "
+        "[`Upload`](/reference/markers#upload)."
+        if any(_names_upload(tool.args_schema.model_fields[n].annotation) for n in hosted)
+        else "Passed by your application in `context=` on each call, never by the model: "
+        "these are absent from the schema it fills in."
+    )
+    return ["## From your application", "", lead, "", table(rows), ""]
 
 
 def routes_of(tool: Tool) -> List[str]:
@@ -1057,8 +1116,15 @@ def tool_page(ctx: Context, pack: str, tool: Tool, shared_route: Optional[str]) 
             continue
         parts += [f"## {heading}", "", table(field_rows(ctx, grouped[key], required, pills)), ""]
 
+    hosted = hosted_section(tool)
     if not any(grouped.values()):
-        parts += ["This tool takes no arguments.", ""]
+        parts += [
+            "This tool takes no arguments from the model."
+            if hosted
+            else "This tool takes no arguments.",
+            "",
+        ]
+    parts += hosted
 
     return "\n".join(parts).rstrip() + "\n"
 

@@ -144,10 +144,12 @@ Three traps, none of them visible in the spec's prose:
 - **The key is a parameter, not a security scheme.** `xi-api-key` is declared on
   every operation, so a plain draft offers the model the credential as an
   argument. Draft with `--token-header xi-api-key`. A bearer token is refused.
-- **Multipart endpoints read a urlencoded form too.** The server is FastAPI, so
-  an endpoint that takes a file *or* a URL (speech to text, dubbing) works with
-  `body_format="form"` once the file field is gone. Arrays do not: FastAPI reads
-  `a=x&a=y`, and Charter's form encoding writes `a[0]=x`.
+- **A structured multipart field is JSON.** The server is FastAPI: a list is a
+  repeated part, and an object or a list of them is one part holding JSON.
+  `additional_formats` arrives as `[{"format": "txt"}]`; the bracketed spelling is
+  ignored without an error. That is the default under `array_format="repeat"`,
+  and the generator drafts every `multipart/form-data` endpoint as
+  `body_format="multipart"` with its files as host-fed `Upload`s.
 - **Operation IDs are flat and numbered** (`audio_get` to `audio_get_5`). Rename
   the ones that collide after the resource they act on; the SDK's nesting is in
   `llms.txt`'s "API reference > ..." breadcrumbs.

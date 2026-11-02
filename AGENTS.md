@@ -70,7 +70,18 @@ src/charter/
 ## Common tasks
 
 **A form-encoded API (Stripe, Twilio, OAuth2 token endpoints).** Set
-`body_format="form"` on the factory — do not hand-encode a body.
+`body_format="form"` on the factory — do not hand-encode a body. How it spells a
+list is `array_format`, one setting for the query and every urlencoded or
+multipart body: `"repeat"` (`a=x&a=y`, Google, FastAPI) or `"bracket"`
+(`a[0]=x`, Stripe).
+
+**An endpoint that takes a file.** `body_format="multipart"`, and the file field
+is `Annotated[Upload, Body(), FromContext()]`: the host passes the bytes in
+`context=` per call, and the model never sees the field. A model cannot hold a
+recording, and offering it a `content` string to fill invites an invented one —
+which is why a tool with an `Upload` that is not `FromContext()` is refused when
+it is built. Never fetch a URL for the file inside Charter: that is a network
+call the schema does not describe.
 
 **A value the host decides per call** (an idempotency key, a tenant or
 connected-account selector). That is `ainvoke(args, headers={...})` — not a schema

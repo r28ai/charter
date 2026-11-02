@@ -14,6 +14,7 @@ credential store. Everything arrives as an argument.
 
 from __future__ import annotations
 
+import json
 import logging
 from base64 import b64encode
 from datetime import datetime, timezone
@@ -65,6 +66,7 @@ from charter.types.markers import (
     declared_body_fields,
 )
 from charter.types.transport import network_error
+from charter.types.upload import Upload, holds_upload
 
 __all__ = ["call_api", "BaseUrl", "DEFAULT_CREDENTIAL_STATUSES"]
 
@@ -115,13 +117,19 @@ _TEXTUAL_APPLICATION_TYPES = frozenset(
 
 HTTPMethod = Literal["GET", "POST", "PATCH", "PUT", "DELETE"]
 
-QueryFormat = Literal["repeat", "bracket"]
-"""How structured query values are serialised.
+ArrayFormat = Literal["repeat", "bracket"]
+"""How an API spells a list in name=value pairs: the query, and a form or
+multipart body.
 
 ``"repeat"`` (default) sends a list as repeated keys — ``labelIds=A&labelIds=B``,
-which is what Google and most REST APIs expect. ``"bracket"`` sends
-``expand[0]=A&created[gte]=1700000000``, which is what Stripe expects, matching
-its body encoding.
+which is what Google, FastAPI and most REST APIs read. ``"bracket"`` sends
+``expand[0]=A&created[gte]=1700000000``, the Rack convention Stripe reads.
+
+One fact about an API, so one setting: Stripe brackets its query and its body
+alike, and ElevenLabs repeats in both. In the query and a form body a mapping is
+bracketed either way (``metadata[plan]=pro``), since repeating a key cannot say
+which field a value belongs to; in a multipart body under ``"repeat"`` it is one
+part holding JSON, which is what OpenAPI and FastAPI expect there.
 """
 
 BaseUrl = Union[str, Callable[[], str]]
@@ -135,12 +143,21 @@ must never be a schema field, because the model would then choose which server
 to talk to.
 """
 
-BodyFormat = Literal["json", "form", "raw"]
+BodyFormat = Literal["json", "form", "multipart", "raw"]
 """How to serialise the request body.
 
 ``"json"`` is the default. ``"form"`` sends
-``application/x-www-form-urlencoded`` with bracket notation for nested values —
-the convention Stripe, Twilio, Mailgun and every OAuth2 token endpoint expect.
+``application/x-www-form-urlencoded`` — Stripe, Twilio, Mailgun and every OAuth2
+token endpoint — with nested mappings in bracket notation and lists as the
+tool's ``array_format`` says.
+
+``"multipart"`` sends ``multipart/form-data``: every field is a part, a list of
+scalars one part per item, a mapping or a list of them one part holding JSON
+(OpenAPI's default for an object part; ``array_format="bracket"`` flattens it
+instead), and an :class:`~charter.types.upload.Upload` a file part with its own
+name and media type. It is the format of an endpoint that takes
+a file, and it stays multipart on a call that attaches none, because a server
+that reads multipart need not read anything else.
 
 ``"raw"`` sends the body's bytes with no encoding at all, for the endpoints that
 take a *file* rather than a document: GitHub's release-asset upload wants the
@@ -263,6 +280,16 @@ def _dumped(item: Any) -> Any:
     return item
 
 
+def _refuse_upload(payload: Any, body_format: str) -> None:
+    """A file in a body with no place for one: say so, rather than fail in an encoder."""
+    if holds_upload(payload):
+        raise DeclarationError(
+            f"This body holds an Upload, and a {body_format} body has no place for a "
+            'file. Declare the tool with body_format="multipart".',
+            docs="reference/markers#upload",
+        )
+
+
 def unwraps_body(declared_body_fields: int, marker: Body, value: Any) -> bool:
     """Whether this single ``Body()`` field's value *becomes* the request body.
 
@@ -281,14 +308,20 @@ def unwraps_body(declared_body_fields: int, marker: Body, value: Any) -> bool:
     call. A lone scalar keeps its field name, which is what those five meant.
 
     Lists still unwrap. An API whose body is a bare array is unusual but real,
-    and a list, unlike a scalar, is a document.
+    and a list, unlike a scalar, is a document. A list of files is not: each one
+    is a part named after the field, so it keeps its name the way a scalar does.
 
     Two call sites depend on this answer — :func:`_extract_http_params` builds the
     body from it, and the transform routing in :mod:`charter.execution.executor`
     decides from it whether a transformed field replaces the body or is one key
     in it. They must agree, or a ``Format`` on a field moves every other field.
     """
-    return declared_body_fields == 1 and not marker.envelop and isinstance(value, (dict, list))
+    return (
+        declared_body_fields == 1
+        and not marker.envelop
+        and isinstance(value, (dict, list))
+        and not (isinstance(value, list) and holds_upload(value))
+    )
 
 
 def _extract_http_params(
@@ -512,37 +545,110 @@ def _header_fields(model: BaseModel) -> Dict[str, str]:
     return headers
 
 
-def _flatten_form(value: Any, prefix: str = "") -> List[Tuple[str, str]]:
-    """Flatten a nested structure to form pairs using bracket notation.
+def _flatten_form(
+    value: Any, prefix: str = "", arrays: ArrayFormat = "bracket"
+) -> List[Tuple[str, str]]:
+    """Flatten a nested structure to name=value pairs.
 
     ``{"item": {"price": 5}}``   -> ``item[price]=5``
-    ``{"ids": ["a", "b"]}``      -> ``ids[0]=a&ids[1]=b``
+    ``{"ids": ["a", "b"]}``      -> ``ids[0]=a&ids[1]=b``, or ``ids=a&ids=b``
+                                    under ``arrays="repeat"``
     ``{"on": True}``             -> ``on=true``
 
-    Returns pairs; indexing makes every key unique, so the caller can safely
-    build a mapping from them.
+    A mapping is always bracketed. Under ``"repeat"`` a list of scalars repeats
+    its key, and a list of structures keeps its index, since a repeated key
+    cannot say which fields belong to the same element. ``None`` values are
+    dropped rather than sent empty, matching how the JSON path excludes them.
 
-    This is the Rack/Stripe convention, which Twilio and the OAuth2 token
-    endpoints also accept. ``None`` values are dropped rather than sent empty,
-    matching how the JSON path already excludes them.
+    Returns pairs, in order and possibly with repeated names: build the request
+    from them with :func:`_form_data`, never ``dict()``, which keeps one.
     """
     pairs: List[Tuple[str, str]] = []
 
     if isinstance(value, dict):
         for key, item in value.items():
             child = f"{prefix}[{key}]" if prefix else str(key)
-            pairs.extend(_flatten_form(item, child))
+            pairs.extend(_flatten_form(item, child, arrays))
     elif isinstance(value, (list, tuple)):
         for index, item in enumerate(value):
-            pairs.extend(_flatten_form(item, f"{prefix}[{index}]"))
+            nested = isinstance(item, (dict, list, tuple))
+            child = prefix if arrays == "repeat" and not nested else f"{prefix}[{index}]"
+            pairs.extend(_flatten_form(item, child, arrays))
     elif value is None:
         return []
     elif isinstance(value, bool):
         pairs.append((prefix, "true" if value else "false"))
+    elif isinstance(value, Enum):
+        pairs.append((prefix, str(value.value)))
     else:
         pairs.append((prefix, str(value)))
 
     return pairs
+
+
+def _form_data(pairs: List[Tuple[str, str]]) -> Dict[str, Union[str, List[str]]]:
+    """Pairs as httpx's ``data``: a name that repeats keeps every value, in order."""
+    data: Dict[str, Union[str, List[str]]] = {}
+    for name, value in pairs:
+        held = data.get(name)
+        if held is None:
+            data[name] = value
+        elif isinstance(held, list):
+            held.append(value)
+        else:
+            data[name] = [held, value]
+    return data
+
+
+def _multipart_parts(payload: Dict[str, Any], arrays: ArrayFormat) -> List[Tuple[str, Any]]:
+    """Every field of a multipart body as an httpx file entry, in declaration order.
+
+    A file is ``(filename, bytes, media type)``. Any other field is
+    ``(None, text)``, which httpx writes as a part with no filename — a plain
+    form field. Sending the fields as parts too is what keeps the body multipart
+    on a call with no file, where httpx would otherwise fall back to urlencoding.
+
+    Under ``"repeat"`` a list of scalars is one part per item, and a structure —
+    a mapping, or a list holding one — is a single part whose text is JSON. That
+    is OpenAPI's default for an object in a multipart body, and what FastAPI
+    servers read: ElevenLabs takes ``additional_formats`` as
+    ``[{"format": "txt"}]`` and ignores ``additional_formats[0][format]``
+    without a word. Under ``"bracket"`` a structure is flattened the Rack way
+    instead, as a form body is.
+    """
+    parts: List[Tuple[str, Any]] = []
+    for name, value in payload.items():
+        files = value if isinstance(value, (list, tuple)) and holds_upload(value) else [value]
+        if any(isinstance(item, Upload) for item in files):
+            for item in files:
+                if not isinstance(item, Upload):
+                    raise DeclarationError(
+                        f"Field '{name}' mixes files with other values. A list sent as "
+                        "file parts must hold only Upload values.",
+                        docs="reference/markers#upload",
+                    )
+                parts.append((name, (item.filename, item.content, item.media_type)))
+            continue
+        if holds_upload(value):
+            raise DeclarationError(
+                f"Field '{name}' holds a file inside a structure. A multipart body "
+                "sends a file as a top-level field, or a list of them.",
+                docs="reference/markers#upload",
+            )
+        if arrays == "repeat" and _is_structure(value):
+            parts.append((name, (None, json.dumps(value, separators=(",", ":"), default=str))))
+            continue
+        parts.extend((key, (None, text)) for key, text in _flatten_form(value, name, arrays))
+    return parts
+
+
+def _is_structure(value: Any) -> bool:
+    """A mapping, or a list with a mapping or a list in it: what one form field cannot spell."""
+    if isinstance(value, dict):
+        return True
+    return isinstance(value, (list, tuple)) and any(
+        isinstance(item, (dict, list, tuple)) for item in value
+    )
 
 
 # -----------------------------------------------------
@@ -852,7 +958,7 @@ async def call_api(
     provider: Optional[str] = None,
     envelope: Optional[Envelope] = None,
     body_format: BodyFormat = "json",
-    query_format: QueryFormat = "repeat",
+    array_format: ArrayFormat = "repeat",
     static_query: Optional[Dict[str, Any]] = None,
     static_headers: Optional[Dict[str, str]] = None,
     static_body: Optional[Dict[str, Any]] = None,
@@ -892,7 +998,7 @@ async def call_api(
         :class:`~charter.types.envelope.Envelope`.
     body_format: ``"json"`` (default) or ``"form"`` for
         ``application/x-www-form-urlencoded``.
-    query_format: ``"repeat"`` (default) or ``"bracket"`` for APIs that expect
+    array_format: ``"repeat"`` (default) or ``"bracket"`` for APIs that expect
         ``expand[0]=x`` rather than repeated keys.
     static_query: Query parameters sent on every request, verbatim — no casing
         conversion, and not overridable by tool input.
@@ -1124,7 +1230,7 @@ async def call_api(
 
     # Bracket-notation query, for APIs that serialise structured query values the
     # same way they serialise bodies (Stripe: expand[0]=x, created[gte]=...).
-    if query_format == "bracket" and isinstance(params_payload, dict):
+    if array_format == "bracket" and isinstance(params_payload, dict):
         params_payload = dict(_flatten_form(params_payload))
 
     # Static body keys are wire-literal for the same reason as static_query: a
@@ -1236,6 +1342,7 @@ async def call_api(
                     json_payload.encode() if isinstance(json_payload, str) else json_payload
                 )
             elif body_format == "form":
+                _refuse_upload(json_payload, body_format)
                 # Form encoding has no way to express a top-level array or scalar,
                 # and no form-encoded API accepts one. A single Body() field
                 # unwraps by default, which is how you get here.
@@ -1247,8 +1354,19 @@ async def call_api(
                         "the field name, or mark several fields Body().",
                         docs="reference/markers#body",
                     )
-                request_kwargs["data"] = dict(_flatten_form(json_payload))
+                request_kwargs["data"] = _form_data(_flatten_form(json_payload, "", array_format))
+            elif body_format == "multipart":
+                if not isinstance(json_payload, dict):
+                    raise DeclarationError(
+                        "A multipart body must be a mapping of named parts, but this "
+                        f"schema produced {type(json_payload).__name__}. A single Body() "
+                        "field unwraps to its bare value — use Body(envelop=True) to keep "
+                        "the field name, or mark several fields Body().",
+                        docs="reference/markers#body",
+                    )
+                request_kwargs["files"] = _multipart_parts(json_payload, array_format)
             else:
+                _refuse_upload(json_payload, body_format)
                 request_kwargs["json"] = json_payload
         # From here to the response is the provider's time, and only the
         # provider's. Everything Charter does sits outside this window, which is what

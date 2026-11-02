@@ -744,7 +744,7 @@ def test_a_variant_carries_everything_the_copy_path_carries():
         "envelope",
         "pagination",
         "body_format",
-        "query_format",
+        "array_format",
         "static_query",
         "static_headers",
         "follow_redirects",

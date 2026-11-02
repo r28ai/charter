@@ -122,7 +122,7 @@ api_key_tool_factory(
     scope_refusals: Iterable[ScopeRefusal] | None = None,
     pagination: Pagination | None = None,
     body_format: BodyFormat = "json",
-    query_format: QueryFormat = "repeat",
+    array_format: ArrayFormat = "repeat",
     static_query: dict[str, Any] | None = None,
     static_headers: dict[str, str] | None = None,
     on_call: CallSink | None = None,

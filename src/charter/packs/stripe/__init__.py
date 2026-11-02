@@ -23,7 +23,7 @@ Stripe is the pack that exercises the wire contract hardest:
 
 **Form-encoded, not JSON.** Stripe speaks
 ``application/x-www-form-urlencoded`` with bracket notation, in both directions.
-``body_format="form"`` and ``query_format="bracket"`` say so once, and a nested
+``body_format="form"`` and ``array_format="bracket"`` say so once, and a nested
 schema serialises the way Stripe expects —
 ``line_items[0][price]=price_x&line_items[0][quantity]=2``.
 
@@ -364,7 +364,7 @@ _stripe = _with_permissions(
         body_case="snake",
         query_case="snake",
         body_format="form",
-        query_format="bracket",
+        array_format="bracket",
         # Pagination is a property of a list endpoint, not of the API: declaring it
         # on the factory labels every retrieve and write with a cursor parameter
         # they do not accept. It is declared per tool below.

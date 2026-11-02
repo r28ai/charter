@@ -1,6 +1,6 @@
 ---
 title: "The wire contract"
-description: "Body format, a body in another media type, routes, static parameters, per-call headers, per-call context, header arguments, pagination, and Retry-After."
+description: "Body format, lists, files, a body in another media type, routes, static parameters, per-call headers, per-call context, header arguments, pagination, and Retry-After."
 ---
 
 Beyond where a field goes and how it is encoded, an API has a handful of
@@ -20,11 +20,13 @@ stripe = api_key_tool_factory(
     base_url="https://api.stripe.com/",
     api_key_headers={"Authorization": f"Bearer {SECRET_KEY}"},
     body_format="form",
+    array_format="bracket",
     body_case="snake",
 )
 ```
 
-Nested values use bracket notation — the Rack/Stripe convention:
+Nested values use bracket notation — the Rack/Stripe convention, which
+`array_format="bracket"` extends to lists:
 
 | Schema value | On the wire |
 |---|---|
@@ -45,12 +47,47 @@ a clear error; use `Body(envelop=True)` to keep the field name, or mark several
 fields `Body()`. A single `Body()` **scalar** needs nothing: it keeps its own
 name, so `customer=Body()` sends `customer=cus_1`.
 
-### Bracket notation in the query too
+### Lists: `array_format`
 
-Some APIs serialise structured *query* values the same way they serialise bodies.
-`query_format="bracket"` sends `expand[0]=customer` and `created[gte]=1700000000`
-rather than repeated keys; `"repeat"` (the default) sends `labelIds=A&labelIds=B`,
-which is what Google and most REST APIs expect.
+How an API spells a list in name=value pairs is one fact about the API, so it is
+one setting, read by the query, a form body and a multipart body alike.
+`"repeat"`, the default, sends `labelIds=A&labelIds=B`, which is what Google,
+FastAPI and most REST APIs read. `"bracket"` sends `expand[0]=customer`, the
+Rack convention Stripe reads in its query and its body both.
+
+Under `"repeat"`, a list of objects keeps its index (`items[0][price]=p1`), since
+a repeated key cannot say which fields belong to the same element, and a mapping
+is bracketed either way. It was called `query_format` until bodies began to
+read it.
+
+### Files: `"multipart"`
+
+An endpoint that takes a file takes `multipart/form-data`. Set
+`body_format="multipart"` and give the file field the type
+[`Upload`](/reference/markers#upload), marked `FromContext()`: a model has no
+recording to hand over, so the host passes it for the call, and the field is
+absent from the schema the model fills in.
+
+```python
+await transcribe.ainvoke(
+    {"model_id": "scribe_v2", "keyterms": ["Charter"]},
+    context={"file": Upload(recording, "call.mp3", "audio/mpeg")},
+)
+```
+
+| Schema value | Part |
+|---|---|
+| `Upload(b"...", "call.mp3", "audio/mpeg")` | a file part, `filename="call.mp3"`, `Content-Type: audio/mpeg` |
+| `[Upload(...), Upload(...)]` | one file part each, under the field's name |
+| `"scribe_v2"`, `2`, `False` | a field part: `scribe_v2`, `2`, `false` |
+| `["a", "b"]` | two field parts, `a` and `b` |
+| `[{"format": "txt"}]` | one field part holding `[{"format":"txt"}]` |
+
+A structure is one part holding JSON because that is OpenAPI's default for an
+object in a multipart body, and what FastAPI servers read: ElevenLabs takes
+`additional_formats` that way and ignores the bracketed spelling without an
+error. Under `array_format="bracket"` it is flattened instead. Every field is
+sent as a part, which keeps the body multipart on a call with no file attached.
 
 ### One constraint on unwrapping
 
