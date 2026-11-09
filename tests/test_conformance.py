@@ -54,6 +54,8 @@ import json
 import pkgutil
 import re
 import textwrap
+import types
+import typing
 from typing import Any, Dict, FrozenSet, Iterator, List, Optional, Set, Tuple, Type
 
 import pytest
@@ -450,10 +452,23 @@ def test_no_optional_field_is_secretly_required(pack: str, tool: Tool):
         field = tool.args_schema.model_fields.get(name)
         if field is None:
             continue
-        annotation = str(field.annotation)
-        assert "Optional" not in annotation and "NoneType" not in annotation, (
+        assert not _admits_none(field.annotation), (
             f"{pack}.{tool.name}.{name} is Optional yet required — it is missing a `= None` default"
         )
+
+
+def _admits_none(annotation: Any) -> bool:
+    """Whether the field's own type takes None, read off the type rather than its repr.
+
+    The repr misled: a union member with constraints of its own,
+    ``Annotated[List[str], Field(min_length=1)]``, prints its FieldInfo, and that
+    says ``annotation=NoneType`` in a field that admits no None at all.
+    """
+    while typing.get_origin(annotation) is typing.Annotated:
+        annotation = typing.get_args(annotation)[0]
+    if typing.get_origin(annotation) in (typing.Union, types.UnionType):
+        return type(None) in typing.get_args(annotation)
+    return annotation is type(None)
 
 
 # -----------------------------------------------------

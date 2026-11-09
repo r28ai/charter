@@ -37,6 +37,11 @@ What it decides mechanically, and why each rule is the skill's rule:
 * A ``multipart/form-data`` body is ``body_format="multipart"``, and a
   ``format: binary`` field is an ``Upload`` marked ``FromContext()``: a model
   cannot hold a file, so the host passes it per call.
+* A parameter named like a credential (an ``Authorization`` or ``token``
+  header, an ``access_token`` or ``api_key`` query) is dropped, and what the spec
+  declares on every operation is reported for ``--drop-param``: a third party's
+  OpenAPI conversion of a Google API puts ``alt``, ``fields`` and ``key`` on every
+  one. Google's own discovery document needs no flag: it lists those apart.
 * The credential is never a tool argument. A spec that declares its API key as a
   header parameter of every operation, rather than as a security scheme
   (ElevenLabs' ``xi-api-key``), names it with ``--token-header`` and the
@@ -78,7 +83,7 @@ import textwrap
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 METHODS = ("get", "post", "put", "patch", "delete")
 _SKIPPED_METHODS = ("head", "options", "trace")
@@ -119,6 +124,15 @@ _RESERVED_CLASS_NAMES = {
 }
 
 _NULL_HINT = re.compile(r"\bnull\b|\bnil\b", re.I)
+# A sentence that says only that the field is the server's: "Output only.",
+# "[Output Only]", "Read-only.", "This field is read-only." Not "whether to set the
+# branch as read-only" (a field you write), nor "read-only except on create".
+_OUTPUT_ONLY = re.compile(
+    r"(?:^|[.!?]\s+)(?:\[\s*)?(?:this (?:field|property|value) is )?"
+    r"(?:output|read)[ -]only(?:\s*\]|\.)",
+    re.I,
+)
+_READ_ONLY = re.compile(r"\bread[ -]only\b|\boutput[ -]only\b", re.I)
 
 
 # --------------------------------------------------------------------------
@@ -142,7 +156,36 @@ def load_spec(source: str) -> Dict[str, Any]:
             import yaml  # type: ignore[import-untyped]
         except ImportError:
             sys.exit("The spec is not JSON, and PyYAML is not installed to read it as YAML.")
-        return yaml.safe_load(text)
+        # The C loader when PyYAML was built with it: Microsoft Graph's spec is 44MB
+        # of YAML, minutes in the pure-Python one.
+        base = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+        class Loader(base):  # type: ignore[misc, valid-type]
+            pass
+
+        # PyYAML reads YAML 1.1, where an unquoted `on`, `off`, `yes` or `no` is a
+        # boolean: Graph has a property named `on`, and `enum: [on, off]` would
+        # become [True, False]. OpenAPI is YAML 1.2, where only true and false are.
+        Loader.yaml_implicit_resolvers = {
+            first: [(tag, rx) for tag, rx in resolvers if tag != "tag:yaml.org,2002:bool"]
+            for first, resolvers in base.yaml_implicit_resolvers.items()
+        }
+        Loader.add_implicit_resolver(
+            "tag:yaml.org,2002:bool",
+            re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
+            list("tTfF"),
+        )
+        # And a key is a name: `200:` loads as the integer 200, which a lookup of
+        # the response "200" never finds.
+        return _string_keys(yaml.load(text, Loader=Loader))  # noqa: S506 - a safe loader
+
+
+def _string_keys(node: Any) -> Any:
+    if isinstance(node, dict):
+        return {str(key): _string_keys(value) for key, value in node.items()}
+    if isinstance(node, list):
+        return [_string_keys(item) for item in node]
+    return node
 
 
 def swagger2_to_openapi3(spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -479,6 +522,16 @@ class Generator:
         # is response-only and never generated.
         self.spec_names: Set[str] = {pascal(k) for k in self.components}
         self.own_name: Optional[str] = None  # the component being named, which may take its name
+        # Parameters the reviewer named with --drop-param: a system switch is not an
+        # argument, and naming it on the command line keeps a redraft in step.
+        self.credentials_seen: Set[str] = set()
+        self.constants: Dict[Tuple[str, str], str] = {}
+        self.dropped: Set[str] = {
+            name.strip()
+            for given in (getattr(args, "drop_param", None) or [])
+            for name in given.split(",")
+            if name.strip()
+        }
         self.tools: List[ToolDef] = []
         self.report: Dict[str, List[str]] = {}
         self.case = "snake"
@@ -531,10 +584,14 @@ class Generator:
                 if id(node) in seen:
                     return
                 seen.add(id(node))
-                for key in node.get("properties") or {}:
-                    body_names.append(key)
-                for value in node.values():
-                    walk(value, seen)
+                properties = node.get("properties")
+                if isinstance(properties, dict):
+                    body_names.extend(key for key in properties if isinstance(key, str))
+                for key, value in node.items():
+                    # An example is a payload, not a schema: GitHub's carry a
+                    # `properties` key whose value is a list of objects.
+                    if key not in ("example", "examples", "default", "enum", "const"):
+                        walk(value, seen)
             elif isinstance(node, list):
                 for item in node:
                     walk(item, seen)
@@ -626,13 +683,16 @@ class Generator:
             merged = self.merge_all_of(node)
             if merged is not None:
                 return self.annotation(merged, hint, parent, module, depth)
+            distributed = self.distribute_all_of(node)
+            if distributed is not None:
+                return self.annotation(distributed, hint, parent, module, depth)
             self.note("Not expressed", f"{parent}.{hint}: allOf of non-objects, typed Any")
             return "Any", False, {}
 
         for combinator in ("oneOf", "anyOf"):
             if combinator in node:
                 members = node[combinator]
-                concrete = [m for m in members if not _is_null(self.deref(m))]
+                concrete = _concrete(members, self.deref)
                 if len(concrete) < len(members):
                     nullable = True
                 if not concrete:
@@ -729,6 +789,33 @@ class Generator:
         merged["required"] += [r for r in outer.pop("required", []) if r not in merged["required"]]
         merged.update(outer)
         return merged
+
+    def distribute_all_of(self, node: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Shared fields beside one ``oneOf``, as a union of complete shapes.
+
+        Notion's markdown update is ``allOf: [{allow_async, markdown_version},
+        {oneOf: [insert_content, replace_content, ...]}]``: every variant takes the
+        shared fields. Distributed, each variant is an ``allOf`` of objects, which
+        merges, and the union is then read like any other, tag and all.
+        """
+        members = node["allOf"]
+        resolved = [self.deref(m) for m in members]
+        choices = [i for i, m in enumerate(resolved) if m.get("oneOf") or m.get("anyOf")]
+        if len(choices) != 1:
+            return None
+        shared = [m for i, m in enumerate(members) if i != choices[0]]
+        if any(
+            r.get("type") not in (None, "object")
+            or any(k in r for k in ("oneOf", "anyOf", "enum", "const", "items"))
+            for i, r in enumerate(resolved)
+            if i != choices[0]
+        ):
+            return None
+        choice = resolved[choices[0]]
+        combinator = "oneOf" if choice.get("oneOf") else "anyOf"
+        variants = [{"allOf": [*shared, variant]} for variant in choice[combinator]]
+        outer = {k: v for k, v in node.items() if k != "allOf"}
+        return {**outer, combinator: variants}
 
     def enum(self, values: List[Any], hint: str, parent: str) -> str:
         literal = f"Literal[{', '.join(_literal(v) for v in values)}]"
@@ -885,7 +972,7 @@ class Generator:
         if "allOf" in node:
             resolved = self.merge_all_of(node) or node
         for combinator in ("anyOf", "oneOf"):
-            concrete = [m for m in node.get(combinator, []) if not _is_null(self.deref(m))]
+            concrete = _concrete(node.get(combinator, []), self.deref)
             if len(concrete) == 1 and len(node[combinator]) > 1:
                 only = self.deref(concrete[0])
                 if only.get("properties") and self.component_key(concrete[0]) is None:
@@ -940,7 +1027,11 @@ class Generator:
             self.depend(name)
             return name
         candidates = [c for c in (preferred,) if c and c not in self.spec_names]
-        name = self.claim(*candidates, *self.candidates(hint, parent))
+        # The component being named keeps its name: a member of it that took the
+        # name would make the component's union name itself (Notion's
+        # `CheckboxPropertyFilter = Union[CheckboxPropertyFilter, ...]`).
+        names = [c for c in (*candidates, *self.candidates(hint, parent)) if c != self.own_name]
+        name = self.claim(*(names or [f"{self.own_name}Member"]))
         self.by_shape[shape] = name
         self.build_model(name, node, "common", None, origin=f"{parent}.{hint}")
         self.depend(name)
@@ -992,9 +1083,29 @@ class Generator:
         annotation, nullable, constraints = self.annotation(prop, wire, parent, module)
         markers: List[str] = []
         deprecated = bool(prop.get("deprecated") or resolved.get("deprecated"))
-        if prop.get("readOnly") or resolved.get("readOnly"):
+        output_only = bool(desc and _OUTPUT_ONLY.search(desc))
+        # A parameter is the caller's to give, whatever its schema says: GitHub's
+        # `alert_number` is a shared schema marked `readOnly` because responses
+        # carry it, and a Vertex AI path `name` reuses its resource field's "Output
+        # only." text. Withheld, the route could never be filled. And a path
+        # parameter is never withheld at all, deprecated or not: the URL needs it.
+        is_parameter = location in ("Path", "Query", "Header")
+        if is_parameter:
+            output_only = False
+        if location == "Path":
+            deprecated = False
+        if not is_parameter and (prop.get("readOnly") or resolved.get("readOnly") or output_only):
+            # Google writes "Output only." where the spec does not mark the field
+            # readOnly: a converted discovery document leaves most of them unmarked.
             markers.append('Mode("response_only")')
             required = False
+            if output_only and not (prop.get("readOnly") or resolved.get("readOnly")):
+                self.note("Described as output only (withheld)", f"{parent}.{wire}")
+        elif desc and _READ_ONLY.search(desc):
+            # Anything less certain is the reviewer's: "whether to set the branch as
+            # read-only" is a field you write, and "read-only except on create" is
+            # one you write once.
+            self.note('Described as read-only (check: Mode("response_only")?)', f"{parent}.{wire}")
         if deprecated:
             markers.append('Mode("disabled")')
             required = False
@@ -1059,6 +1170,51 @@ class Generator:
         segments = [s for s in trimmed.split("/") if s and not s.startswith("{")]
         return snake("_".join(segments)) or "root"
 
+    def survey_parameters(self) -> None:
+        """Report what every operation declares: a system parameter, not an argument.
+
+        Google's converted specs put `alt`, `fields`, `prettyPrint`, `quotaUser`
+        and the rest on every operation; ElevenLabs puts its key there. The
+        reviewer drops them with --drop-param, which a redraft then repeats.
+        """
+        counts: Dict[str, int] = {}
+        fixed: Dict[Tuple[str, str, str], int] = {}
+        total = 0
+        for _path, _method, op, item in self.operations():
+            total += 1
+            seen = set()
+            for param in list(item.get("parameters", [])) + list(op.get("parameters", [])):
+                param = self.deref(param)
+                where, wire = param.get("in", ""), param.get("name", "")
+                value = _single_value(self.deref(param.get("schema") or {}))
+                if where in ("query", "header") and value is not None:
+                    key = (where, wire, value)
+                    fixed[key] = fixed.get(key, 0) + 1
+                # A path parameter is the shape of the URL, and a credential is
+                # dropped on its own: neither is a switch to report.
+                if where in ("query", "header") and not _is_credential(where, wire):
+                    seen.add(wire)
+            for wire in seen:
+                counts[wire] = counts.get(wire, 0) + 1
+        # One value, on every operation: Notion's `Notion-Version`. A constant is the
+        # factory's to send, and a field the model must fill with the only value
+        # there is only spends its attention.
+        for (where, wire, value), count in fixed.items():
+            if count == total:
+                self.constants[(where, wire)] = value
+                self.note("Constants (sent on every call by the factory)", f"{wire}: {value}")
+        if total < 3:
+            return
+        for wire, count in counts.items():
+            if (
+                count == total
+                and wire not in self.dropped
+                and wire.lower() != (self.args.token_header or "").lower()
+            ):
+                self.note(
+                    "On every operation (a system parameter? drop it with --drop-param)", wire
+                )
+
     def build_tools(self) -> None:
         names: Dict[str, Tuple[str, str]] = {}
         planned = []
@@ -1066,11 +1222,19 @@ class Generator:
             name = self.tool_name(path, method, op)
             if name in names:
                 other_path, other_method = names[name]
-                name = (
+                renamed = (
                     f"{name}_{method}"
                     if other_method != method
                     else snake(f"{name}_{path.strip('/').split('/')[0]}")
                 )
+                # The fallback can clash too (Granola's spec gave two operations the
+                # same one), so it is numbered until it is free.
+                n = 2
+                candidate = renamed
+                while candidate in names:
+                    candidate = f"{renamed}_{n}"
+                    n += 1
+                name = candidate
                 self.note("Renamed to avoid a clash", f"{method.upper()} {path} -> {name}")
             if not re.match(r"[a-z_][a-z0-9_]*$", name) or keyword.iskeyword(name):
                 name = f"op_{name}" if not name[0].isalpha() else f"{name}_"
@@ -1116,6 +1280,16 @@ class Generator:
             if where == "header" and wire.lower() == (self.args.token_header or "").lower():
                 # The credential, declared as a parameter rather than a scheme.
                 continue
+            if wire in self.dropped or (where, wire) in self.constants:
+                continue
+            if _is_credential(where, wire):
+                # A model must never be asked for a credential. Slack's spec declares
+                # `token` on every operation, and a converted Google one
+                # `access_token` and `oauth_token`: each the factory's to send.
+                if wire not in self.credentials_seen:
+                    self.credentials_seen.add(wire)
+                    self.note("Credential parameters (dropped: the factory sends it)", wire)
+                continue
             if param.get("deprecated"):
                 schema = {**schema, "deprecated": True}
             if where == "query" and (
@@ -1150,15 +1324,28 @@ class Generator:
         if content:
             media, media_def = _pick_media(content)
             if len(content) > 1:
+                listed = ", ".join(list(content)[:3]) + (
+                    f" and {len(content) - 3} more" if len(content) > 3 else ""
+                )
                 self.note(
-                    "Several body media types (the first JSON/form one is declared)",
-                    f"{name}: {', '.join(content)} -> {media}",
+                    "Several body media types (one is declared)", f"{name}: {listed} -> {media}"
                 )
             schema = media_def.get("schema") or {}
             if "form-urlencoded" in media:
                 body_format = "form"
             elif "multipart" in media:
                 body_format = "multipart"
+            elif "json" not in media and self.deref(media_def.get("schema") or {}).get(
+                "properties"
+            ):
+                # An object under an upload media type: a converted Google spec lists
+                # only `message/rfc822` and the like for Gmail's send, each with the
+                # JSON `Message` schema, which is what the non-upload route takes.
+                self.note(
+                    "Object schemas under a non-JSON media type (declared as JSON)",
+                    f"{name}: {media}",
+                )
+                media = "application/json"
             body_required = bool(body.get("required"))
             resolved = self.deref(schema)
             if "allOf" in resolved:
@@ -1292,7 +1479,11 @@ class Generator:
         for requirement in requirements:
             for scheme_name, scope_list in requirement.items():
                 if (schemes.get(scheme_name) or {}).get("type") in ("oauth2", "openIdConnect"):
-                    alternatives.append(list(scope_list))
+                    # Two OAuth schemes with the same scopes (Google's, converted:
+                    # an implicit flow and a code flow) are one requirement, not two.
+                    scopes = list(dict.fromkeys(scope_list))
+                    if scopes not in alternatives:
+                        alternatives.append(scopes)
         return alternatives or None
 
 
@@ -1301,8 +1492,58 @@ class Generator:
 # --------------------------------------------------------------------------
 
 
+# A credential spelled as a parameter. Headers are matched by name alone, since a
+# header is rarely data; a query parameter only by the unambiguous names, because
+# `key` and `token` are also a sort key, a cache key and a pagination token.
+_CREDENTIAL_HEADERS = {"authorization", "token", "apikey", "xapikey", "accesstoken", "xauthtoken"}
+_CREDENTIAL_QUERY = {"accesstoken", "oauthtoken", "apikey"}
+
+
+def _is_credential(where: str, wire: str) -> bool:
+    folded = re.sub(r"[^a-z]", "", wire.lower())
+    if where == "header":
+        return folded in _CREDENTIAL_HEADERS
+    return where == "query" and folded in _CREDENTIAL_QUERY
+
+
+def _single_value(schema: Dict[str, Any]) -> Optional[str]:
+    """The only value a parameter accepts, as text, or None."""
+    if "const" in schema and isinstance(schema["const"], (str, int, float)):
+        return str(schema["const"])
+    enum = schema.get("enum")
+    if isinstance(enum, list) and len(enum) == 1 and isinstance(enum[0], (str, int, float)):
+        return str(enum[0])
+    return None
+
+
 def _is_null(node: Dict[str, Any]) -> bool:
     return node.get("type") == "null" or node.get("enum") == [None]
+
+
+# What makes an object schema more than a bare "nullable object".
+_OBJECT_CONTENT = ("properties", "additionalProperties", "allOf", "anyOf", "oneOf", "enum", "const")
+
+
+def _concrete(members: List[Dict[str, Any]], deref: Callable[[Any], Dict[str, Any]]) -> List[Any]:
+    """A union's members that are not null.
+
+    Graph spells "X or null" as ``anyOf`` of X and ``{type: object, nullable:
+    true}``, since OpenAPI 3.0 cannot mark a ``$ref`` nullable. Beside a concrete
+    member that bare object is the null: read as an object, it typed 10,659 Graph
+    fields ``Union[X, Dict[str, Any]]``, and any mapping passed for X. Alone, it
+    is a free-form object and stays one.
+    """
+    concrete = [m for m in members if not _is_null(deref(m))]
+
+    def placeholder(node: Dict[str, Any]) -> bool:
+        return (
+            node.get("nullable") is True
+            and node.get("type") == "object"
+            and not any(k in node for k in _OBJECT_CONTENT)
+        )
+
+    kept = [m for m in concrete if not placeholder(deref(m))]
+    return kept if kept else concrete
 
 
 def _type_has_null(node: Dict[str, Any]) -> bool:
@@ -1317,7 +1558,7 @@ def _description(node: Any) -> Optional[str]:
     if node.get("description"):
         return node["description"]
     for combinator in ("anyOf", "oneOf"):
-        concrete = [m for m in node.get(combinator, []) if not _is_null(m)]
+        concrete = _concrete(node.get(combinator, []), lambda m: m)
         texts = [_description(m) for m in concrete]
         # Every member described, and none of them objects (whose descriptions
         # are their own classes' docstrings): the members' texts, one per line.
@@ -1464,10 +1705,6 @@ def render_model(model: ModelDef) -> str:
     if model.fields:
         out += "\n" + "".join(render_field(f) for f in model.fields)
     return out
-
-
-def _used(text: str, names: Iterable[str]) -> List[str]:
-    return [n for n in names if re.search(rf"\b{re.escape(n)}\b", text)]
 
 
 def _imports(text: str, local: Set[str]) -> str:
@@ -1672,11 +1909,23 @@ def _draft_docstring(
     ]
 
 
+def _shared_servers(spec: Dict[str, Any]) -> Optional[List[Dict[str, Any]]]:
+    """The servers every path and operation agrees on, for a spec that names none
+    at the top: Open-Meteo declares its host on the path."""
+    first: Set[str] = set()
+    for item in (spec.get("paths") or {}).values():
+        holders = [item, *(op for m, op in item.items() if m in METHODS and isinstance(op, dict))]
+        for holder in holders:
+            for server in (holder.get("servers") or [])[:1]:
+                first.add(server.get("url", ""))
+    return [{"url": first.pop()}] if len(first) == 1 else None
+
+
 def render_init(gen: Generator, args: argparse.Namespace) -> str:
     spec = gen.spec
     info = spec.get("info") or {}
     title = info.get("title") or args.pack
-    servers = spec.get("servers") or [{"url": ""}]
+    servers = spec.get("servers") or _shared_servers(spec) or [{"url": ""}]
     base_url = servers[0].get("url", "").rstrip("/") + "/"
     if not base_url.startswith("http"):
         gen.note("Review", f"servers[0].url is {base_url!r}; set BASE_URL by hand")
@@ -1756,6 +2005,10 @@ def render_init(gen: Generator, args: argparse.Namespace) -> str:
     lines.append('    path_case="snake",')
     if token_header:
         lines.append(f'    token_header="{token_header}",')
+    for where, argument in (("header", "static_headers"), ("query", "static_query")):
+        values = {wire: value for (w, wire), value in gen.constants.items() if w == where}
+        if values:
+            lines.append(f"    {argument}={json.dumps(values)},")
     lines.append(")")
 
     for tool in gen.tools:
@@ -1820,10 +2073,13 @@ def generate(args: argparse.Namespace, out: Path) -> Generator:
         sys.exit("Not an OpenAPI 3.x or Swagger 2.0 document.")
     gen = Generator(spec, args)
     gen.survey_case()
+    gen.survey_parameters()
     gen.build_tools()
     if not gen.tools:
         sys.exit("The document declares no operations.")
-    format_output(write_pack(gen, out, args))
+    written = write_pack(gen, out, args)
+    if not args.no_format:
+        format_output(written)
     return gen
 
 
@@ -1837,6 +2093,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         "--token-header",
         help="The header the API key goes in, for a spec that declares it as a parameter "
         "of each operation instead of a security scheme. It is dropped from every tool.",
+    )
+    parser.add_argument(
+        "--drop-param",
+        action="append",
+        help="A parameter to leave out of every tool, by wire name; repeat or comma-separate. "
+        "For what the spec declares on every operation that is not an argument: Google's "
+        "`alt,fields,prettyPrint,quotaUser,...`.",
     )
     parser.add_argument(
         "--strip-prefix",
@@ -1855,6 +2118,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         "--reference-url", help="Per-operation docs URL, with {method}, {path} and {slug}."
     )
     parser.add_argument("--force", action="store_true", help="Overwrite an existing pack.")
+    parser.add_argument(
+        "--no-format", action="store_true", help="Leave the draft unformatted (faster)."
+    )
     args = parser.parse_args(argv)
     if bool(args.cursor_param) != bool(args.cursor_field):
         parser.error("--cursor-param and --cursor-field go together")

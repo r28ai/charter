@@ -802,3 +802,338 @@ def test_drift_is_a_second_draft_beside_the_first(packs_dir, tmp_path):
     before = (packs_dir / "gennotes" / "types" / "notes.py").read_text()
     after = (scratch / "types" / "notes.py").read_text()
     assert "color" not in before and "color" in after
+
+
+# -----------------------------------------------------
+# What drafting the shipped packs' own specs turned up
+# -----------------------------------------------------
+#
+# Each spec below is a real one cut down to the construct that broke or misled
+# the generator when every pack Charter ships was drafted from its vendor's
+# document and compared with the reviewed pack.
+
+_PING: Dict[str, Any] = {"get": {"operationId": "ping", "summary": "Ping"}}
+
+
+def _spec(paths: Dict[str, Any], **extra: Any) -> Dict[str, Any]:
+    return {
+        "openapi": "3.0.3",
+        "info": {"title": "T", "version": "1"},
+        "servers": [{"url": "https://t.test"}],
+        "paths": paths,
+        **extra,
+    }
+
+
+def test_two_oauth_schemes_with_the_same_scopes_are_one_requirement(packs_dir):
+    """Google's converted specs: an implicit flow and a code flow, scope for scope."""
+    flows = {"implicit": {"authorizationUrl": "https://a", "scopes": {"s.read": "r"}}}
+    spec = _spec(
+        {
+            "/v1/x": {
+                "get": {
+                    "operationId": "x",
+                    "summary": "X",
+                    "security": [{"Oauth2": ["s.read"]}, {"Oauth2c": ["s.read"]}],
+                }
+            }
+        },
+        components={
+            "securitySchemes": {
+                "Oauth2": {"type": "oauth2", "flows": flows},
+                "Oauth2c": {"type": "oauth2", "flows": flows},
+            }
+        },
+    )
+    pack = _generate(packs_dir, "genscopes", spec)
+    assert pack.x.scopes == ["s.read"]
+
+
+def test_an_example_named_properties_is_not_a_schema(packs_dir):
+    """GitHub's examples carry `properties: [...]`; the casing survey crashed on it."""
+    body = {
+        "type": "object",
+        "properties": {"name": {"type": "string", "description": "N."}},
+        "example": {"properties": [{"property_name": "x"}]},
+    }
+    spec = _spec(
+        {
+            "/v1/x": {
+                "post": {
+                    "operationId": "x",
+                    "summary": "X",
+                    "requestBody": {"content": {"application/json": {"schema": body}}},
+                }
+            }
+        }
+    )
+    assert "name" in _generate(packs_dir, "genexample", spec).x.args_schema.model_fields
+
+
+def test_a_union_member_never_takes_the_union_s_own_name(packs_dir):
+    """Notion: `CheckboxPropertyFilter = Union[CheckboxPropertyFilter, ...]` named itself."""
+    member = {
+        "type": "object",
+        "properties": {"equals": {"type": "boolean"}},
+        "required": ["equals"],
+    }
+    other = {
+        "type": "object",
+        "properties": {"does_not_equal": {"type": "boolean"}},
+        "required": ["does_not_equal"],
+    }
+    spec = _spec(
+        {
+            "/v1/x": {
+                "post": {
+                    "operationId": "x",
+                    "summary": "X",
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "filter": {"$ref": "#/components/schemas/CheckboxFilter"}
+                                    },
+                                }
+                            }
+                        }
+                    },
+                }
+            }
+        },
+        components={"schemas": {"CheckboxFilter": {"oneOf": [member, other]}}},
+    )
+    pack = _generate(packs_dir, "genselfname", spec)
+    pack.x.llm_schema()(filter={"equals": True})
+
+
+def test_a_credential_parameter_is_dropped_and_a_constant_is_the_factory_s(packs_dir):
+    """Slack declares `token` on every operation; Notion its one `Notion-Version`."""
+    params = [
+        {"name": "token", "in": "header", "required": True, "schema": {"type": "string"}},
+        {"name": "access_token", "in": "query", "schema": {"type": "string"}},
+        {
+            "name": "Notion-Version",
+            "in": "header",
+            "required": True,
+            "schema": {"type": "string", "enum": ["2026-03-11"]},
+        },
+        {"name": "fields", "in": "query", "schema": {"type": "string"}},
+    ]
+    paths = {
+        f"/v1/{n}": {"get": {"operationId": n, "summary": n, "parameters": params}}
+        for n in ("a", "b", "c")
+    }
+    pack = _generate(packs_dir, "gencredential", _spec(paths), "--drop-param", "fields")
+    for tool in pack.TOOLS:
+        assert not set(tool.args_schema.model_fields) & {
+            "token",
+            "access_token",
+            "notion_version",
+            "fields",
+        }
+        assert tool.static_headers == {"Notion-Version": "2026-03-11"}
+
+
+def test_an_object_under_an_upload_media_type_is_a_json_body(packs_dir):
+    """Converted Gmail lists only `message/rfc822` and kin for send, each with `Message`."""
+    message = {"type": "object", "properties": {"raw": {"type": "string", "description": "R."}}}
+    spec = _spec(
+        {
+            "/v1/send": {
+                "post": {
+                    "operationId": "send",
+                    "summary": "Send",
+                    "requestBody": {
+                        "content": {
+                            "message/rfc822": {"schema": message},
+                            "message/cpim": {"schema": message},
+                        }
+                    },
+                }
+            }
+        }
+    )
+    pack = _generate(packs_dir, "genupload", spec)
+    assert "raw" in pack.send.args_schema.model_fields
+    assert pack.send.body_format == "json"
+
+
+async def test_shared_fields_beside_a_oneof_are_in_every_variant(packs_dir):
+    """Notion's markdown update was typed `Any`; it is `allOf: [shared, oneOf: [...]]`."""
+    shared = {"type": "object", "properties": {"allow_async": {"type": "boolean"}}}
+    insert = {
+        "type": "object",
+        "required": ["type", "insert"],
+        "properties": {"type": {"type": "string", "const": "insert"}, "insert": {"type": "string"}},
+    }
+    replace = {
+        "type": "object",
+        "required": ["type", "replace"],
+        "properties": {
+            "type": {"type": "string", "const": "replace"},
+            "replace": {"type": "string"},
+        },
+    }
+    spec = _spec(
+        {
+            "/v1/md": {
+                "post": {
+                    "operationId": "md",
+                    "summary": "Md",
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {"allOf": [shared, {"oneOf": [insert, replace]}]}
+                            }
+                        }
+                    },
+                }
+            }
+        }
+    )
+    pack = _generate(packs_dir, "genallof", spec)
+    llm = pack.md.llm_schema()
+    llm(body={"type": "replace", "replace": "x", "allow_async": True})
+    with pytest.raises(pydantic.ValidationError):
+        llm(body={"type": "replace", "insert": "x"})
+
+
+def test_two_operations_whose_fallback_names_clash_are_both_kept(packs_dir):
+    """Granola: one fallback name for two operations, so TOOLS held a name twice."""
+    paths = {
+        "/v1/holds/{id}": {"get": {"operationId": "holds_get", "summary": "A"}},
+        "/v1/holds/{id}/x": {"get": {"operationId": "holds_get", "summary": "B"}},
+        "/v1/holds/{id}/y": {"get": {"operationId": "holds_get", "summary": "C"}},
+    }
+    pack = _generate(packs_dir, "genclash", _spec(paths))
+    names = [t.name for t in pack.TOOLS]
+    assert len(names) == len(set(names)) == 3
+
+
+def test_a_field_described_as_output_only_is_withheld(packs_dir):
+    """Google's convention, which a converted spec does not mark `readOnly`."""
+    props = {
+        "id": {"type": "string", "description": "Output only. The ID."},
+        "role": {"type": "string", "description": "The access role. Read-only."},
+        "locked": {"type": "boolean", "description": "Whether to set the branch as read-only."},
+        "name": {"type": "string", "description": "The name."},
+    }
+    spec = _spec(
+        {
+            "/v1/x": {
+                "post": {
+                    "operationId": "x",
+                    "summary": "X",
+                    "requestBody": {
+                        "content": {
+                            "application/json": {"schema": {"type": "object", "properties": props}}
+                        }
+                    },
+                }
+            }
+        }
+    )
+    offered = set(_generate(packs_dir, "genoutput", spec).x.llm_schema().model_fields)
+    assert offered == {"locked", "name"}
+
+
+def test_yaml_is_read_as_yaml_1_2_with_string_keys(tmp_path):
+    """PyYAML reads 1.1: Graph's property `on` became True, and `200:` the integer 200."""
+    pytest.importorskip("yaml")
+    source = tmp_path / "spec.yaml"
+    source.write_text("a:\n  on: 1\n  enum: [on, off, yes]\n  flag: true\nresponses:\n  200: ok\n")
+    assert generator.load_spec(str(source)) == {
+        "a": {"on": 1, "enum": ["on", "off", "yes"], "flag": True},
+        "responses": {"200": "ok"},
+    }
+
+
+def test_a_request_parameter_is_never_withheld_as_server_set(packs_dir):
+    """GitHub's `alert_number` is a shared schema marked `readOnly`, since responses
+    carry it; Vertex AI's path `name` reuses its resource field's "Output only." text.
+    Withheld, each route could never be filled. A parameter is the caller's."""
+    spec = _spec(
+        {
+            "/alerts/{alert_number}": {
+                "get": {
+                    "operationId": "getAlert",
+                    "summary": "An alert.",
+                    "parameters": [
+                        {
+                            "name": "alert_number",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"$ref": "#/components/schemas/AlertNumber"},
+                        },
+                        {
+                            "name": "view",
+                            "in": "query",
+                            "description": "Output only. Which view.",
+                            "schema": {"type": "string"},
+                        },
+                    ],
+                }
+            }
+        },
+    )
+    spec.setdefault("components", {}).setdefault("schemas", {})["AlertNumber"] = {
+        "type": "integer",
+        "readOnly": True,
+        "description": "The alert's number.",
+    }
+    pack = _generate(packs_dir, "genalerts", spec)
+    shown = pack.get_alert.llm_schema().model_json_schema()
+    assert {"alertNumber", "view"} <= set(shown["properties"]) or {"alert_number", "view"} <= set(
+        shown["properties"]
+    )
+    assert pack.get_alert.args_schema.model_fields["alert_number"].is_required()
+
+
+def test_a_bare_nullable_object_beside_a_type_is_its_null_not_a_second_type(packs_dir):
+    """Graph's "X or null", since a $ref cannot be nullable in OpenAPI 3.0. Read as
+    an object, any mapping passed for X; alone, it is still a free-form object."""
+    placeholder = {"type": "object", "nullable": True}
+    spec = _spec(
+        {
+            "/v1/report": {
+                "post": {
+                    "operationId": "makeReport",
+                    "summary": "Make a report",
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "kind": {
+                                            "anyOf": [
+                                                {"type": "string", "enum": ["a", "b"]},
+                                                placeholder,
+                                            ]
+                                        },
+                                        "extra": {"anyOf": [placeholder]},
+                                    },
+                                }
+                            }
+                        }
+                    },
+                }
+            }
+        }
+    )
+    pack = _generate(packs_dir, "gennullable", spec)
+    shown = pack.make_report.llm_schema()
+    assert shown(kind="a").kind == "a" and shown(kind=None).kind is None
+    with pytest.raises(pydantic.ValidationError):
+        shown(kind={"any": "thing"})
+    assert shown(extra={"free": "form"}).extra == {"free": "form"}
+
+
+def test_a_host_declared_on_every_path_is_the_base_url(packs_dir):
+    """Open-Meteo names its server on the path, not at the top of the spec."""
+    spec = _spec({"/v1/forecast": {"servers": [{"url": "https://api.meteo.test"}], **_PING}})
+    del spec["servers"]
+    assert _generate(packs_dir, "genmeteo", spec).BASE_URL == "https://api.meteo.test/"

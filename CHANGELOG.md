@@ -24,6 +24,8 @@ here, with the migration in the same entry.
 
 ### Added
 
+- **`openapi_to_pack.py` reads a host declared on every path**, for a spec with no
+  top-level `servers` (Open-Meteo's), rather than drafting `BASE_URL = "/"`.
 - **File uploads: `body_format="multipart"` and `Upload`.** A file field is
   `Annotated[Upload, Body(), FromContext()]`, and the host passes
   `Upload(content, filename, media_type)` per call in `context=`: a model has no
@@ -49,6 +51,18 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
 
 ### Fixed
 
+- **`openapi_to_pack.py`, run on every shipped pack's own spec.** Five crashes or
+  unimportable drafts, and six drafts that would have offered the model the wrong
+  thing, all fixed: the same scope listed twice by two OAuth schemes (every Google
+  spec), an example named `properties` read as a schema (GitHub), a union member
+  that took its union's name (Notion), two tools given one name (Granola), and
+  YAML read as 1.1, which made Graph's `on` property `True` and response `200` an
+  integer. A credential declared as a parameter (Slack's `token`, Google's
+  `access_token`) is dropped; a parameter with one value on every operation
+  (`Notion-Version`) is sent by the factory; a field described as "Output only."
+  is withheld; a body that is shared fields beside a `oneOf` is a union rather
+  than `Any`; an object schema under an upload media type is read as JSON. New:
+  `--drop-param`, and a report of what every operation declares.
 - **`openapi_to_pack.py` drafted packs that could not be imported** when a model's
   field named a recursive union through an alias, and when two aliases named each
   other (a value that may be a list of values). The first is now resolved like any
@@ -57,6 +71,12 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
 - `openapi_to_pack.py` no longer offers an empty request body as an argument, no
   longer glosses an empty-string default as ``Defaults to `` when omitted``, and
   fetches a spec with its own User-Agent, which ElevenLabs' docs host requires.
+- **`openapi_to_pack.py` typed Graph's nullable references as a second type.**
+  Graph spells "X or null" as `anyOf` of X and `{type: object, nullable: true}`,
+  since OpenAPI 3.0 cannot mark a `$ref` nullable, and the draft read the second
+  as an object: 10,659 fields were `Union[X, Dict[str, Any]]`, and any mapping
+  passed for X. Beside a concrete member it is now the null. No other spec of the
+  twenty-three drafted uses the idiom.
 
 ## [0.6.0] — 2026-10-29
 
