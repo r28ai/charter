@@ -51,7 +51,13 @@ from charter.auth.scopes import (
     normalize_scopes,
 )
 from charter.execution.executor import ApiKeyHeaders, ResponseHandler, ToolExecutor
-from charter.execution.http import ArrayFormat, BaseUrl, BodyFormat, HTTPMethod
+from charter.execution.http import (
+    ArrayFormat,
+    BaseUrl,
+    BodyFormat,
+    HTTPMethod,
+    check_array_format,
+)
 from charter.execution.routes import UrlTemplate, check_routes, routes_of
 from charter.execution.schema import (
     _get_field_modes,
@@ -676,6 +682,7 @@ class Tool:
         self.scope_refusals: Tuple[ScopeRefusal, ...] = tuple(scope_refusals or ())
         self.pagination = pagination
         self.body_format: BodyFormat = body_format
+        check_array_format(array_format)
         self.array_format: ArrayFormat = array_format
         self.static_query = dict(static_query) if static_query else None
         self.static_headers = dict(static_headers) if static_headers else None

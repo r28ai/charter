@@ -420,3 +420,25 @@ def test_union_members_with_one_tag_are_told_apart_by_their_fields():
     draft compared with itself reported `is_empty` new and `is_not_empty` gone."""
     pairs = dict(drift._pairs([_IsNotEmpty, _IsEmpty], [_IsEmpty, _IsNotEmpty]))
     assert pairs == {_IsNotEmpty: _IsNotEmpty, _IsEmpty: _IsEmpty}
+
+
+def test_a_list_the_spec_spells_another_way_is_reported_for_the_tools_that_send_one(packs_dir):
+    """A Stripe draft sent `expand=a&expand=b`, answered 400 "Invalid array": a
+    pack whose spelling the spec contradicts is drift, on the tools it touches."""
+    spec = copy.deepcopy(SHOP)
+    tags = {
+        "name": "tags",
+        "in": "query",
+        "description": "Tags.",
+        "schema": {"type": "array", "items": {"type": "string"}},
+    }
+    spec["paths"]["/orders"]["get"]["parameters"].append(tags)
+    _draft(packs_dir, "genshop", spec)
+    joined = copy.deepcopy(spec)
+    joined["paths"]["/orders"]["get"]["parameters"][-1].update(style="form", explode=False)
+    report = _against(packs_dir, "genshop", joined)
+    assert report.findings == {
+        drift.SPELLING: [
+            "list_orders: the pack sends array_format='repeat', the spec declares 'comma'"
+        ]
+    }

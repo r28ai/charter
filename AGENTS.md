@@ -72,8 +72,9 @@ src/charter/
 **A form-encoded API (Stripe, Twilio, OAuth2 token endpoints).** Set
 `body_format="form"` on the factory — do not hand-encode a body. How it spells a
 list is `array_format`, one setting for the query and every urlencoded or
-multipart body: `"repeat"` (`a=x&a=y`, Google, FastAPI) or `"bracket"`
-(`a[0]=x`, Stripe).
+multipart body: `"repeat"` (`a=x&a=y`, Google, FastAPI), `"bracket"`
+(`a[0]=x`, Stripe), or a list joined into one value, `"comma"` (`a=x,y`, Graph's
+`$select`), `"space"` or `"pipe"`.
 
 **An endpoint that takes a file.** `body_format="multipart"`, and the file field
 is `Annotated[Upload, Body(), FromContext()]`: the host passes the bytes in

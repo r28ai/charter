@@ -76,7 +76,8 @@ class Query:
 ```
 
 Marks a query-string parameter. Lists are serialised according to
-`array_format`: repeated keys by default, `expand[0]=x` under `"bracket"`.
+`array_format`: repeated keys by default, `expand[0]=x` under `"bracket"`, and
+`$select=id,subject` under `"comma"` (or `"space"`, `"pipe"`).
 `None` is omitted rather than sent empty.
 
 ## `Body`
@@ -322,7 +323,8 @@ async def run(recording: bytes) -> None:
   no file, where `httpx` would otherwise urlencode it. A list of scalars is one
   part per item, and a mapping or a list of them is one part holding JSON, which
   is OpenAPI's default for an object in a multipart body and what FastAPI servers
-  read. `array_format="bracket"` flattens them the Rack way instead.
+  read. Under a joined `array_format` a list of scalars is one part, its items
+  joined. `array_format="bracket"` flattens them the Rack way instead.
 - **Refused when the tool is built** if the field is not `FromContext()`, or if the
   tool's `body_format` is not `"multipart"`. A host that passes bytes or a path
   instead of an `Upload` gets a `ContextError` naming the type.

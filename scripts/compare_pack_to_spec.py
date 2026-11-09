@@ -78,6 +78,7 @@ SPEC_ONLY_VALUES = "Enum values the spec allows and the pack refuses"
 PACK_ONLY_VALUES = "Enum values the pack allows and the spec does not list"
 REQUIRED = "Required differs"
 LOCATION = "Location differs"
+SPELLING = "Lists spelled another way on the wire"
 PACK_ONLY = "Only in the pack"
 NEW_OPERATIONS = "Operations the pack does not have"
 UNMATCHED = "Tools no operation in the spec matches"
@@ -88,6 +89,7 @@ SECTIONS = (
     PACK_ONLY_VALUES,
     REQUIRED,
     LOCATION,
+    SPELLING,
     PACK_ONLY,
     NEW_OPERATIONS,
     UNMATCHED,
@@ -192,6 +194,26 @@ def _arg(name: str, info: Any, where: str, required: bool) -> Arg:
 
 
 _PRIORITY = {"path": 0, "query": 1, "header": 2, "body": 3}
+
+
+def _holds_list(annotation: Any) -> bool:
+    annotation = _strip(annotation)
+    if typing.get_origin(annotation) in (list, tuple, set):
+        return True
+    return any(_holds_list(arg) for arg in typing.get_args(annotation))
+
+
+def sends_a_list(tool: Tool) -> bool:
+    """Whether ``array_format`` decides anything this tool sends: a list in its
+    query, or in a form or multipart body."""
+    for info in tool.args_schema.model_fields.values():
+        places = _locations(info)
+        reads = "query" in places or (
+            "body" in places and tool.body_format in ("form", "multipart")
+        )
+        if reads and not _withheld(info) and _holds_list(info.annotation):
+            return True
+    return False
 
 
 def tool_args(tool: Tool) -> Dict[str, Arg]:
@@ -565,6 +587,14 @@ def compare_tools(
                 for key, arg in _merged(body.models).items():
                     whole.setdefault(key, arg)
         comparison.fields(tool.name, mine, theirs, 0)
+        if tool.array_format != other.array_format and sends_a_list(tool):
+            # Stripe answers a repeated `expand` with 400 "Invalid array", and
+            # Microsoft's TripPin OData service a repeated `$select` with 500.
+            report.add(
+                SPELLING,
+                f"{tool.name}: the pack sends array_format={tool.array_format!r}, the spec "
+                f"declares {other.array_format!r}",
+            )
     for tool in draft_tools:
         if id(tool) not in used:
             report.add(NEW_OPERATIONS, f"{tool.method} {routes(tool)[0]}")

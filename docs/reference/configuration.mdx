@@ -214,9 +214,10 @@ overridden per tool.
   endpoint that takes a file. Per tool: `body_format_override`.
 </ParamField>
 
-<ParamField path="array_format" type='"repeat" | "bracket"' default='"repeat"'>
-  How the API spells a list, in the query and in a form or multipart body.
-  Factory-wide; there is no per-tool override.
+<ParamField path="array_format" type='"repeat" | "bracket" | "comma" | "space" | "pipe"' default='"repeat"'>
+  How the API spells a list, in the query and in a form or multipart body:
+  repeated keys, `expand[0]=x`, or one value joined by a comma, a space or a pipe
+  (`$select=id,subject`). Factory-wide; there is no per-tool override.
 </ParamField>
 
 Nothing here is read from a config file or an environment variable other than

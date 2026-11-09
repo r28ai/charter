@@ -30,8 +30,27 @@ here, with the migration in the same entry.
 
 ### Added
 
+- **A list sent as one value: `array_format="comma"`, `"space"` and `"pipe"`.**
+  Microsoft Graph reads `$select=id,subject`, OpenAPI's `explode: false`, and
+  Charter could only repeat the key or bracket it: a Graph draft sent
+  `$select=id&$select=subject`. Microsoft's TripPin OData service answers that
+  with 500 and the joined form with 200 (checked live; Graph itself needs a
+  token, and was not). The
+  three joined spellings are OpenAPI's `explode: false`, `spaceDelimited` and
+  `pipeDelimited`, on the same factory-wide setting as `"repeat"` and
+  `"bracket"`. In the URL the comma is sent as itself and each item
+  percent-encoded around it, as OpenAPI and RFC 6570 spell it, since a server that
+  splits before it decodes reads `%2C` as part of one item. An item holding the
+  delimiter is refused before the request, because the API would read it as two,
+  past the schema's check on each item. An `array_format` Charter does not know is
+  refused, by `Tool` when it is built and by `call_api`; misspelled, it repeated
+  every list.
 - **`openapi_to_pack.py` reads a host declared on every path**, for a spec with no
   top-level `servers` (Open-Meteo's), rather than drafting `BASE_URL = "/"`.
+- **`compare_pack_to_spec.py` reports a list spelled another way**: a pack tool
+  that sends a list under an `array_format` its spec contradicts. No shipped pack
+  has one.
+
 - **One field can be sent to several places: `Path(), Body()`.** Cloud Storage takes
   the bucket in the path and again in the body, and most Google APIs bind their path
   variables to the request's fields the same way. Declared as one field marked for
@@ -119,6 +138,10 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
   name.** A `Format` field's markers move onto its annotation, and pydantic rebuilt
   the field without the alias set after it, so the model was shown `val` while the
   documentation published `theKey`. It is shown the wire name now.
+- **A mapping in the query was sent as Python's text for it under `"repeat"`.**
+  `scope: {"type": "account"}` went out as `scope={'type': 'account'}`; it is
+  bracketed, `scope[type]=account`, as `array_format` always said, and lists still
+  repeat their key.
 - **A `FromContext()` fact with nowhere to be sent counted as a body field**, so
   adding one to a tool turned its body from `{"a": "x"}` into `{"body": {"a": "x"}}`.
 - **A route placeholder nothing can fill is refused when the tool is built**: a
@@ -164,6 +187,17 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
 - `openapi_to_pack.py` no longer offers an empty request body as an argument, no
   longer glosses an empty-string default as ``Defaults to `` when omitted``, and
   fetches a spec with its own User-Agent, which ElevenLabs' docs host requires.
+- **`openapi_to_pack.py` spells a list the way the spec says.** A Stripe draft
+  sent `expand=a&expand=b`, which Stripe answers with 400 "Invalid array": its
+  spec declares every list `deepObject`, and the draft took the default repeated
+  key. The draft's `array_format` is now the one the spec's `style` declares:
+  `deepObject` is `"bracket"`, an exploded `form` `"repeat"`, and an unexploded
+  `form`, `spaceDelimited` or `pipeDelimited` `"comma"`, `"space"` or `"pipe"`
+  (`--array-format` overrides it). A spec that uses several is drafted by the
+  majority and reported. A Swagger 2.0 `collectionFormat` is read as the style
+  that replaced it, so an array that names none is comma-joined, as Swagger
+  defines. What Charter cannot send (an object spelled `form`, a `label` path) is
+  reported once per parameter rather than once per operation.
 - **`openapi_to_pack.py` typed Graph's nullable references as a second type.**
   Graph spells "X or null" as `anyOf` of X and `{type: object, nullable: true}`,
   since OpenAPI 3.0 cannot mark a `$ref` nullable, and the draft read the second

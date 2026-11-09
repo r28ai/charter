@@ -1779,6 +1779,176 @@ def test_a_same_value_name_that_is_no_pair_is_reported(packs_dir, capsys):
     assert "update_variable.name: one field, path and body (--same-value nmae,name)" in out
 
 
+# -----------------------------------------------------
+# How a list is spelled: what the spec's style says
+# -----------------------------------------------------
+
+
+def _lists_spec(style: Dict[str, Any], body_style: Dict[str, Any]) -> Dict[str, Any]:
+    """Stripe's shape: a list in the query and one in a urlencoded body."""
+    expand = {
+        "name": "expand",
+        "in": "query",
+        "schema": {"type": "array", "items": {"type": "string"}},
+    }
+    return _spec(
+        {
+            "/v1/charges": {
+                "post": {
+                    "operationId": "createCharge",
+                    "summary": "Create a charge",
+                    "parameters": [{**expand, **style}],
+                    "requestBody": {
+                        "content": {
+                            "application/x-www-form-urlencoded": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "tags": {"type": "array", "items": {"type": "string"}},
+                                        "metadata": {
+                                            "type": "object",
+                                            "additionalProperties": {"type": "string"},
+                                        },
+                                    },
+                                },
+                                "encoding": {
+                                    "tags": body_style,
+                                    "metadata": {"style": "deepObject", "explode": True},
+                                },
+                            }
+                        }
+                    },
+                }
+            }
+        }
+    )
+
+
+@respx.mock
+async def test_a_spec_that_spells_its_lists_deep_object_is_drafted_bracketed(packs_dir, capsys):
+    """Stripe answers `expand=a&expand=b` with 400 "Invalid array": the default
+    repeated key is wrong for an API whose spec says deepObject, and says so."""
+    deep = {"style": "deepObject", "explode": True}
+    pack = _generate(packs_dir, "gencharges", _lists_spec(deep, deep))
+    pack.configure(api_key="k")
+    assert pack.create_charge.array_format == "bracket"
+    route = respx.post(url__startswith="https://t.test/v1/charges").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await pack.create_charge.ainvoke(expand=["a", "b"], tags=["x"], metadata={"k": "v"})
+    request = route.calls[0].request
+    assert request.url.params.get_list("expand[0]") == ["a"]
+    assert request.url.params.get_list("expand[1]") == ["b"]
+    assert request.content.decode() == "tags%5B0%5D=x&metadata%5Bk%5D=v"
+    out = capsys.readouterr().out
+    assert "Lists spelled two ways" not in out and "cannot send" not in out
+
+
+def test_a_spec_that_spells_lists_both_ways_takes_the_majority_and_says_so(packs_dir, capsys):
+    deep, form = {"style": "deepObject", "explode": True}, {"style": "form", "explode": True}
+    pack = _generate(packs_dir, "genmixed", _lists_spec(form, deep))
+    out = capsys.readouterr().out
+    # One each: a tie keeps the default, and the review names the other one.
+    assert pack.create_charge.array_format == "repeat"
+    assert "Lists spelled more than one way" in out and "create_charge.tags" in out
+    pack = _generate(packs_dir, "genmixedb", _lists_spec(form, deep), "--array-format", "bracket")
+    assert pack.create_charge.array_format == "bracket"
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "style, spelling, sent",
+    [
+        ({"style": "form", "explode": False}, "comma", "expand=a,b"),
+        ({"style": "spaceDelimited", "explode": False}, "space", "expand=a%20b"),
+        ({"style": "pipeDelimited", "explode": False}, "pipe", "expand=a%7Cb"),
+    ],
+)
+async def test_a_list_spelled_as_one_value_is_joined_by_its_delimiter(
+    packs_dir, capsys, style, spelling, sent
+):
+    """Graph declares `$select` unexploded on six thousand operations: `$select=a,b`.
+    Repeated, Microsoft's TripPin OData service answers 500; joined, 200."""
+    pack = _generate(packs_dir, f"genjoined{spelling}", _lists_spec(style, style))
+    pack.configure(api_key="k")
+    assert pack.create_charge.array_format == spelling
+    out = capsys.readouterr().out
+    assert "more than one way" not in out and "cannot send" not in out
+    route = respx.post(url__startswith="https://t.test/v1/charges").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await pack.create_charge.ainvoke(expand=["a", "b"], tags=["x", "y"])
+    request = route.calls[0].request
+    assert request.url.query.decode() == sent
+    joined = {"comma": "x%2Cy", "space": "x+y", "pipe": "x%7Cy"}[spelling]
+    assert request.content.decode() == f"tags={joined}"
+
+
+def test_a_spelling_charter_cannot_send_is_reported_once_per_parameter(packs_dir, capsys):
+    """An object in a `form` query is its keys at the top level (`type=account`), and
+    a `label` path is `.a.b`: neither has a Charter spelling."""
+    spec = _lists_spec({"style": "form"}, {"style": "form"})
+    operation = spec["paths"]["/v1/charges"]["post"]
+    operation["parameters"].append(
+        {
+            "name": "scope",
+            "in": "query",
+            "schema": {"type": "object", "properties": {"type": {"type": "string"}}},
+        }
+    )
+    spec["paths"]["/v1/charges/{ids}"] = {
+        "get": {
+            "operationId": "getCharges",
+            "summary": "Get charges",
+            "parameters": [
+                {
+                    "name": "ids",
+                    "in": "path",
+                    "required": True,
+                    "style": "label",
+                    "schema": {"type": "array", "items": {"type": "string"}},
+                }
+            ],
+        }
+    }
+    _generate(packs_dir, "genunsent", spec)
+    out = capsys.readouterr().out
+    assert (
+        "scope: an object, style=form explode=True, sent bracketed; 1 operation, e.g. create_charge"
+    ) in out
+    assert "ids (path): an array, style=label explode=False, sent comma-joined" in out
+
+
+@respx.mock
+async def test_a_swagger_collection_format_is_the_style_that_replaced_it(packs_dir, capsys):
+    """An array that names no `collectionFormat` is `csv`, comma-joined; `multi`
+    is a repeated key."""
+    spec = copy.deepcopy(PETS)
+    spec["paths"]["/pets"]["get"]["parameters"] += [
+        {"name": "ids", "in": "query", "type": "array", "items": {"type": "string"}},
+        {
+            "name": "kinds",
+            "in": "query",
+            "type": "array",
+            "items": {"type": "string"},
+            "collectionFormat": "csv",
+        },
+    ]
+    pets = _generate(packs_dir, "genpetlists", spec)
+    pets.configure(api_key="k")
+    assert pets.list_pets.array_format == "comma"
+    route = respx.get(url__startswith="https://pets.test/api/pets").mock(
+        return_value=httpx.Response(200, json=[])
+    )
+    await pets.list_pets.ainvoke(ids=["a", "b"])
+    assert route.calls[0].request.url.query.decode() == "ids=a,b"
+
+    spec["paths"]["/pets"]["get"]["parameters"][-2]["collectionFormat"] = "multi"
+    spec["paths"]["/pets"]["get"]["parameters"][-1]["collectionFormat"] = "multi"
+    pets = _generate(packs_dir, "genpetmulti", spec)
+    assert pets.list_pets.array_format == "repeat"
+
+
 def test_a_bare_nullable_object_beside_a_type_is_its_null_not_a_second_type(packs_dir):
     """Graph's "X or null", since a $ref cannot be nullable in OpenAPI 3.0. Read as
     an object, any mapping passed for X; alone, it is still a free-form object."""
@@ -1824,3 +1994,9 @@ def test_a_host_declared_on_every_path_is_the_base_url(packs_dir):
     spec = _spec({"/v1/forecast": {"servers": [{"url": "https://api.meteo.test"}], **_PING}})
     del spec["servers"]
     assert _generate(packs_dir, "genmeteo", spec).BASE_URL == "https://api.meteo.test/"
+
+
+def test_the_spellings_the_generator_drafts_are_the_runtime_s():
+    from charter.execution.http import ArrayFormat
+
+    assert generator.ARRAY_FORMATS == get_args(ArrayFormat)

@@ -105,8 +105,9 @@ def api_key_tool_factory(
         pagination: Where this API keeps its cursor.
         body_format: ``"json"`` (default) or ``"form"`` for form-encoded APIs
             such as Stripe and Twilio.
-        array_format: ``"repeat"`` (default) or ``"bracket"`` for APIs expecting
-            ``expand[0]=x`` in the query string.
+        array_format: How the API spells a list: ``"repeat"`` (default),
+            ``"bracket"`` for ``expand[0]=x``, or ``"comma"``, ``"space"`` or
+            ``"pipe"`` for one value with its items joined (``$select=id,subject``).
         static_query: Query parameters sent verbatim on every request.
         static_headers: Headers sent verbatim on every request — an Azure
             ``api-version``, a ``Notion-Version``.

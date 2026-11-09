@@ -92,9 +92,10 @@ def api_key_tool_factory(
   endpoint that takes a file (see [`Upload`](/reference/markers#upload)).
 </ParamField>
 
-<ParamField path="array_format" type='"repeat" | "bracket"' default='"repeat"'>
+<ParamField path="array_format" type='"repeat" | "bracket" | "comma" | "space" | "pipe"' default='"repeat"'>
   How the API spells a list, in the query and in a form or multipart body:
-  `"bracket"` for APIs expecting `expand[0]=x`, as Stripe does.
+  `"bracket"` for APIs expecting `expand[0]=x`, as Stripe does, and `"comma"` for
+  `$select=id,subject`, as Microsoft Graph does.
 </ParamField>
 
 <ParamField path="static_query" type="Optional[Dict[str, Any]]" default="None">

@@ -55,10 +55,49 @@ one setting, read by the query, a form body and a multipart body alike.
 FastAPI and most REST APIs read. `"bracket"` sends `expand[0]=customer`, the
 Rack convention Stripe reads in its query and its body both.
 
-Under `"repeat"`, a list of objects keeps its index (`items[0][price]=p1`), since
-a repeated key cannot say which fields belong to the same element, and a mapping
-is bracketed either way. It was called `query_format` until bodies began to
+`"comma"` sends one value with the items joined, `$select=id,subject`: OData's
+convention, which Microsoft Graph reads, and OpenAPI's `explode: false`.
+`"space"` and `"pipe"` join with those, OpenAPI's `spaceDelimited` and
+`pipeDelimited`.
+
+| `array_format` | `labels=["a", "b"]` in the query | In a form body |
+|---|---|---|
+| `"repeat"` | `labels=a&labels=b` | `labels=a&labels=b` |
+| `"bracket"` | `labels[0]=a&labels[1]=b` | `labels[0]=a&labels[1]=b` |
+| `"comma"` | `labels=a,b` | `labels=a%2Cb` |
+| `"space"` | `labels=a%20b` | `labels=a+b` |
+| `"pipe"` | `labels=a%7Cb` | `labels=a%7Cb` |
+
+The choice is not cosmetic. Stripe answers a repeated `expand` with 400 "Invalid
+array". Microsoft's TripPin OData service answers a repeated `$select` with 500
+and the joined one with 200; the older Northwind service accepts both, so an API
+that tolerates the wrong spelling today is no evidence the next one will.
+
+In the URL the comma is sent as itself and each item is percent-encoded around
+it, as OpenAPI and RFC 6570 spell it. httpx alone would send `labels=a%2Cb`, which
+a server that splits before it decodes reads as one item: Node's `qs`, with
+`comma: true`, is one. An item that contains the delimiter is refused before any
+request, because the API would read it as two, past whatever the schema checks
+on each item:
+
+```python
+await search.ainvoke(tags=["billing,urgent"])  # tags: List[str], array_format="comma"
+# ToolValidationError: An item of 'tags' contains ',', which this API reads as
+# the separator between items, so it would arrive as more than one.
+```
+
+Under any setting but `"bracket"`, a list of objects keeps its index
+(`items[0][price]=p1`), since neither a repeated key nor a delimiter can say which
+fields belong to the same element, and a mapping is bracketed whichever is set.
+An empty list sends nothing. It was called `query_format` until bodies began to
 read it.
+
+A header takes one value, and a list declared as one is refused when it is
+called.
+
+`scripts/openapi_to_pack.py` sets `array_format` from the `style` the spec
+declares, and `scripts/compare_pack_to_spec.py` reports a pack whose tools send a
+list the spec spells another way.
 
 ### Files: `"multipart"`
 

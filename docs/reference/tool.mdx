@@ -155,11 +155,13 @@ both, or neither, raises [`DeclarationError`](/reference/errors#declarationerror
   `"raw"` sends one field's bytes as the whole body.
 </ParamField>
 
-<ParamField path="array_format" type='"repeat" | "bracket"' default='"repeat"'>
+<ParamField path="array_format" type='"repeat" | "bracket" | "comma" | "space" | "pipe"' default='"repeat"'>
   How the API spells a list in name=value pairs, in the query and in a form or
   multipart body alike: `"repeat"` sends repeated keys (`labelIds=A&labelIds=B`),
-  `"bracket"` sends `expand[0]=A`. Formerly `query_format`, renamed when form and
-  multipart bodies began to read it too.
+  `"bracket"` sends `expand[0]=A`, and `"comma"`, `"space"` and `"pipe"` send one
+  value with its items joined (`$select=id,subject`). Formerly `query_format`,
+  renamed when form and multipart bodies began to read it too. An unknown value is
+  refused when the tool is built.
 </ParamField>
 
 <ParamField path="static_query" type="Optional[Dict[str, Any]]" default="None">

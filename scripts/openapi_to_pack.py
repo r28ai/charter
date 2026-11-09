@@ -44,6 +44,12 @@ What it decides mechanically, and why each rule is the skill's rule:
   keeps the name, then the query, a header, the body, and each other becomes
   ``<location>_<name>`` with ``WireName(..., wire_only=True)`` and a ``Gloss``
   saying which is which. See :meth:`Generator.apart`.
+* A list is spelled as the spec's ``style`` says, once for the pack: an
+  exploded ``form``, OpenAPI's default, is the repeated key; ``deepObject`` is
+  ``array_format="bracket"`` (Stripe's ``expand[0]=a``); and an unexploded
+  ``form``, ``spaceDelimited`` or ``pipeDelimited`` is ``"comma"`` (Graph's
+  ``$select=id,subject``), ``"space"`` or ``"pipe"``. ``--array-format``
+  overrides it; a spelling Charter cannot send is reported.
 * A ``multipart/form-data`` body is ``body_format="multipart"``, and a
   ``format: binary`` field is an ``Upload`` marked ``FromContext()``: a model
   cannot hold a file, so the host passes it per call.
@@ -222,6 +228,27 @@ def _string_keys(node: Any) -> Any:
     return node
 
 
+# Charter's spellings of a list (`array_format`), the default first; and the
+# OpenAPI styles that spell one as a single value when not exploded.
+ARRAY_FORMATS = ("repeat", "bracket", "comma", "space", "pipe")
+_JOINED_STYLES = {"form": "comma", "spaceDelimited": "space", "pipeDelimited": "pipe"}
+
+# Swagger 2.0's `collectionFormat`, as the 3.0 `style` and `explode` that replaced
+# it. An array that names none is `csv`: comma-joined, not a repeated key.
+_COLLECTION_STYLES: Dict[str, Dict[str, Any]] = {
+    "csv": {"style": "form", "explode": False},
+    "ssv": {"style": "spaceDelimited", "explode": False},
+    "pipes": {"style": "pipeDelimited", "explode": False},
+    "multi": {"style": "form", "explode": True},
+}
+
+
+def _collection_style(param: Dict[str, Any]) -> Dict[str, Any]:
+    fmt = param.get("collectionFormat") or "csv"
+    # `tsv` has no 3.0 spelling; kept as it was, it reaches the review as it is.
+    return _COLLECTION_STYLES.get(fmt, {"style": f"collectionFormat={fmt}", "explode": False})
+
+
 def swagger2_to_openapi3(spec: Dict[str, Any]) -> Dict[str, Any]:
     """The 3.0 shape of a Swagger 2.0 document, for the parts this script reads."""
 
@@ -250,6 +277,7 @@ def swagger2_to_openapi3(spec: Dict[str, Any]) -> Dict[str, Any]:
 
     def convert_params(params: List[Dict[str, Any]], op_consumes: List[str]):
         kept, body, form = [], None, {}
+        encoding: Dict[str, Any] = {}
         required_form: List[str] = []
         for param in params:
             if "$ref" in param:
@@ -264,7 +292,13 @@ def swagger2_to_openapi3(spec: Dict[str, Any]) -> Dict[str, Any]:
                 if param.get("description"):
                     body["description"] = param["description"]
             elif where == "formData":
-                schema = {k: v for k, v in param.items() if k not in ("name", "in", "required")}
+                schema = {
+                    k: v
+                    for k, v in param.items()
+                    if k not in ("name", "in", "required", "collectionFormat")
+                }
+                if schema.get("type") == "array":
+                    encoding[param["name"]] = _collection_style(param)
                 if schema.get("type") == "file":
                     schema = {
                         "type": "string",
@@ -290,24 +324,27 @@ def swagger2_to_openapi3(spec: Dict[str, Any]) -> Dict[str, Any]:
                     "pattern",
                     "minItems",
                     "maxItems",
-                    "collectionFormat",
                 )
                 schema = {k: param[k] for k in schema_keys if k in param}
-                converted = {k: v for k, v in param.items() if k not in schema_keys}
+                converted = {
+                    k: v
+                    for k, v in param.items()
+                    if k not in schema_keys and k != "collectionFormat"
+                }
                 converted["schema"] = schema
+                if where == "query" and param.get("type") == "array":
+                    converted.update(_collection_style(param))
                 kept.append(converted)
         if form:
             media = next(
                 (m for m in op_consumes if "form" in m), "application/x-www-form-urlencoded"
             )
-            body = {
-                "required": bool(required_form),
-                "content": {
-                    media: {
-                        "schema": {"type": "object", "properties": form, "required": required_form}
-                    }
-                },
+            content: Dict[str, Any] = {
+                "schema": {"type": "object", "properties": form, "required": required_form}
             }
+            if encoding:
+                content["encoding"] = encoding
+            body = {"required": bool(required_form), "content": {media: content}}
         return kept, body
 
     paths: Dict[str, Any] = {}
@@ -846,6 +883,10 @@ class Generator:
         self.case = "snake"
         self.query_case = "snake"
         self.current_deps: Optional[Set[str]] = None
+        # Where each list the spec spells as a repeated key or a bracketed one is,
+        # and the spellings Charter has no way to send: see `spelled`.
+        self.spellings: Dict[str, List[str]] = {}
+        self.unsendable: Dict[Tuple[str, str, str, bool], List[str]] = {}
 
     # ----- reporting -----
 
@@ -853,6 +894,92 @@ class Generator:
         entries = self.report.setdefault(section, [])
         if line not in entries:
             entries.append(line)
+
+    # ----- how a list is spelled on the wire -----
+
+    def shape(self, schema: Dict[str, Any]) -> Optional[str]:
+        """``"array"`` or ``"object"`` for what a query cannot carry as it is, else None."""
+        node = self.deref(schema)
+        kinds = node.get("type")
+        kinds = kinds if isinstance(kinds, list) else [kinds]
+        if "array" in kinds:
+            return "array"
+        if "object" in kinds or "properties" in node or "additionalProperties" in node:
+            return "object"
+        # Not through a null member: Graph spells a nullable enum as `anyOf` of the
+        # enum and `{type: object, nullable: true}`, which is no object.
+        members = [
+            self.shape(m)
+            for m in _concrete(node.get("anyOf") or node.get("oneOf") or [], self.deref)
+        ]
+        return "array" if "array" in members else "object" if "object" in members else None
+
+    def spelled(self, where: str, wire: str, holder: Dict[str, Any], shape: str) -> None:
+        """Record the ``style`` and ``explode`` one list or object declares.
+
+        Charter spells a list one way per API, ``array_format``, and an object
+        always bracketed. Each of OpenAPI's list spellings is one of Charter's: an
+        exploded ``form`` (OpenAPI's default, and Google's) the repeated key, a
+        ``deepObject`` the bracketed form (Stripe's ``expand[0]=a``), and an
+        unexploded ``form``, ``spaceDelimited`` and ``pipeDelimited`` one value
+        joined by a comma (Graph's ``$select=id,subject``), a space or a pipe.
+        :meth:`array_format` takes the one the spec declares. An object spelled
+        any way but ``deepObject`` is one Charter cannot send.
+        """
+        style = holder.get("style") or "form"
+        explode = holder.get("explode", style == "form")
+        spelling: Optional[str] = None
+        if style == "deepObject":
+            if shape == "object":
+                return
+            spelling = "bracket"
+        elif shape == "array" and style in _JOINED_STYLES:
+            spelling = "repeat" if explode else _JOINED_STYLES[style]
+        if spelling is None:
+            self.unsendable.setdefault((wire, shape, style, bool(explode)), []).append(where)
+        else:
+            self.spellings.setdefault(spelling, []).append(f"{where}.{wire}")
+
+    def array_format(self) -> str:
+        """How the draft spells a list: the one convention the spec declares.
+
+        The most common spelling, and of two as common, the earlier in
+        ``ARRAY_FORMATS``, so a tie keeps the default.
+        """
+        counts = {name: len(self.spellings.get(name, [])) for name in ARRAY_FORMATS}
+        chosen = getattr(self.args, "array_format", None)
+        if chosen is None:
+            chosen = max(ARRAY_FORMATS, key=lambda name: counts[name])
+            others = [
+                place
+                for name in ARRAY_FORMATS
+                if name != chosen
+                for place in self.spellings.get(name, [])
+            ]
+            if others:
+                self.note(
+                    "Lists spelled more than one way (one array_format per pack: --array-format)",
+                    f"{chosen}: {counts[chosen]}; otherwise: "
+                    + ", ".join(others[:5])
+                    + (f" and {len(others) - 5} more" if len(others) > 5 else ""),
+                )
+        for (wire, shape, style, explode), places in self.unsendable.items():
+            sent = (
+                ("refused" if shape == "object" else "comma-joined")
+                if wire.endswith(" (path)")
+                else "bracketed"
+                if shape == "object" or chosen == "bracket"
+                else "a repeated key"
+                if chosen == "repeat"
+                else f"joined ({chosen})"
+            )
+            self.note(
+                "Spellings Charter cannot send (each drafted as noted)",
+                f"{wire}: an {shape}, style={style} "
+                f"explode={explode}, sent {sent}; {len(places)} operation"
+                f"{'s' if len(places) != 1 else ''}, e.g. {places[0]}",
+            )
+        return chosen
 
     # ----- refs -----
 
@@ -1737,16 +1864,17 @@ class Generator:
                 continue
             if param.get("deprecated"):
                 schema = {**schema, "deprecated": True}
-            if where == "query" and (
-                param.get("style") not in (None, "form") or param.get("explode") is False
+            shape = self.shape(schema) if where in ("query", "path") else None
+            if shape is not None and where == "query":
+                self.spelled(name, wire, param, shape)
+            elif shape is not None and (
+                shape == "object" or param.get("style") not in (None, "simple")
             ):
-                self.note(
-                    "Query serialisation to check (style/explode)",
-                    f"{name}.{wire}: style={param.get('style')} explode={param.get('explode')}",
-                )
-            if where == "query" and self.deref(schema).get("type") == "array":
-                self.note(
-                    "Array query parameters (check repeat vs bracket on the wire)", f"{name}.{wire}"
+                # A list in a path is comma-joined, OpenAPI's `simple` style; its
+                # `label` and `matrix` styles, and an object there, are not.
+                style, explode = param.get("style") or "simple", bool(param.get("explode"))
+                self.unsendable.setdefault((f"{wire} (path)", shape, style, explode), []).append(
+                    name
                 )
             fdef = self.field(
                 wire,
@@ -1816,6 +1944,15 @@ class Generator:
             resolved = self.deref(schema)
             if "allOf" in resolved:
                 resolved = self.merge_all_of(resolved) or resolved
+            if body_format == "form":
+                # A urlencoded body spells its lists as the query does, and an
+                # `encoding` says how where it is not the default; multipart's
+                # `style` is ignored, as OpenAPI says.
+                properties = resolved.get("properties") or {}
+                for prop, encoding in (media_def.get("encoding") or {}).items():
+                    shape = self.shape(properties.get(prop) or {})
+                    if shape is not None and ("style" in encoding or "explode" in encoding):
+                        self.spelled(name, prop, encoding, shape)
             is_json = "json" in media or "form" in media
             empty = resolved.get("type") == "object" and not any(
                 resolved.get(k) for k in ("properties", "additionalProperties", "oneOf", "anyOf")
@@ -2509,6 +2646,9 @@ def render_init(gen: Generator, args: argparse.Namespace) -> str:
     lines.append('    path_case="snake",')
     if token_header:
         lines.append(f'    token_header="{token_header}",')
+    array_format = gen.array_format()
+    if array_format != "repeat":
+        lines.append(f'    array_format="{array_format}",')
     for where, argument in (("header", "static_headers"), ("query", "static_query")):
         values = {wire: value for (w, wire), value in gen.constants.items() if w == where}
         if values:
@@ -2820,6 +2960,12 @@ def build_parser() -> argparse.ArgumentParser:
         "two? `auto` (one for a Google discovery document's path parameter, two otherwise), "
         "`all`, `none`, "
         "or the names that are one value, comma-separated.",
+    )
+    parser.add_argument(
+        "--array-format",
+        choices=ARRAY_FORMATS,
+        help="How the API spells a list: `a=x&a=y`, `a[0]=x`, or one value joined by a "
+        "comma, a space or a pipe. By default, what the spec's `style` declares.",
     )
     parser.add_argument("--force", action="store_true", help="Overwrite an existing pack.")
     parser.add_argument(

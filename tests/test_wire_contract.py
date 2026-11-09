@@ -1574,3 +1574,164 @@ def test_two_fields_the_model_would_see_under_one_name_are_refused_when_the_tool
 
     with pytest.raises(DeclarationError, match="both reach the model as 'name'"):
         _tool(args_schema=Clash, url_template="v/{name}")
+
+
+@respx.mock
+async def test_a_mapping_in_the_query_is_bracketed_under_repeat_too():
+    """Handed to httpx as it was, a mapping went out as Python's text for it,
+    `scope={'type': 'account'}`; lists still repeat their key."""
+
+    class Scope(BaseModel):
+        type: str
+
+    class Find(BaseModel):
+        scope: Annotated[Scope, Query()]
+        ids: Annotated[Optional[List[str]], Query()] = None
+        tags: Annotated[Optional[Dict[str, List[str]]], Query()] = None
+
+    route = respx.get(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    await _tool(args_schema=Find, method="GET", url_template="find").ainvoke(
+        scope={"type": "account"}, ids=["a", "b"], tags={"x": ["1", "2"]}
+    )
+    params = route.calls[0].request.url.params
+    assert params.get_list("scope[type]") == ["account"]
+    assert params.get_list("ids") == ["a", "b"]
+    assert params.get_list("tags[x]") == ["1", "2"]
+
+
+# -----------------------------------------------------
+# A list as one value: array_format "comma", "space", "pipe"
+# -----------------------------------------------------
+
+
+class Messages(BaseModel):
+    """Graph's shape: OData query options, each a list joined by a comma."""
+
+    select: Annotated[Optional[List[str]], Query(), WireName("$select")] = None
+    orderby: Annotated[Optional[List[str]], Query(), WireName("$orderby")] = None
+    labels: Annotated[Optional[List[str]], Query()] = None
+    created: Annotated[Optional[Dict[str, int]], Query()] = None
+    top: Annotated[Optional[int], Query(), WireName("$top")] = None
+
+
+def _messages(array_format: str) -> Tool:
+    return _tool(
+        args_schema=Messages,
+        method="GET",
+        url_template="me/messages",
+        array_format=array_format,
+        static_query={"api-version": "2"},
+    )
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "array_format, select, orderby",
+    [
+        ("comma", "%24select=id,subject", "%24orderby=received%20desc,subject"),
+        ("pipe", "%24select=id%7Csubject", "%24orderby=received%20desc%7Csubject"),
+    ],
+)
+async def test_a_joined_list_keeps_its_delimiter_as_itself_in_the_url(
+    array_format, select, orderby
+):
+    """httpx would send `$select=id%2Csubject`, and a server that splits before it
+    decodes (Node's `qs`, `comma: true`) would read one item. A mapping is still
+    bracketed, an empty list still sends nothing, and the rest is httpx's own."""
+    route = respx.get(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    await _messages(array_format).ainvoke(
+        select=["id", "subject"],
+        orderby=["received desc", "subject"],
+        labels=[],
+        created={"gte": 1},
+        top=5,
+    )
+    query = route.calls[0].request.url.query.decode().split("&")
+    assert select in query and orderby in query
+    assert {"created%5Bgte%5D=1", "%24top=5", "api-version=2"} <= set(query)
+    assert not any(part.startswith("labels") for part in query)
+
+
+@respx.mock
+async def test_a_space_joined_list_is_written_with_an_encoded_space():
+    """OAuth's `scope=a b`: a space cannot appear in a URL as it is."""
+    route = respx.get(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    await _messages("space").ainvoke(labels=["read", "write"])
+    assert route.calls[0].request.url.query.decode().endswith("labels=read%20write")
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "array_format, item", [("comma", "id,secret"), ("space", "received desc"), ("pipe", "a|b")]
+)
+async def test_an_item_holding_the_delimiter_is_refused_before_any_request(array_format, item):
+    """The API would read it as two items, past the schema's check on each."""
+    route = respx.get(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    with pytest.raises(ToolValidationError, match="separator between items"):
+        await _messages(array_format).ainvoke(labels=["ok", item])
+    assert not route.called
+
+
+class Tagged(BaseModel):
+    tags: Annotated[List[str], Body()]
+    lines: Annotated[Optional[List[Dict[str, Any]]], Body()] = None
+    enabled: Annotated[Optional[bool], Body()] = None
+
+
+@respx.mock
+async def test_a_joined_list_in_a_form_body_is_one_field_and_a_list_of_mappings_keeps_its_index():
+    route = respx.post(f"{BASE}v1/charges").mock(return_value=httpx.Response(200, json={}))
+    await _tool(args_schema=Tagged, body_format="form", array_format="comma").ainvoke(
+        tags=["a", "b"], lines=[{"sku": "x"}, {"sku": "y"}], enabled=True
+    )
+    assert _form(route.calls[0].request) == {
+        "tags": "a,b",
+        "lines[0][sku]": "x",
+        "lines[1][sku]": "y",
+        "enabled": "true",
+    }
+
+
+@respx.mock
+async def test_a_joined_list_in_a_multipart_body_is_one_part():
+    route = respx.post(f"{BASE}v1/charges").mock(return_value=httpx.Response(200, json={}))
+    await _tool(args_schema=Tagged, body_format="multipart", array_format="pipe").ainvoke(
+        tags=["a", "b"], lines=[{"sku": "x"}]
+    )
+    body = route.calls[0].request.content
+    assert body.count(b'name="tags"') == 1 and b"a|b" in body
+    assert b'[{"sku":"x"}]' in body
+
+
+def test_an_array_format_charter_does_not_know_is_refused_when_the_tool_is_built():
+    """Misspelled, it sent every list as repeated keys."""
+    with pytest.raises(DeclarationError, match="array_format='comas'"):
+        _tool(array_format="comas")
+
+
+@respx.mock
+async def test_a_percent_sign_in_a_joined_item_is_encoded_so_it_cannot_split_it():
+    """httpx leaves an existing `%2C` alone in a value; in a joined item it would
+    decode to the delimiter on the server, and one item would arrive as two."""
+    route = respx.get(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    await _messages("comma").ainvoke(labels=["50%2Coff", "b"])
+    assert route.calls[0].request.url.query.decode().endswith("labels=50%252Coff,b")
+
+
+def test_a_joined_value_survives_copy_and_pickle():
+    """A hook or a log handler that copies a form body copies its values."""
+    import copy
+    import pickle
+
+    from charter.execution.http import _Joined
+
+    joined = _Joined(["a", "b"], ",")
+    for again in (copy.copy(joined), copy.deepcopy(joined), pickle.loads(pickle.dumps(joined))):
+        assert (again, again.items, again.in_url()) == ("a,b", ("a", "b"), "a,b")
+
+
+async def test_call_api_refuses_an_array_format_it_does_not_know_too():
+    from charter.execution.http import call_api
+
+    with pytest.raises(DeclarationError, match="array_format='comas'"):
+        await call_api("GET", "me/messages", Messages(), base_url=BASE, array_format="comas")  # type: ignore[arg-type]

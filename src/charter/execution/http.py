@@ -33,6 +33,7 @@ from typing import (
     Sequence,
     Tuple,
     Union,
+    get_args,
 )
 from urllib.parse import quote
 
@@ -119,20 +120,103 @@ _TEXTUAL_APPLICATION_TYPES = frozenset(
 
 HTTPMethod = Literal["GET", "POST", "PATCH", "PUT", "DELETE"]
 
-ArrayFormat = Literal["repeat", "bracket"]
+ArrayFormat = Literal["repeat", "bracket", "comma", "space", "pipe"]
 """How an API spells a list in name=value pairs: the query, and a form or
 multipart body.
 
 ``"repeat"`` (default) sends a list as repeated keys — ``labelIds=A&labelIds=B``,
 which is what Google, FastAPI and most REST APIs read. ``"bracket"`` sends
 ``expand[0]=A&created[gte]=1700000000``, the Rack convention Stripe reads.
+``"comma"``, ``"space"`` and ``"pipe"`` send a list as one value, its items
+joined: ``$select=id,subject``, the OData convention Microsoft Graph reads, and
+OpenAPI's ``explode: false``, ``spaceDelimited`` and ``pipeDelimited``. In the
+URL the comma is sent as itself and an item is percent-encoded around it, as
+OpenAPI and RFC 6570 spell it; a server that splits before decoding (Node's
+``qs`` with ``comma: true``) reads ``%2C`` as part of one item. An item that holds
+the delimiter is refused, because the API would read it as two, past any check
+on the items.
 
 One fact about an API, so one setting: Stripe brackets its query and its body
 alike, and ElevenLabs repeats in both. In the query and a form body a mapping is
-bracketed either way (``metadata[plan]=pro``), since repeating a key cannot say
-which field a value belongs to; in a multipart body under ``"repeat"`` it is one
-part holding JSON, which is what OpenAPI and FastAPI expect there.
+bracketed whichever is set (``metadata[plan]=pro``), since repeating a key cannot
+say which field a value belongs to, and a list of mappings keeps its index; in a
+multipart body under any setting but ``"bracket"`` a mapping is one part holding
+JSON, which is what OpenAPI and FastAPI expect there.
 """
+
+# The delimiters of the joined spellings, and how each is written into a URL: a
+# comma is legal in a query as it is, a space and a pipe are not.
+_DELIMITERS: Dict[str, str] = {"comma": ",", "space": " ", "pipe": "|"}
+_IN_URL: Dict[str, str] = {",": ",", " ": "%20", "|": "%7C"}
+
+
+def _scalar_text(value: Any) -> str:
+    """One value as the wire spells it: ``true`` and ``false``, an enum's value."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, Enum):
+        return str(value.value)
+    return str(value)
+
+
+class _Joined(str):
+    """A list sent as one value: its items' text, joined by the delimiter.
+
+    A ``str`` everywhere a value is one, so a form or multipart body sends it as
+    any other field. Only the query reads ``items``, to write the delimiter into
+    the URL as itself rather than percent-encoded with the items.
+    """
+
+    items: Tuple[str, ...]
+    delimiter: str
+
+    def __new__(cls, items: Sequence[str], delimiter: str) -> _Joined:
+        joined = super().__new__(cls, delimiter.join(items))
+        joined.items = tuple(items)
+        joined.delimiter = delimiter
+        return joined
+
+    def __getnewargs__(self) -> Tuple[Any, ...]:  # type: ignore[override]
+        # What copy and pickle rebuild it from; str's own would pass the text alone.
+        return (self.items, self.delimiter)
+
+    def in_url(self) -> str:
+        return _IN_URL[self.delimiter].join(quote(item, safe="") for item in self.items)
+
+
+def check_array_format(array_format: Any) -> None:
+    """Refuse a spelling Charter does not know: misspelled, every list repeated."""
+    if array_format not in get_args(ArrayFormat):
+        raise DeclarationError(
+            f"array_format={array_format!r} is not a spelling Charter knows: one of "
+            f"{', '.join(repr(a) for a in get_args(ArrayFormat))}.",
+            docs="tools/wire-contract#lists-array-format",
+        )
+
+
+def _join(name: str, items: Sequence[Any], delimiter: str) -> _Joined:
+    """``items`` as one value, refusing an item the API would read as two."""
+    texts: List[str] = []
+    for item in items:
+        if item is None:
+            continue
+        if isinstance(item, (dict, list, tuple)):
+            raise DeclarationError(
+                f"'{name}' joins its items into one value, and one of them is a "
+                f"{type(item).__name__}. A joined list holds scalars.",
+                docs="tools/wire-contract#lists-array-format",
+            )
+        text = _scalar_text(item)
+        if delimiter in text:
+            raise ToolValidationError(
+                f"An item of '{name}' contains {delimiter!r}, which this API reads as the "
+                f"separator between items, so it would arrive as more than one. Pass each "
+                f"item separately: {text!r} is not one item.",
+                errors=[{"loc": (name,), "msg": f"an item contains the separator {delimiter!r}"}],
+            )
+        texts.append(text)
+    return _Joined(texts, delimiter)
+
 
 BaseUrl = Union[str, Callable[[], str]]
 """The API's base URL, or a callable resolving it at request time.
@@ -558,6 +642,15 @@ def _header_fields(model: BaseModel) -> Dict[str, str]:
     return headers
 
 
+def _structured(value: Any) -> bool:
+    """A mapping, or a list holding one: what a query cannot carry as it is."""
+    if isinstance(value, dict):
+        return True
+    return isinstance(value, (list, tuple)) and any(
+        isinstance(item, (dict, list, tuple)) for item in value
+    )
+
+
 def _flatten_form(
     value: Any, prefix: str = "", arrays: ArrayFormat = "bracket"
 ) -> List[Tuple[str, str]]:
@@ -565,13 +658,16 @@ def _flatten_form(
 
     ``{"item": {"price": 5}}``   -> ``item[price]=5``
     ``{"ids": ["a", "b"]}``      -> ``ids[0]=a&ids[1]=b``, or ``ids=a&ids=b``
-                                    under ``arrays="repeat"``
+                                    under ``arrays="repeat"``, or ``ids=a,b``
+                                    under ``arrays="comma"``
     ``{"on": True}``             -> ``on=true``
 
     A mapping is always bracketed. Under ``"repeat"`` a list of scalars repeats
-    its key, and a list of structures keeps its index, since a repeated key
-    cannot say which fields belong to the same element. ``None`` values are
-    dropped rather than sent empty, matching how the JSON path excludes them.
+    its key, and under a joined spelling it is one value; a list of structures
+    keeps its index under any of them, since neither a repeated key nor a
+    delimiter can say which fields belong to the same element. ``None`` values
+    are dropped rather than sent empty, matching how the JSON path excludes
+    them, and an empty list sends nothing, as it does under ``"repeat"``.
 
     Returns pairs, in order and possibly with repeated names: build the request
     from them with :func:`_form_data`, never ``dict()``, which keeps one.
@@ -583,18 +679,17 @@ def _flatten_form(
             child = f"{prefix}[{key}]" if prefix else str(key)
             pairs.extend(_flatten_form(item, child, arrays))
     elif isinstance(value, (list, tuple)):
+        if arrays in _DELIMITERS and not any(isinstance(i, (dict, list, tuple)) for i in value):
+            joined = _join(prefix, value, _DELIMITERS[arrays])
+            return [(prefix, joined)] if joined.items else []
         for index, item in enumerate(value):
             nested = isinstance(item, (dict, list, tuple))
-            child = prefix if arrays == "repeat" and not nested else f"{prefix}[{index}]"
+            child = prefix if arrays != "bracket" and not nested else f"{prefix}[{index}]"
             pairs.extend(_flatten_form(item, child, arrays))
     elif value is None:
         return []
-    elif isinstance(value, bool):
-        pairs.append((prefix, "true" if value else "false"))
-    elif isinstance(value, Enum):
-        pairs.append((prefix, str(value.value)))
     else:
-        pairs.append((prefix, str(value)))
+        pairs.append((prefix, _scalar_text(value)))
 
     return pairs
 
@@ -621,8 +716,9 @@ def _multipart_parts(payload: Dict[str, Any], arrays: ArrayFormat) -> List[Tuple
     form field. Sending the fields as parts too is what keeps the body multipart
     on a call with no file, where httpx would otherwise fall back to urlencoding.
 
-    Under ``"repeat"`` a list of scalars is one part per item, and a structure —
-    a mapping, or a list holding one — is a single part whose text is JSON. That
+    Under ``"repeat"`` a list of scalars is one part per item, and under a joined
+    spelling one part holding them all. A structure — a mapping, or a list holding
+    one — is a single part whose text is JSON under either. That
     is OpenAPI's default for an object in a multipart body, and what FastAPI
     servers read: ElevenLabs takes ``additional_formats`` as
     ``[{"format": "txt"}]`` and ignores ``additional_formats[0][format]``
@@ -648,7 +744,7 @@ def _multipart_parts(payload: Dict[str, Any], arrays: ArrayFormat) -> List[Tuple
                 "sends a file as a top-level field, or a list of them.",
                 docs="reference/markers#upload",
             )
-        if arrays == "repeat" and _is_structure(value):
+        if arrays != "bracket" and _is_structure(value):
             parts.append((name, (None, json.dumps(value, separators=(",", ":"), default=str))))
             continue
         parts.extend((key, (None, text)) for key, text in _flatten_form(value, name, arrays))
@@ -888,6 +984,7 @@ async def _send(
     *,
     follow_redirects: bool,
     credential_headers: FrozenSet[str],
+    joined_query: bytes = b"",
 ) -> httpx.Response:
     """Send the request, following redirects without taking the credential along.
 
@@ -921,6 +1018,13 @@ async def _send(
     :class:`~charter.types.errors.NetworkError`, on every hop.
     """
     request = http.build_request(method, url, **request_kwargs)
+    if joined_query:
+        # Added once httpx has built the query, since merging parameters into a
+        # URL re-encodes every one already in it.
+        query = request.url.query
+        request.url = request.url.copy_with(
+            query=query + b"&" + joined_query if query else joined_query
+        )
     response = await _send_one(http, request)
     if not follow_redirects:
         return response
@@ -1076,6 +1180,7 @@ async def call_api(
         on an envelope-declared credential failure.
     APIError: on any other >= 400 response, or an envelope-declared failure.
     """
+    check_array_format(array_format)
     # Extract parameters from the Pydantic model
     path, params, body, body_source, media_type = _extract_http_params(tool_input, body_field_count)
     field_headers = _header_fields(tool_input)
@@ -1249,8 +1354,32 @@ async def call_api(
 
     # Bracket-notation query, for APIs that serialise structured query values the
     # same way they serialise bodies (Stripe: expand[0]=x, created[gte]=...).
+    joins = array_format in _DELIMITERS
     if array_format == "bracket" and isinstance(params_payload, dict):
         params_payload = dict(_flatten_form(params_payload))
+    elif isinstance(params_payload, dict) and any(
+        _structured(value) or (joins and isinstance(value, (list, tuple)))
+        for value in params_payload.values()
+    ):
+        # Under "repeat" a mapping is bracketed too, as ARRAY_FORMAT says:
+        # repeating a key cannot say which field a value belongs to. Handed to
+        # httpx as it was, `scope: {"type": "account"}` went out as the Python
+        # text `scope={'type': 'account'}`. Only structures are flattened, and a
+        # key that repeats keeps every value, so a plain list still repeats.
+        # Under a joined spelling a list is flattened too, to its one value.
+        flat: Dict[str, Any] = {}
+        for key, value in params_payload.items():
+            if not (_structured(value) or (joins and isinstance(value, (list, tuple)))):
+                flat[key] = value
+                continue
+            for name, text in _flatten_form({key: value}, arrays=array_format):
+                if name not in flat:
+                    flat[name] = text
+                elif isinstance(flat[name], list):
+                    flat[name].append(text)
+                else:
+                    flat[name] = [flat[name], text]
+        params_payload = flat
 
     # Static body keys are wire-literal for the same reason as static_query: a
     # GraphQL document lives under the key `query`, and casing it would break the
@@ -1328,6 +1457,18 @@ async def call_api(
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=timeout)
     try:
+        # A joined list goes into the URL with its delimiter as itself, which
+        # httpx would percent-encode with the items: `$select=id%2Csubject`.
+        joined_query = b""
+        if isinstance(params_payload, dict) and any(
+            isinstance(v, _Joined) for v in params_payload.values()
+        ):
+            joined_query = "&".join(
+                f"{quote(str(key), safe='')}={value.in_url()}"
+                for key, value in params_payload.items()
+                if isinstance(value, _Joined)
+            ).encode("ascii")
+            params_payload = {k: v for k, v in params_payload.items() if not isinstance(v, _Joined)}
         # Don't use a falsy check — an empty dict {} is a valid JSON body.
         request_kwargs: Dict[str, Any] = {
             "params": params_payload,
@@ -1401,6 +1542,7 @@ async def call_api(
                 request_kwargs,
                 follow_redirects=follow_redirects,
                 credential_headers=secret_headers,
+                joined_query=joined_query,
             )
         finally:
             if probe is not None:
