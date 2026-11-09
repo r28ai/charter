@@ -168,6 +168,41 @@ uv run python scripts/openapi_to_pack.py \
 diff -r /tmp/elevenlabs src/charter/packs/elevenlabs
 ```
 
+## Pointing the generator at a site
+
+`openapi_to_pack.py` takes a docs site or an API host as well as a spec
+(`docs.granola.ai`, `gmail.googleapis.com`) and looks for the spec itself: the
+site's `llms.txt`, the paths a spec is usually kept at, a Google host's
+`$discovery/rest`, and the spec links in the pages it fetched on the way, including
+the reference root a docs site renders. Each candidate is kept only if it parses as
+a spec, identical copies count once, and of several the one with the most operations
+is used, with the others named. From their docs hosts it finds Granola's,
+Tavily's, Notion's, Luma's, Firecrawl's, ElevenLabs' and Google's, in one to
+fifteen seconds.
+
+It does not search GitHub. GitHub's, Stripe's and Microsoft's specs live in a
+repository in their organisation, and from `docs.github.com`,
+`docs.stripe.com` or `learn.microsoft.com` it finds nothing: pass the spec's URL.
+
+When it finds nothing, it says what it tried and stops. For Slack that is the
+answer: the next step is the prose, and reading prose is a model's work, so it
+belongs in your coding agent with [`SKILL.md`](SKILL.md), not in the script.
+
+## When there is no spec
+
+Use the next most machine-readable source the vendor maintains, in this order:
+
+1. **An official spec somewhere the finder did not look**: a repository in the
+   vendor's GitHub organisation, or the spec its SDK generator was run on. Pass its
+   URL to the script.
+2. **A typed official SDK.** Its request types are maintained by the vendor and are
+   complete where prose is not. Read them before the reference pages.
+3. **The prose reference**, crawled as step 1 of `SKILL.md` describes, following
+   every link.
+
+Then put the reference root in the docstring, and say there which of these the pack
+was built from, so the next check starts there.
+
 ## `llms.txt` is a starting point, not a path list
 
 Granola's omits `/v1/audit`. Assume any `llms.txt` is missing endpoints, cross-check

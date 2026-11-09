@@ -22,9 +22,10 @@ vendor, and the trap in each, is
 [`FINDING-THE-SOURCE.md`](FINDING-THE-SOURCE.md). Read it before you start crawling;
 it is the difference between an afternoon and a week.
 
-**If the source is an OpenAPI document, generate the draft instead of typing it.**
+**If there is a spec, generate the draft instead of typing it.**
 [`scripts/openapi_to_pack.py`](https://github.com/r28ai/charter/blob/main/scripts/openapi_to_pack.py)
-reads OpenAPI 3.0, 3.1 and Swagger 2.0 and writes the whole pack: every parameter,
+reads OpenAPI 3.0, 3.1, Swagger 2.0 and Google discovery documents, and given a docs
+site or API host instead of a spec it looks for one. It writes the whole pack: every parameter,
 enum member, constraint and description, word for word, with the mechanical
 rules below already applied (`Optional[...] = None` for anything not required, no
 documented default copied onto a field, `WireName` where casing cannot reach a
@@ -39,6 +40,10 @@ better tool description, the pack docstring. When the vendor's spec changes
 later, draft it again into a scratch directory with `--out` and diff that
 against the pack; the script will not write over a pack that exists. The `luma`
 pack is the worked example.
+
+**If the script finds no spec, it says so, and this checklist is the way.** Read
+the vendor's typed SDK before its prose if it has one, and record the reference root
+in the docstring.
 
 Then close the graph. One endpoint routinely spans ten documentation pages: the request
 body references a resource; the resource references an enum; the enum has values

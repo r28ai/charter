@@ -60,8 +60,14 @@ is maintained like any other. To see what the vendor has changed since, draft
 the spec again into a scratch directory with ``--out`` and diff the two; the
 script refuses to write over a pack that is already there.
 
-Supports OpenAPI 3.0 and 3.1, and Swagger 2.0 by converting it to the 3.0 shape
-first. Local ``$ref`` only. The output is formatted with ``ruff`` when it is
+The source can be a docs site or an API host rather than the spec itself
+(``docs.granola.ai``), and the script looks for the spec there: see
+:func:`locate`. When the vendor publishes none, it says what it tried and stops;
+building the pack from the prose is then a coding agent's work, with the skill.
+
+Supports OpenAPI 3.0 and 3.1, and Swagger 2.0 and Google discovery documents by
+converting them to the 3.0 shape first (see :func:`discovery_to_openapi3` for
+what a discovery document's conversion decides). Local ``$ref`` only. The output is formatted with ``ruff`` when it is
 installed.
 
 Usage::
@@ -70,17 +76,22 @@ Usage::
         --pack luma --cursor-param pagination_cursor --cursor-field next_cursor \\
         --more-field has_more \\
         --reference-url 'https://docs.luma.com/reference/{method}_{slug}'
+
+    uv run python scripts/openapi_to_pack.py gmail.googleapis.com --pack gmail
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import keyword
 import re
 import sys
 import textwrap
+import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
@@ -140,15 +151,24 @@ _READ_ONLY = re.compile(r"\bread[ -]only\b|\boutput[ -]only\b", re.I)
 # --------------------------------------------------------------------------
 
 
+def _fetch_text(url: str, timeout: int = 60) -> str:
+    # urllib's own User-Agent is refused by some documentation hosts (ElevenLabs'
+    # answers 403), so the request names the script instead.
+    request = urllib.request.Request(url, headers={"User-Agent": "openapi_to_pack"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+        return response.read().decode("utf-8")
+
+
 def load_spec(source: str) -> Dict[str, Any]:
     if re.match(r"https?://", source):
-        # urllib's own User-Agent is refused by some documentation hosts
-        # (ElevenLabs' answers 403), so the request names the script instead.
-        request = urllib.request.Request(source, headers={"User-Agent": "openapi_to_pack"})
-        with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
-            text = response.read().decode("utf-8")
+        text = _fetch_text(source)
     else:
         text = Path(source).read_text(encoding="utf-8")
+    return parse_spec(text)
+
+
+def parse_spec(text: str) -> Any:
+    """A document's text as JSON, or as YAML 1.2 when it is not JSON."""
     try:
         return json.loads(text)
     except json.JSONDecodeError:
@@ -338,6 +358,278 @@ def swagger2_to_openapi3(spec: Dict[str, Any]) -> Dict[str, Any]:
             "securitySchemes": security_schemes,
         },
     }
+
+
+# A discovery document's own keys that are not schema keywords OpenAPI shares.
+_DISCOVERY_SCHEMA_KEYS = (
+    "type",
+    "format",
+    "description",
+    "enum",
+    "pattern",
+    "readOnly",
+    "deprecated",
+)
+
+
+def discovery_to_openapi3(doc: Dict[str, Any]) -> Dict[str, Any]:
+    """The OpenAPI 3.0 shape of a Google discovery document.
+
+    Google publishes no OpenAPI for its APIs. Its machine-readable source is the
+    discovery document, served live for each API and version at
+    ``https://<api>.googleapis.com/$discovery/rest?version=<v>`` (and listed at
+    ``https://www.googleapis.com/discovery/v1/apis``), which its own client
+    libraries are generated from. Third-party conversions go stale: APIs.guru's were
+    last updated in April 2023, when Drive's had 48 of today's 64 methods.
+
+    What the conversion decides:
+
+    * The document's own ``parameters`` are Google's system parameters (``alt``,
+      ``fields``, ``key``, ``prettyPrint``, ``quotaUser``...), accepted by every
+      method and never an argument. They are left out.
+    * ``enumDescriptions`` has no OpenAPI keyword, so each member's description is
+      appended to the field's, in Google's order, as "`value`: text".
+    * ``annotations.required`` names the methods a property is required on:
+      Calendar's ``Event.start`` is required by ``insert``, ``import`` and
+      ``update``, and by nothing else that takes an ``Event``. Those methods get
+      ``allOf: [<schema>, {"required": [...]}]``, which the body flattening reads.
+    * ``{+name}`` is reserved expansion: the value keeps its slashes
+      (``projects/p/locations/l``). It becomes ``{name}`` with ``allowReserved``,
+      drafted as ``Path(allow_slash=True)``.
+    * ``repeated`` is an array of the parameter's type, sent as repeated keys.
+    * ``$ref`` names a schema (``Message``) and becomes a component reference.
+    * A media upload goes to another path in ``multipart/related``, which Charter
+      does not send. The method is drafted on its own path, which takes the JSON
+      metadata, and the upload path is listed for review. So is a media download
+      (``alt=media``): the draft returns the JSON resource.
+
+    Notes for the review travel in ``x-draft-notes``, which :func:`generate` hands
+    to the generator's report.
+    """
+    notes: Dict[str, List[str]] = {}
+    schemas_in = doc.get("schemas") or {}
+
+    def note(section: str, line: str) -> None:
+        notes.setdefault(section, []).append(line)
+
+    def number(value: Any, kind: Optional[str]) -> Any:
+        # Discovery writes every bound and default as a string: "0", "500", "true".
+        if not isinstance(value, str):
+            return value
+        try:
+            if kind == "integer":
+                return int(value)
+            if kind == "number":
+                return float(value)
+        except ValueError:
+            return value
+        if kind == "boolean" and value in ("true", "false"):
+            return value == "true"
+        return value
+
+    def schema_of(node: Dict[str, Any]) -> Dict[str, Any]:
+        if "$ref" in node:
+            out: Dict[str, Any] = {"$ref": f"#/components/schemas/{node['$ref']}"}
+            if node.get("description"):
+                out["description"] = node["description"]
+            return out
+        out = {k: node[k] for k in _DISCOVERY_SCHEMA_KEYS if k in node}
+        if out.get("type") == "any":
+            del out["type"]
+        kind = node.get("type")
+        for key in ("minimum", "maximum", "default"):
+            if key in node:
+                out[key] = number(node[key], kind)
+        labels = node.get("enumDescriptions") or []
+        deprecated = node.get("enumDeprecated") or []
+        if node.get("enum") and any(labels):
+            described = []
+            for i, value in enumerate(node["enum"]):
+                text = labels[i] if i < len(labels) else ""
+                if i < len(deprecated) and deprecated[i]:
+                    text = f"{text} (deprecated)".strip()
+                if text:
+                    described.append(f"`{value}`: {text}")
+            joined = " ".join(described)
+            out["description"] = (
+                f"{out['description']} {joined}" if out.get("description") else joined
+            )
+        if "items" in node:
+            out["items"] = schema_of(node["items"])
+        if "properties" in node:
+            out["properties"] = {name: schema_of(p) for name, p in node["properties"].items()}
+        if isinstance(node.get("additionalProperties"), dict):
+            out["additionalProperties"] = schema_of(node["additionalProperties"])
+        return out
+
+    def methods(
+        node: Dict[str, Any], trail: Tuple[str, ...]
+    ) -> Iterable[Tuple[Tuple[str, ...], Dict[str, Any]]]:
+        for method in (node.get("methods") or {}).values():
+            yield trail, method
+        for name, resource in (node.get("resources") or {}).items():
+            yield from methods(resource, (*trail, name))
+
+    prefix = f"{doc.get('name')}."
+    paths: Dict[str, Dict[str, Any]] = {}
+    for trail, method in methods(doc, ()):
+        method_id = method.get("id", "")
+        path = "/" + method["path"].lstrip("/")
+        reserved = set(re.findall(r"\{\+([^}]+)\}", path))
+        path = re.sub(r"\{\+([^}]+)\}", r"{\1}", path)
+        declared = method.get("parameters") or {}
+        order = [*(method.get("parameterOrder") or []), *declared]
+        parameters = []
+        for name in dict.fromkeys(order):
+            param = declared.get(name)
+            if param is None:
+                continue
+            schema = schema_of({k: v for k, v in param.items() if k != "description"})
+            converted: Dict[str, Any] = {
+                "name": name,
+                "in": param.get("location", "query"),
+                "required": bool(param.get("required")),
+                "schema": {"type": "array", "items": schema} if param.get("repeated") else schema,
+            }
+            # The enum descriptions went into the schema's; the parameter's own
+            # description leads.
+            enum_text = schema.pop("description", None)
+            description = " ".join(t for t in (param.get("description"), enum_text) if t)
+            if description:
+                converted["description"] = description
+            if param.get("repeated"):
+                converted.update(style="form", explode=True)
+            if param.get("deprecated"):
+                converted["deprecated"] = True
+            if name in reserved:
+                converted["allowReserved"] = True
+            parameters.append(converted)
+        op: Dict[str, Any] = {
+            "operationId": method_id[len(prefix) :] if method_id.startswith(prefix) else method_id,
+            "description": method.get("description", ""),
+            "tags": [trail[-1]] if trail else [],
+            "parameters": parameters,
+            "responses": {"200": {"description": "Successful response"}},
+        }
+        if method.get("deprecated"):
+            op["deprecated"] = True
+        request = (method.get("request") or {}).get("$ref")
+        if request:
+            body: Dict[str, Any] = {"$ref": f"#/components/schemas/{request}"}
+            properties = (schemas_in.get(request) or {}).get("properties") or {}
+            required = [
+                name
+                for name, prop in properties.items()
+                if method_id in ((prop.get("annotations") or {}).get("required") or [])
+            ]
+            if required:
+                body = {"allOf": [body, {"required": required}]}
+            op["requestBody"] = {"content": {"application/json": {"schema": body}}}
+        response = (method.get("response") or {}).get("$ref")
+        if response:
+            op["responses"]["200"]["content"] = {
+                "application/json": {"schema": {"$ref": f"#/components/schemas/{response}"}}
+            }
+        if method.get("scopes"):
+            op["security"] = [{"Oauth2": [scope]} for scope in method["scopes"]]
+        upload = ((method.get("mediaUpload") or {}).get("protocols") or {}).get("simple") or {}
+        if upload.get("path"):
+            note(
+                "Media uploads (multipart/related, which Charter does not send; drafted on the "
+                "metadata path)",
+                f"{op['operationId']}: {upload['path']}",
+            )
+        if method.get("supportsMediaDownload"):
+            note(
+                "Media downloads (alt=media is not drafted; the tool returns the JSON resource)",
+                op["operationId"],
+            )
+        # Keyed by `flatPath`, which is one per method, and called at `path`.
+        # `v1/{+name}` is the get of a Chat space, member and message alike, told
+        # apart only by the pattern `name` must match: keyed by it, each method
+        # replaced the one before, and Chat drafted 34 of its 55.
+        op["x-url"] = path
+        key = "/" + (method.get("flatPath") or method["path"]).lstrip("/")
+        paths.setdefault(key, {})[method["httpMethod"].lower()] = op
+
+    # Required on a method, but inside a nested object: a shared model cannot say
+    # "required here and nowhere else", so the reviewer decides.
+    requests = {(m.get("request") or {}).get("$ref") for _, m in methods(doc, ())}
+    for schema_name, schema in schemas_in.items():
+        for prop_name, prop in (schema.get("properties") or {}).items():
+            on = (prop.get("annotations") or {}).get("required")
+            if on and schema_name not in requests:
+                note(
+                    "Required by some methods on a nested object (not expressed)",
+                    f"{schema_name}.{prop_name}: {', '.join(on)}",
+                )
+    if doc.get("parameters"):
+        note("Google system parameters (left out of every tool)", ", ".join(doc["parameters"]))
+
+    scopes = (((doc.get("auth") or {}).get("oauth2") or {}).get("scopes")) or {}
+    security_schemes = {}
+    if scopes:
+        security_schemes["Oauth2"] = {
+            "type": "oauth2",
+            "flows": {
+                "authorizationCode": {
+                    "authorizationUrl": "https://accounts.google.com/o/oauth2/auth",
+                    "tokenUrl": "https://oauth2.googleapis.com/token",
+                    "scopes": {k: (v or {}).get("description", "") for k, v in scopes.items()},
+                }
+            },
+        }
+    return {
+        "openapi": "3.0.0",
+        "info": {
+            "title": doc.get("title", doc.get("name", "")),
+            "version": doc.get("version", ""),
+            "description": doc.get("description", ""),
+            "x-revision": doc.get("revision", ""),
+            "x-api-version": doc.get("version", ""),
+            "x-source-format": "google-discovery",
+        },
+        "servers": [{"url": doc.get("rootUrl", "") + doc.get("servicePath", "")}],
+        "paths": paths,
+        "components": {
+            "schemas": {name: schema_of(s) for name, s in schemas_in.items()},
+            "securitySchemes": security_schemes,
+        },
+        "x-draft-notes": notes,
+    }
+
+
+_DATED_VERSION = re.compile(r"^\d{4}-\d{2}(-\d{2})?([.\w-]*)$")
+
+
+def stated_version(spec: Dict[str, Any]) -> Optional[str]:
+    """The API version a spec says it describes, when it says one.
+
+    Three ways a spec names it: a discovery document's ``version`` (``v1``), which
+    the conversion keeps as ``info.x-api-version``; a version header that allows
+    exactly one value (Notion's spec offers ``Notion-Version: 2026-03-11`` and
+    nothing else); or an ``info.version`` that is a date (Stripe's
+    ``2026-08-26.dahlia``). Anything else in ``info.version`` (``1.0.0``) is the
+    document's own revision, which says nothing about the API's.
+    """
+    info = spec.get("info") or {}
+    if info.get("x-api-version"):
+        return str(info["x-api-version"])
+    components = (spec.get("components") or {}).get("parameters") or {}
+    params = list(components.values())
+    for item in (spec.get("paths") or {}).values():
+        params += item.get("parameters", [])
+        params += [p for m in METHODS for p in (item.get(m) or {}).get("parameters", [])]
+    for param in params:
+        if not isinstance(param, dict) or "$ref" in param or param.get("in") != "header":
+            continue
+        if not str(param.get("name", "")).lower().endswith("version"):
+            continue
+        value = _single_value(param.get("schema") or {})
+        if value is not None:
+            return value
+    version = str(info.get("version", ""))
+    return version if _DATED_VERSION.match(version) else None
 
 
 # --------------------------------------------------------------------------
@@ -1266,7 +1558,10 @@ class Generator:
         for param in list(item.get("parameters", [])) + list(op.get("parameters", [])):
             param = self.deref(param)
             params[(param.get("in", ""), param.get("name", ""))] = param
-        url = path
+        # The URL the tool calls: the path, or a discovery document's own when the
+        # operation is keyed by something else (see discovery_to_openapi3).
+        called = str(op.get("x-url") or path)
+        url = called
         for (where, wire), param in params.items():
             schema = param.get("schema") or {}
             if where == "cookie":
@@ -1314,6 +1609,10 @@ class Generator:
                 description=param.get("description") or schema.get("description"),
             )
             fdef = _unique(fdef, fields, wire)
+            if where == "path" and param.get("allowReserved"):
+                # A value that keeps its slashes: Google's `{+name}`, which is
+                # `projects/p/locations/l` rather than one segment.
+                fdef.markers[fdef.markers.index("Path()")] = "Path(allow_slash=True)"
             if where == "path":
                 url = url.replace("{" + wire + "}", "{" + fdef.name + "}")
             fields.append(fdef)
@@ -2065,13 +2364,195 @@ def format_output(paths: List[Path]) -> None:
             return
 
 
-def generate(args: argparse.Namespace, out: Path) -> Generator:
-    spec = load_spec(args.source)
-    if str(spec.get("swagger", "")).startswith("2"):
-        spec = swagger2_to_openapi3(spec)
-    elif not str(spec.get("openapi", "")).startswith("3"):
-        sys.exit("Not an OpenAPI 3.x or Swagger 2.0 document.")
+def read_spec(source: str) -> Dict[str, Any]:
+    """The document at ``source``, in the OpenAPI 3 shape the generator reads."""
+    return convert(load_spec(source))
+
+
+def is_spec(doc: Any) -> bool:
+    """An OpenAPI 3, Swagger 2.0 or Google discovery document."""
+    return isinstance(doc, dict) and (
+        str(doc.get("openapi", "")).startswith("3")
+        or str(doc.get("swagger", "")).startswith("2")
+        or doc.get("kind") == "discovery#restDescription"
+    )
+
+
+def convert(spec: Any) -> Dict[str, Any]:
+    """A loaded document in the OpenAPI 3 shape the generator reads."""
+    if isinstance(spec, dict) and spec.get("kind") == "discovery#restDescription":
+        return discovery_to_openapi3(spec)
+    if isinstance(spec, dict) and str(spec.get("swagger", "")).startswith("2"):
+        return swagger2_to_openapi3(spec)
+    if not isinstance(spec, dict) or not str(spec.get("openapi", "")).startswith("3"):
+        sys.exit("Not an OpenAPI 3.x, Swagger 2.0 or Google discovery document.")
+    return spec
+
+
+SKILL_URL = "https://github.com/r28ai/charter/blob/main/skills/declaring-charter-tools/SKILL.md"
+
+# Where a site keeps its spec when nothing links to it, in the order tried. Each is
+# tried under the URL given and under its origin. `api-reference/openapi.json` is
+# where a Mintlify site keeps the spec its reference pages are rendered from
+# (Granola's is linked from nowhere); `v3/api-docs` is Spring's.
+_CONVENTIONAL = (
+    "openapi.json",
+    "openapi.yaml",
+    "api-reference/openapi.json",
+    "api-reference/openapi.yaml",
+    "swagger.json",
+    "v3/api-docs",
+    "api/openapi.json",
+    "docs/openapi.json",
+)
+
+
+# A Google API's host serves its own discovery document.
+_GOOGLE_HOST = ".googleapis.com"
+
+# A link to a spec, absolute or relative, anywhere in a page's text: an `href`, or a
+# path in the configuration a docs site embeds (Firecrawl's reference pages name
+# `api-reference/v2-openapi.json`; ElevenLabs' index page, `openapi/...-2.json`).
+_SPEC_LINK = re.compile(r"[\w./:-]*(?:openapi|swagger)[\w./-]*\.(?:json|ya?ml)\b", re.I)
+
+
+def _operations(doc: Any) -> int:
+    if doc.get("kind") == "discovery#restDescription":
+
+        def count(node: Dict[str, Any]) -> int:
+            return len(node.get("methods") or {}) + sum(
+                count(r) for r in (node.get("resources") or {}).values()
+            )
+
+        return count(doc)
+    return sum(1 for item in (doc.get("paths") or {}).values() for m in item if m in METHODS)
+
+
+def locate(source: str) -> Tuple[str, Any, List[str]]:
+    """The spec at ``source``, or found from it: ``(url, document, also_found)``.
+
+    ``source`` may be the spec itself, or a docs site or API host
+    (``docs.granola.ai``). From a site, the places tried are its ``llms.txt``
+    (Tavily links its spec there), the paths in :data:`_CONVENTIONAL`, a Google
+    API's ``$discovery/rest``, and the spec links in the pages fetched on the way,
+    including the reference root a docs site renders (``api-reference``). Nothing is
+    guessed: a candidate is kept only if it parses as a spec. Of several, the one
+    with the most operations is taken and the others are named: ElevenLabs serves
+    the whole API and its agents platform alone, Firecrawl its API and its webhooks.
+
+    When none parses, the script says what it tried and stops. The alternative is
+    reading the prose reference, which is a model's work, and this script uses none.
+    """
+    if not re.match(r"https?://", source):
+        # A spec file's name (`spec.json`) also looks like a host, so a name that
+        # ends like one, or starts like a path, is a file even when it is missing.
+        host = re.match(r"^(localhost|[\w-]+(?:\.[\w-]+)+)(:\d+)?(/|$)", source)
+        is_file = re.search(r"\.(json|ya?ml)$", source, re.I) or source.startswith((".", "/", "~"))
+        if Path(source).expanduser().exists() or is_file or not host:
+            path = Path(source).expanduser()
+            if not path.exists():
+                sys.exit(
+                    f"No such file: {source}. Pass a spec's path or URL, or a docs site "
+                    "or API host to look for one on (docs.example.com)."
+                )
+            return source, load_spec(str(path)), []
+        # A local server (FastAPI's `localhost:8000`) answers plain HTTP.
+        source = f"{'http' if host.group(1) == 'localhost' else 'https'}://{source}"
+    tried: List[Tuple[str, str]] = []
+    found: Dict[str, Any] = {}
+    digests: Set[str] = set()
+    pages: Dict[str, str] = {}
+
+    def fetch(url: str) -> Tuple[str, Optional[str], str]:
+        try:
+            return url, _fetch_text(url, timeout=30), ""
+        except Exception as exc:  # a 404, a timeout, a refused connection
+            return url, None, str(getattr(exc, "reason", None) or type(exc).__name__)
+
+    def attempt(urls: Iterable[str]) -> None:
+        """Fetch a phase's candidates at once, and read them in order."""
+        todo = [u for u in dict.fromkeys(urls) if u not in pages and u not in found]
+        todo = [u for u in todo if not any(u == seen for seen, _ in tried)]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(fetch, todo))
+        for url, text, reason in results:
+            if text is None:
+                tried.append((url, reason))
+                continue
+            try:
+                doc = parse_spec(text)
+            except Exception:
+                doc = None
+            if not is_spec(doc):
+                pages[url] = text
+                tried.append((url, "not a spec"))
+                continue
+            # One file served under several paths, or in every locale, is one spec.
+            digest = hashlib.sha256(text.encode()).hexdigest()
+            if digest not in digests:
+                digests.add(digest)
+                found[url] = doc
+
+    attempt([source])
+    if source in found:
+        return source, found[source], []
+    base = source.split("?")[0].split("#")[0].rstrip("/")
+    match = re.match(r"https?://[^/]+", base)
+    origin = match.group(0) if match else base
+    roots = list(dict.fromkeys([base, origin]))
+    listed = [f"{root}/llms.txt" for root in roots]
+    candidates = [f"{root}/{path}" for path in _CONVENTIONAL for root in roots]
+    if origin.endswith(_GOOGLE_HOST):
+        candidates.append(f"{origin}/$discovery/rest")
+    attempt(listed + candidates)
+    for url in listed:
+        if url in pages:
+            links = [u for u in _SPEC_LINK.findall(pages[url]) if re.match(r"https?://", u)]
+            if links:
+                attempt(links)
+            else:
+                tried[[t[0] for t in tried].index(url)] = (url, "links no spec")
+    if not found:
+        attempt(f"{origin}/{page}" for page in ("api-reference", "api-reference/introduction"))
+        # One level of links, from pages this has already fetched: no crawl.
+        linked: List[str] = []
+        for page_url, text in list(pages.items()):
+            for link in dict.fromkeys(_SPEC_LINK.findall(text)):
+                if re.match(r"https?://", link):
+                    linked.append(link)
+                else:
+                    linked += [
+                        urllib.parse.urljoin(page_url, link),
+                        urllib.parse.urljoin(origin + "/", link),
+                    ]
+        attempt(linked)
+    if found:
+        ranked = sorted(found, key=lambda u: -_operations(found[u]))
+        return ranked[0], found[ranked[0]], ranked[1:]
+    lines = [f"No machine-readable spec found for {source}. Tried:"]
+    lines += [f"  {url}: {reason}" for url, reason in tried]
+    lines += [
+        "",
+        "If you know where the spec is published, pass that URL or a local file instead.",
+        "If the vendor publishes none, declare its tools from its documentation with the",
+        f"skill, in your coding agent: {SKILL_URL}",
+        "That reads the reference pages a person would, so it runs on your agent's usage;",
+        "this script uses no model.",
+    ]
+    sys.exit("\n".join(lines))
+
+
+def generate(
+    args: argparse.Namespace, out: Path, spec: Optional[Dict[str, Any]] = None
+) -> Generator:
+    """Draft the pack into ``out``; ``spec`` is the one :func:`read_spec` returned,
+    when the caller has read it already."""
+    spec = dict(spec) if spec is not None else read_spec(args.source)
+    notes = spec.pop("x-draft-notes", {})
     gen = Generator(spec, args)
+    for section, lines in notes.items():
+        for line in lines:
+            gen.note(section, line)
     gen.survey_case()
     gen.survey_parameters()
     gen.build_tools()
@@ -2083,9 +2564,13 @@ def generate(args: argparse.Namespace, out: Path) -> Generator:
     return gen
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-    parser.add_argument("source", help="Path or URL of the OpenAPI document.")
+    parser.add_argument(
+        "source",
+        help="Path or URL of the OpenAPI, Swagger 2.0 or Google discovery document, or a docs "
+        "site or API host to look for one on.",
+    )
     parser.add_argument("--pack", required=True, help="The pack's name, e.g. luma.")
     parser.add_argument("--out", help="Output directory (default src/charter/packs/<pack>).")
     parser.add_argument("--env-var", help="Credential variable (default <PACK>_API_KEY).")
@@ -2121,6 +2606,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument(
         "--no-format", action="store_true", help="Leave the draft unformatted (faster)."
     )
+    return parser
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = build_parser()
     args = parser.parse_args(argv)
     if bool(args.cursor_param) != bool(args.cursor_field):
         parser.error("--cursor-param and --cursor-field go together")
@@ -2138,7 +2628,19 @@ def main(argv: Optional[List[str]] = None) -> int:
             "another directory with --out and diff; --force overwrites it."
         )
 
-    gen = generate(args, out)
+    url, document, others = locate(args.source)
+    spec = convert(document)
+    if url != args.source:
+        # Said, because a host's default can be a beta: Vertex AI's `$discovery/rest`
+        # answers v1beta1 unless `?version=v1` is asked for.
+        version = stated_version(spec)
+        print(f"Found the spec at {url}" + (f", for version {version}" if version else ""))
+        for other in others[:3]:
+            print(f"  (also found {other}, with fewer operations)")
+        if len(others) > 3:
+            print(f"  (and {len(others) - 3} more)")
+        args.source = url
+    gen = generate(args, out, spec=spec)
     print(
         f"Wrote {len(gen.tools)} tools and {len(gen.models) - len(gen.tools)} shared models "
         f"to {out}"

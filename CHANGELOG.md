@@ -32,6 +32,19 @@ here, with the migration in the same entry.
 
 - **`openapi_to_pack.py` reads a host declared on every path**, for a spec with no
   top-level `servers` (Open-Meteo's), rather than drafting `BASE_URL = "/"`.
+- **`openapi_to_pack.py` reads Google discovery documents**, the source Google's
+  own client libraries are generated from, served live per API and version. The
+  third-party OpenAPI conversions the Google packs were checked against had not
+  been updated since April 2023 (Drive's had 48 of today's 64 methods). Google's
+  system parameters are left out without `--drop-param`, a field one method
+  requires (`annotations.required`) is required on that method only, and `{+name}`
+  drafts as `Path(allow_slash=True)`.
+- **`openapi_to_pack.py` finds the spec from a docs site or API host**
+  (`docs.granola.ai`, `gmail.googleapis.com`): `llms.txt`, the paths specs are kept
+  at, a Google host's `$discovery/rest`, and the spec links in the pages it fetched.
+  Of several, it takes the one with the most operations and names the others. When
+  there is none, it says what it tried and points at the skill, for a coding agent
+  to build the pack from the prose. It uses no model itself.
 - **A cursor kept in a `Link` header: `Pagination(link_param=...)`.** GitHub's
   cursor endpoints, GitLab, Shopify's REST API and Sentry put the next page in an
   RFC 8288 `Link` header, which neither a response handler nor the model ever

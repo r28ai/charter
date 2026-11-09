@@ -431,6 +431,218 @@ async def test_swagger_2_reads_like_openapi_3(packs_dir):
 
 
 # -----------------------------------------------------
+# A Google discovery document, converted first
+# -----------------------------------------------------
+
+_SYSTEM = {
+    name: {"type": "string", "location": "query", "description": f"System {name}."}
+    for name in ("alt", "fields", "key", "prettyPrint", "quotaUser", "upload_protocol")
+}
+
+TASKS_DISCOVERY: Dict[str, Any] = {
+    "kind": "discovery#restDescription",
+    "discoveryVersion": "v1",
+    "name": "tasks",
+    "version": "v2",
+    "revision": "20261101",
+    "title": "Tasks API",
+    "rootUrl": "https://tasks.googleapis.test/",
+    "servicePath": "",
+    "parameters": _SYSTEM,
+    "auth": {
+        "oauth2": {
+            "scopes": {"https://www.googleapis.com/auth/tasks": {"description": "Manage tasks"}}
+        }
+    },
+    "schemas": {
+        "Task": {
+            "id": "Task",
+            "type": "object",
+            "description": "A task.",
+            "properties": {
+                "id": {"type": "string", "readOnly": True, "description": "Server-set."},
+                "title": {
+                    "type": "string",
+                    "description": "Title.",
+                    "annotations": {"required": ["tasks.lists.tasks.insert"]},
+                },
+                "status": {
+                    "type": "string",
+                    "description": "Status.",
+                    "enum": ["STATUS_UNSPECIFIED", "OPEN", "DONE"],
+                    "enumDescriptions": ["Unused.", "Not done yet.", "Finished."],
+                },
+                "position": {"type": "string", "format": "int64", "description": "Order."},
+                "parentTask": {"$ref": "TaskRef", "description": "The parent."},
+            },
+        },
+        "TaskRef": {
+            "id": "TaskRef",
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Name.",
+                    "annotations": {"required": ["tasks.lists.tasks.insert"]},
+                }
+            },
+        },
+        "TaskList": {
+            "id": "TaskList",
+            "type": "object",
+            "properties": {
+                "items": {"type": "array", "items": {"$ref": "Task"}, "description": "Tasks."},
+                "nextPageToken": {"type": "string", "description": "Next."},
+            },
+        },
+    },
+    "resources": {
+        "lists": {
+            "resources": {
+                "tasks": {
+                    "methods": {
+                        "list": {
+                            "id": "tasks.lists.tasks.list",
+                            "path": "v2/{+parent}/tasks",
+                            "httpMethod": "GET",
+                            "description": "Lists tasks.",
+                            "parameterOrder": ["parent"],
+                            "parameters": {
+                                "pageSize": {
+                                    "type": "integer",
+                                    "format": "int32",
+                                    "location": "query",
+                                    "minimum": "1",
+                                    "maximum": "100",
+                                    "description": "Page size.",
+                                },
+                                "labels": {
+                                    "type": "string",
+                                    "location": "query",
+                                    "repeated": True,
+                                    "description": "Only these labels.",
+                                },
+                                "parent": {
+                                    "type": "string",
+                                    "location": "path",
+                                    "required": True,
+                                    "pattern": "^lists/[^/]+$",
+                                    "description": "The list, `lists/{list}`.",
+                                },
+                            },
+                            "response": {"$ref": "TaskList"},
+                            "scopes": ["https://www.googleapis.com/auth/tasks"],
+                        },
+                        "insert": {
+                            "id": "tasks.lists.tasks.insert",
+                            "path": "v2/{+parent}/tasks",
+                            "httpMethod": "POST",
+                            "description": "Creates a task.",
+                            "parameterOrder": ["parent"],
+                            "parameters": {
+                                "parent": {
+                                    "type": "string",
+                                    "location": "path",
+                                    "required": True,
+                                    "description": "The list.",
+                                }
+                            },
+                            "request": {"$ref": "Task"},
+                            "response": {"$ref": "Task"},
+                            "supportsMediaUpload": True,
+                            "mediaUpload": {
+                                "protocols": {"simple": {"path": "/upload/v2/{+parent}/tasks"}}
+                            },
+                        },
+                        "patch": {
+                            "id": "tasks.lists.tasks.patch",
+                            "path": "v2/{+name}",
+                            "httpMethod": "PATCH",
+                            "description": "Updates a task.",
+                            "parameterOrder": ["name"],
+                            "parameters": {
+                                "name": {
+                                    "type": "string",
+                                    "location": "path",
+                                    "required": True,
+                                    "description": "The task.",
+                                }
+                            },
+                            "request": {"$ref": "Task"},
+                            "response": {"$ref": "Task"},
+                        },
+                    }
+                }
+            }
+        }
+    },
+}
+
+
+@respx.mock
+async def test_a_google_discovery_document_drafts_with_no_flags(packs_dir, capsys):
+    """Google's own source, read directly: no third-party conversion to go stale,
+    and none of its system parameters offered to the model."""
+    tasks = _generate(packs_dir, "gentasks", TASKS_DISCOVERY)
+    report = capsys.readouterr().out
+    tasks.configure(api_key="t-1")
+    assert tasks.BASE_URL == "https://tasks.googleapis.test/"
+    # Drafted from a local file, so where it is published is the reviewer's to say.
+
+    listing = tasks.lists_tasks_list
+    assert not {"alt", "fields", "key", "pretty_print", "quota_user"} & set(
+        listing.args_schema.model_fields
+    )
+    assert "On every operation" not in report
+    with pytest.raises(pydantic.ValidationError):
+        listing.llm_schema()(parent="lists/a", page_size=101)
+
+    listed = respx.get(url__startswith="https://tasks.googleapis.test/v2/lists/abc/tasks").mock(
+        return_value=httpx.Response(200, json={"items": []})
+    )
+    await listing.ainvoke(parent="lists/abc", labels=["a", "b"], page_size=5)
+    sent = listed.calls[0].request.url
+    # `{+parent}` keeps its slash rather than becoming `lists%2Fabc`.
+    assert sent.raw_path.decode().startswith("/v2/lists/abc/tasks")
+    assert sent.params.get_list("labels") == ["a", "b"]
+    assert sent.params["pageSize"] == "5"
+
+
+@respx.mock
+async def test_a_field_google_requires_on_one_method_is_required_on_that_one_only(packs_dir):
+    """`annotations.required` names the methods: `title` is required to insert a
+    task and not to patch one, though both send a `Task`."""
+    tasks = _generate(packs_dir, "gentasks", TASKS_DISCOVERY)
+    tasks.configure(api_key="t-1")
+    insert, patch = tasks.lists_tasks_insert, tasks.lists_tasks_patch
+    assert insert.args_schema.model_fields["title"].is_required()
+    assert not patch.args_schema.model_fields["title"].is_required()
+    # Server-set, so never offered.
+    assert "id" not in insert.llm_schema().model_fields
+
+    created = respx.post("https://tasks.googleapis.test/v2/lists/abc/tasks").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await insert.ainvoke(parent="lists/abc", title="Ship it")
+    assert json.loads(created.calls[0].request.content) == {"title": "Ship it"}
+    with pytest.raises(pydantic.ValidationError):
+        insert.llm_schema()(parent="lists/abc")
+
+
+def test_enum_descriptions_and_what_is_not_drafted_reach_the_review(packs_dir, capsys):
+    tasks = _generate(packs_dir, "gentasks", TASKS_DISCOVERY)
+    report = capsys.readouterr().out
+    status = tasks.lists_tasks_patch.args_schema.model_fields["status"]
+    assert status.description == (
+        "Status. `STATUS_UNSPECIFIED`: Unused. `OPEN`: Not done yet. `DONE`: Finished."
+    )
+    assert "lists.tasks.insert: /upload/v2/{+parent}/tasks" in report
+    # Required on insert, but inside a model every method shares.
+    assert "TaskRef.name: tasks.lists.tasks.insert" in report
+    assert "alt, fields, key, prettyPrint, quotaUser, upload_protocol" in report
+
+
+# -----------------------------------------------------
 # OpenAPI 3.1, and drafting next to a pack that exists
 # -----------------------------------------------------
 
@@ -1049,6 +1261,204 @@ def test_yaml_is_read_as_yaml_1_2_with_string_keys(tmp_path):
         "a": {"on": 1, "enum": ["on", "off", "yes"], "flag": True},
         "responses": {"200": "ok"},
     }
+
+
+@pytest.mark.parametrize(
+    "spec, version",
+    [
+        ({"info": {"version": "2026-08-26.dahlia"}}, "2026-08-26.dahlia"),
+        ({"info": {"version": "1.0.0"}}, None),
+        (
+            {
+                "info": {"version": "1.0.0"},
+                "components": {
+                    "parameters": {
+                        "v": {
+                            "name": "Notion-Version",
+                            "in": "header",
+                            "schema": {"type": "string", "enum": ["2026-03-11"]},
+                        }
+                    }
+                },
+            },
+            "2026-03-11",
+        ),
+        (generator.discovery_to_openapi3(TASKS_DISCOVERY), "v2"),
+    ],
+    ids=["dated info.version", "a document revision", "a one-value version header", "discovery"],
+)
+def test_the_version_a_spec_states_is_read_and_a_revision_is_not(spec, version):
+    """`1.0.0` is the document's revision; Stripe's `info.version` is the API's."""
+    assert generator.stated_version(spec) == version
+
+
+# -----------------------------------------------------
+# Finding the spec from a docs site
+# -----------------------------------------------------
+
+
+class _NotFound(Exception):
+    reason = "Not Found"
+
+
+def _site(monkeypatch, pages: Dict[str, str]) -> list:
+    """Serve ``pages`` in place of the network, and record what was asked for."""
+    asked: list = []
+
+    def fetch(url: str, timeout: int = 60) -> str:
+        asked.append(url)
+        if url not in pages:
+            raise _NotFound(url)
+        return pages[url]
+
+    monkeypatch.setattr(generator, "_fetch_text", fetch)
+    return asked
+
+
+def _served_spec(paths: int) -> str:
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "X", "version": "1"},
+            "paths": {f"/p{i}": {"get": {"operationId": f"p{i}"}} for i in range(paths)},
+        }
+    )
+
+
+def test_a_spec_url_is_read_and_nothing_else_is_asked_for(monkeypatch):
+    asked = _site(monkeypatch, {"https://docs.x.test/openapi.json": _served_spec(1)})
+    url, _, others = generator.locate("https://docs.x.test/openapi.json")
+    assert (url, others, asked) == ("https://docs.x.test/openapi.json", [], [url])
+
+
+def test_a_site_that_links_its_spec_from_llms_txt_leads_to_it(monkeypatch):
+    """Tavily's: the spec is under `documentation/`, which no convention reaches."""
+    _site(
+        monkeypatch,
+        {
+            "https://docs.x.test": "<html>Docs</html>",
+            "https://docs.x.test/llms.txt": "- [API](https://docs.x.test/documentation/openapi.json)",
+            "https://docs.x.test/documentation/openapi.json": _served_spec(1),
+        },
+    )
+    assert generator.locate("docs.x.test")[0] == "https://docs.x.test/documentation/openapi.json"
+
+
+def test_a_spec_linked_from_nowhere_is_found_where_docs_sites_keep_it(monkeypatch):
+    """Granola's: in no `llms.txt`, at the path a Mintlify site renders from."""
+    _site(monkeypatch, {"https://docs.x.test/api-reference/openapi.json": _served_spec(1)})
+    assert generator.locate("docs.x.test")[0] == "https://docs.x.test/api-reference/openapi.json"
+
+
+def test_of_several_specs_a_reference_page_names_the_largest_is_taken(monkeypatch):
+    """Firecrawl's reference pages name its API spec and its webhooks spec, and
+    serve each in every locale: one file under two paths is one spec."""
+    page = '"openapi":"api-reference/v2-openapi.json" "api-reference/webhooks-openapi.json"'
+    _site(
+        monkeypatch,
+        {
+            "https://docs.x.test/api-reference/introduction": page
+            + ' "fr/api-reference/v2-openapi.json"',
+            "https://docs.x.test/api-reference/v2-openapi.json": _served_spec(3),
+            "https://docs.x.test/fr/api-reference/v2-openapi.json": _served_spec(3),
+            "https://docs.x.test/api-reference/webhooks-openapi.json": _served_spec(0),
+        },
+    )
+    url, _, others = generator.locate("docs.x.test")
+    assert url == "https://docs.x.test/api-reference/v2-openapi.json"
+    assert others == ["https://docs.x.test/api-reference/webhooks-openapi.json"]
+
+
+def test_a_google_api_host_leads_to_its_discovery_document(monkeypatch):
+    _site(
+        monkeypatch, {"https://tasks.googleapis.test/$discovery/rest": json.dumps(TASKS_DISCOVERY)}
+    )
+    monkeypatch.setattr(generator, "_GOOGLE_HOST", ".googleapis.test")
+    url, doc, _ = generator.locate("tasks.googleapis.test")
+    assert (url, doc["name"]) == ("https://tasks.googleapis.test/$discovery/rest", "tasks")
+
+
+def test_no_spec_anywhere_says_what_was_tried_and_where_to_go_instead(monkeypatch):
+    """Slack's case: the next step is the prose, which is a model's work."""
+    _site(
+        monkeypatch,
+        {
+            "https://docs.x.test": "<html>Docs</html>",
+            "https://docs.x.test/llms.txt": "- [Guide](https://docs.x.test/guide)",
+        },
+    )
+    with pytest.raises(SystemExit) as stopped:
+        generator.locate("docs.x.test")
+    message = str(stopped.value)
+    assert message.startswith("No machine-readable spec found for https://docs.x.test. Tried:")
+    assert "https://docs.x.test/llms.txt: links no spec" in message
+    assert "https://docs.x.test/api-reference/openapi.json: Not Found" in message
+    assert generator.SKILL_URL in message
+    assert "this script uses no model" in message
+
+
+def test_a_spec_file_name_is_a_file_even_when_it_is_missing(monkeypatch):
+    """`spec.json` also looks like a host: read as one, a typo became a request to
+    https://spec.json and a list of failed fetches."""
+    asked = _site(monkeypatch, {})
+    with pytest.raises(SystemExit, match="No such file: spec.json"):
+        generator.locate("spec.json")
+    assert asked == []
+    with pytest.raises(SystemExit):
+        generator.locate("localhost:8000")
+    assert asked[0] == "http://localhost:8000"
+
+
+def test_two_methods_a_discovery_document_serves_at_one_path_are_both_drafted(packs_dir):
+    """Chat's `GET v1/{+name}` is the get of a space and of a message, told apart by
+    what `name` must match. Keyed by the path, the second replaced the first, and
+    Chat drafted 34 of its 55 methods."""
+    spec = copy.deepcopy(TASKS_DISCOVERY)
+    resources = spec["resources"]["lists"]["resources"]
+    get = {
+        "path": "v2/{+name}",
+        "httpMethod": "GET",
+        "description": "Gets one.",
+        "parameterOrder": ["name"],
+        "response": {"$ref": "Task"},
+    }
+    resources["tasks"]["methods"]["get"] = {
+        **get,
+        "id": "tasks.lists.tasks.get",
+        "flatPath": "v2/lists/{listsId}/tasks/{tasksId}",
+        "parameters": {
+            "name": {
+                "type": "string",
+                "location": "path",
+                "required": True,
+                "pattern": "^lists/[^/]+/tasks/[^/]+$",
+                "description": "A task.",
+            }
+        },
+    }
+    resources["notes"] = {
+        "methods": {
+            "get": {
+                **get,
+                "id": "tasks.lists.notes.get",
+                "flatPath": "v2/lists/{listsId}/notes/{notesId}",
+                "parameters": {
+                    "name": {
+                        "type": "string",
+                        "location": "path",
+                        "required": True,
+                        "pattern": "^lists/[^/]+/notes/[^/]+$",
+                        "description": "A note.",
+                    }
+                },
+            }
+        }
+    }
+    tasks = _generate(packs_dir, "gentasks", spec)
+    task_get, note_get = tasks.lists_tasks_get, tasks.lists_notes_get
+    # Both call the path Google publishes, not the flat one they are keyed by.
+    assert task_get.url_template == note_get.url_template == "v2/{name}"
+    assert set(task_get.args_schema.model_fields) == {"name"}
 
 
 def test_a_request_parameter_is_never_withheld_as_server_set(packs_dir):

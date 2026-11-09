@@ -183,12 +183,14 @@ see, so it must be a type a model can fill in sensibly.
 Add it to `PACK_NAMES` in `tests/test_conformance.py`; the cross-pack checks then
 apply to it automatically.
 
-**A pack from an OpenAPI document.** Draft it with `scripts/openapi_to_pack.py`
-rather than transcribing fields, then review the draft by editing it like any
-other pack, starting from the list the script prints. When the vendor's spec
-moves, draft it again into a scratch directory (`--out`) and diff against the
-pack; the script refuses to write over one. Luma and ElevenLabs were built
-this way.
+**A pack from a spec.** Draft it with `scripts/openapi_to_pack.py` rather than
+transcribing fields: it reads OpenAPI, Swagger 2.0 and Google discovery documents,
+and given a docs site or API host it looks for the spec itself. Then review the
+draft by editing it like any other pack, starting from the list the script prints;
+the script refuses to write over one. Luma and ElevenLabs were built this way.
+Where the vendor publishes no spec, the script says so and stops: the pack is then
+built from the prose with the skill, in a coding agent. Charter itself uses no
+model.
 
 **Conformance.** `tests/test_conformance.py` checks the properties every pack must
 have, across all of them at once. Most of its checks exist because the property was
