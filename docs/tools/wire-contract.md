@@ -92,7 +92,15 @@ fields belong to the same element, and a mapping is bracketed whichever is set.
 An empty list sends nothing. It was called `query_format` until bodies began to
 read it.
 
-A header takes one value, and a list declared as one is refused when it is
+A list in a path is always comma-joined, `/items/a,b`, which is OpenAPI's only
+spelling of one there. A `bool` there is `true` or `false`, as everywhere else,
+and an empty value, a list or a string, is refused unless the field declares
+`Path(allow_empty=True)`: see [what a path value cannot
+do](/reference/markers#what-a-path-value-cannot-do).
+
+A set is a list wherever it is sent, its items sorted, because a set iterates in
+hash order and a string's hash changes from one process to the next: the same
+call would otherwise send different bytes on each run. A header takes one value, and a list declared as one is refused when it is
 called.
 
 `scripts/openapi_to_pack.py` sets `array_format` from the `style` the spec

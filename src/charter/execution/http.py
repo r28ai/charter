@@ -142,6 +142,9 @@ bracketed whichever is set (``metadata[plan]=pro``), since repeating a key canno
 say which field a value belongs to, and a list of mappings keeps its index; in a
 multipart body under any setting but ``"bracket"`` a mapping is one part holding
 JSON, which is what OpenAPI and FastAPI expect there.
+
+A list in a path is always comma-joined, which is OpenAPI's only spelling of one
+there (its ``simple`` style); a header takes one value.
 """
 
 # The delimiters of the joined spellings, and how each is written into a URL: a
@@ -346,24 +349,90 @@ def _mask_headers_for_log(
 # -----------------------------------------------------
 
 
-def _dumped(item: Any) -> Any:
+def wire_value(item: Any) -> Any:
     """One element of a list or mapping, rendered the way JSON needs it.
 
     Recursive, because containers nest: a ``List[List[Leaf]]`` or a
     ``Dict[str, List[Leaf]]`` reached ``json.dumps`` still holding model
     instances and raised a bare ``TypeError`` out of the encoder, which no
     adapter catches. One level of unwrapping only ever covered the annotations
-    somebody happened to try.
+    somebody happened to try. A set is a list in :func:`in_order`; as it was, it
+    went out as Python's text in the path, the query and a form body, and raised
+    that same ``TypeError`` from a JSON one.
     """
+    if isinstance(item, BaseModel):
+        return dump_model(item)
+    if isinstance(item, datetime):
+        return item.isoformat()
+    if isinstance(item, (set, frozenset)):
+        return [wire_value(element) for element in in_order(item)]
+    if isinstance(item, (list, tuple)):
+        return [wire_value(element) for element in item]
+    if isinstance(item, dict):
+        return {key: wire_value(element) for key, element in item.items()}
+    return item
+
+
+def _order_value(item: Any) -> Any:
+    """What a set's item sorts by: its value as JSON carries it, so a set sorts the
+    same whether it is a field's own value or pydantic already dumped it."""
+    if isinstance(item, Enum):
+        return item.value
     if isinstance(item, BaseModel):
         return item.model_dump(exclude_none=True, mode="json")
     if isinstance(item, datetime):
         return item.isoformat()
-    if isinstance(item, list):
-        return [_dumped(element) for element in item]
-    if isinstance(item, dict):
-        return {key: _dumped(element) for key, element in item.items()}
+    if isinstance(item, (set, frozenset)):
+        return [_order_value(element) for element in in_order(item)]
+    if isinstance(item, tuple):
+        return [_order_value(element) for element in item]
     return item
+
+
+def in_order(items: Iterable[Any]) -> List[Any]:
+    """A set's items in one order, whatever the process.
+
+    A set iterates in hash order, and a string's hash changes from one process to
+    the next, so the same call sent its items in a different order each run.
+    Sorted by value, or by JSON text where the values do not compare.
+    """
+    items = list(items)
+    try:
+        return sorted(items, key=_order_value)
+    except TypeError:
+        return sorted(
+            items, key=lambda item: json.dumps(_order_value(item), sort_keys=True, default=str)
+        )
+
+
+def dump_model(model: BaseModel) -> Any:
+    """A model as the wire carries it, every set in it in :func:`in_order`."""
+    dumped = model.model_dump(exclude_none=True, mode="json")
+    order_sets(model, dumped)
+    return dumped
+
+
+def order_sets(value: Any, dumped: Any) -> None:
+    """Put each list pydantic dumped from a set in :func:`in_order`, in place.
+
+    Walks the value beside its dump, since the dump no longer says which of its
+    lists was a set.
+    """
+    if isinstance(value, BaseModel) and isinstance(dumped, dict):
+        for name, field in type(value).model_fields.items():
+            key = name if name in dumped else (field.serialization_alias or field.alias)
+            if key in dumped:
+                order_sets(getattr(value, name), dumped[key])
+    elif isinstance(value, (set, frozenset)) and isinstance(dumped, list):
+        dumped[:] = in_order(dumped)
+    elif isinstance(value, (list, tuple)) and isinstance(dumped, list):
+        if len(value) == len(dumped):
+            for element, out in zip(value, dumped, strict=True):
+                order_sets(element, out)
+    elif isinstance(value, dict) and isinstance(dumped, dict):
+        for key, element in value.items():
+            if key in dumped:
+                order_sets(element, dumped[key])
 
 
 def _refuse_upload(payload: Any, body_format: str) -> None:
@@ -541,7 +610,7 @@ def _extract_http_params(
 
         # Dump nested BaseModel instances to dict before assigning
         if isinstance(val, BaseModel):
-            val = val.model_dump(exclude_none=True, mode="json")
+            val = dump_model(val)
         # Convert datetime objects to RFC3339 timestamp strings
         elif isinstance(val, datetime):
             val = val.isoformat()
@@ -550,8 +619,8 @@ def _extract_http_params(
         # `Dict[str, SomeModel]` field reached `json.dumps` still holding model
         # instances and raised a bare `TypeError` from the encoder — past every
         # adapter, none of which catch it.
-        elif isinstance(val, (list, dict)):
-            val = _dumped(val)
+        elif isinstance(val, (list, tuple, dict, set, frozenset)):
+            val = wire_value(val)
 
         for loc in locations:
             if isinstance(loc, Path):
@@ -613,7 +682,7 @@ def render_header(field_name: str, marker: Header, value: Any) -> str:
     """
     if isinstance(value, Enum):
         value = value.value
-    if isinstance(value, (BaseModel, list, tuple, set, dict)):
+    if isinstance(value, (BaseModel, list, tuple, set, frozenset, dict)):
         raise DeclarationError(
             f"Field '{field_name}' is sent as the {marker.name} header, which takes one "
             f"value, and it holds a {type(value).__name__}. Declare it as a scalar.",
@@ -858,16 +927,51 @@ def _escape_path_params(path: Dict[str, Any], tool_input: BaseModel) -> Dict[str
     weaker version of what ``..`` does and the same kind of thing: a value
     editing the endpoint instead of filling a hole in it. No API has a path
     segment legitimately named either.
+
+    An empty value is the same thing again, unless the field declares
+    ``Path(allow_empty=True)``: ``users/{user}/items`` with ``user=""`` is
+    ``users//items``, another endpoint to a server that merges slashes, and a
+    trailing one turns the item into its collection. A list is comma-joined, a
+    ``bool`` is ``true`` or ``false``, and a mapping, which a path cannot spell,
+    is refused.
     """
     allow_slash = {
         name
         for name, field in type(tool_input).model_fields.items()
         if any(isinstance(m, Path) and m.allow_slash for m in field.metadata)
     }
+    allow_empty = {
+        name
+        for name, field in type(tool_input).model_fields.items()
+        if any(isinstance(m, Path) and m.allow_empty for m in field.metadata)
+    }
 
     escaped: Dict[str, Any] = {}
     for name, value in path.items():
-        text = value if isinstance(value, str) else str(value)
+        # A list is OpenAPI's `simple` style, its only one in a path: `a,b`, with
+        # an item holding a comma refused. Python's text for either is never what
+        # an API means: `['a', 'b']`, and `True` where Graph's
+        # `usedRange(valuesOnly={valuesOnly})` reads `true`.
+        if isinstance(value, dict):
+            raise DeclarationError(
+                f"Path parameter '{name}' holds a mapping. A path takes a value, or a "
+                "list of them, comma-joined; send a structure in the query or the body.",
+                docs="reference/markers#path",
+            )
+        if isinstance(value, (list, tuple)):
+            text = str(_join(name, value, ","))
+        else:
+            text = value if isinstance(value, str) else _scalar_text(value)
+        if not text and name not in allow_empty:
+            # An empty segment, `users//messages`, which a server that merges
+            # slashes reads as another endpoint; or a trailing one, `DELETE
+            # users/`, which is the collection rather than the item.
+            raise ToolValidationError(
+                f"Path parameter '{name}' is empty, which would leave an empty segment in "
+                f"the URL and call a different endpoint. Pass its value; a field whose "
+                f"empty value means something declares Path(allow_empty=True).",
+                errors=[{"loc": (name,), "msg": "an empty value fills no path segment"}],
+            )
         dotted = next((seg for seg in text.split("/") if seg in (".", "..")), None)
         if dotted is not None:
             declared = getattr(tool_input, "charter_declared_name", "") or type(tool_input).__name__

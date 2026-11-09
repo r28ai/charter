@@ -38,9 +38,8 @@ from charter.auth import (
 from charter.execution.executor import (
     ToolExecutor,
     _create_auto_transformer,
-    _dump_like_json,
 )
-from charter.execution.http import call_api
+from charter.execution.http import call_api, wire_value
 
 BASE = "https://api.example.com/"
 
@@ -51,7 +50,8 @@ def _decode_b64url(value: str) -> str:
 
 
 # -----------------------------------------------------
-# _dump_like_json
+# wire_value: a value as the wire carries it (the executor's transformed values
+# and call_api's fields alike; it was _dump_like_json in the executor)
 # -----------------------------------------------------
 
 
@@ -69,10 +69,14 @@ class Inner(BaseModel):
         ([Inner(x=1), Inner(x=2)], [{"x": 1}, {"x": 2}]),
         ({"a": Inner(x=3)}, {"a": {"x": 3}}),
         ([[Inner(x=7)]], [[{"x": 7}]]),
+        ((Inner(x=8),), [{"x": 8}]),
+        ({"q", "c", "k", "a", "x", "f", "m", "z", "b", "t"}, list("abcfkmqtxz")),
+        (frozenset({3, 1, 2}), [1, 2, 3]),
+        (datetime(2026, 11, 9, tzinfo=timezone.utc), "2026-11-09T00:00:00+00:00"),
     ],
 )
-def test_dump_like_json(value, expected):
-    assert _dump_like_json(value) == expected
+def test_wire_value(value, expected):
+    assert wire_value(value) == expected
 
 
 # -----------------------------------------------------

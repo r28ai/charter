@@ -272,13 +272,21 @@ class Path:
     A few APIs take a genuinely multi-segment value — GitHub's file path is the
     example — and those opt in with ``Path(allow_slash=True)``. ``..`` is
     rejected either way; no API has a segment legitimately named that.
+
+    An empty value is refused too: it leaves an empty segment, ``users//messages``,
+    which a server that merges slashes reads as another endpoint, or a trailing
+    one, ``DELETE users/``, which is the collection. The field whose empty value
+    means something opts in with ``Path(allow_empty=True)``: GitHub's file path
+    again, where ``""`` is the repository's root.
     """
 
-    def __init__(self, allow_slash: bool = False) -> None:
+    def __init__(self, allow_slash: bool = False, allow_empty: bool = False) -> None:
         self.allow_slash = allow_slash
+        self.allow_empty = allow_empty
 
     def __repr__(self) -> str:
-        return f"Path(allow_slash={self.allow_slash})" if self.allow_slash else "Path()"
+        options = [f"{name}=True" for name in ("allow_slash", "allow_empty") if getattr(self, name)]
+        return f"Path({', '.join(options)})"
 
 
 class Query:

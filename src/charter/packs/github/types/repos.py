@@ -183,7 +183,8 @@ class ReposGetContentRequest(RepoRequest):
             ),
         ),
         # Genuinely multi-segment: "src/charter/tool.py" is one value, not three.
-        Path(allow_slash=True),
+        # And empty is the root, `contents/`, which GitHub lists (checked live).
+        Path(allow_slash=True, allow_empty=True),
     ]
     ref: Annotated[
         Optional[str],

@@ -680,6 +680,19 @@ async def test_a_directory_listing_reduces_to_its_entries():
 
 
 @respx.mock
+async def test_an_empty_path_lists_the_repository_root():
+    """The one path field whose empty value means something: `contents/` is the
+    root, which GitHub lists. Everywhere else an empty path value is refused."""
+    route = respx.get(f"{API}repos/octocat/hello/contents/").mock(
+        return_value=httpx.Response(200, json=[])
+    )
+    assert await github.repos_get_content.ainvoke(owner="octocat", repo="hello", path="") == []
+    assert route.called
+    with pytest.raises(ToolValidationError, match="'owner' is empty"):
+        await github.repos_get_content.ainvoke(owner="", repo="hello", path="")
+
+
+@respx.mock
 async def test_commit_trimming_flattens_the_nested_commit_object():
     respx.get(f"{API}repos/octocat/hello/commits").mock(
         return_value=httpx.Response(

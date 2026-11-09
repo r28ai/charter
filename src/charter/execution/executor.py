@@ -44,8 +44,10 @@ from charter.execution.http import (
     BodyFormat,
     HTTPMethod,
     call_api,
+    order_sets,
     render_header,
     unwraps_body,
+    wire_value,
 )
 from charter.execution.routes import UrlTemplate
 from charter.observability import CallProbe
@@ -120,17 +122,6 @@ def _loggable(tool_input: BaseModel) -> Dict[str, Any]:
     files = upload_fields(tool_input)
     logged = tool_input.model_dump(exclude_none=True, mode="json", exclude=files)
     return {**logged, **{name: repr(getattr(tool_input, name)) for name in files}}
-
-
-def _dump_like_json(value: Any) -> Any:
-    """Recursively dump BaseModel instances to dict, including in lists and dicts."""
-    if isinstance(value, BaseModel):
-        return value.model_dump(exclude_none=True, mode="json")
-    elif isinstance(value, list):
-        return [_dump_like_json(item) for item in value]
-    elif isinstance(value, dict):
-        return {k: _dump_like_json(v) for k, v in value.items()}
-    return value
 
 
 def _unwrap_optional(field_type: Any) -> Any:
@@ -209,6 +200,7 @@ def _create_auto_transformer(
         data = input_model.model_dump(
             exclude_none=True, mode="json", exclude=upload_fields(input_model)
         )
+        order_sets(input_model, data)
         transformed_fields: Dict[str, Any] = {}
 
         for field_name, field_info in original_schema.model_fields.items():
@@ -282,7 +274,7 @@ def _create_auto_transformer(
             # would carry the value the transform was declared to replace.
             locations = field_locations(field_info)
 
-            transformed_value = _dump_like_json(transformed_value)
+            transformed_value = wire_value(transformed_value)
 
             if not locations:
                 body_override = transformed_value

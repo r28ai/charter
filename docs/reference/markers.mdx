@@ -34,18 +34,25 @@ for the rules and is not sent unless it also carries one.
 
 ```python
 class Path:
-    def __init__(self, allow_slash: bool = False) -> None: ...
+    def __init__(self, allow_slash: bool = False, allow_empty: bool = False) -> None: ...
 ```
 
 Marks a path parameter. The field's key, after `path_case` is applied, must
 match a placeholder in the tool's `url_template` — a field marked
 `Path()` with a name the template does not mention is not sent anywhere.
 
-Legal on any scalar field.
+Legal on a scalar field, or a list of scalars, which is sent comma-joined
+(`/items/a,b`), OpenAPI's only spelling of a list in a path. A `bool` is `true` or
+`false`; a set is its items in sorted order.
 
 <ParamField path="allow_slash" type="bool" default="False">
   Whether the value may span path segments. GitHub's file path is the case that
   needs it: `"src/charter/tool.py"` is one value, not three.
+</ParamField>
+
+<ParamField path="allow_empty" type="bool" default="False">
+  Whether the value may be empty. GitHub's file path is the case again: `""` is
+  the repository's root, `contents/`. Anywhere else an empty value is refused.
 </ParamField>
 
 ### What a path value cannot do
@@ -63,6 +70,11 @@ the URL:
   fragment and add parameters the schema never declared.
 - **`/` is encoded** unless the field declares `allow_slash=True`, which keeps
   each value inside its own segment.
+- **An empty value is refused** unless the field declares `allow_empty=True`. It
+  would leave an empty segment: `users//items` is another endpoint to a server
+  that merges slashes, and `DELETE users/u1/items/` is the collection rather
+  than the item. An empty list is an empty value.
+- **A mapping is refused.** A path has no spelling for one.
 
 Everything legal inside a segment stays literal — a Google Calendar id is an
 email address, a Sheets range is `Sheet1!A1:B2` — so this changes no request

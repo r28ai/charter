@@ -74,7 +74,7 @@ src/charter/
 list is `array_format`, one setting for the query and every urlencoded or
 multipart body: `"repeat"` (`a=x&a=y`, Google, FastAPI), `"bracket"`
 (`a[0]=x`, Stripe), or a list joined into one value, `"comma"` (`a=x,y`, Graph's
-`$select`), `"space"` or `"pipe"`.
+`$select`), `"space"` or `"pipe"`. A list in a path is always comma-joined.
 
 **An endpoint that takes a file.** `body_format="multipart"`, and the file field
 is `Annotated[Upload, Body(), FromContext()]`: the host passes the bytes in

@@ -11,6 +11,13 @@ here, with the migration in the same entry.
 
 ### Changed
 
+- **Breaking: an empty path value is refused**, with a `ToolValidationError`
+  before any request. It left an empty segment: `users//items` is another
+  endpoint to a server that merges slashes, and `DELETE users/u1/items/` is the
+  collection rather than the item. A field whose empty value means something
+  declares `Path(allow_empty=True)`, as GitHub's `repos_get_content.path` now
+  does, where `""` is the repository's root (checked live). No other shipped
+  pack's field has a meaningful empty value.
 - **Tavily's `include_domains_mode` takes `restrict` or `prefer`**, the names
   Tavily documents and names in its own error ("Must be 'restrict' or
   'prefer'"). It was `filter` or `boost`, which Tavily still accepts as the same
@@ -198,6 +205,20 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
   that replaced it, so an array that names none is comma-joined, as Swagger
   defines. What Charter cannot send (an object spelled `form`, a `label` path) is
   reported once per parameter rather than once per operation.
+- **A list or a `bool` in a path went out as Python's text**: `['a', 'b']`, and
+  `True` where Graph's `usedRange(valuesOnly={valuesOnly})` reads `true`. A list
+  is comma-joined, OpenAPI's only spelling of one in a path, and a `bool` is
+  `true` or `false` as in the query, the body and a header. A mapping in a path
+  is refused, and an empty list is an empty value, refused as one.
+- **A set went out as Python's text**, `{'b', 'a'}`, in the path, the query, a
+  form body and a multipart one, and raised a bare `TypeError` from a JSON body,
+  which no adapter catches. It is a list wherever it is sent, a `frozenset` too,
+  with its items sorted: a set iterates in hash order, and a string's hash
+  changes from one process to the next, so the same call sent different bytes
+  each run. That holds inside a nested model too, where pydantic's dump had
+  already made the set a list in hash order. A `frozenset` header is refused, as
+  a `set` one was. No shipped pack has either; a Graph draft has 62 `bool` path
+  parameters.
 - **`openapi_to_pack.py` typed Graph's nullable references as a second type.**
   Graph spells "X or null" as `anyOf` of X and `{type: object, nullable: true}`,
   since OpenAPI 3.0 cannot mark a `$ref` nullable, and the draft read the second

@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import base64
 import json
-from typing import Annotated, Any, Dict, List, Optional
-from urllib.parse import parse_qsl
+from enum import Enum
+from typing import Annotated, Any, Dict, FrozenSet, List, Optional, Set
+from urllib.parse import parse_qs, parse_qsl
 
 import httpx
 import pytest
@@ -1703,6 +1704,30 @@ async def test_a_joined_list_in_a_multipart_body_is_one_part():
     assert b'[{"sku":"x"}]' in body
 
 
+class Ranges(BaseModel):
+    ids: Annotated[List[str], Path()]
+    values_only: Annotated[bool, Path()]
+
+
+@respx.mock
+async def test_a_list_in_a_path_is_comma_joined_and_a_bool_is_spelled_as_json_spells_it():
+    """Python's text for either went out before: `['a', 'b']`, and `True` where
+    Graph's `usedRange(valuesOnly={valuesOnly})` reads `true`."""
+    route = respx.get(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    tool = _tool(
+        args_schema=Ranges,
+        method="GET",
+        url_template="items/{ids}/usedRange(valuesOnly={values_only})",
+    )
+    await tool.ainvoke(ids=["a", "b c"], values_only=True)
+    assert (
+        route.calls[0].request.url.raw_path.decode() == "/items/a,b%20c/usedRange(valuesOnly=true)"
+    )
+    with pytest.raises(ToolValidationError, match="separator between items"):
+        await tool.ainvoke(ids=["a,b"], values_only=False)
+    assert route.call_count == 1
+
+
 def test_an_array_format_charter_does_not_know_is_refused_when_the_tool_is_built():
     """Misspelled, it sent every list as repeated keys."""
     with pytest.raises(DeclarationError, match="array_format='comas'"):
@@ -1735,3 +1760,129 @@ async def test_call_api_refuses_an_array_format_it_does_not_know_too():
 
     with pytest.raises(DeclarationError, match="array_format='comas'"):
         await call_api("GET", "me/messages", Messages(), base_url=BASE, array_format="comas")  # type: ignore[arg-type]
+
+
+# -----------------------------------------------------
+# An empty path value, and a set anywhere
+# -----------------------------------------------------
+
+
+class Item(BaseModel):
+    user: Annotated[str, Path()]
+    item: Annotated[str, Path()]
+
+
+@respx.mock
+@pytest.mark.parametrize("user, item", [("", "i1"), ("u1", "")])
+async def test_an_empty_path_value_is_refused_rather_than_left_an_empty_segment(user, item):
+    """`users//items/i1` is another endpoint to a server that merges slashes, and
+    `DELETE users/u1/items/` is the collection rather than the item."""
+    route = respx.route(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    tool = _tool(args_schema=Item, method="DELETE", url_template="users/{user}/items/{item}")
+    with pytest.raises(ToolValidationError, match="is empty"):
+        await tool.ainvoke(user=user, item=item)
+    with pytest.raises(ToolValidationError, match="is empty"):
+        await _tool(args_schema=Ranges, method="GET", url_template="r/{ids}/{values_only}").ainvoke(
+            ids=[], values_only=True
+        )
+    assert not route.called
+
+
+@respx.mock
+async def test_a_field_whose_empty_value_means_something_opts_in():
+    class Contents(BaseModel):
+        path: Annotated[str, Path(allow_slash=True, allow_empty=True)]
+
+    route = respx.get(f"{BASE}contents/").mock(return_value=httpx.Response(200, json=[]))
+    await _tool(args_schema=Contents, method="GET", url_template="contents/{path}").ainvoke(path="")
+    assert route.called
+    assert (
+        repr(Path(allow_slash=True, allow_empty=True)) == "Path(allow_slash=True, allow_empty=True)"
+    )
+    assert repr(Path()) == "Path()"
+
+
+class Colour(str, Enum):
+    red = "red"
+    blue = "blue"
+
+
+class Labelled(BaseModel):
+    names: Set[str]
+    colours: Set[Colour]
+
+
+class Sets(BaseModel):
+    ids: Annotated[Set[str], Path()]
+    kinds: Annotated[Optional[FrozenSet[int]], Query()] = None
+    by_team: Annotated[Optional[Dict[str, Set[str]]], Query()] = None
+    tags: Annotated[Optional[Set[str]], Body()] = None
+    labels: Annotated[Optional[Labelled], Body()] = None
+
+
+# Ten strings: their hash order changes with every process, and comes out sorted by
+# chance about once in 3.6 million, so only sorting passes these.
+TEN = ["q", "c", "k", "a", "x", "f", "m", "z", "b", "t"]
+SORTED = sorted(TEN)
+
+
+@respx.mock
+@pytest.mark.parametrize("body_format", ["json", "form"])
+async def test_a_set_is_sent_as_a_list_in_one_order_wherever_it_is(body_format):
+    """It went out as Python's text, `%7B'b',%20'a'%7D`, in the path, the query and a
+    form body, and raised a bare TypeError from a JSON one. Sorted, because a set
+    iterates in hash order, which for strings changes from process to process."""
+    route = respx.post(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    await _tool(
+        args_schema=Sets, url_template="teams/{ids}", body_format=body_format, body_case="snake"
+    ).ainvoke(
+        ids=set(TEN),
+        kinds=frozenset({10, 2}),
+        by_team={"core": set(TEN)},
+        tags=set(TEN),
+        labels={"names": set(TEN), "colours": {"red", "blue"}},
+    )
+    request = route.calls[0].request
+    assert request.url.raw_path.decode().startswith(f"/teams/{','.join(SORTED)}?")
+    assert request.url.params.get_list("kinds") == ["2", "10"]
+    assert request.url.params.get_list("by_team[core]") == SORTED
+    if body_format == "json":
+        assert json.loads(request.content) == {
+            "tags": SORTED,
+            "labels": {"names": SORTED, "colours": ["blue", "red"]},
+        }
+    else:
+        form = parse_qs(request.content.decode())
+        assert form == {
+            "tags": SORTED,
+            "labels[names]": SORTED,
+            "labels[colours]": ["blue", "red"],
+        }
+
+
+@respx.mock
+async def test_a_set_inside_a_model_a_format_rewrote_is_in_order_too():
+    """A nested Format sends the model's JSON dump, where pydantic made each set
+    a list in hash order."""
+    from charter import Format
+
+    class Note(BaseModel):
+        text: Annotated[str, Format("base64")]
+        tags: Set[str]
+
+    class Post(BaseModel):
+        note: Annotated[Note, Body()]
+
+    route = respx.post(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    await _tool(args_schema=Post).ainvoke(note={"text": "hi", "tags": set(TEN)})
+    assert json.loads(route.calls[0].request.content) == {
+        "text": base64.b64encode(b"hi").decode(),
+        "tags": SORTED,
+    }
+
+
+def test_a_frozenset_is_refused_as_a_header_as_a_set_is():
+    from charter.execution.http import render_header
+
+    with pytest.raises(DeclarationError, match="takes one value"):
+        render_header("tags", Header("X-Tags"), frozenset({"a"}))
