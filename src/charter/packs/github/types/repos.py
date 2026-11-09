@@ -227,6 +227,14 @@ class ReposListCommitsRequest(RepoRequest, GitHubListRequest):
         ),
         Query(),
     ]
+    committer: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="GitHub username or email address to use to filter by commit committer.",
+        ),
+        Query(),
+    ]
     since: Annotated[
         Optional[datetime],
         Field(

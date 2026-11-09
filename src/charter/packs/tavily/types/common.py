@@ -18,7 +18,7 @@ from charter.types.model import PackModel
 SearchDepth = Literal["advanced", "basic", "fast", "ultra-fast"]
 Topic = Literal["general", "news", "finance"]
 TimeRange = Literal["day", "week", "month", "year", "d", "w", "m", "y"]
-IncludeDomainsMode = Literal["filter", "boost"]
+IncludeDomainsMode = Literal["restrict", "prefer"]
 IncludeAnswer = Union[bool, Literal["basic", "advanced"]]
 IncludeRawContent = Union[bool, Literal["markdown", "text"]]
 ExtractDepth = Literal["basic", "advanced"]

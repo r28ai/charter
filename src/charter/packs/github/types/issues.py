@@ -121,6 +121,31 @@ class IssuesListForRepoRequest(RepoRequest, GitHubListRequest):
         ),
         Query(),
     ]
+    type: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "Can be the name of an issue type. If the string `*` is passed, issues with "
+                "any type are accepted. If the string `none` is passed, issues without type "
+                "are returned."
+            ),
+        ),
+        Query(),
+    ]
+    issue_field_values: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "A comma-separated list of issue field filters in `field_slug:value` format. "
+                "Only issues matching all specified field values are returned. Requires "
+                "issue fields to be enabled for the repository. Issue fields are not "
+                "available for user-owned repositories."
+            ),
+        ),
+        Query(),
+    ]
     sort: Annotated[
         Optional[IssueSort],
         Field("created", description="What to sort results by. Defaults to `created`."),
@@ -157,6 +182,56 @@ class IssuesGetRequest(RepoRequest):
     ]
 
 
+class IssueFieldValue(PackModel):
+    """A value for one of an organization's issue fields.
+
+    API Reference: https://docs.github.com/en/rest/issues/issues#create-an-issue
+    """
+
+    field_id: int = Field(..., description="The ID of the issue field to set")
+    value: Union[str, float, List[str]] = Field(
+        ...,
+        description=(
+            "The value to set for the field. For multi-select fields, provide an array of "
+            "option names."
+        ),
+    )
+
+
+class _Suggestion(PackModel):
+    """What an update can carry beside its value: why, and whether to apply it."""
+
+    rationale: Optional[str] = Field(None, description="Optional reasoning for this choice.")
+    suggest: Optional[bool] = Field(
+        None,
+        description=(
+            "If `true`, the change is stored as a pending suggestion for human review "
+            "rather than applied directly."
+        ),
+    )
+    confidence: Optional[Literal["low", "medium", "high"]] = Field(
+        None, description="The confidence level for this choice."
+    )
+
+
+class IssueFieldValueUpdate(IssueFieldValue, _Suggestion):
+    """An issue field value set on update, optionally as a suggestion for review.
+
+    API Reference: https://docs.github.com/en/rest/issues/issues#update-an-issue
+    """
+
+
+class IssueTypeUpdate(_Suggestion):
+    """The issue type with optional metadata.
+
+    API Reference: https://docs.github.com/en/rest/issues/issues#update-an-issue
+    """
+
+    value: Optional[str] = Field(
+        None, description="The name of the issue type to associate with this issue."
+    )
+
+
 class IssueCreateBody(PackModel):
     """The body of a create-issue request.
 
@@ -176,6 +251,30 @@ class IssueCreateBody(PackModel):
     assignees: Optional[List[str]] = Field(
         None,
         description="Logins for Users to assign to this issue.",
+    )
+    type: Optional[str] = Field(
+        None,
+        description=(
+            "The name of the issue type to associate with this issue. Only users with push "
+            "access can set the type for new issues. The type is silently dropped otherwise."
+        ),
+    )
+    parent_issue_id: Optional[int] = Field(
+        None,
+        description=(
+            "The id of the parent issue to add this issue to as a sub-issue. Only users "
+            "with triage access to both the parent issue's repository and this repository "
+            "can set the parent issue."
+        ),
+    )
+    issue_field_values: Optional[List[IssueFieldValue]] = Field(
+        None,
+        description=(
+            "An array of issue field values to set on this issue. Each field value must "
+            "include the field ID and the value to set. Issue fields are only available "
+            "for organization-owned repositories with the feature enabled. Field values "
+            "are silently dropped otherwise."
+        ),
     )
 
 
@@ -230,6 +329,30 @@ class IssueUpdateBody(PackModel):
         description=(
             "Usernames to assign to this issue. Pass one or more user logins to "
             "*replace* the set of assignees on this issue."
+        ),
+    )
+    type: Optional[Union[str, IssueTypeUpdate]] = Field(
+        None,
+        description=(
+            "The issue type to associate with this issue. Only users with push access can "
+            "set the type for issues. Without push access to the repository, type changes "
+            "are silently dropped."
+        ),
+    )
+    duplicate_issue_id: Optional[int] = Field(
+        None,
+        description=(
+            "The ID of the issue that this issue duplicates, used when marking this issue "
+            "as a duplicate with `status: Duplicate` or `state_reason: duplicate`. The "
+            "issue must exist and be accessible to the authenticated user."
+        ),
+    )
+    issue_field_values: Optional[List[IssueFieldValueUpdate]] = Field(
+        None,
+        description=(
+            "An array of issue field values to set on this issue. Each field value must "
+            "include the field ID and the value to set. Only users with push access can "
+            "set field values for issues."
         ),
     )
 

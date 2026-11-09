@@ -11,6 +11,12 @@ here, with the migration in the same entry.
 
 ### Changed
 
+- **Tavily's `include_domains_mode` takes `restrict` or `prefer`**, the names
+  Tavily documents and names in its own error ("Must be 'restrict' or
+  'prefer'"). It was `filter` or `boost`, which Tavily still accepts as the same
+  two modes (checked live: `boost` behaves as `prefer`), so a call that passed
+  them worked and now has to use the new names.
+
 - **Breaking: `query_format` is now `array_format`**, on `Tool`, both factories and
   `call_api`, and `QueryFormat` is `ArrayFormat`. It says how an API spells a list
   in name=value pairs, and it now governs form and multipart bodies as well as the
@@ -52,7 +58,19 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
   platform and the workspace, the twenty-six that take a file among them. Not
   included: the thirteen operations ElevenLabs deprecates, each of which has a
   replacement in the pack, and the streamed twins of tools that are. Charter now
-  ships 1060 tools across eighteen APIs.
+  ships 1061 tools across eighteen APIs.
+- **What six vendors added since their packs were written**, found by drafting
+  each spec and comparing it with the pack. GitHub: issue `type`, sub-issues
+  (`parent_issue_id`), `duplicate_issue_id` and issue field values, which on an
+  update can carry a rationale, a confidence and `suggest` to leave the change
+  for human review; `committer` on commits, `check_suite_id` on workflow runs,
+  and five secret-scanning filters. Firecrawl: `check_prompt_injection`, the
+  `alexandria` search source with `domain_tools` and `tool_detail`, ad blocking
+  and a location for interact sessions, and `valuable_results` on search
+  feedback. Notion: `notifications` on page and block writes, `markdown_version`,
+  `show_data_source_title`, and `filter_properties` on search. Tavily:
+  `max_age_hours`. Granola: `space_id` on note listings, and `spaces_list` to
+  find one. Luma: a ticket type's `tint_color`.
 - **`openapi_to_pack.py` drafts multipart endpoints**, as `body_format="multipart"`
   with each `format: binary` field an `Upload` marked `FromContext()`, and takes
   **`--token-header`** for a spec that declares its API key as a header parameter
@@ -73,6 +91,8 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
   is withheld; a body that is shared fields beside a `oneOf` is a union rather
   than `Any`; an object schema under an upload media type is read as JSON. New:
   `--drop-param`, and a report of what every operation declares.
+- **Packs that had drifted from their vendors.** Firecrawl gained the `image`
+  parser and the `gov` search category; Luma two themes.
 - **`openapi_to_pack.py` drafted packs that could not be imported** when a model's
   field named a recursive union through an alias, and when two aliases named each
   other (a value that may be a list of values). The first is now resolved like any

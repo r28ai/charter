@@ -45,6 +45,8 @@ __all__ = [
 # https://docs.granola.ai/introduction
 NOTE_ID_PATTERN = r"^not_[a-zA-Z0-9]{14}$"
 FOLDER_ID_PATTERN = r"^fol_[a-zA-Z0-9]{14}$"
+# Case-insensitive, as Granola documents it: `spa_` and `SPA_` are one prefix.
+SPACE_ID_PATTERN = r"^[Ss][Pp][Aa]_[a-zA-Z0-9]{14}$"
 WEBHOOK_ENDPOINT_ID_PATTERN = r"^whe_[a-zA-Z0-9]{14}$"
 
 # One cursor convention across every list endpoint, so its description has one
@@ -102,6 +104,17 @@ class Folder(PackModel):
         Field(
             None,
             description="The ID of the parent folder, or null if the folder is top-level.",
+        ),
+        Mode("response_only"),
+    ]
+    space_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The ID of the space the folder belongs to, or null if it is not in a space "
+                "or the API key cannot access that space."
+            ),
         ),
         Mode("response_only"),
     ]

@@ -1512,6 +1512,8 @@ Theme = Literal[
     "denim-light",
     "banknote-dark",
     "banknote-light",
+    "blueprint-dark",
+    "blueprint-light",
     "life",
     "matrix",
     "particles-bokeh",

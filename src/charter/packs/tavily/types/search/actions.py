@@ -75,6 +75,26 @@ class SearchRequest(PackModel):
         ),
         Body(),
     ]
+    max_age_hours: Annotated[
+        Optional[int],
+        Field(
+            None,
+            ge=-1,
+            le=720,
+            description=(
+                "The maximum age in hours of Tavily's cached copy of each result. Unset "
+                "(default): Tavily serves cached copies and fetches pages live as "
+                "needed. `1` to `720` (30 days): only return a cached copy fetched within "
+                "that many hours. `0`: always fetch the page live. `-1`: never fetch live. "
+                "Lower values do not cost more credits, but fetching live adds latency. "
+                "Results whose cached copy is too old and can't be fetched live are left "
+                "out, so you may get fewer than `max_results`. On non-paying plans, live "
+                "fetching is best-effort. While Tavily is under heavy load, requests that "
+                "set `max_age_hours` may be refused with `434 Flex tier capacity exceeded`."
+            ),
+        ),
+        Body(),
+    ]
     topic: Annotated[
         Optional[Topic],
         Field(
@@ -202,7 +222,13 @@ class SearchRequest(PackModel):
         Optional[IncludeDomainsMode],
         Field(
             None,
-            description=("How `include_domains` is applied. Requires `include_domains` to be set."),
+            description=(
+                "Controls how `include_domains` is applied. `restrict` limits results to only "
+                "the listed domains. `prefer` also searches the rest of the web, so results "
+                "outside `include_domains` can still surface, rather than excluding them. "
+                "Defaults to `restrict`, so `include_domains` acts as a hard filter unless set "
+                "to `prefer`. Setting it without `include_domains` returns a 400 error."
+            ),
         ),
         Body(),
     ]

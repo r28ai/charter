@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 R28 AI, Inc.
 # SPDX-License-Identifier: Apache-2.0
 
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
 from pydantic import Field
 
@@ -21,6 +21,33 @@ class ScrapeRequest(ScrapeOptionsMixin):
     url: Annotated[
         str,
         Field(..., description="The URL to scrape"),
+        Body(),
+    ]
+    domain_tools: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "When true on an ordinary URL scrape, `data.tools` lists tool contracts "
+                "matched to the scraped page's domain (same `DiscoveredTool` shape as "
+                "search). Requires the team's Alexandria access to be enabled and no zero "
+                "data retention (403 otherwise). Free."
+            ),
+        ),
+        Body(),
+    ]
+    tool_detail: Annotated[
+        Optional[Literal["compact", "summary", "full"]],
+        Field(
+            None,
+            description=(
+                "How much of each tool contract to return in `data.tools` when "
+                "`domainTools` is true. `compact` returns only `provider`, `capability`, "
+                "and `description`. `summary` returns the full tool entry without `options` "
+                "and `response`. `full` also returns `options`, `response`, and `examples`. "
+                "If you omit it, tools are returned as with `summary`."
+            ),
+        ),
         Body(),
     ]
     zero_data_retention: Annotated[

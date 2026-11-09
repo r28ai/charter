@@ -20,6 +20,22 @@ result = asyncio.run(notion.pages_create.ainvoke({"body": ...}))
   Requires `Insert content`.
 </Note>
 
+<Warning>
+  This tool's JSON schema is 20 KB, because `body.children` carries 45 kinds of edit behind one method.
+  That is more context than most tasks. Narrow it at the call site
+  with [`Tool.derived`](/reference/tool#tool-derived):
+
+  ```python
+  narrowed = notion.pages_create.derived(
+      name="pages_create_narrowed",
+      keep={"body.children.object", "body.children.type", "body.children.code"},
+  )
+  ```
+
+  Three of the 45 are kept here. Which ones your agent needs is yours to pick. The tool underneath is unchanged.
+  See [Projections](/tools/projections).
+</Warning>
+
 ## Query parameters
 
 <div className="reference-table">

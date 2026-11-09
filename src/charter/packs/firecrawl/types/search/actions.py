@@ -14,6 +14,7 @@ __all__ = [
     "SearchCategory",
     "SearchRequest",
     "ValuableSource",
+    "ValuableResult",
     "MissingContent",
     "SearchFeedbackRequest",
 ]
@@ -26,7 +27,7 @@ class SearchSource(PackModel):
     """
 
     type_: Annotated[
-        Literal["web", "images", "news"],
+        Literal["web", "images", "news", "alexandria"],
         Field(..., alias="type", description="The source type to search."),
     ]
     tbs: Optional[str] = Field(
@@ -50,7 +51,7 @@ class SearchCategory(PackModel):
     """
 
     type_: Annotated[
-        Literal["developer", "research", "pdf"],
+        Literal["developer", "gov", "research", "pdf"],
         Field(..., alias="type", description="The category type to filter results by."),
     ]
 
@@ -77,18 +78,22 @@ class SearchRequest(PackModel):
         Body(),
     ]
     sources: Annotated[
-        Optional[List[Union[Literal["web", "images", "news"], SearchSource]]],
+        Optional[List[Union[Literal["web", "images", "news", "alexandria"], SearchSource]]],
         Field(
             None,
             description=(
                 "Sources to search. Strings or objects. The documented default is ['web']; "
-                "objects add source-specific options such as tbs and location."
+                "objects add source-specific options such as tbs and location. The "
+                "`alexandria` source returns tool contracts discovered from the Alexandria "
+                "catalogue in `data.tools` instead of search results; it is free and is never "
+                "counted in `creditsUsed`. Requires the team's Alexandria access to be "
+                "enabled (403 otherwise)."
             ),
         ),
         Body(),
     ]
     categories: Annotated[
-        Optional[List[Union[Literal["developer", "research", "pdf"], SearchCategory]]],
+        Optional[List[Union[Literal["developer", "gov", "research", "pdf"], SearchCategory]]],
         Field(
             None,
             description=(
@@ -169,6 +174,32 @@ class SearchRequest(PackModel):
         Body(),
         WireName("ignoreInvalidURLs"),
     ]
+    domain_tools: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Include tool contracts whose provider matches the domains of the returned "
+                "web results. Defaults to on when `alexandria` is among the sources; set "
+                "`false` to disable, or `true` alone to add domain-matched tools beside "
+                "ordinary web results. Free."
+            ),
+        ),
+        Body(),
+    ]
+    tool_detail: Annotated[
+        Optional[Literal["compact", "summary", "full"]],
+        Field(
+            None,
+            description=(
+                "How much of each tool contract to return in `data.tools`. `compact` returns "
+                "only `provider`, `capability`, and `description`. `summary` returns the "
+                "full tool entry without `options` and `response`. `full` also returns "
+                "`options`, `response`, and `examples`."
+            ),
+        ),
+        Body(),
+    ]
     highlights: Annotated[
         Optional[bool],
         Field(
@@ -206,6 +237,18 @@ class ValuableSource(PackModel):
     )
 
 
+class ValuableResult(PackModel):
+    """A useful result, addressed by the group it appears in and its position there."""
+
+    source: Literal["web", "images", "news"] = Field(
+        ..., description="The `data` group the result appears in."
+    )
+    position: int = Field(
+        ..., ge=1, le=100, description="The result's 1-indexed position within its group."
+    )
+    reason: Optional[str] = Field(None, max_length=1000, description="Why it was useful.")
+
+
 class MissingContent(PackModel):
     """Content the search results failed to cover."""
 
@@ -232,6 +275,22 @@ class SearchFeedbackRequest(PackModel):
     valuable_sources: Annotated[
         Optional[List[ValuableSource]],
         Field(None, max_length=50, description="Sources that were especially useful."),
+        Body(),
+    ]
+    valuable_results: Annotated[
+        Optional[List[ValuableResult]],
+        Field(
+            None,
+            max_length=50,
+            description=(
+                "Results that were useful, each addressed by the `data` group it appears in "
+                "and its 1-indexed position within that group. Results are returned grouped "
+                "(`data.web`, `data.images`, `data.news`) and each group is numbered from 1 "
+                "independently, so `source` is required. List every useful result; unlisted "
+                "results are treated as not useful. Positions beyond what the group actually "
+                "returned are ignored."
+            ),
+        ),
         Body(),
     ]
     missing_content: Annotated[

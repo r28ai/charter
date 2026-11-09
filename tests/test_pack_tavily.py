@@ -116,7 +116,7 @@ def test_search_rejects_include_domains_mode_without_domains():
     from charter.packs.tavily.types.search.actions import SearchRequest
 
     with pytest.raises(ValueError, match="include_domains"):
-        SearchRequest(query="test", include_domains_mode="filter")
+        SearchRequest(query="test", include_domains_mode="restrict")
 
 
 def test_every_tool_llm_schema_builds():
@@ -366,7 +366,7 @@ async def test_include_domains_mode_reaches_the_wire_with_domains():
     await tavily.search.ainvoke(
         query="ai",
         include_domains=["example.com"],
-        include_domains_mode="filter",
+        include_domains_mode="restrict",
         country="united states",
         topic="general",
     )
@@ -374,7 +374,7 @@ async def test_include_domains_mode_reaches_the_wire_with_domains():
     assert json.loads(route.calls[0].request.content) == {
         "query": "ai",
         "include_domains": ["example.com"],
-        "include_domains_mode": "filter",
+        "include_domains_mode": "restrict",
         "country": "united states",
         "topic": "general",
     }
@@ -438,7 +438,7 @@ async def test_llm_camel_arguments_reach_the_wire_as_snake():
         query="ai",
         includeRawContent="text",
         maxResults=3,
-        includeDomainsMode="filter",
+        includeDomainsMode="restrict",
         includeDomains=["example.com"],
     )
 
@@ -446,7 +446,7 @@ async def test_llm_camel_arguments_reach_the_wire_as_snake():
         "query": "ai",
         "include_raw_content": "text",
         "max_results": 3,
-        "include_domains_mode": "filter",
+        "include_domains_mode": "restrict",
         "include_domains": ["example.com"],
     }
 

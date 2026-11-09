@@ -38,6 +38,7 @@ result = asyncio.run(firecrawl.search_feedback.ainvoke({"jobId": ..., "rating": 
 | --- | --- | --- |
 | `rating` <span className="required" title="required">*</span> | `"good" \| "partial" \| "bad"` | Overall rating for the search results. |
 | `valuableSources` | [ValuableSource](/packs/firecrawl/search/objects#valuablesource)[] | Sources that were especially useful. <span className="field-constraints">max 50 items</span> |
+| `valuableResults` | [ValuableResult](/packs/firecrawl/search/objects#valuableresult)[] | Results that were useful, each addressed by the `data` group it appears in and its 1-indexed position within that group. Results are returned grouped (`data.web`, `data.images`, `data.news`) and each group is numbered from 1 independently, so `source` is required. List every useful result; unlisted results are treated as not useful. Positions beyond what the group actually returned are ignored. <span className="field-constraints">max 50 items</span> |
 | `missingContent` | [MissingContent](/packs/firecrawl/search/objects#missingcontent)[] | Topics or content missing from the results. <span className="field-constraints">max 20 items</span> |
 | `querySuggestions` | `string` | Suggested alternative queries. <span className="field-constraints">max length 2000</span> |
 | `origin` | `string` | Origin label for the feedback. The server applies 'api' when this is absent. |

@@ -25,6 +25,7 @@ The body of a create-database request.
 | `databaseType` | `"tasks" \| "projects" \| "skills"` | Create a database with Notion's canonical schema for tasks, projects or skills. When `title` is absent the database is named after the type. |
 | `icon` | [Icon](/packs/notion/pages/objects#icon) | The database's icon. |
 | `cover` | [Cover](/packs/notion/pages/objects#cover) | The database's cover image. |
+| `showDataSourceTitle` | `boolean` | Whether to show the data source title above the database's views. Matches the Show data source title toggle in the Notion app. Defaults to true. Full-page databases with one data source don't show this title. |
 
 </div>
 
@@ -256,6 +257,7 @@ The body of an update-database request.
 | `cover` | [Cover](/packs/notion/pages/objects#cover) | The database's cover image. |
 | `inTrash` | `boolean` | Whether the database is in the trash. False restores it. |
 | `isLocked` | `boolean` | Whether the database is locked against editing in the Notion app. It does not block writes through the API. |
+| `showDataSourceTitle` | `boolean` | Whether to show the data source title above the database's views. Matches the Show data source title toggle in the Notion app. If not provided, the setting will not be updated. |
 
 </div>
 

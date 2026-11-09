@@ -36,7 +36,7 @@ from charter.packs.github.types.common import (
     RepoRequest,
     SortDirection,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, ConflictsWith, Gloss, Path, Query
 from charter.types.model import PackModel
 
 __all__ = [
@@ -710,6 +710,77 @@ class SecretScanningListAlertsRequest(RepoRequest, GitHubListRequest):
     is_multi_repo: Annotated[
         Optional[bool],
         Field(None, description="Only alerts for secrets detected in more than one repository."),
+        Query(),
+    ]
+    providers: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "A comma-separated list of provider slugs to filter by. Provider slugs use "
+                "lowercase with underscores (e.g., `github_secret_scanning`, `clojars`). You "
+                "can find the provider slug in the `provider_slug` field of each alert. "
+                "Cannot be combined with the `exclude_providers` parameter."
+            ),
+        ),
+        Query(),
+        ConflictsWith("exclude_providers"),
+    ]
+    exclude_providers: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "A comma-separated list of provider slugs to exclude from the results. "
+                "Provider slugs use lowercase with underscores (e.g., "
+                "`github_secret_scanning`, `clojars`). You can find the provider slug in the "
+                "`provider_slug` field of each alert. Cannot be combined with the "
+                "`providers` parameter."
+            ),
+        ),
+        Query(),
+    ]
+    is_bypassed: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "A boolean value (`true` or `false`) indicating whether to filter alerts by "
+                "their push protection bypass status. When set to `true`, only alerts that "
+                "were created because a push protection rule was bypassed will be returned. "
+                "When set to `false`, only alerts that were not caused by a push protection "
+                "bypass will be returned."
+            ),
+        ),
+        Query(),
+    ]
+    included_metadata: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "A comma-separated list of metadata fields to filter alerts by. Only alerts "
+                "that have all of the specified metadata fields attached will be returned. "
+                "Possible values are: `owner-email`, `owner-id`, `owner-name`, `secret-id`, "
+                "`secret-name`, `secret-issued-date`, `secret-expiration-date`, "
+                "`organization-name`, `organization-id`, `last-used-date`, and "
+                "`has-organization-access`."
+            ),
+        ),
+        Query(),
+    ]
+    owner_email_hash: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "Filters alerts to only those whose attached `owner_email` metadata field "
+                "matches the provided value. The value must be the lowercase hex-encoded "
+                "SHA-256 hash of the email address to match (for example, the SHA-256 of "
+                "`user@example.com`). Only alerts that have an `owner_email` metadata value "
+                "whose SHA-256 hash equals this parameter are returned."
+            ),
+        ),
         Query(),
     ]
     sort: Annotated[

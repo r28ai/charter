@@ -29,6 +29,7 @@ from charter.types import Mode, Query
 from charter.types.model import PackModel
 
 __all__ = [
+    "PageWriteNotifications",
     "NotionColor",
     "SelectColor",
     "Annotations",
@@ -147,6 +148,22 @@ def exactly_one_of(model: Any, discriminator: str, variants: tuple) -> Any:
 # -----------------------------------------------------
 # Rich text
 # -----------------------------------------------------
+
+
+class PageWriteNotifications(PackModel):
+    """Whether Notion notifies people about a write.
+
+    API Reference: https://developers.notion.com/reference/post-page
+    """
+
+    mode: Literal["default", "silent"] = Field(
+        ...,
+        description=(
+            '"silent" skips page update notifications, @mention notifications, and '
+            'notifications to people added to a Person property; "default" is the '
+            "standard behavior."
+        ),
+    )
 
 
 class Annotations(PackModel):

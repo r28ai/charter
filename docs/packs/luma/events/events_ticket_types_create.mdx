@@ -31,6 +31,7 @@ result = asyncio.run(luma.events_ticket_types_create.ainvoke({"eventId": ..., "n
 | `validEndAt` | `string` | ISO 8601 Datetime. For example, 2022-10-19T03:27:13.673Z ISO 8601 Date. For example, 2025-09-01 |
 | `maxCapacity` | `number` | The most tickets of this type that can be issued. |
 | `maxPerGuest` | `number` | Luma Pro calendars only. The most tickets of this type each guest can hold, across all their registrations. `null` means no limit. |
+| `tintColor` | `string` | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. It themes the guest's ticket and wallet pass. Setting the first color on an event needs a Luma Pro calendar; once any ticket type on the event has a color, the rest can be colored too. `null` removes it. |
 | `type` <span className="required" title="required">*</span> | `"free" \| "paid"` | `free`, or `paid` with a price in `cents`. Paid ticket types need the calendar's Stripe account connected. |
 | `cents` | `integer` | Price in the currency's minor unit (e.g. 2500 for $25.00). Required for paid ticket types. <span className="field-constraints">≥ 0; ≤ 9007199254740991</span> |
 | `currency` | `string` | ISO 4217 currency code like `usd`. Required for paid ticket types. |

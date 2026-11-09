@@ -16,6 +16,7 @@ from .common import (
     CURSOR_DESCRIPTION,
     FOLDER_ID_PATTERN,
     NOTE_ID_PATTERN,
+    SPACE_ID_PATTERN,
     WEBHOOK_ENDPOINT_ID_PATTERN,
     CursorPage,
     Folder,
@@ -38,6 +39,7 @@ from .notes.models import (
     Note,
     NoteSummary,
 )
+from .spaces.actions import SpacesListRequest
 from .webhooks.actions import (
     WebhookEndpointsCreateRequest,
     WebhookEndpointsDeleteRequest,
@@ -58,6 +60,7 @@ __all__ = [
     "CURSOR_DESCRIPTION",
     "FOLDER_ID_PATTERN",
     "NOTE_ID_PATTERN",
+    "SPACE_ID_PATTERN",
     "WEBHOOK_ENDPOINT_ID_PATTERN",
     "CursorPage",
     "Folder",
@@ -76,6 +79,7 @@ __all__ = [
     "NoteSummary",
     # folders
     "FoldersListRequest",
+    "SpacesListRequest",
     "ListFoldersOutput",
     # audit
     "AuditListRequest",

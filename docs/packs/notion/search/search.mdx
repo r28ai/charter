@@ -20,6 +20,16 @@ result = asyncio.run(notion.search.ainvoke({}))
   Requires `Read content`. Pages by cursor: `next_cursor` is sent back as `body.start_cursor`.
 </Note>
 
+## Query parameters
+
+<div className="reference-table">
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `filterProperties` | `string`[] | Property names or IDs to include in each page's `properties` object. Other properties are left out. Pages that aren't in a data source always return only `title`. Search skips names or IDs that don't exist on a page. |
+
+</div>
+
 ## Body
 
 <div className="reference-table">

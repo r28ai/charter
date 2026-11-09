@@ -7,7 +7,7 @@ description: "Every object and enum the Search tools accept."
 
 ## Model tree
 
-<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#searchsource">SearchSource</a></div><div className="tree-node"><a href="#searchcategory">SearchCategory</a></div><div className="tree-node"><a href="#scrapeoptionsnested">ScrapeOptionsNested</a><div className="tree-children"><div className="tree-node"><a href="#format">Format</a><div className="tree-children"><div className="tree-node"><a href="#viewport">Viewport</a></div></div></div><div className="tree-node"><a href="#pdfparser">PdfParser</a></div><div className="tree-node"><a href="#action">Action</a><div className="tree-children"><div className="tree-node"><a href="#viewport">Viewport</a></div></div></div><div className="tree-node"><a href="#scrapelocation">ScrapeLocation</a></div><div className="tree-node"><a href="#redactpiioptions">RedactPIIOptions</a></div><div className="tree-node"><a href="#browserprofile">BrowserProfile</a></div><div className="tree-node"><a href="#threatprotectionoverride">ThreatProtectionOverride</a></div><div className="tree-node"><a href="#auditmetadata">AuditMetadata</a></div></div></div><div className="tree-node"><a href="#threatprotectionoverride">ThreatProtectionOverride</a></div><div className="tree-node"><a href="#valuablesource">ValuableSource</a></div><div className="tree-node"><a href="#missingcontent">MissingContent</a></div></div></div>
+<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#searchsource">SearchSource</a></div><div className="tree-node"><a href="#searchcategory">SearchCategory</a></div><div className="tree-node"><a href="#scrapeoptionsnested">ScrapeOptionsNested</a><div className="tree-children"><div className="tree-node"><a href="#format">Format</a><div className="tree-children"><div className="tree-node"><a href="#viewport">Viewport</a></div></div></div><div className="tree-node"><a href="#pdfparser">PdfParser</a></div><div className="tree-node"><a href="#imageparser">ImageParser</a></div><div className="tree-node"><a href="#action">Action</a><div className="tree-children"><div className="tree-node"><a href="#viewport">Viewport</a></div></div></div><div className="tree-node"><a href="#scrapelocation">ScrapeLocation</a></div><div className="tree-node"><a href="#redactpiioptions">RedactPIIOptions</a></div><div className="tree-node"><a href="#browserprofile">BrowserProfile</a></div><div className="tree-node"><a href="#threatprotectionoverride">ThreatProtectionOverride</a></div><div className="tree-node"><a href="#auditmetadata">AuditMetadata</a></div></div></div><div className="tree-node"><a href="#threatprotectionoverride">ThreatProtectionOverride</a></div><div className="tree-node"><a href="#valuablesource">ValuableSource</a></div><div className="tree-node"><a href="#valuableresult">ValuableResult</a></div><div className="tree-node"><a href="#missingcontent">MissingContent</a></div></div></div>
 
 ## SearchSource
 
@@ -17,7 +17,7 @@ A source to search. Determines which result arrays appear in the response.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `type` <span className="required" title="required">*</span> | `"web" \| "images" \| "news"` | The source type to search. |
+| `type` <span className="required" title="required">*</span> | `"web" \| "images" \| "news" \| "alexandria"` | The source type to search. |
 | `tbs` | `string` | Time-based search parameter for web sources. Supports predefined time ranges (qdr:h, qdr:d, qdr:w, qdr:m, qdr:y), custom date ranges (cdr:1,cd_min:MM/DD/YYYY,cd_max:MM/DD/YYYY), and sort by date (sbd:1). |
 | `location` | `string` | Location parameter for web sources (e.g. San Francisco,California,United States). |
 
@@ -31,7 +31,7 @@ A category to filter search results by.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `type` <span className="required" title="required">*</span> | `"developer" \| "research" \| "pdf"` | The category type to filter results by. |
+| `type` <span className="required" title="required">*</span> | `"developer" \| "gov" \| "research" \| "pdf"` | The category type to filter results by. |
 
 </div>
 
@@ -55,11 +55,12 @@ Nested scrape options used by search, crawl, and monitor targets.
 | `mobile` | `boolean` | Emulate scraping from a mobile device. |
 | `skipTlsVerification` | `boolean` | Skip TLS certificate verification when making requests. |
 | `timeout` | `integer` | Timeout in milliseconds. The server applies 60000 when this is absent. <span className="field-constraints">≥ 1000; ≤ 300000</span> |
-| `parsers` | `string` \| [PdfParser](#pdfparser)[] | Controls how files are processed during scraping. |
+| `parsers` | `"pdf" \| "image"` \| [PdfParser](#pdfparser) \| [ImageParser](#imageparser)[] | Controls how files are processed during scraping. Each item is a parser name (`"pdf"` or `"image"`) or a parser object. Both parsers are on by default. |
 | `actions` | [Action](#action)[] | Actions to perform on the page before grabbing the content. |
 | `location` | [ScrapeLocation](#scrapelocation) | Location settings for the request. |
 | `removeBase64Images` | `boolean` | Removes all base64 images from the markdown output. |
 | `blockAds` | `boolean` | Enables ad-blocking and cookie popup blocking. |
+| `checkPromptInjection` | `boolean` | When enabled, scans the page content for prompt injection attempts before any LLM-backed format (such as json, summary or question) runs. Works with any format except rawBase64. If an injection is detected, the request fails with a 403 and error code SCRAPE_PROMPT_INJECTION_DETECTED. Adds 4 credits when the check runs. If the check cannot scan all of the content, the scrape continues with a warning and the check is not billed. |
 | `proxy` | `"basic" \| "enhanced" \| "auto"` | Specifies the type of proxy to use. |
 | `storeInCache` | `boolean` | If true, the page will be stored in the Firecrawl index and cache. |
 | `lockdown` | `boolean` | Serve from cache only and never make an outbound request. On miss, returns 404 SCRAPE_LOCKDOWN_CACHE_MISS. |
@@ -113,12 +114,24 @@ PDF parser configuration. The parsers list also accepts the bare string 'pdf'.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `type` <span className="required" title="required">*</span> | `string` | The parser type. Currently only 'pdf' is supported. |
+| `type` <span className="required" title="required">*</span> | `string` | The parser type. |
 | `mode` | `"fast" \| "auto" \| "ocr"` | PDF parsing mode. 'fast': text-based extraction only. 'auto': fast first, OCR fallback. 'ocr': OCR on every page. The server applies 'auto' when this is absent. |
 | `maxPages` | `integer` | Maximum number of pages to parse from the PDF. <span className="field-constraints">≥ 1; ≤ 10000</span> |
 | `pages` | `boolean` | Include physical per-page markdown alongside the document markdown. |
 | `blocks` | `boolean` | Include per-page typed layout blocks alongside the document markdown. |
 | `pageMarkers` | `boolean` | Annotate page breaks in the document markdown. |
+
+</div>
+
+## ImageParser
+
+Image OCR parser. It has no options. The PDF options (`mode`, `maxPages`, `pages`, `blocks`, `pageMarkers`) do not apply to images.
+
+<div className="reference-table">
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `type` <span className="required" title="required">*</span> | `string` | The parser type. |
 
 </div>
 
@@ -226,6 +239,20 @@ A search result source marked as valuable in feedback.
 | --- | --- | --- |
 | `url` <span className="required" title="required">*</span> | `string` | URL of the valuable source. |
 | `reason` | `string` | Why this source was valuable. <span className="field-constraints">max length 1000</span> |
+
+</div>
+
+## ValuableResult
+
+A useful result, addressed by the group it appears in and its position there.
+
+<div className="reference-table">
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `source` <span className="required" title="required">*</span> | `"web" \| "images" \| "news"` | The `data` group the result appears in. |
+| `position` <span className="required" title="required">*</span> | `integer` | The result's 1-indexed position within its group. <span className="field-constraints">≥ 1; ≤ 100</span> |
+| `reason` | `string` | Why it was useful. <span className="field-constraints">max length 1000</span> |
 
 </div>
 

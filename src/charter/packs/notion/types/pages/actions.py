@@ -17,6 +17,7 @@ from charter.packs.notion.types.blocks.models import Block
 from charter.packs.notion.types.common import (
     Cover,
     Icon,
+    PageWriteNotifications,
     Parent,
     Position,
     Template,
@@ -129,6 +130,26 @@ class PageCreateBody(PackModel):
             "finished page."
         ),
     )
+    markdown_version: Optional[Literal["v1", "v2"]] = Field(
+        None,
+        description=(
+            "The Markdown syntax to use. `v2` is Notion-flavored Markdown and is "
+            "recommended. `v1` is enhanced markdown. It's deprecated. It's the default on "
+            "current Notion-Versions. The next Notion-Version rejects `v1` with a `400` "
+            "`validation_error`."
+        ),
+    )
+    notifications: Optional[PageWriteNotifications] = Field(
+        None,
+        description=(
+            "Controls the notifications Notion sends people about this change. Set mode "
+            'to "silent" to skip page update notifications, @mention notifications, and '
+            'notifications to people added to a Person property, or "default" to use the '
+            "standard behavior. Database automations, reminders, and connection webhooks "
+            "still work as usual. Page history, page activity, and workspace audit logs "
+            "still record the change."
+        ),
+    )
 
 
 class PagesCreateRequest(PackModel):
@@ -211,6 +232,17 @@ class PageUpdateBody(PackModel):
     template: Optional[Template] = Field(None, description="A template to apply to the page.")
     erase_content: Optional[bool] = Field(
         None, description="Whether to delete every block on the page."
+    )
+    notifications: Optional[PageWriteNotifications] = Field(
+        None,
+        description=(
+            "Controls the notifications Notion sends people about this change. Set mode "
+            'to "silent" to skip page update notifications, @mention notifications, and '
+            'notifications to people added to a Person property, or "default" to use the '
+            "standard behavior. Database automations, reminders, and connection webhooks "
+            "still work as usual. Page history, page activity, and workspace audit logs "
+            "still record the change."
+        ),
     )
 
 
@@ -306,6 +338,19 @@ class PagesRetrieveMarkdownRequest(PackModel):
             description=(
                 "Whether to include the transcript of a meeting notes block in the "
                 "rendered Markdown."
+            ),
+        ),
+        Query(),
+    ]
+    markdown_version: Annotated[
+        Optional[Literal["v1", "v2"]],
+        Field(
+            None,
+            description=(
+                "The Markdown syntax to use. `v2` is Notion-flavored Markdown and is "
+                "recommended. `v1` is enhanced markdown. It's deprecated. It's the default on "
+                "current Notion-Versions. The next Notion-Version rejects `v1` with a `400` "
+                "`validation_error`."
             ),
         ),
         Query(),

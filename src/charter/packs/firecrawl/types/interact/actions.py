@@ -16,6 +16,7 @@ from charter.types import Body, Path, Query
 from charter.types.model import PackModel
 
 __all__ = [
+    "InteractLocation",
     "InteractCreateRequest",
     "InteractExecuteRequest",
     "InteractListRequest",
@@ -35,6 +36,16 @@ class InteractProfile(PackModel):
     save_changes: Optional[bool] = Field(
         None,
         description="When true, browser state is saved back to the profile on close. The server applies true when this is absent.",
+    )
+
+
+class InteractLocation(PackModel):
+    """Country the session browses from. Defaults to the US. Sessions started from a scrape
+    with interact use the scrape's location."""
+
+    country: str = Field(
+        ...,
+        description="ISO 3166-1 alpha-2 country code, such as `GB` or `DE`. Case-insensitive.",
     )
 
 
@@ -75,6 +86,28 @@ class InteractCreateRequest(PackModel):
     profile: Annotated[
         Optional[InteractProfile],
         Field(None, description="Enable persistent storage across interact sessions."),
+        Body(),
+    ]
+    block_ads: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Enable ad and cookie popup blocking, as in scrape. Sessions started from a "
+                "scrape with interact use the scrape's blockAds."
+            ),
+        ),
+        Body(),
+    ]
+    location: Annotated[
+        Optional[InteractLocation],
+        Field(
+            None,
+            description=(
+                "Country the session browses from. Defaults to the US. Sessions started "
+                "from a scrape with interact use the scrape's location."
+            ),
+        ),
         Body(),
     ]
 

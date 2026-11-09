@@ -38,11 +38,12 @@ result = asyncio.run(firecrawl.batch_scrape.ainvoke({"urls": ...}))
 | `mobile` | `boolean` | Emulate scraping from a mobile device. |
 | `skipTlsVerification` | `boolean` | Skip TLS certificate verification when making requests. |
 | `timeout` | `integer` | Timeout in milliseconds. The server applies 60000 when this is absent. <span className="field-constraints">≥ 1000; ≤ 300000</span> |
-| `parsers` | `string` \| [PdfParser](/packs/firecrawl/search/objects#pdfparser)[] | Controls how files are processed during scraping. |
+| `parsers` | `"pdf" \| "image"` \| [PdfParser](/packs/firecrawl/search/objects#pdfparser) \| [ImageParser](/packs/firecrawl/search/objects#imageparser)[] | Controls how files are processed during scraping. Each item is a parser name (`"pdf"` or `"image"`) or a parser object. Both parsers are on by default. |
 | `actions` | [Action](/packs/firecrawl/search/objects#action)[] | Actions to perform on the page before grabbing the content. |
 | `location` | [ScrapeLocation](/packs/firecrawl/search/objects#scrapelocation) | Location settings for the request. |
 | `removeBase64Images` | `boolean` | Removes all base64 images from the markdown output. |
 | `blockAds` | `boolean` | Enables ad-blocking and cookie popup blocking. |
+| `checkPromptInjection` | `boolean` | When enabled, scans the page content for prompt injection attempts before any LLM-backed format (such as json, summary or question) runs. Works with any format except rawBase64. If an injection is detected, the request fails with a 403 and error code SCRAPE_PROMPT_INJECTION_DETECTED. Adds 4 credits when the check runs. If the check cannot scan all of the content, the scrape continues with a warning and the check is not billed. |
 | `proxy` | `"basic" \| "enhanced" \| "auto"` | Specifies the type of proxy to use. |
 | `storeInCache` | `boolean` | If true, the page will be stored in the Firecrawl index and cache. |
 | `lockdown` | `boolean` | Serve from cache only and never make an outbound request. On miss, returns 404 SCRAPE_LOCKDOWN_CACHE_MISS. |

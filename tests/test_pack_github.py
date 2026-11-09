@@ -2396,6 +2396,17 @@ def test_no_tool_offers_the_model_a_field_github_does_not_accept():
         "issue",
         "head_repo",
         "maintainer_can_modify",
+        # Issue types, sub-issues and issue fields, as GitHub's description had them
+        # on 2026-11-04: a field value and a type change can each carry why, how
+        # sure, and whether to apply it or leave it as a suggestion for review.
+        "parent_issue_id",
+        "duplicate_issue_id",
+        "issue_field_values",
+        "field_id",
+        "value",
+        "rationale",
+        "suggest",
+        "confidence",
     }
     # The two declared departures, each argued for where it is made.
     allowed = {

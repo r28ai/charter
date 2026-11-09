@@ -111,7 +111,7 @@ async def test_search_include_domains_restricts_hosts():
     result = await tavily.search.ainvoke(
         query="IANA example domain",
         include_domains=["example.com"],
-        include_domains_mode="filter",
+        include_domains_mode="restrict",
         max_results=3,
         search_depth="basic",
         include_answer=False,

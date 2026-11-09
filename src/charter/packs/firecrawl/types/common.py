@@ -122,7 +122,7 @@ class PdfParser(PackModel):
 
     type_: Annotated[
         Literal["pdf"],
-        Field(..., alias="type", description="The parser type. Currently only 'pdf' is supported."),
+        Field(..., alias="type", description="The parser type."),
     ]
     mode: Optional[Literal["fast", "auto", "ocr"]] = Field(
         None,
@@ -152,7 +152,20 @@ class PdfParser(PackModel):
     )
 
 
-ParserItem = Union[Literal["pdf"], PdfParser]
+class ImageParser(PackModel):
+    """Image OCR parser. It has no options. The PDF options (`mode`, `maxPages`, `pages`,
+    `blocks`, `pageMarkers`) do not apply to images.
+
+    The parsers list also accepts the bare string 'image'.
+    """
+
+    type_: Annotated[
+        Literal["image"],
+        Field(..., alias="type", description="The parser type."),
+    ]
+
+
+ParserItem = Union[Literal["pdf", "image"], PdfParser, ImageParser]
 
 
 class Action(PackModel):
@@ -354,7 +367,11 @@ class ScrapeOptionsNested(PackModel):
         description="Timeout in milliseconds. The server applies 60000 when this is absent.",
     )
     parsers: Optional[List[ParserItem]] = Field(
-        None, description="Controls how files are processed during scraping."
+        None,
+        description=(
+            "Controls how files are processed during scraping. Each item is a parser name "
+            '(`"pdf"` or `"image"`) or a parser object. Both parsers are on by default.'
+        ),
     )
     actions: Optional[List[Action]] = Field(
         None, description="Actions to perform on the page before grabbing the content."
@@ -367,6 +384,17 @@ class ScrapeOptionsNested(PackModel):
     )
     block_ads: Optional[bool] = Field(
         None, description="Enables ad-blocking and cookie popup blocking."
+    )
+    check_prompt_injection: Optional[bool] = Field(
+        None,
+        description=(
+            "When enabled, scans the page content for prompt injection attempts before "
+            "any LLM-backed format (such as json, summary or question) runs. Works with any "
+            "format except rawBase64. If an injection is detected, the request fails with a "
+            "403 and error code SCRAPE_PROMPT_INJECTION_DETECTED. Adds 4 credits when the "
+            "check runs. If the check cannot scan all of the content, the scrape continues "
+            "with a warning and the check is not billed."
+        ),
     )
     proxy: Optional[Literal["basic", "enhanced", "auto"]] = Field(
         None, description="Specifies the type of proxy to use."
@@ -497,7 +525,13 @@ class ScrapeOptionsMixin(PackModel):
     ]
     parsers: Annotated[
         Optional[List[ParserItem]],
-        Field(None, description="Controls how files are processed during scraping."),
+        Field(
+            None,
+            description=(
+                "Controls how files are processed during scraping. Each item is a parser name "
+                '(`"pdf"` or `"image"`) or a parser object. Both parsers are on by default.'
+            ),
+        ),
         Body(),
     ]
     actions: Annotated[
@@ -518,6 +552,21 @@ class ScrapeOptionsMixin(PackModel):
     block_ads: Annotated[
         Optional[bool],
         Field(None, description="Enables ad-blocking and cookie popup blocking."),
+        Body(),
+    ]
+    check_prompt_injection: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "When enabled, scans the page content for prompt injection attempts before "
+                "any LLM-backed format (such as json, summary or question) runs. Works with any "
+                "format except rawBase64. If an injection is detected, the request fails with a "
+                "403 and error code SCRAPE_PROMPT_INJECTION_DETECTED. Adds 4 credits when the "
+                "check runs. If the check cannot scan all of the content, the scrape continues "
+                "with a warning and the check is not billed."
+            ),
+        ),
         Body(),
     ]
     proxy: Annotated[

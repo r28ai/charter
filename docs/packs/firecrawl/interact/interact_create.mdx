@@ -30,5 +30,7 @@ result = asyncio.run(firecrawl.interact_create.ainvoke({}))
 | `activityTtl` | `integer` | Time in seconds before the session is destroyed due to inactivity <span className="field-constraints">≥ 10; ≤ 3600</span> |
 | `streamWebView` | `boolean` | Whether to stream a live view of the browser. The server applies true when this is absent. |
 | `profile` | [InteractProfile](/packs/firecrawl/interact/objects#interactprofile) | Enable persistent storage across interact sessions. |
+| `blockAds` | `boolean` | Enable ad and cookie popup blocking, as in scrape. Sessions started from a scrape with interact use the scrape's blockAds. |
+| `location` | [InteractLocation](/packs/firecrawl/interact/objects#interactlocation) | Country the session browses from. Defaults to the US. Sessions started from a scrape with interact use the scrape's location. |
 
 </div>

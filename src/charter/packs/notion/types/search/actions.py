@@ -9,11 +9,11 @@ API Reference: https://developers.notion.com/reference/post-search
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, Optional
+from typing import Annotated, List, Literal, Optional
 
 from pydantic import Field, model_validator
 
-from charter.types import Body
+from charter.types import Body, Query
 from charter.types.model import PackModel
 
 __all__ = ["SearchRequest"]
@@ -114,4 +114,16 @@ class SearchRequest(PackModel):
             description="The query and its options. All optional.",
         ),
         Body(),
+    ]
+    filter_properties: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description=(
+                "Property names or IDs to include in each page's `properties` object. "
+                "Other properties are left out. Pages that aren't in a data source always "
+                "return only `title`. Search skips names or IDs that don't exist on a page."
+            ),
+        ),
+        Query(),
     ]

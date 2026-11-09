@@ -125,6 +125,14 @@ class ActionsListWorkflowRunsRequest(RepoRequest, GitHubListRequest):
         Field(None, description="Only runs for this commit SHA."),
         Query(),
     ]
+    check_suite_id: Annotated[
+        Optional[int],
+        Field(
+            None,
+            description="Returns workflow runs with the `check_suite_id` that you specify.",
+        ),
+        Query(),
+    ]
     created: Annotated[
         Optional[str],
         Field(

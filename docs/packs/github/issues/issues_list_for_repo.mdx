@@ -45,6 +45,8 @@ result = asyncio.run(github.issues_list_for_repo.ainvoke({"owner": ..., "repo": 
 | `creator` | `string` | The user that created the issue. |
 | `mentioned` | `string` | A user that's mentioned in the issue. |
 | `labels` | `string` | A list of comma separated label names. Example: `bug,ui,@high`. |
+| `type` | `string` | Can be the name of an issue type. If the string `*` is passed, issues with any type are accepted. If the string `none` is passed, issues without type are returned. |
+| `issueFieldValues` | `string` | A comma-separated list of issue field filters in `field_slug:value` format. Only issues matching all specified field values are returned. Requires issue fields to be enabled for the repository. Issue fields are not available for user-owned repositories. |
 | `sort` | [IssueSort](/packs/github/issues/objects#issuesort) | What to sort results by. Defaults to `created`. <span className="field-constraints">defaults to `"created"`</span> |
 | `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction to sort the results by. Defaults to `desc`. <span className="field-constraints">defaults to `"desc"`</span> |
 | `since` | `string` | Only show results that were last updated after the given time. This is a timestamp in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |

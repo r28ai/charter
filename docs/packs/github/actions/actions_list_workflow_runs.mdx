@@ -44,6 +44,7 @@ result = asyncio.run(github.actions_list_workflow_runs.ainvoke({"owner": ..., "r
 | `event` | `string` | Only runs triggered by this event, such as 'push' or 'pull_request'. |
 | `actor` | `string` | Only runs for pushes by this username. |
 | `headSha` | `string` | Only runs for this commit SHA. |
+| `checkSuiteId` | `integer` | Returns workflow runs with the `check_suite_id` that you specify. |
 | `created` | `string` | Only runs created in this window, in GitHub's search syntax: '&gt;=2026-01-01' or '2026-01-01..2026-02-01'. |
 | `excludePullRequests` | `boolean` | Leave the pull requests off each run. They are the bulkiest part of the response and rarely the reason for listing runs. |
 

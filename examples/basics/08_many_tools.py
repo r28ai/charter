@@ -24,6 +24,6 @@ found = session.search("gmail send")["loaded"]
 print(
     f"after one search        {json_tokens(to_openai_tools(session)):>8,} tokens, {', '.join(found)}"
 )
-# all 1060 tools, up front  1,053,851 tokens
-# the first turn sends       7,930 tokens, one search tool
-# after one search          10,952 tokens, gmail_drafts_create, gmail_drafts_send, ...
+# all 1061 tools, up front  1,059,762 tokens
+# the first turn sends       7,935 tokens, one search tool
+# after one search          10,957 tokens, gmail_drafts_create, gmail_drafts_send, ...

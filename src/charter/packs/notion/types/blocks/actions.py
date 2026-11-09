@@ -14,7 +14,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field
 
 from charter.packs.notion.types.blocks.models import Block, BlockColumnListContent
-from charter.packs.notion.types.common import PaginatedQuery, Position
+from charter.packs.notion.types.common import PageWriteNotifications, PaginatedQuery, Position
 from charter.types import Body, Mode, Path
 from charter.types.model import PackModel
 
@@ -131,6 +131,17 @@ class BlockChildrenAppendBody(PackModel):
         description=(
             "Where among the existing children the new blocks land. Appended to the "
             "end when absent."
+        ),
+    )
+    notifications: Optional[PageWriteNotifications] = Field(
+        None,
+        description=(
+            "Controls the notifications Notion sends people about this change. Set mode "
+            'to "silent" to skip page update notifications, @mention notifications, and '
+            'notifications to people added to a Person property, or "default" to use the '
+            "standard behavior. Database automations, reminders, and connection webhooks "
+            "still work as usual. Page history, page activity, and workspace audit logs "
+            "still record the change."
         ),
     )
 

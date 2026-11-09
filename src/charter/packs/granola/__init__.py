@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Granola — nine tools over the Granola API: meeting notes, transcripts, folders,
-webhooks and the workspace audit log.
+Granola — ten tools over the Granola API: meeting notes, transcripts, folders,
+spaces, webhooks and the workspace audit log.
 
     from charter.packs import granola
 
@@ -22,7 +22,7 @@ Four things about Granola that this pack absorbs:
 **It is a read API with one write surface.** Notes and folders are created in
 the Granola app during a meeting; the API has no endpoint that writes either
 one. The only things a program can create, change or delete here are webhook
-endpoints. Seven of the nine tools are GETs, and the pack does not pretend
+endpoints. Eight of the ten tools are GETs, and the pack does not pretend
 otherwise by inventing a note-writing tool out of the summary fields.
 
 **What a key can see is a property of the key.** Granola issues three kinds,
@@ -62,8 +62,8 @@ Known limits, named rather than hidden:
   reissue it. A caller that discards it has to delete the endpoint and make
   another.
 * **``webhook_endpoints_list`` does not page.** It is the one list endpoint here
-  with no cursor and no ``hasMore``, so it declares no pagination. The other
-  three all page the same way.
+  with no cursor and no ``hasMore``, so it declares no pagination. Every other
+  list pages the same way.
 * **Notes without a summary are invisible.** The API only returns notes that
   already have a generated AI summary and transcript. One still processing is
   absent from ``notes_list`` and answers 404 from ``notes_get``, which is a
@@ -84,6 +84,7 @@ from charter.packs.granola.types import (
     NotesGetRequest,
     NotesListRequest,
     NotesTranscriptGetRequest,
+    SpacesListRequest,
     WebhookEndpointsCreateRequest,
     WebhookEndpointsDeleteRequest,
     WebhookEndpointsListRequest,
@@ -196,7 +197,7 @@ notes_list = _granola(
     url_template=f"{API_VERSION}/notes",
     description=(
         "List meeting notes, filtered by when they were created or last updated and "
-        "optionally narrowed to one folder and its subfolders. "
+        "optionally narrowed to one space, or one folder and its subfolders. "
         "Returns each note's id, title, owner and timestamps, not its content. "
         "Fetch that with notes_get. Only notes that already have a "
         "generated AI summary appear here."
@@ -253,6 +254,23 @@ folders_list = _granola(
         "a note listing or a webhook endpoint's deliveries."
     ),
     action_label="Lists Granola folders.",
+    pagination_override=GRANOLA_PAGINATION,
+)
+
+# ---------- spaces ----------
+
+spaces_list = _granola(
+    name="spaces_list",
+    scopes_override=_NOTES,
+    args_schema=SpacesListRequest,
+    method="GET",
+    url_template=f"{API_VERSION}/spaces",
+    description=(
+        "List the spaces this key can reach. Folders belong to a space, and each "
+        "folder names it in space_id. Use it to find the space_id that narrows a note "
+        "listing to one space and its folders."
+    ),
+    action_label="Lists Granola spaces.",
     pagination_override=GRANOLA_PAGINATION,
 )
 
@@ -339,6 +357,7 @@ TOOLS: list[Tool] = [
     notes_get,
     notes_transcript_get,
     folders_list,
+    spaces_list,
     audit_list,
     webhook_endpoints_create,
     webhook_endpoints_list,
@@ -364,6 +383,7 @@ __all__ = [
     "notes_get",
     "notes_transcript_get",
     "folders_list",
+    "spaces_list",
     "audit_list",
     "webhook_endpoints_create",
     "webhook_endpoints_list",

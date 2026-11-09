@@ -111,6 +111,14 @@ class DatabaseCreateBody(PackModel):
     )
     icon: Optional[Icon] = Field(None, description="The database's icon.")
     cover: Optional[Cover] = Field(None, description="The database's cover image.")
+    show_data_source_title: Optional[bool] = Field(
+        None,
+        description=(
+            "Whether to show the data source title above the database's views. Matches "
+            "the Show data source title toggle in the Notion app. Defaults to true. "
+            "Full-page databases with one data source don't show this title."
+        ),
+    )
 
 
 class DatabasesCreateRequest(PackModel):
@@ -162,6 +170,14 @@ class DatabaseUpdateBody(PackModel):
         description=(
             "Whether the database is locked against editing in the Notion app. It "
             "does not block writes through the API."
+        ),
+    )
+    show_data_source_title: Optional[bool] = Field(
+        None,
+        description=(
+            "Whether to show the data source title above the database's views. Matches "
+            "the Show data source title toggle in the Notion app. If not provided, the "
+            "setting will not be updated."
         ),
     )
 

@@ -694,6 +694,7 @@ The body of an append-children request.
 | --- | --- | --- |
 | `children` <span className="required" title="required">*</span> | [Block](#block)[] | The blocks to append. At most 100 per call, nested at most two levels deep — build deeper trees by appending to the blocks that come back. <span className="field-constraints">max 100 items</span> |
 | `position` | [Position](/packs/notion/pages/objects#position) | Where among the existing children the new blocks land. Appended to the end when absent. |
+| `notifications` | [PageWriteNotifications](/packs/notion/pages/objects#pagewritenotifications) | Controls the notifications Notion sends people about this change. Set mode to "silent" to skip page update notifications, @mention notifications, and notifications to people added to a Person property, or "default" to use the standard behavior. Database automations, reminders, and connection webhooks still work as usual. Page history, page activity, and workspace audit logs still record the change. |
 
 </div>
 

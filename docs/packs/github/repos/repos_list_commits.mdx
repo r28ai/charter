@@ -42,6 +42,7 @@ result = asyncio.run(github.repos_list_commits.ainvoke({"owner": ..., "repo": ..
 | `sha` | `string` | SHA or branch to start listing commits from. Defaults to the repository's default branch. |
 | `path` | `string` | Only commits containing this file path will be returned. |
 | `author` | `string` | GitHub username or email address to filter commits by author. |
+| `committer` | `string` | GitHub username or email address to use to filter by commit committer. |
 | `since` | `string` | Only commits after this date will be returned, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
 | `until` | `string` | Only commits before this date will be returned, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
 

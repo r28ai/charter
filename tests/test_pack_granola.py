@@ -312,12 +312,14 @@ def test_the_egress_map_is_exactly_what_granola_accepts():
             "created_after",
             "updated_after",
             "folder_id",
+            "space_id",
             "cursor",
             "page_size",
         },
         "notes_get": {"note_id", "include"},
         "notes_transcript_get": {"note_id", "cursor", "page_size"},
         "folders_list": {"cursor", "page_size"},
+        "spaces_list": {"cursor", "page_size"},
         "audit_list": {
             "action",
             "occurred_before",
@@ -632,6 +634,7 @@ def test_only_the_endpoints_that_page_say_they_do():
         "notes_list",
         "notes_transcript_get",
         "folders_list",
+        "spaces_list",
         "audit_list",
     }
 

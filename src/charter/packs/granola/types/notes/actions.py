@@ -21,6 +21,7 @@ from charter.packs.granola.types.common import (
     CURSOR_DESCRIPTION,
     FOLDER_ID_PATTERN,
     NOTE_ID_PATTERN,
+    SPACE_ID_PATTERN,
 )
 from charter.types import Path, Query
 from charter.types.model import PackModel
@@ -93,6 +94,18 @@ class NotesListRequest(PackModel):
             description=(
                 "Return notes in this folder and any of its child folders. Use the "
                 "list folders endpoint to discover folder IDs."
+            ),
+        ),
+        Query(),
+    ]
+    space_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            pattern=SPACE_ID_PATTERN,
+            description=(
+                "Return notes in this space. Space IDs are case-insensitive. Use the list "
+                "spaces endpoint to discover space IDs."
             ),
         ),
         Query(),

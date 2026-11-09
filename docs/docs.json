@@ -1277,6 +1277,12 @@
                     ]
                   },
                   {
+                    "group": "Spaces",
+                    "pages": [
+                      "packs/granola/spaces/spaces_list"
+                    ]
+                  },
+                  {
                     "group": "Audit",
                     "pages": [
                       "packs/granola/audit/audit_list"
@@ -4840,6 +4846,10 @@
     {
       "source": "/packs/granola/tools/folders_list",
       "destination": "/packs/granola/folders/folders_list"
+    },
+    {
+      "source": "/packs/granola/tools/spaces_list",
+      "destination": "/packs/granola/spaces/spaces_list"
     },
     {
       "source": "/packs/granola/tools/audit_list",
