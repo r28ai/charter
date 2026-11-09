@@ -525,3 +525,18 @@ def test_a_pack_that_does_not_say_where_its_spec_is_is_caught(monkeypatch):
         "granola",
         because="a pack with no SPEC_URL",
     )
+
+
+def test_a_value_sent_as_python_s_text_is_caught(monkeypatch):
+    """The `True` a path sent and the `{'type': 'account'}` a query did. Here a form
+    body's `bool`, spelled by `str` as values were before the wire spelled them."""
+    import charter.execution.http as http
+
+    monkeypatch.setattr(http, "_scalar_text", str)
+    _must_fail(
+        conformance.test_no_value_reaches_the_wire_as_python_s_text,
+        "stripe",
+        stripe.products_update,
+        monkeypatch,
+        because="a value Python spelled instead of the API",
+    )

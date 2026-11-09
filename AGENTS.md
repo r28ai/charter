@@ -204,7 +204,11 @@ draft by editing it like any other pack, starting from the list the script print
 the script refuses to write over one. Luma and ElevenLabs were built this way.
 Where the vendor publishes no spec, the script says so and stops: the pack is then
 built from the prose with the skill, in a coding agent. Charter itself uses no
-model.
+model. After changing the generator, run `scripts/stress_generator.py`: it drafts
+the vendors' real specs (every shipped pack's, fourteen of Google's, Graph's with
+`--graph`) and fails unless each draft imports, sends nothing as Python's text and
+compares with its own spec as equal. Its tests run on small specs; this is where
+the crashes were.
 
 **A pack's version, and checking it for drift.** Every pack declares `API_VERSION`
 (`None` for an unversioned API) and `SPEC_URL`, the source of exactly that version

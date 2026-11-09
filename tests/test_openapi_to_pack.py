@@ -2000,3 +2000,20 @@ def test_the_spellings_the_generator_drafts_are_the_runtime_s():
     from charter.execution.http import ArrayFormat
 
     assert generator.ARRAY_FORMATS == get_args(ArrayFormat)
+
+
+def test_the_stress_script_holds_a_draft_to_its_three_checks(packs_dir, tmp_path, capsys):
+    """`scripts/stress_generator.py` runs on the vendors' specs, which needs the
+    network; its check runs here on one of ours, so the script cannot rot unseen."""
+    spec = importlib.util.spec_from_file_location(
+        "stress_generator", _SCRIPT.parent / "stress_generator.py"
+    )
+    assert spec and spec.loader
+    stress = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(stress)
+    source = tmp_path / "widgets.json"
+    source.write_text(json.dumps(WIDGETS))
+    assert stress.check("genwidgets", source, packs_dir, None) == []
+    assert "tools drafted" in capsys.readouterr().out
+    for pack in stress.OPENAPI_PACKS:
+        assert importlib.import_module(f"charter.packs.{pack}").SPEC_URL

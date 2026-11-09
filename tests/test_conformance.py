@@ -48,6 +48,7 @@ decidable from the declarations alone:
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 import inspect
 import json
@@ -62,7 +63,9 @@ import pytest
 from pydantic import BaseModel
 from pydantic.alias_generators import to_camel
 from tests._examples import example_problems
+from tests._wire_sample import call_everything, listed
 
+from charter.auth import StaticTokenProvider
 from charter.execution.schema import LLMBase, should_include_field
 from charter.tool import Tool
 from charter.types import Mode
@@ -577,6 +580,41 @@ def test_every_tool_builds_a_well_formed_function_definition(pack: str, tool: To
     definition = tool.to_json_schema()
     assert definition["name"] == tool.name
     assert definition["parameters"]["type"] == "object"
+
+
+def _offline(monkeypatch: pytest.MonkeyPatch, pack: str, tool: Tool) -> None:
+    """Give ``tool`` a credential and a host without configuring its pack.
+
+    Patched on the provider the tool holds and restored after the test, so no
+    other test ever sees a pack configured by this one.
+    """
+    assert tool.credential_provider is not None, f"{pack}.{tool.name} has no credential provider"
+    static = StaticTokenProvider("conformance")
+    monkeypatch.setattr(tool.credential_provider, "get_credentials", static.get_credentials)
+    if callable(tool.base_url):
+        # Shopify's host is the store, which with nothing configured is this.
+        assert pack == "shopify", f"teach this check how to point {pack} at a host"
+        monkeypatch.setenv("SHOPIFY_SHOP", "conformance")
+
+
+@pytest.mark.parametrize("pack, tool", ALL_TOOLS, ids=_ids(ALL_TOOLS))
+def test_no_value_reaches_the_wire_as_python_s_text(
+    pack: str, tool: Tool, monkeypatch: pytest.MonkeyPatch
+):
+    """Every tool, called with every field filled, sends each value as the API
+    spells it, never as Python's text for it.
+
+    That text is what a value becomes when nothing on the way to the wire knew how
+    to spell it, and each instance was silent: a mapping in the query went out as
+    `scope={'type': 'account'}`, a `bool` in the path as `True`, a set as
+    `{'b', 'a'}`, and the API answered and read something else. Called offline,
+    against a catch-all route, with inputs built from the schema the model sees.
+    """
+    _offline(monkeypatch, pack, tool)
+    _sent, problems = asyncio.run(call_everything(tool))
+    assert not problems, (
+        f"{pack}.{tool.name} sent Python's text, or failed to send:{listed(problems)}"
+    )
 
 
 @pytest.mark.parametrize("pack, tool", ALL_TOOLS, ids=_ids(ALL_TOOLS))

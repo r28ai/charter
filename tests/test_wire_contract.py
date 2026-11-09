@@ -7,10 +7,11 @@ pack-local escape hatch.
 from __future__ import annotations
 
 import base64
+import itertools
 import json
 from enum import Enum
 from typing import Annotated, Any, Dict, FrozenSet, List, Optional, Set
-from urllib.parse import parse_qs, parse_qsl
+from urllib.parse import parse_qs, parse_qsl, unquote
 
 import httpx
 import pytest
@@ -1886,3 +1887,83 @@ def test_a_frozenset_is_refused_as_a_header_as_a_set_is():
 
     with pytest.raises(DeclarationError, match="takes one value"):
         render_header("tags", Header("X-Tags"), frozenset({"a"}))
+
+
+# -----------------------------------------------------
+# One field, every combination of places and markers
+# -----------------------------------------------------
+
+_PLACES = ("path", "query", "header", "body")
+_COMBINATIONS = [
+    (places, wire, fmt, ctx, extra)
+    for count in range(1, 5)
+    for places in itertools.combinations(_PLACES, count)
+    for wire, fmt, ctx, extra in itertools.product(
+        (None, "theKey"), (False, True), (False, True), (False, True)
+    )
+]
+
+
+def _combination_id(places, wire, fmt, ctx, extra) -> str:
+    flags = [
+        f for f, on in (("wire", wire), ("format", fmt), ("context", ctx), ("note", extra)) if on
+    ]
+    return "+".join(places) + (f"-{'-'.join(flags)}" if flags else "")
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "places, wire, fmt, ctx, extra",
+    _COMBINATIONS,
+    ids=[_combination_id(*c) for c in _COMBINATIONS],
+)
+async def test_one_field_reaches_every_place_it_is_marked_for(places, wire, fmt, ctx, extra):
+    """Every set of places one field can be marked for, with and without a wire
+    name, a Format, a host-supplied value and a second body field beside it: the
+    value reaches each place, transformed where a Format says, and only those.
+
+    The transformer once sent a value to its first place only, so the body of a
+    field marked `Path(), Body(), Format(...)` carried the value the Format was
+    declared to replace."""
+    from pydantic import Field, create_model
+
+    from charter import Format, FromContext
+
+    markers: List[Any] = [
+        {"path": Path(), "query": Query(), "header": Header("X-Val"), "body": Body()}[p]
+        for p in places
+    ]
+    markers += [WireName(wire)] if wire else []
+    markers += [Format("base64url")] if fmt else []
+    markers += [FromContext()] if ctx else []
+    fields: Dict[str, Any] = {"val": (Annotated[(str, *markers)], Field(...))}
+    if extra:
+        fields["note"] = (Annotated[Optional[str], Body()], Field(None))
+    key = wire or "val"
+    tool = _tool(
+        args_schema=create_model("Combination", **fields),
+        url_template=f"r/{{{key}}}" if "path" in places else "r",
+        body_case="snake",
+    )
+    value = "a b"
+    expected = base64.urlsafe_b64encode(value.encode()).decode().rstrip("=") if fmt else value
+    args: Dict[str, Any] = {} if ctx else {key: value}
+    if extra:
+        args["note"] = "n"
+    route = respx.post(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    # A client without certificates: one of the tool's own per call loads them,
+    # 40 ms a call, and nothing here is TLS.
+    async with httpx.AsyncClient(verify=False) as client:
+        await tool.ainvoke(args, context={"val": value} if ctx else None, client=client)
+
+    request = route.calls[0].request
+    body = json.loads(request.content) if request.content else {}
+    got = {
+        "path": unquote(request.url.path.split("/")[-1]) if "path" in places else None,
+        "query": request.url.params.get(key) if "query" in places else None,
+        "header": request.headers.get("x-val") if "header" in places else None,
+        "body": (body.get(key) if isinstance(body, dict) else body) if "body" in places else None,
+    }
+    assert got == {p: (expected if p in places else None) for p in _PLACES}
+    if extra:
+        assert body.get("note") == "n"

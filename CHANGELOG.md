@@ -54,6 +54,16 @@ here, with the migration in the same entry.
   every list.
 - **`openapi_to_pack.py` reads a host declared on every path**, for a spec with no
   top-level `servers` (Open-Meteo's), rather than drafting `BASE_URL = "/"`.
+- **A conformance property: no value reaches the wire as Python's text.** Every
+  shipped tool is called offline with every field filled, and each value it sends
+  in the path, the query, a header or a body must be the API's spelling of it,
+  never `True`, `{'type': 'account'}` or `{'b', 'a'}`: each of those shipped, and
+  none raised. A mutation in `test_conformance_is_not_vacuous.py` breaks it on
+  purpose.
+- **`scripts/stress_generator.py`** drafts the vendors' own specs, every shipped
+  pack's and fourteen of Google's (Graph's with `--graph`), and fails unless each
+  draft imports, sends nothing as Python's text, and compares with its own spec
+  as equal. For a change to the generator, whose tests run on small specs.
 - **`compare_pack_to_spec.py` reports a list spelled another way**: a pack tool
   that sends a list under an `array_format` its spec contradicts. No shipped pack
   has one.
