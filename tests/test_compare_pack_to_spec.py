@@ -1,0 +1,422 @@
+"""``scripts/compare_pack_to_spec.py`` — what moved between a pack and its spec.
+
+Each test drafts a small pack with the generator, changes the spec the way a
+vendor does, and asserts the comparison reports exactly that. The first property
+is the one the rest stand on: a pack compared with the spec it was drafted from
+differs in nothing, so whatever the script reports for a shipped pack is the
+vendor's change or the review's, never the script's.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Literal, Optional
+
+import pytest
+from pydantic import BaseModel
+
+import charter.packs
+
+_SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, _SCRIPTS / f"{name}.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+generator = sys.modules.get("openapi_to_pack") or _load("openapi_to_pack")
+drift = _load("compare_pack_to_spec")
+
+
+@pytest.fixture
+def packs_dir(tmp_path, monkeypatch):
+    root = tmp_path / "packs"
+    root.mkdir()
+    monkeypatch.setattr(charter.packs, "__path__", [*charter.packs.__path__, str(root)])
+    yield root
+    for name in [m for m in sys.modules if m.startswith("charter.packs.gen")]:
+        del sys.modules[name]
+
+
+def _draft(packs_dir: Path, pack: str, spec: Dict[str, Any]) -> Path:
+    source = packs_dir.parent / f"{pack}.json"
+    source.write_text(json.dumps(spec))
+    out = str(packs_dir / pack)
+    assert generator.main([str(source), "--pack", pack, "--out", out, "--no-format"]) == 0
+    importlib.invalidate_caches()
+    importlib.import_module(f"charter.packs.{pack}")
+    return source
+
+
+def _against(packs_dir: Path, pack: str, spec: Dict[str, Any]):
+    changed = packs_dir.parent / f"{pack}-changed.json"
+    changed.write_text(json.dumps(spec))
+    return drift.compare(pack, str(changed))
+
+
+SHOP: Dict[str, Any] = {
+    "openapi": "3.0.3",
+    "info": {"title": "Shop", "version": "2026-01-01"},
+    "servers": [{"url": "https://api.shop.test/v1"}],
+    "components": {
+        "securitySchemes": {"key": {"type": "apiKey", "in": "header", "name": "X-Key"}},
+        "schemas": {
+            "Address": {
+                "type": "object",
+                "properties": {
+                    "city": {"type": "string", "description": "City."},
+                    "kind": {"type": "string", "enum": ["home", "work"], "description": "Kind."},
+                },
+            }
+        },
+    },
+    "paths": {
+        "/orders": {
+            "get": {
+                "operationId": "listOrders",
+                "description": "List orders.",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Status.",
+                        "schema": {"type": "string", "enum": ["open", "closed"]},
+                    }
+                ],
+            },
+            "post": {
+                "operationId": "createOrder",
+                "description": "Create an order.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["item"],
+                                "properties": {
+                                    "item": {"type": "string", "description": "Item."},
+                                    "shipTo": {"$ref": "#/components/schemas/Address"},
+                                },
+                            }
+                        }
+                    }
+                },
+            },
+        },
+        "/orders/{id}": {
+            "get": {
+                "operationId": "getOrder",
+                "description": "Get one order.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": True,
+                        "description": "Its id.",
+                        "schema": {"type": "string"},
+                    }
+                ],
+            }
+        },
+    },
+}
+
+
+def test_a_pack_compared_with_the_spec_it_was_drafted_from_differs_in_nothing(packs_dir):
+    source = _draft(packs_dir, "genshop", SHOP)
+    report = drift.compare("genshop", str(source))
+    assert (report.matched, report.tools) == (3, 3)
+    assert report.findings == {}
+    assert not report.drifted
+
+
+def test_a_discovery_document_round_trips_too(packs_dir):
+    from tests.test_openapi_to_pack import TASKS_DISCOVERY
+
+    source = _draft(packs_dir, "gentasks", TASKS_DISCOVERY)
+    report = drift.compare("gentasks", str(source))
+    assert report.findings == {}
+    assert report.stated_version == "v2"
+
+
+def test_two_inputs_the_api_names_the_same_are_compared_as_two(packs_dir):
+    """GitHub's variable update takes `name` in the path and in the body. Keyed by
+    wire name alone, one overwrote the other and the body's was reported missing."""
+    from tests.test_openapi_to_pack import VARIABLES
+
+    source = _draft(packs_dir, "genvars", VARIABLES)
+    tool = importlib.import_module("charter.packs.genvars").update_variable
+    args = drift.tool_args(tool)
+    assert (args["name"].where, args["name@body"].where) == ("path", "body")
+    assert (args["value"].where, args["value@body"].where) == ("query", "body")
+    assert drift.compare("genvars", str(source)).findings == {}
+
+
+def test_what_a_vendor_changes_is_reported_where_a_reviewer_acts_on_it(packs_dir):
+    _draft(packs_dir, "genshop", SHOP)
+    spec = copy.deepcopy(SHOP)
+    listing = spec["paths"]["/orders"]["get"]
+    listing["parameters"][0]["required"] = True
+    listing["parameters"][0]["schema"]["enum"] = ["open"]
+    listing["parameters"].append(
+        {"name": "since", "in": "query", "description": "After.", "schema": {"type": "string"}}
+    )
+    address = spec["components"]["schemas"]["Address"]["properties"]
+    address["kind"]["enum"].append("pickup")
+    address["zip"] = {"type": "string", "description": "Postcode."}
+    spec["paths"]["/orders/{id}"] = {
+        "delete": {"operationId": "deleteOrder", "description": "Delete one.", "parameters": []}
+    }
+
+    report = _against(packs_dir, "genshop", spec)
+    assert report.findings == {
+        drift.NEW: ["list_orders.since (query)", "create_order.ship_to.zip (body)"],
+        drift.SPEC_ONLY_VALUES: ["create_order.ship_to.kind: 'pickup'"],
+        drift.PACK_ONLY_VALUES: ["list_orders.status: 'closed'"],
+        drift.REQUIRED: ["list_orders.status: pack optional, spec required"],
+        drift.UNMATCHED: ["get_order: GET /v1/orders/{}"],
+        drift.NEW_OPERATIONS: ["DELETE /v1/orders/{}"],
+    }
+
+
+def test_a_spec_that_describes_another_version_is_an_upgrade_not_drift(packs_dir):
+    _draft(packs_dir, "genshop", SHOP)
+    assert importlib.import_module("charter.packs.genshop").API_VERSION == "2026-01-01"
+    report = _against(
+        packs_dir, "genshop", {**SHOP, "info": {**SHOP["info"], "version": "2026-06-01"}}
+    )
+    (line,) = report.findings[drift.VERSION]
+    assert line.startswith("the spec describes 2026-06-01; the pack declares 2026-01-01")
+
+
+def test_a_pack_with_nothing_machine_readable_to_compare_is_skipped_and_says_so(
+    packs_dir, monkeypatch
+):
+    _draft(packs_dir, "genshop", SHOP)
+    pack = importlib.import_module("charter.packs.genshop")
+    assert drift.compare("genshop").skipped == (
+        "no machine-readable spec (the comment on SPEC_URL says why)"
+    )
+    monkeypatch.setattr(pack, "SPEC_URL", "https://example.test/schema.graphql")
+    assert drift.compare("genshop").skipped == "a GraphQL schema, which this does not read yet"
+
+
+# -----------------------------------------------------
+# Unions: matching members, and a pack that flattens one
+# -----------------------------------------------------
+
+
+class _Select(BaseModel):
+    question_type: Literal["select"]
+    multiple: Literal[False] = False
+
+
+class _MultiSelect(BaseModel):
+    question_type: Literal["select"]
+    multiple: Literal[True]
+    max_choices: Optional[int] = None
+
+
+class _Text(BaseModel):
+    question_type: Literal["text"]
+
+
+def test_a_union_member_is_paired_with_the_one_that_shares_the_most_tags():
+    """Two `select` members, told apart only by `multiple`: Luma's answers."""
+    pairs = list(drift._pairs([_MultiSelect, _Text], [_Select, _MultiSelect, _Text]))
+    assert pairs == [(_MultiSelect, _MultiSelect), (_Text, _Text)]
+
+
+class _Wait(BaseModel):
+    type: Literal["wait"]
+    milliseconds: int
+
+
+class _Click(BaseModel):
+    type: Literal["click"]
+    selector: str
+
+
+def test_a_union_the_pack_flattens_compares_as_the_members_merged():
+    """Firecrawl's spec has one action per `type`; its pack, one `Action` with
+    every field. Merged, a field is required only where every member requires it."""
+    merged = drift._merged([_Wait, _Click])
+    assert set(merged) == {"type", "milliseconds", "selector"}
+    assert merged["type"].values == {"wait", "click"}
+    assert merged["type"].required
+    assert not merged["selector"].required and not merged["milliseconds"].required
+
+
+def test_every_report_section_is_printed_in_order():
+    report = drift.Report("p", "https://x.test/spec.json", "v1")
+    report.add(drift.NEW_OPERATIONS, "GET /v1/new")
+    report.add(drift.NEW, "t.added (query)")
+    printed = drift.render(report, None).splitlines()
+    sections: List[str] = [
+        line.strip() for line in printed if line.startswith("  ") and line[2] != " "
+    ]
+    assert sections == [f"{drift.NEW} (1):", f"{drift.NEW_OPERATIONS} (1):"]
+
+
+def test_inputs_are_keyed_by_location_whatever_order_the_pack_declares_them_in():
+    """Keyed by declaration order, a pack with its body field first paired the
+    body with the draft's path parameter."""
+    from typing import Annotated
+
+    from charter import Body, Tool, WireName
+    from charter import Path as PathMarker
+
+    class BodyFirst(BaseModel):
+        body_name: Annotated[Optional[str], Body(), WireName("name", wire_only=True)] = None
+        name: Annotated[str, PathMarker()]
+
+    tool = Tool(
+        name="t",
+        method="PATCH",
+        url_template="v/{name}",
+        args_schema=BodyFirst,
+        base_url="https://x.test/",
+        api_key_headers={"k": "v"},
+    )
+    args = drift.tool_args(tool)
+    assert (args["name"].where, args["name@body"].where) == ("path", "body")
+
+
+def test_every_operation_a_tool_routes_to_is_covered(packs_dir):
+    """Graph's `messages_list` calls `/me/mailFolders/{id}/messages` and
+    `/me/messages`; both are operations the pack has."""
+    from charter import Tool
+
+    spec = copy.deepcopy(SHOP)
+    spec["paths"]["/stores/{store}/orders"] = {
+        "get": copy.deepcopy(spec["paths"]["/orders"]["get"])
+    }
+    spec["paths"]["/stores/{store}/orders"]["get"]["operationId"] = "listStoreOrders"
+    spec["paths"]["/stores/{store}/orders"]["get"]["parameters"].append(
+        {"name": "store", "in": "path", "required": True, "schema": {"type": "string"}}
+    )
+    source = _draft(packs_dir, "genshop", spec)
+    pack = importlib.import_module("charter.packs.genshop")
+    listing = pack.list_orders
+    both = Tool(
+        name="list_orders",
+        method="GET",
+        url_template=("v1/stores/{store}/orders", "v1/orders"),
+        args_schema=pack.list_store_orders.args_schema,
+        base_url="https://api.shop.test/",
+        api_key_headers={"k": "v"},
+    )
+    report = drift.Report("genshop", str(source), None)
+    others = [t for t in pack.TOOLS if t not in (listing, pack.list_store_orders)]
+    drafted = importlib.import_module("charter.packs.genshop").TOOLS
+    drift.compare_tools(report, [both, *others], list(drafted))
+    assert drift.NEW_OPERATIONS not in report.findings
+
+
+@pytest.mark.parametrize(
+    "url, graphql",
+    [
+        ("https://raw.githubusercontent.com/linear/linear/master/schema.graphql", True),
+        ("https://shopify.dev/admin-graphql-direct-proxy/2026-07", True),
+        ("https://docs.x.test/graphql-api/openapi.json", False),
+        ("https://docs.x.test/openapi.json", False),
+    ],
+)
+def test_graphql_is_told_from_a_rest_spec_by_the_url_s_shape(url, graphql):
+    assert drift._is_graphql(url) is graphql
+
+
+def test_one_field_sent_to_two_places_compares_equal_to_two_fields(packs_dir):
+    """A pack reviewed into one `name` (`Path(), Body()`) against a draft that has it
+    twice is the same request on the wire, so it is not drift, nor is the body
+    copy's requiredness: it is always sent."""
+    from typing import Annotated
+
+    from tests.test_openapi_to_pack import VARIABLES
+
+    from charter import Body, Query, Tool, WireName
+    from charter import Path as PathMarker
+
+    source = _draft(packs_dir, "genvars", VARIABLES)
+    drafted = importlib.import_module("charter.packs.genvars")
+    assert "body_name" in drafted.update_variable.args_schema.model_fields
+
+    class Reviewed(BaseModel):
+        repo: Annotated[str, PathMarker()]
+        name: Annotated[str, PathMarker(), Body()]
+        value: Annotated[Optional[str], Query()] = None
+        body_value: Annotated[Optional[str], Body(), WireName("value", wire_only=True)] = None
+
+    reviewed = Tool(
+        name="update_variable",
+        method="PATCH",
+        url_template="repos/{repo}/variables/{name}",
+        args_schema=Reviewed,
+        base_url="https://api.vars.test/",
+        api_key_headers={"k": "v"},
+    )
+    assert drift.tool_args(reviewed)["name@body"].copy
+    report = drift.Report("genvars", str(source), None)
+    drift.compare_tools(report, [reviewed], list(drafted.TOOLS))
+    assert report.findings == {}
+
+
+def test_of_two_draft_tools_at_one_route_the_one_of_the_same_name_is_compared():
+    """Google serves many methods at `v1/{+name}`; the first was paired with every
+    pack tool at that route."""
+    from typing import Annotated
+
+    from charter import Path as PathMarker
+    from charter import Query, Tool
+
+    def tool(name: str, field: str) -> Tool:
+        model = type(
+            f"{name}Req",
+            (BaseModel,),
+            {
+                "__annotations__": {
+                    "name": Annotated[str, PathMarker()],
+                    field: Annotated[Optional[str], Query()],
+                },
+                field: None,
+            },
+        )
+        return Tool(
+            name=name,
+            method="GET",
+            url_template="v1/{name}",
+            args_schema=model,
+            base_url="https://x.test/",
+            api_key_headers={"k": "v"},
+        )
+
+    spaces, messages = tool("spaces_get", "view"), tool("messages_get", "thread")
+    report = drift.Report("p", None, None)
+    drift.compare_tools(report, [tool("messages_get", "thread")], [spaces, messages])
+    assert drift.NEW not in report.findings and drift.PACK_ONLY not in report.findings
+    assert report.findings[drift.NEW_OPERATIONS] == ["GET /v1/{}"]
+
+
+class _IsEmpty(BaseModel):
+    is_empty: Literal[True]
+
+
+class _IsNotEmpty(BaseModel):
+    is_not_empty: Literal[True]
+
+
+def test_union_members_with_one_tag_are_told_apart_by_their_fields():
+    """Notion's filter conditions all carry the tag `True`; paired by tag alone, a
+    draft compared with itself reported `is_empty` new and `is_not_empty` gone."""
+    pairs = dict(drift._pairs([_IsNotEmpty, _IsEmpty], [_IsEmpty, _IsNotEmpty]))
+    assert pairs == {_IsNotEmpty: _IsNotEmpty, _IsEmpty: _IsEmpty}

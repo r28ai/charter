@@ -1000,3 +1000,28 @@ def test_every_tool_answers_for_every_kind_of_credential_its_pack_declares(pack_
             f"{pack_name} declares {sorted(str(k) for k in declared)} but not which kind a "
             "plain list of scopes means"
         )
+
+
+@pytest.mark.parametrize("pack_name", PACK_NAMES)
+def test_every_pack_says_which_version_it_declares_and_where_that_is_specified(pack_name):
+    """``API_VERSION`` and ``SPEC_URL``, declared and exported by every pack.
+
+    A pack declares one version of an API, so checking it for drift means reading
+    the source of that version, and a vendor's default spec describes its newest.
+    Both were got wrong before this existed: the Stripe pack pins
+    ``2026-08-26.dahlia`` and was compared with a spec for ``2026-09-30.endive``,
+    and the GitHub pack, pinned to ``2022-11-28``, with GitHub's unversioned file.
+    ``None`` is an answer — an API with no versions, a vendor that publishes no
+    spec — and the comment beside it says which.
+    """
+    pack = PACKS[pack_name]
+    for name in ("API_VERSION", "SPEC_URL"):
+        assert hasattr(pack, name), f"{pack_name} does not declare {name}"
+        assert name in pack.__all__, f"{pack_name} declares {name} but does not export it"
+    version, spec_url = pack.API_VERSION, pack.SPEC_URL
+    assert version is None or (isinstance(version, str) and version.strip()), (
+        f"{pack_name}.API_VERSION is {version!r}: a version, or None for an unversioned API"
+    )
+    assert spec_url is None or (isinstance(spec_url, str) and spec_url.startswith("https://")), (
+        f"{pack_name}.SPEC_URL is {spec_url!r}: where the spec is published, or None"
+    )

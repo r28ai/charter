@@ -188,6 +188,10 @@ QUOTA_DOC_URL = "https://docs.stripe.com/rate-limits"
 # of this code. https://docs.stripe.com/api/versioning
 API_VERSION = "2026-08-26.dahlia"
 
+# Stripe commits its spec once per release; this is the commit for API_VERSION.
+# The files on master describe the newest release, which is not this one.
+SPEC_URL = "https://raw.githubusercontent.com/stripe/openapi/9ac29c7795ab21c7711b4bc25bb2dd739552a5fa/latest/openapi.spec3.json"
+
 # Sent verbatim on every request, alongside the key the caller configures.
 STRIPE_HEADERS = {"Stripe-Version": API_VERSION}
 
@@ -1288,6 +1292,7 @@ __all__ = [
     "StripeAppUninstall",
     "BASE_URL",
     "QUOTA_DOC_URL",
+    "SPEC_URL",
     "API_VERSION",
     "STRIPE_HEADERS",
     "STRIPE_PAGINATION",

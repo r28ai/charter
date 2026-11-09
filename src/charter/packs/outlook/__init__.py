@@ -153,6 +153,12 @@ from charter.types.pagination import Pagination
 BASE_URL = "https://graph.microsoft.com/v1.0/"
 QUOTA_DOC_URL = "https://learn.microsoft.com/en-us/graph/throttling-limits#outlook-service-limits"
 
+# The Graph version this pack declares (it is in BASE_URL), and Microsoft's
+# OpenAPI description of it, generated from the CSDL at
+# https://graph.microsoft.com/v1.0/$metadata that the types were checked against.
+API_VERSION = "v1.0"
+SPEC_URL = "https://raw.githubusercontent.com/microsoftgraph/msgraph-metadata/master/openapi/v1.0/openapi.yaml"
+
 # Delegated permissions. Each operation's reference page lists the least
 # privileged permission and the higher ones it also accepts; a tool declares
 # them all, least first, as one AnyOf, so scopes_for() over a reading tool and a
@@ -1092,6 +1098,8 @@ __all__ = [
     "BASE_URL",
     "SCOPES",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "OUTLOOK_PAGINATION",
     "PREFER_TEXT",
     "messages_list",

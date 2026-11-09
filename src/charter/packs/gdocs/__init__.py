@@ -91,6 +91,12 @@ from charter.tool import Tool
 BASE_URL = "https://docs.googleapis.com/"
 QUOTA_DOC_URL = "https://developers.google.com/workspace/docs/api/limits"
 
+# The API version this pack declares, and Google's discovery document for exactly
+# that version: the source its client libraries are generated from, and what
+# scripts/compare_pack_to_spec.py checks this pack against.
+API_VERSION = "v1"
+SPEC_URL = "https://docs.googleapis.com/$discovery/rest?version=v1"
+
 # What each tool needs, as the scopes Google's reference accepts for its method.
 # Reading takes `documents.readonly`, and an agent that only reads gets a consent
 # screen that says "see", not "edit and delete". documents_create names no
@@ -185,6 +191,8 @@ __all__ = [
     "CREATE",
     "WRITE",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "documents_get",
     "documents_create",
     "documents_batch_update",

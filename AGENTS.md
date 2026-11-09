@@ -205,6 +205,15 @@ Where the vendor publishes no spec, the script says so and stops: the pack is th
 built from the prose with the skill, in a coding agent. Charter itself uses no
 model.
 
+**A pack's version, and checking it for drift.** Every pack declares `API_VERSION`
+(`None` for an unversioned API) and `SPEC_URL`, the source of exactly that version
+(`None` where there is none, with a comment saying why); the conformance suite
+requires both. `scripts/compare_pack_to_spec.py <pack>` compares the pack with that
+spec and lists what moved. Never compare against a vendor's default spec: it
+describes the newest version, and the Stripe and GitHub packs pin older ones.
+Moving a pin is a deliberate, breaking change: draft from the new version's spec,
+compare, read the vendor's changelog, and say so in the CHANGELOG.
+
 **Conformance.** `tests/test_conformance.py` checks the properties every pack must
 have, across all of them at once. Most of its checks exist because the property was
 violated in a shipped pack and nothing raised.

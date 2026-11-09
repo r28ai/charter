@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Each module against the trees it reads from outside tests/ and src/.
 _READS = {
     "test_agent_docs.py": ("docs", "scripts", "skills"),
+    "test_compare_pack_to_spec.py": ("scripts",),
     "test_doc_figures.py": ("docs",),
     "test_measured_results.py": ("docs", "harness"),
     "test_openapi_to_pack.py": ("scripts",),

@@ -76,6 +76,13 @@ from charter.types.pagination import Pagination
 BASE_URL = "https://slack.com/api/"
 QUOTA_DOC_URL = "https://docs.slack.dev/apis/web-api/rate-limits"
 
+# Slack does not version its Web API, and publishes no machine-readable spec of
+# it: slackapi/slack-api-specs was archived in 2021 and describes the API as it
+# was in October 2020. This pack is built from the reference at
+# https://docs.slack.dev/reference/methods, and checking it means reading that.
+API_VERSION = None
+SPEC_URL = None
+
 # Slack issues two kinds of token, and an app asks for each one's scopes in its
 # own list: bot scopes in the authorize URL's `scope`, user scopes in
 # `user_scope`. A user token acts as the person who installed the app.
@@ -487,6 +494,8 @@ __all__ = [
     "BOT",
     "USER",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "SLACK_ENVELOPE",
     "SLACK_REFUSALS",
     "SLACK_PAGINATION",

@@ -56,6 +56,11 @@ from charter.tool import Tool
 BASE_URL = "https://api.tavily.com/"
 QUOTA_DOC_URL = "https://docs.tavily.com/documentation/rate-limits"
 
+# Tavily does not version its API. Its spec is the one its docs are rendered
+# from, linked from https://docs.tavily.com/llms.txt.
+API_VERSION = None
+SPEC_URL = "https://docs.tavily.com/documentation/api-reference/openapi.json"
+
 _credentials = DeferredCredentialProvider("tavily", env_var="TAVILY_API_KEY")
 
 
@@ -219,6 +224,8 @@ __all__ = [
     "configure",
     "BASE_URL",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "search",
     "extract",
     "crawl",

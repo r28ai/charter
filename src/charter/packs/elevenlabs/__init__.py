@@ -497,6 +497,12 @@ from charter.types.pagination import Pagination
 
 BASE_URL = "https://api.elevenlabs.io/"
 
+# ElevenLabs versions each endpoint in its own path (`v1/...`, `v2/...`), so there
+# is no one version to pin. The spec is the whole API's, from the two its docs
+# serve; see FINDING-THE-SOURCE.md for why this one.
+API_VERSION = None
+SPEC_URL = "https://elevenlabs.io/docs/openapi/api-reference-2.json"
+
 ELEVENLABS_PAGINATION = Pagination(
     cursor_field="next_cursor",
     cursor_param="cursor",
@@ -4964,6 +4970,8 @@ __all__ = [
     "TOOLS",
     "configure",
     "BASE_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "BATCH_CALLS_PAGINATION",
     "ELEVENLABS_PAGINATION",
     "HISTORY_PAGINATION",

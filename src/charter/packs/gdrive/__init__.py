@@ -77,6 +77,12 @@ BASE_URL = "https://www.googleapis.com/"
 GOOGLE_PAGINATION = Pagination(cursor_field="nextPageToken", cursor_param="pageToken")
 
 QUOTA_DOC_URL = "https://developers.google.com/workspace/drive/api/guides/limits"
+
+# The API version this pack declares, and Google's discovery document for exactly
+# that version: the source its client libraries are generated from, and what
+# scripts/compare_pack_to_spec.py checks this pack against.
+API_VERSION = "v3"
+SPEC_URL = "https://www.googleapis.com/discovery/v1/apis/drive/v3/rest"
 # What each tool needs, as the scopes Google's reference accepts for its method,
 # less any that reach only part of what the tool can ask for. drive.file reaches
 # only files this app created or the user opened with it, so it is offered where
@@ -508,6 +514,8 @@ __all__ = [
     "ABOUT",
     "WRITE",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "GOOGLE_PAGINATION",
     "files_list",
     "files_get",

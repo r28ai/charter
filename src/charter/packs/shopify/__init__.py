@@ -180,6 +180,10 @@ SHOPIFY_ENVELOPE = Envelope(
 # quarterly and supports each version for twelve months.
 API_VERSION = "2026-07"
 
+# The endpoint shopify.dev's own GraphiQL explorer queries: it answers an
+# introspection query for this version without a store or a token.
+SPEC_URL = f"https://shopify.dev/admin-graphql-direct-proxy/{API_VERSION}"
+
 GRAPHQL_PATH = f"admin/api/{API_VERSION}/graphql.json"
 QUOTA_DOC_URL = "https://shopify.dev/docs/api/usage/rate-limits"
 
@@ -826,6 +830,7 @@ __all__ = [
     "API_VERSION",
     "GRAPHQL_PATH",
     "QUOTA_DOC_URL",
+    "SPEC_URL",
     "SHOPIFY_PAGINATION",
     "SHOPIFY_ENVELOPE",
     "SHOPIFY_REFUSAL",

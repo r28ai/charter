@@ -588,6 +588,7 @@ async def test_a_google_discovery_document_drafts_with_no_flags(packs_dir, capsy
     tasks.configure(api_key="t-1")
     assert tasks.BASE_URL == "https://tasks.googleapis.test/"
     # Drafted from a local file, so where it is published is the reviewer's to say.
+    assert (tasks.API_VERSION, tasks.SPEC_URL) == ("v2", None)
 
     listing = tasks.lists_tasks_list
     assert not {"alt", "fields", "key", "pretty_print", "quota_user"} & set(
@@ -1072,7 +1073,7 @@ def test_a_reviewed_pack_is_never_drafted_over(packs_dir):
     _generate(packs_dir, "gennotes", NOTES)
     source = packs_dir.parent / "gennotes.json"
     out = str(packs_dir / "gennotes")
-    with pytest.raises(SystemExit, match="draft into another directory"):
+    with pytest.raises(SystemExit, match="already holds a pack"):
         generator.main([str(source), "--pack", "gennotes", "--out", out])
     assert generator.main([str(source), "--pack", "gennotes", "--out", out, "--force"]) == 0
 

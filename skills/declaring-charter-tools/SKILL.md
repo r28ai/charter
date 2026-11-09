@@ -36,14 +36,17 @@ a script does it in seconds without dropping an enum member.
 What it cannot decide it prints, and that list plus steps 8 to 12 is the review:
 edit the draft directly, as you would any pack — a `Gloss` for a parameter the
 spec left blank, a `ConflictsWith` for a rule written in prose, a validator, a
-better tool description, the pack docstring. When the vendor's spec changes
-later, draft it again into a scratch directory with `--out` and diff that
-against the pack; the script will not write over a pack that exists. The `luma`
-pack is the worked example.
+better tool description, the pack docstring. The draft sets `API_VERSION` and
+`SPEC_URL` from the spec; check both. When the vendor's spec changes later,
+[`scripts/compare_pack_to_spec.py`](https://github.com/r28ai/charter/blob/main/scripts/compare_pack_to_spec.py)
+compares the pack with the spec of its version and lists what moved; the
+generator will not write over a pack that exists. The `luma` pack is the worked
+example.
 
 **If the script finds no spec, it says so, and this checklist is the way.** Read
-the vendor's typed SDK before its prose if it has one, and record the reference root
-in the docstring.
+the vendor's typed SDK before its prose if it has one, set `SPEC_URL = None` with a
+comment saying what the pack was built from, and record the reference root in the
+docstring.
 
 Then close the graph. One endpoint routinely spans ten documentation pages: the request
 body references a resource; the resource references an enum; the enum has values

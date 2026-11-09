@@ -73,6 +73,12 @@ The opposite failure, so the two sources swap roles:
 Carrying a closed `Literal` from a stale spec rejects a valid call, and the model
 cannot tell that apart from the API refusing it, so it has no way to recover.
 
+It fails the other way too: an enum the spec shares between operations lists values
+the prose rules out for one of them. `subscriptions.create` takes neither
+`pending_if_incomplete` ("exclusive to Subscription updates") nor `always_invoice`
+("Unsupported for subscription creation"), and the spec offers both. Settle each
+enum against the operation's own page, in both directions.
+
 ## Microsoft Graph: the CSDL with descriptions, then the markdown
 
 Graph publishes its v1.0 schema as OData CSDL at
@@ -115,18 +121,18 @@ nowhere in the spec:
 - **Arrays in the query repeat the key** (`?platforms=luma&platforms=external`).
 
 The spec moves often (two event themes were added on the day the pack was
-drafted). To see what changed, draft it again beside the pack and diff:
+drafted). It was drafted with:
 
 ```
 uv run python scripts/openapi_to_pack.py https://public-api.luma.com/openapi.json \
-    --pack luma --out /tmp/luma --cursor-param pagination_cursor \
+    --pack luma --cursor-param pagination_cursor \
     --cursor-field next_cursor --more-field has_more \
     --reference-url 'https://docs.luma.com/reference/{method}_{slug}'
-diff -r /tmp/luma src/charter/packs/luma
 ```
 
-The review's own edits show up in that diff too; they are the glosses on about
-sixty parameters the spec leaves undescribed, the conflict rules, two
+To see what changed since, run `scripts/compare_pack_to_spec.py luma`. It compares
+what reaches the wire, so the review's own edits stay out of it: the glosses on
+about sixty parameters the spec leaves undescribed, the conflict rules, two
 validators, and the tool descriptions and docstring.
 
 ## ElevenLabs: two documents, and the larger one
@@ -165,8 +171,28 @@ uv run python scripts/openapi_to_pack.py \
     --pack elevenlabs --out /tmp/elevenlabs --env-var ELEVENLABS_API_KEY \
     --token-header xi-api-key --cursor-param cursor --cursor-field next_cursor \
     --more-field has_more
-diff -r /tmp/elevenlabs src/charter/packs/elevenlabs
 ```
+
+## Where each shipped pack's spec is
+
+Each pack names its version and that version's source in `API_VERSION` and
+`SPEC_URL`, and `scripts/compare_pack_to_spec.py` compares the pack with it (see
+below). These are the sources, and the trap in each.
+
+| Pack | `SPEC_URL` | The trap |
+|---|---|---|
+| Google (six) | The discovery document for the version, `https://<api>.googleapis.com/$discovery/rest?version=<v>`. Google publishes no OpenAPI; this is the source its client libraries are generated from, and the generator reads it directly. | Never a third party's OpenAPI conversion: APIs.guru's were last updated in April 2023, when Drive's had 48 of today's 64 methods. The discovery document lists Google's system parameters (`alt`, `fields`, `key`...) apart, and they are left out. A field required by one method only (Calendar's `Event.start`, on `insert`) is in `annotations.required`, which the draft reads. Uploads go to another path in `multipart/related`, which Charter does not send. A host's `$discovery/rest` with no `?version=` answers the API's default, which can be a beta (Vertex AI's is `v1beta1`). Many methods take a resource's name in the path and again in the body (Cloud Storage's `bucket`, 40 times); one value, drafted as one field sent to both. |
+| Slack | None. `slackapi/slack-api-specs` was archived in September 2021 and describes the API as it was in October 2020. | The pack is built from the prose reference, and checking it means reading that. |
+| GitHub | `api.github.com.<version>.json` in `github/rest-api-description`: one file per REST version (14MB, 1,259 operations). | The unversioned `api.github.com.json` beside it follows the newest version, not the pack's. `start_side` lists `side` beside `LEFT` and `RIGHT`, which is a typo, not a value. |
+| Stripe | `latest/openapi.spec3.json` in `stripe/openapi`, at the commit titled "Update OpenAPI for <version>". | The files on `master` describe the newest release, not the pinned one, and `openapi/spec3.json` is the older layout, v1 only. Settle enums against the prose, as above. |
+| Microsoft Graph | `openapi/v1.0/openapi.yaml` in `microsoftgraph/msgraph-metadata` (44MB, 17,911 operations, about a minute to draft), generated from the CSDL above. | YAML: the generator reads it as YAML 1.2, since Graph has a property named `on`. Functions are spelled `delta()` in paths. |
+| Notion | `https://developers.notion.com/openapi.json`, which the Mintlify docs render; not linked from `llms.txt`. | It describes one version, named as the only value of `Notion-Version`, and moves to the next when Notion does; the comparison says so when the two differ. |
+| Firecrawl | `https://docs.firecrawl.dev/api-reference/v2-openapi.json`, named in its reference pages, not in `llms.txt`. | The same pages name the v1 spec and a webhooks spec, in six locales. |
+| Tavily | `https://docs.tavily.com/documentation/api-reference/openapi.json`, linked from `llms.txt`. | |
+| Granola | `https://docs.granola.ai/api-reference/openapi.json`, linked from nowhere: it is where a Mintlify site keeps its spec. | `https://docs.granola.ai/openapi.json` is a 404. |
+| Luma, ElevenLabs | Above. | |
+| Linear | `packages/sdk/src/schema.graphql` in `linear/linear`; `https://api.linear.app/graphql` also answers introspection without a key. | GraphQL, which the comparison does not read yet. |
+| Shopify | `https://shopify.dev/admin-graphql-direct-proxy/<version>`, the endpoint shopify.dev's own GraphiQL explorer queries, which answers introspection without a store or a token. | GraphQL, as above. Shopify's REST Admin API has been a legacy API since October 1, 2024. |
 
 ## Pointing the generator at a site
 
@@ -181,7 +207,7 @@ Tavily's, Notion's, Luma's, Firecrawl's, ElevenLabs' and Google's, in one to
 fifteen seconds.
 
 It does not search GitHub. GitHub's, Stripe's and Microsoft's specs live in a
-repository in their organisation, and from `docs.github.com`,
+repository in their organisation (the table above), and from `docs.github.com`,
 `docs.stripe.com` or `learn.microsoft.com` it finds nothing: pass the spec's URL.
 
 When it finds nothing, it says what it tried and stops. For Slack that is the
@@ -200,8 +226,23 @@ Use the next most machine-readable source the vendor maintains, in this order:
 3. **The prose reference**, crawled as step 1 of `SKILL.md` describes, following
    every link.
 
-Then put the reference root in the docstring, and say there which of these the pack
-was built from, so the next check starts there.
+Then set `SPEC_URL = None` with a comment saying which of these the pack was built
+from, and put the reference root in the docstring, so the next check starts there.
+
+## Checking a pack against its spec
+
+```
+uv run python scripts/compare_pack_to_spec.py granola
+uv run python scripts/compare_pack_to_spec.py --all --json drift.json
+```
+
+It drafts the pack's `SPEC_URL` into a scratch package and compares the two, tool
+by tool and at every depth of the request: parameters and nested fields the spec
+added, enum values either side lacks, required and location differences, what is
+only in the pack, operations the pack does not have, and tools no operation matches.
+If the spec says it describes another version than `API_VERSION`, that comes first,
+and the rest is an upgrade to decide rather than drift. Neither side is right by
+default; settle each line against the operation's reference page.
 
 ## `llms.txt` is a starting point, not a path list
 
@@ -211,8 +252,8 @@ because it is not listed there.
 
 ## Record what you used
 
-Put the source you built from in the pack's module docstring — the spec URL, the SDL
-endpoint, or the reference root. Two reasons:
+Set `API_VERSION` and `SPEC_URL` on the pack — the conformance suite requires both —
+and put the reference root in the module docstring. Two reasons:
 
 1. **It is how the pack gets checked later.** A declaration can be diffed against the
    source it came from: do the fields still exist, are the enums still these values,

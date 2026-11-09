@@ -1,0 +1,723 @@
+#!/usr/bin/env python
+"""Compare a pack with the spec of the version it declares, and say what moved.
+
+A pack is reviewed by hand once it is drafted, so it is never regenerated; it is
+compared. This reads the pack's ``SPEC_URL`` — the source of exactly the
+``API_VERSION`` it declares — drafts that spec into a scratch package with
+``openapi_to_pack.py``, and compares the two tool by tool, as the runtime sees
+them: what reaches the wire, under which name and in which location, whether it
+is required, and every enum value, at every depth of the request.
+
+What it reports, in the order a reviewer acts on it:
+
+* **Version.** The spec says it describes another version than the pack declares
+  (Notion's names one in ``Notion-Version``, Stripe's in ``info.version``, a
+  discovery document in ``version``). Every other difference is then a change
+  between versions: an upgrade to decide, not drift.
+* **New in the spec**: parameters and nested fields the pack does not have.
+* **Enum values**, both ways: the ones the spec allows and the pack refuses, and
+  the ones the pack allows and the spec does not list. Neither side is right by
+  default. Stripe's spec lists values its prose rules out for one operation, and
+  a ``Literal`` copied from a stale source refuses a valid call. Settle each
+  against the operation's reference page.
+* **Required** and **location** differences. Against a discovery document, only a
+  field the spec requires and the pack does not: Google marks a body field required
+  on the few methods it annotates, so its "optional" says nothing.
+* **Only in the pack**: parameters the spec does not have — renamed, removed, or
+  never in the spec.
+* **Operations** the spec has and the pack does not, and pack tools that no
+  operation matches: an endpoint removed or moved, or a route written differently.
+
+What it does not do: read GraphQL (those packs are reported and skipped), compare
+descriptions, or call the API. A spec is the vendor's own statement of its API,
+and it is wrong in places (``FINDING-THE-SOURCE.md`` lists the known ones), so the
+report is a list to review, never a list to apply.
+
+Usage::
+
+    uv run python scripts/compare_pack_to_spec.py granola tavily
+    uv run python scripts/compare_pack_to_spec.py --all
+    uv run python scripts/compare_pack_to_spec.py notion --spec ./notion.json
+
+Exits 1 when anything differs, so a scheduled job can say so, and 2 when a pack
+could not be compared.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import pkgutil
+import re
+import shutil
+import sys
+import tempfile
+import typing
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+
+from pydantic import BaseModel
+
+import charter.packs
+from charter.tool import Tool
+from charter.types import Body, FromContext, Header, Mode, Query, WireName
+from charter.types import Path as PathMarker
+from charter.types.markers import locations as field_locations
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import openapi_to_pack  # noqa: E402
+
+# The sections of a report, in the order they are printed.
+VERSION = "Version"
+NEW = "New in the spec"
+SPEC_ONLY_VALUES = "Enum values the spec allows and the pack refuses"
+PACK_ONLY_VALUES = "Enum values the pack allows and the spec does not list"
+REQUIRED = "Required differs"
+LOCATION = "Location differs"
+PACK_ONLY = "Only in the pack"
+NEW_OPERATIONS = "Operations the pack does not have"
+UNMATCHED = "Tools no operation in the spec matches"
+SECTIONS = (
+    VERSION,
+    NEW,
+    SPEC_ONLY_VALUES,
+    PACK_ONLY_VALUES,
+    REQUIRED,
+    LOCATION,
+    PACK_ONLY,
+    NEW_OPERATIONS,
+    UNMATCHED,
+)
+
+_MAX_DEPTH = 8
+
+
+@dataclass
+class Report:
+    pack: str
+    spec: Optional[str]
+    api_version: Optional[str]
+    stated_version: Optional[str] = None
+    skipped: Optional[str] = None
+    tools: int = 0
+    matched: int = 0
+    findings: Dict[str, List[str]] = field(default_factory=dict)
+
+    def add(self, section: str, line: str) -> None:
+        entries = self.findings.setdefault(section, [])
+        if line not in entries:
+            entries.append(line)
+
+    @property
+    def drifted(self) -> bool:
+        return any(self.findings.values())
+
+
+# --------------------------------------------------------------------------
+# What a tool sends
+# --------------------------------------------------------------------------
+
+
+def _norm(name: str) -> str:
+    """``userId``, ``user_id`` and ``UserID`` are one name to the comparison."""
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def _strip(annotation: Any) -> Any:
+    while typing.get_origin(annotation) is typing.Annotated:
+        annotation = typing.get_args(annotation)[0]
+    return annotation
+
+
+def _parts(annotation: Any) -> Tuple[Set[str], List[type]]:
+    """The literal values an annotation allows directly, and the models in it.
+
+    Not through a model: its own fields are compared as fields, one level down.
+    """
+    annotation = _strip(annotation)
+    if typing.get_origin(annotation) is typing.Literal:
+        return {str(v) for v in typing.get_args(annotation)}, []
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        return set(), [annotation]
+    values: Set[str] = set()
+    models: List[type] = []
+    for arg in typing.get_args(annotation):
+        found, nested = _parts(arg)
+        values |= found
+        models += [m for m in nested if m not in models]
+    return values, models
+
+
+def _locations(info: Any) -> List[str]:
+    """Every place a field is sent, by :func:`charter.types.markers.locations`:
+    usually one, and two for one value the API wants in two places (Cloud Storage's
+    ``bucket``, marked ``Path(), Body()``)."""
+    names = {PathMarker: "path", Query: "query", Header: "header", Body: "body"}
+    return [names[type(marker)] for marker in field_locations(info)]
+
+
+def _wire(name: str, info: Any) -> str:
+    for marker in info.metadata:
+        if isinstance(marker, (WireName, Header)):
+            return marker.name
+    return info.alias or name
+
+
+def _withheld(info: Any) -> bool:
+    return any(
+        isinstance(m, Mode) and m.modes & {"response_only", "disabled"} for m in info.metadata
+    ) or any(isinstance(m, FromContext) for m in info.metadata)
+
+
+@dataclass
+class Arg:
+    wire: str
+    where: str
+    required: bool
+    values: Set[str]
+    models: List[type]
+    withheld: bool
+    # Sent as a copy of a value the model gave once (the body's `bucket`, from the
+    # path's): always present, so its requiredness is the other place's.
+    copy: bool = False
+
+
+def _arg(name: str, info: Any, where: str, required: bool) -> Arg:
+    values, models = _parts(info.annotation)
+    return Arg(_wire(name, info), where, required, values, models, _withheld(info))
+
+
+_PRIORITY = {"path": 0, "query": 1, "header": 2, "body": 3}
+
+
+def tool_args(tool: Tool) -> Dict[str, Arg]:
+    """Normalised wire name -> what the tool sends under it.
+
+    A lone ``Body()`` model is the body, as the runtime sends it, so a pack's
+    ``body: Message`` and a draft's flat ``raw``, ``thread_id`` compare field for
+    field. What the tool sends on its own (static query, headers and body) is
+    present, so the spec's constants are not reported as missing.
+    """
+    fields = tool.args_schema.model_fields
+
+    def raw(info: Any) -> bool:
+        return any(isinstance(m, Body) and m.media_type for m in info.metadata)
+
+    # A body in another media type is the alternative to the JSON one, never beside
+    # it (Graph's MIME `sendMail`), so it does not stop the JSON model unwrapping.
+    bodies = [n for n, f in fields.items() if "body" in _locations(f) and not raw(f)]
+    collected: List[Arg] = []
+    put = collected.append
+
+    for name, info in fields.items():
+        places = _locations(info)
+        if not places:
+            continue
+        marker = next((m for m in info.metadata if isinstance(m, Body)), None)
+        values, models = _parts(info.annotation)
+        if (
+            places == ["body"]
+            and len(bodies) == 1
+            and len(models) == 1
+            and not values
+            and marker is not None
+            and not marker.envelop
+            and not marker.media_type
+        ):
+            for sub, sub_info in models[0].model_fields.items():
+                required = info.is_required() and sub_info.is_required()
+                put(_arg(sub, sub_info, "body", required))
+            continue
+        # One field sent to several places is, on the wire, the same as one field
+        # per place: a pack that declares Cloud Storage's `bucket` once and a draft
+        # that has it twice compare equal.
+        for i, place in enumerate(places):
+            arg = _arg(name, info, place, info.is_required())
+            arg.copy = i > 0
+            put(arg)
+    # One name in two places is two inputs (a path `name` and a body `name`, the
+    # body's `wire_only`). The first location keeps the plain key, the others are
+    # keyed by where they go, by the same order the generator renames them in, so
+    # a pack that declares its body field first still pairs with the draft.
+    out: Dict[str, Arg] = {}
+    for arg in sorted(collected, key=lambda a: _PRIORITY.get(a.where, len(_PRIORITY))):
+        key = _norm(arg.wire)
+        if key in out and out[key].where != arg.where:
+            key = f"{key}@{arg.where}"
+        out.setdefault(key, arg)
+    sent = [tool.static_query, tool.static_headers, tool.static_body]
+    for key in [k for constants in sent if constants for k in constants]:
+        out.setdefault(_norm(key), Arg(key, "static", False, set(), [], True))
+    if tool.token_header:
+        out.setdefault(
+            _norm(tool.token_header), Arg(tool.token_header, "static", False, set(), [], True)
+        )
+    return out
+
+
+# --------------------------------------------------------------------------
+# Matching tools to operations
+# --------------------------------------------------------------------------
+
+
+def routes(tool: Tool) -> List[str]:
+    """Each URL the tool calls, with every placeholder as ``{}``.
+
+    Graph spells a function call ``delta()``, and the parentheses go: a route
+    is matched on its segments.
+    """
+    base = tool.base_url if isinstance(tool.base_url, str) else ""
+    base_path = re.sub(r"^https?://[^/]+", "", base)
+    out = []
+    for template in tool.url_templates:
+        full = (base_path.rstrip("/") + "/" + template.lstrip("/")).rstrip("/")
+        full = re.sub(r"\{[^}]*\}", "{}", full)
+        full = re.sub(r"\(\)(?=/|$)", "", re.sub(r"/+", "/", full))
+        out.append(full.lower())
+    return out
+
+
+def _segments(route: str) -> List[str]:
+    return route.strip("/").split("/")
+
+
+def _path_patterns(tool: Tool) -> Dict[str, str]:
+    """Each path field's pattern: how Google tells apart the methods it serves at
+    one template (`v1/{+name}` is a space's get when `name` is `^spaces/[^/]+$`)."""
+    out = {}
+    for name, info in tool.args_schema.model_fields.items():
+        if "path" not in _locations(info):
+            continue
+        pattern = next(
+            (getattr(m, "pattern", None) for m in info.metadata if getattr(m, "pattern", None)),
+            None,
+        )
+        out[_norm(_wire(name, info))] = str(pattern or "")
+    return out
+
+
+def _pick(tool: Tool, candidates: List[Tool]) -> Tool:
+    """Of the draft tools at one route, the one this tool is: the same name, else
+    the same path patterns, else the first."""
+    if len(candidates) == 1:
+        return candidates[0]
+    for candidate in candidates:
+        if candidate.name == tool.name:
+            return candidate
+    mine = _path_patterns(tool)
+    for candidate in candidates:
+        if mine and _path_patterns(candidate) == mine:
+            return candidate
+    return candidates[0]
+
+
+def match(tool: Tool, operations: Dict[Tuple[str, str], List[Tool]]) -> List[Tool]:
+    """The draft tools for the same method and each of the tool's routes.
+
+    One tool can call several routes, most specific first (Graph's
+    ``/me/mailFolders/{id}/messages`` and ``/me/messages``), and each is an
+    operation it covers; the first is the one its arguments are compared with.
+    Exact first; then a route where one side fixes a segment the other leaves
+    open (`users/me` against `users/{}`, `/zip` against `/{archive_format}`),
+    preferring the candidate with the most segments spelled the same.
+    """
+    found: List[Tool] = []
+    for own in routes(tool):
+        exact = operations.get((tool.method, own))
+        if exact:
+            found.append(_pick(tool, exact))
+            continue
+        segments = _segments(own)
+        best: Optional[Tool] = None
+        best_score = -1
+        for (method, route), candidates in operations.items():
+            theirs = _segments(route)
+            if method != tool.method or len(segments) != len(theirs):
+                continue
+            if all(a == b or "{}" in (a, b) for a, b in zip(segments, theirs, strict=True)):
+                score = sum(a == b for a, b in zip(segments, theirs, strict=True))
+                if score > best_score:
+                    best, best_score = _pick(tool, candidates), score
+        if best is not None:
+            found.append(best)
+    return list(dict.fromkeys(found))
+
+
+# --------------------------------------------------------------------------
+# Comparing
+# --------------------------------------------------------------------------
+
+
+def _tags(model: type) -> Set[str]:
+    """What tells a union's members apart: their single-value literal fields."""
+    tags: Set[str] = set()
+    for info in model.model_fields.values():
+        values, _ = _parts(info.annotation)
+        if len(values) == 1:
+            tags |= values
+    return tags
+
+
+def _pairs(mine: List[type], theirs: List[type]) -> Iterable[Tuple[type, type]]:
+    """Each of the pack's union members with the spec's member it stands for.
+
+    The one sharing the most tags, ties going to the closer set: Luma's
+    registration answers include two `select` members, one with `multiple: true`.
+    Then the most field names in common, since Notion's filter conditions all carry
+    the tag `True` and differ only in being `is_empty` or `is_not_empty`; then the
+    name. A member that shares none of these with any other is left unpaired.
+    """
+    for own in mine:
+        own_tags, own_keys = _tags(own), set(_fields_of(own))
+        best: Optional[type] = None
+        best_score: Tuple[int, int, int, int, int] = (0, 0, 0, 0, 0)
+        for other in theirs:
+            other_tags, other_keys = _tags(other), set(_fields_of(other))
+            score = (
+                len(own_tags & other_tags),
+                -len(own_tags ^ other_tags),
+                len(own_keys & other_keys),
+                -len(own_keys ^ other_keys),
+                int(_norm(own.__name__) == _norm(other.__name__)),
+            )
+            evidence = score[0] or score[2] or score[4]
+            if evidence and (best is None or score > best_score):
+                best, best_score = other, score
+        if best is not None:
+            yield own, best
+
+
+def _fields_of(model: type) -> Dict[str, Arg]:
+    return {
+        _norm(_wire(n, f)): _arg(n, f, "body", f.is_required())
+        for n, f in model.model_fields.items()
+    }
+
+
+def _merged(models: List[type]) -> Dict[str, Arg]:
+    """A union's members as one object: what a pack that flattens the union has.
+
+    Firecrawl's actions are one member per `type` in the spec and one `Action`
+    with every field in the pack. A field is required only if every member has it
+    and requires it; its values are every member's.
+    """
+    members = [_fields_of(m) for m in models]
+    merged: Dict[str, Arg] = {}
+    for fields in members:
+        for key, arg in fields.items():
+            seen = merged.get(key)
+            if seen is None:
+                merged[key] = Arg(
+                    arg.wire,
+                    arg.where,
+                    arg.required,
+                    set(arg.values),
+                    list(arg.models),
+                    arg.withheld,
+                )
+                continue
+            seen.values |= arg.values
+            seen.models += [m for m in arg.models if m not in seen.models]
+            seen.required = seen.required and arg.required
+            seen.withheld = seen.withheld and arg.withheld
+    for key, arg in merged.items():
+        arg.required = arg.required and all(key in fields for fields in members)
+    return merged
+
+
+class Comparison:
+    """One pack against one draft.
+
+    Each pair of models is compared once, at the first place it is reached. What a
+    model lacks does not depend on the route to it, so a second route only repeats
+    the finding, and on a recursive schema the routes are exponential: guarded per
+    path, Graph's comparison had not finished after twenty minutes. This is a
+    question about definitions, which one visited set answers (AGENTS.md, "Recursive
+    schemas"); a field several tools share is reported under the first tool.
+    """
+
+    def __init__(
+        self, report: Report, system: Iterable[str] = (), marks_required: bool = True
+    ) -> None:
+        self.report = report
+        self.seen: Set[Tuple[Tuple[type, ...], Tuple[type, ...]]] = set()
+        # Parameters the spec lists apart from the operations (Google's `alt`,
+        # `fields`): a pack that offers one has a reason, so it is named as such.
+        self.system = {_norm(name) for name in system}
+        # A discovery document marks a body field required only on the few methods
+        # Google annotates, so its "optional" says nothing: Sheets' reference page
+        # calls `valueInputOption` required and its discovery document does not.
+        self.marks_required = marks_required
+
+    def fields(self, path: str, mine: Dict[str, Arg], theirs: Dict[str, Arg], depth: int) -> None:
+        for key, other in theirs.items():
+            own = mine.get(key)
+            where = f"{path}.{other.wire}"
+            if own is None:
+                if not other.withheld:
+                    required = ", required" if other.required else ""
+                    self.report.add(NEW, f"{where} ({other.where}{required})")
+                continue
+            self.field(where, own, other, depth)
+        for key, own in mine.items():
+            if key not in theirs and own.where != "static" and not own.withheld:
+                apart = "; a system parameter the spec lists apart" if key in self.system else ""
+                self.report.add(PACK_ONLY, f"{path}.{own.wire} ({own.where}{apart})")
+
+    def field(self, where: str, own: Arg, other: Arg, depth: int) -> None:
+        if own.withheld or other.withheld:
+            return
+        if "static" in (own.where, other.where):
+            return
+        copied = own.copy or other.copy
+        if (
+            own.required != other.required
+            and not copied
+            and (self.marks_required or not own.required)
+        ):
+            self.report.add(
+                REQUIRED, f"{where}: pack {_said(own.required)}, spec {_said(other.required)}"
+            )
+        if own.where != other.where:
+            self.report.add(LOCATION, f"{where}: pack {own.where}, spec {other.where}")
+        if own.values and other.values:
+            if other.values - own.values:
+                self.report.add(SPEC_ONLY_VALUES, f"{where}: {_listed(other.values - own.values)}")
+            if own.values - other.values:
+                self.report.add(PACK_ONLY_VALUES, f"{where}: {_listed(own.values - other.values)}")
+        elif other.values and not own.values and not own.models:
+            self.report.add(
+                SPEC_ONLY_VALUES, f"{where}: the spec closes it to {_listed(other.values)}"
+            )
+        if depth >= _MAX_DEPTH or not own.models or not other.models:
+            return
+        if len(own.models) == 1 and len(other.models) == 1:
+            self.models(where, own.models[0], other.models[0], depth + 1)
+        elif len(own.models) == 1 or len(other.models) == 1:
+            # One side declares the union as one object with every member's fields.
+            key = (tuple(own.models), tuple(other.models))
+            if key not in self.seen:
+                self.seen.add(key)
+                self.fields(where, _merged(own.models), _merged(other.models), depth + 1)
+        else:
+            for mine, theirs in _pairs(own.models, other.models):
+                self.models(where, mine, theirs, depth + 1)
+
+    def models(self, path: str, mine: type, theirs: type, depth: int) -> None:
+        key = ((mine,), (theirs,))
+        if key in self.seen:
+            return
+        self.seen.add(key)
+        self.fields(path, _fields_of(mine), _fields_of(theirs), depth)
+
+
+def _said(required: bool) -> str:
+    return "required" if required else "optional"
+
+
+def _listed(values: Set[str]) -> str:
+    ordered = sorted(values)
+    shown = ", ".join(repr(v) for v in ordered[:12])
+    return shown + (f" and {len(ordered) - 12} more" if len(ordered) > 12 else "")
+
+
+def compare_tools(
+    report: Report,
+    pack_tools: List[Tool],
+    draft_tools: List[Tool],
+    comparison: Optional[Comparison] = None,
+) -> None:
+    # Several draft tools can share a route: Google serves many methods at
+    # `v1/{+name}`, told apart by what `name` must match.
+    operations: Dict[Tuple[str, str], List[Tool]] = {}
+    for tool in draft_tools:
+        for route in routes(tool):
+            operations.setdefault((tool.method, route), []).append(tool)
+    used: Set[int] = set()
+    comparison = comparison or Comparison(report)
+    report.tools = len(pack_tools)
+    for tool in pack_tools:
+        found = match(tool, operations)
+        if not found:
+            report.add(UNMATCHED, f"{tool.name}: {tool.method} {routes(tool)[0]}")
+            continue
+        report.matched += 1
+        used.update(id(t) for t in found)
+        other = found[0]
+        mine, theirs = tool_args(tool), tool_args(other)
+        # A body that is a union stays one `body` field in a draft, where a pack may
+        # have spread one shape's fields out (Notion's block update): compare those
+        # with the members merged rather than report a `body` the pack lacks.
+        for whole, spread in ((theirs, mine), (mine, theirs)):
+            body = whole.get("body")
+            if (
+                body is not None
+                and body.where == "body"
+                and len(body.models) > 1
+                and "body" not in spread
+                and any(a.where == "body" for a in spread.values())
+            ):
+                del whole["body"]
+                for key, arg in _merged(body.models).items():
+                    whole.setdefault(key, arg)
+        comparison.fields(tool.name, mine, theirs, 0)
+    for tool in draft_tools:
+        if id(tool) not in used:
+            report.add(NEW_OPERATIONS, f"{tool.method} {routes(tool)[0]}")
+
+
+# --------------------------------------------------------------------------
+# Drafting the spec
+# --------------------------------------------------------------------------
+
+
+def _fetch(source: str, into: Path) -> Path:
+    if not re.match(r"https?://", source):
+        return Path(source)
+    request = urllib.request.Request(source, headers={"User-Agent": "compare_pack_to_spec"})
+    target = into / "spec"
+    with urllib.request.urlopen(request, timeout=300) as response:  # noqa: S310
+        target.write_bytes(response.read())
+    return target
+
+
+def _is_graphql(source: str) -> bool:
+    """A schema file (`.graphql`), or an endpoint named for GraphQL that is not a
+    spec file: Shopify's `.../admin-graphql-direct-proxy/2026-07`, but not a REST
+    spec kept under `/graphql-api/openapi.json`."""
+    path = urllib.parse.urlsplit(source).path.lower()
+    if path.endswith((".graphql", ".gql")):
+        return True
+    is_document = re.search(r"\.(json|ya?ml)$", path) is not None
+    return not is_document and any("graphql" in segment for segment in path.split("/"))
+
+
+def compare(pack_name: str, spec_source: Optional[str] = None) -> Report:
+    """The report for one pack, against ``spec_source`` or the pack's ``SPEC_URL``."""
+    pack = importlib.import_module(f"charter.packs.{pack_name}")
+    source = spec_source or getattr(pack, "SPEC_URL", None)
+    report = Report(pack_name, source, getattr(pack, "API_VERSION", None))
+    if source is None:
+        report.skipped = "no machine-readable spec (the comment on SPEC_URL says why)"
+        return report
+    if _is_graphql(source):
+        report.skipped = "a GraphQL schema, which this does not read yet"
+        return report
+
+    scratch = Path(tempfile.mkdtemp(prefix="compare_pack_to_spec_"))
+    draft_name = f"drift{pack_name}"
+    charter.packs.__path__.append(str(scratch))
+    try:
+        spec = openapi_to_pack.read_spec(str(_fetch(source, scratch)))
+        report.stated_version = openapi_to_pack.stated_version(spec)
+        if report.api_version and report.stated_version not in (None, report.api_version):
+            report.add(
+                VERSION,
+                f"the spec describes {report.stated_version}; the pack declares "
+                f"{report.api_version}. What follows is a change between versions — an "
+                f"upgrade to decide, not drift. Compare against {report.api_version}'s spec "
+                f"to see drift.",
+            )
+        argv = [source, "--pack", draft_name, "--out", str(scratch / draft_name), "--no-format"]
+        token_headers = {t.token_header for t in pack.TOOLS if t.token_header}
+        if len(token_headers) == 1:
+            argv += ["--token-header", token_headers.pop()]
+        args = openapi_to_pack.build_parser().parse_args(argv)
+        openapi_to_pack.generate(args, scratch / draft_name, spec=spec)
+        importlib.invalidate_caches()
+        draft = importlib.import_module(f"charter.packs.{draft_name}")
+        notes = spec.get("x-draft-notes") or {}
+        system = [
+            name
+            for section, lines in notes.items()
+            if section.startswith("Google system parameters")
+            for line in lines
+            for name in line.split(", ")
+        ]
+        discovery = (spec.get("info") or {}).get("x-source-format") == "google-discovery"
+        comparison = Comparison(report, system, marks_required=not discovery)
+        compare_tools(report, list(pack.TOOLS), list(draft.TOOLS), comparison)
+    finally:
+        charter.packs.__path__.remove(str(scratch))
+        for name in [m for m in sys.modules if m.startswith(f"charter.packs.{draft_name}")]:
+            del sys.modules[name]
+        shutil.rmtree(scratch, ignore_errors=True)
+    return report
+
+
+# --------------------------------------------------------------------------
+# The command
+# --------------------------------------------------------------------------
+
+
+def all_packs() -> List[str]:
+    return sorted(
+        info.name
+        for info in pkgutil.iter_modules(charter.packs.__path__)
+        if info.ispkg and not info.name.startswith("_")
+    )
+
+
+def render(report: Report, limit: Optional[int]) -> str:
+    head = f"{report.pack}: "
+    if report.skipped:
+        return head + f"skipped, {report.skipped}"
+    version = report.api_version or "unversioned"
+    lines = [
+        head + f"{report.matched} of {report.tools} tools matched in the spec for {version} "
+        f"({report.spec})"
+    ]
+    if not report.drifted:
+        lines.append("  nothing differs")
+    for section in SECTIONS:
+        entries = report.findings.get(section) or []
+        if not entries:
+            continue
+        lines.append(f"  {section} ({len(entries)}):")
+        shown = entries if limit is None else entries[:limit]
+        lines += [f"    - {entry}" for entry in shown]
+        if len(shown) < len(entries):
+            lines.append(f"    ... and {len(entries) - len(shown)} more (--full shows them)")
+    return "\n".join(lines)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    parser.add_argument("packs", nargs="*", help="Packs to compare, e.g. granola tavily.")
+    parser.add_argument("--all", action="store_true", help="Compare every pack.")
+    parser.add_argument("--spec", help="Compare against this file or URL instead of SPEC_URL.")
+    parser.add_argument("--json", help="Also write every finding to this file.")
+    parser.add_argument("--full", action="store_true", help="Print every entry, not the first 20.")
+    args = parser.parse_args(argv)
+    names = all_packs() if args.all else args.packs
+    if not names:
+        parser.error("name a pack, or pass --all")
+    if args.spec and len(names) != 1:
+        parser.error("--spec compares one pack")
+
+    reports: List[Report] = []
+    failed = False
+    for name in names:
+        try:
+            report = compare(name, args.spec)
+        except (Exception, SystemExit) as exc:  # one pack must not stop the rest
+            print(f"{name}: could not be compared: {type(exc).__name__}: {exc}")
+            failed = True
+            continue
+        reports.append(report)
+        print(render(report, None if args.full else 20))
+    if args.json:
+        Path(args.json).write_text(
+            json.dumps([r.__dict__ for r in reports], indent=1, default=sorted) + "\n"
+        )
+    if failed:
+        return 2
+    return 1 if any(r.drifted for r in reports) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

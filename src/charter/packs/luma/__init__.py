@@ -148,6 +148,11 @@ from charter.types.pagination import Pagination
 BASE_URL = "https://public-api.luma.com/"
 QUOTA_DOC_URL = "https://docs.luma.com/reference/rate-limits"
 
+# Luma versions in the path (`v1` is in every url_template), and serves its spec
+# from the API host: what scripts/compare_pack_to_spec.py checks this pack against.
+API_VERSION = "v1"
+SPEC_URL = "https://public-api.luma.com/openapi.json"
+
 LUMA_PAGINATION = Pagination(
     cursor_field="next_cursor",
     cursor_param="pagination_cursor",
@@ -1129,6 +1134,8 @@ __all__ = [
     "TOOLS",
     "configure",
     "BASE_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "LUMA_PAGINATION",
     "events_get",
     "calendars_get",

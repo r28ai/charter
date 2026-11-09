@@ -57,6 +57,17 @@ here, with the migration in the same entry.
   Of several, it takes the one with the most operations and names the others. When
   there is none, it says what it tried and points at the skill, for a coding agent
   to build the pack from the prose. It uses no model itself.
+- **Every pack declares `API_VERSION` and `SPEC_URL`**, the source of exactly the
+  version it declares — GitHub's per-version description, the Stripe commit for
+  `2026-08-26.dahlia`, Google's discovery document — or `None` with the reason.
+  The conformance suite requires both, and drafts set them.
+- **`scripts/compare_pack_to_spec.py`** compares a pack with its `SPEC_URL`, tool by
+  tool and at every depth of the request: new parameters and fields, enum values
+  either side lacks, required and location differences, what only the pack has,
+  operations it lacks, and tools no operation matches. It says first when the spec
+  describes another version than the pack declares. On today's specs it found
+  Firecrawl's `attributes` format, the `tint_color` a Luma event's ticket types
+  take, and the nine operations Granola has added.
 - **A cursor kept in a `Link` header: `Pagination(link_param=...)`.** GitHub's
   cursor endpoints, GitLab, Shopify's REST API and Sentry put the next page in an
   RFC 8288 `Link` header, which neither a response handler nor the model ever

@@ -103,6 +103,10 @@ QUOTA_DOC_URL = "https://docs.granola.ai/introduction#rate-limits"
 # https://docs.granola.ai/api-reference/changelog
 API_VERSION = "v1"
 
+# Linked from nowhere in Granola's docs: it is where a Mintlify site keeps the
+# spec its reference pages are rendered from.
+SPEC_URL = "https://docs.granola.ai/api-reference/openapi.json"
+
 # One cursor convention across the three endpoints that page: `cursor` out,
 # `cursor` back, and `hasMore` saying whether to keep going. `hasMore` is
 # declared because it is the authoritative signal — `cursor` is null on the last
@@ -377,6 +381,7 @@ __all__ = [
     "TOOLS",
     "configure",
     "BASE_URL",
+    "SPEC_URL",
     "API_VERSION",
     "GRANOLA_PAGINATION",
     "notes_list",

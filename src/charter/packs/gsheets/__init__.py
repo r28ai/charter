@@ -64,6 +64,12 @@ from charter.tool import Tool
 
 BASE_URL = "https://sheets.googleapis.com/"
 QUOTA_DOC_URL = "https://developers.google.com/workspace/sheets/api/limits"
+
+# The API version this pack declares, and Google's discovery document for exactly
+# that version: the source its client libraries are generated from, and what
+# scripts/compare_pack_to_spec.py checks this pack against.
+API_VERSION = "v4"
+SPEC_URL = "https://sheets.googleapis.com/$discovery/rest?version=v4"
 # What each tool needs, as the scopes Google's reference accepts for its method.
 # The plain readers accept `spreadsheets.readonly`; the data-filter and
 # developer-metadata reads are POSTs Google lists under `spreadsheets` only.
@@ -351,6 +357,8 @@ __all__ = [
     "CREATE",
     "WRITE",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "spreadsheets_values_get",
     "spreadsheets_values_update",
     "spreadsheets_values_append",

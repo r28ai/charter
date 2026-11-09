@@ -318,6 +318,10 @@ QUOTA_DOC_URL = "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-
 # property of this file rather than of the day it runs.
 API_VERSION = "2022-11-28"
 
+# GitHub publishes a description per REST version: this one, not the unversioned
+# file beside it, which follows the newest.
+SPEC_URL = "https://raw.githubusercontent.com/github/rest-api-description/main/descriptions/api.github.com/api.github.com.2022-11-28.json"
+
 # Sent verbatim on every request, alongside the bearer token the credential
 # provider supplies. `User-Agent` is not optional — GitHub answers 403 without
 # one. https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api
@@ -2898,6 +2902,7 @@ __all__ = [
     "NOTIFICATIONS",
     "USER",
     "QUOTA_DOC_URL",
+    "SPEC_URL",
     "API_VERSION",
     "GITHUB_HEADERS",
     "DEPENDABOT_PAGINATION",

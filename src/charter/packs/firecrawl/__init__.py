@@ -104,6 +104,11 @@ from charter.types.pagination import Pagination
 BASE_URL = "https://api.firecrawl.dev/v2/"
 QUOTA_DOC_URL = "https://docs.firecrawl.dev/rate-limits"
 
+# The API version this pack declares (it is in BASE_URL), and the spec Firecrawl's
+# docs are rendered from: what scripts/compare_pack_to_spec.py checks it against.
+API_VERSION = "v2"
+SPEC_URL = "https://docs.firecrawl.dev/api-reference/v2-openapi.json"
+
 _credentials = DeferredCredentialProvider("firecrawl", env_var="FIRECRAWL_API_KEY")
 
 FIRECRAWL_ENVELOPE = Envelope(ok_field="success", error_field="error")
@@ -709,6 +714,8 @@ __all__ = [
     "configure",
     "BASE_URL",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "FIRECRAWL_ENVELOPE",
     "ACTIVITY_PAGINATION",
     "search",

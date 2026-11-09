@@ -132,6 +132,10 @@ QUOTA_DOC_URL = "https://developers.notion.com/reference/request-limits"
 # https://developers.notion.com/reference/versioning
 API_VERSION = "2026-03-11"
 
+# Notion's spec describes one version, named as the only value of its
+# `Notion-Version` header; scripts/compare_pack_to_spec.py checks it is this one.
+SPEC_URL = "https://developers.notion.com/openapi.json"
+
 # Sent verbatim on every request, beside the bearer token. The version is not
 # the model's business, so it is declared once here rather than as a field it
 # could change.
@@ -821,6 +825,7 @@ __all__ = [
     "configure",
     "API_VERSION",
     "BASE_URL",
+    "SPEC_URL",
     "NOTION_HEADERS",
     "NOTION_PAGINATION",
     "NOTION_BODY_PAGINATION",

@@ -88,6 +88,12 @@ from charter.types.pagination import Pagination
 BASE_URL = "https://forms.googleapis.com/"
 QUOTA_DOC_URL = "https://developers.google.com/workspace/forms/api/limits"
 
+# The API version this pack declares, and Google's discovery document for exactly
+# that version: the source its client libraries are generated from, and what
+# scripts/compare_pack_to_spec.py checks this pack against.
+API_VERSION = "v1"
+SPEC_URL = "https://forms.googleapis.com/$discovery/rest?version=v1"
+
 # Google list endpoints page with an opaque nextPageToken, and omit it on the
 # last page — so the cursor's own absence is the stop signal and no more_field
 # is needed.
@@ -254,6 +260,8 @@ __all__ = [
     "WRITE",
     "RESPONSES_READ",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "GOOGLE_PAGINATION",
     "forms_create",
     "forms_get",

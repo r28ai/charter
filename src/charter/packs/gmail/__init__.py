@@ -80,6 +80,12 @@ BASE_URL = "https://gmail.googleapis.com/"
 GOOGLE_PAGINATION = Pagination(cursor_field="nextPageToken", cursor_param="pageToken")
 
 QUOTA_DOC_URL = "https://developers.google.com/workspace/gmail/api/reference/quota"
+
+# The API version this pack declares, and Google's discovery document for exactly
+# that version: the source its client libraries are generated from, and what
+# scripts/compare_pack_to_spec.py checks this pack against.
+API_VERSION = "v1"
+SPEC_URL = "https://gmail.googleapis.com/$discovery/rest?version=v1"
 # What each tool needs, as the scopes Google's reference accepts for its method,
 # less any that reach only part of what the tool can ask for: gmail.metadata
 # cannot run a search or read a body, so the readers do not offer it.
@@ -466,6 +472,8 @@ __all__ = [
     "LABEL_WRITE",
     "FULL_MAILBOX_SCOPE",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "GOOGLE_PAGINATION",
     "extract_thread_text",
     "extract_message_text",

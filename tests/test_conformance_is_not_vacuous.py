@@ -515,3 +515,13 @@ def test_two_tools_ordering_the_same_scopes_oppositely_are_caught(monkeypatch):
         "gmail",
         because="two tools that disagree about which scope is narrower",
     )
+
+
+def test_a_pack_that_does_not_say_where_its_spec_is_is_caught(monkeypatch):
+    """Without it, the drift check falls back to whatever the vendor serves today."""
+    monkeypatch.delattr(granola, "SPEC_URL")
+    _must_fail(
+        conformance.test_every_pack_says_which_version_it_declares_and_where_that_is_specified,
+        "granola",
+        because="a pack with no SPEC_URL",
+    )

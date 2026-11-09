@@ -66,9 +66,10 @@ blind, and anything the script could not express. The report is the review
 checklist; the skill's steps are the rest of it.
 
 The output is a draft, and the review edits it directly: from then on the pack
-is maintained like any other. To see what the vendor has changed since, draft
-the spec again into a scratch directory with ``--out`` and diff the two; the
-script refuses to write over a pack that is already there.
+is maintained like any other, and the script refuses to write over it. To see what
+the vendor has changed since, ``scripts/compare_pack_to_spec.py <pack>`` compares
+the pack with the spec of the version it declares (``API_VERSION`` and
+``SPEC_URL``, which the draft sets).
 
 The source can be a docs site or an API host rather than the spec itself
 (``docs.granola.ai``), and the script looks for the spec there: see
@@ -2456,6 +2457,25 @@ def render_init(gen: Generator, args: argparse.Namespace) -> str:
     lines.append("")
     lines.append(f'BASE_URL = "{base_url}"')
     lines.append("")
+    # Which version this pack declares, and the source of exactly that version: what
+    # scripts/compare_pack_to_spec.py reads, and what the conformance suite requires.
+    version = stated_version(spec)
+    if version is None:
+        gen.note("Review", "the spec names no API version: set API_VERSION if the API has one")
+    elif version == str((spec.get("info") or {}).get("version")):
+        # A date in info.version is Stripe's API version, and elsewhere sometimes
+        # only the day the document was written.
+        gen.note(
+            "Review",
+            f"API_VERSION is info.version ({version}): check it is the API's version, "
+            "not the document's date",
+        )
+    spec_url = args.source if re.match(r"https://", args.source) else None
+    if spec_url is None:
+        gen.note("Review", "drafted from a local file: set SPEC_URL to where it is published")
+    lines.append(f"API_VERSION = {json.dumps(version) if version else 'None'}")
+    lines.append(f"SPEC_URL = {json.dumps(spec_url) if spec_url else 'None'}")
+    lines.append("")
     if paginated:
         more = f', more_field="{args.more_field}"' if args.more_field else ""
         lines.append(f"{args.pack.upper()}_PAGINATION = Pagination(")
@@ -2524,7 +2544,7 @@ def render_init(gen: Generator, args: argparse.Namespace) -> str:
     lines.append("]")
     lines.append("")
     lines.append("__all__ = [")
-    names = ["TOOLS", "configure", "BASE_URL"]
+    names = ["TOOLS", "configure", "BASE_URL", "API_VERSION", "SPEC_URL"]
     if paginated:
         names.append(f"{args.pack.upper()}_PAGINATION")
     names += [t.name for t in gen.tools]
@@ -2823,8 +2843,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     # top would erase the review. Draft into a scratch directory and diff instead.
     if (out / "__init__.py").exists() and not args.force:
         sys.exit(
-            f"{out} already holds a pack. To see what the spec changed, draft into "
-            "another directory with --out and diff; --force overwrites it."
+            f"{out} already holds a pack. To see what the spec changed, run "
+            "scripts/compare_pack_to_spec.py; --force overwrites it."
         )
 
     url, document, others = locate(args.source)

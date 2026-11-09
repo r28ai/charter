@@ -62,6 +62,12 @@ BASE_URL = "https://www.googleapis.com/"
 GOOGLE_PAGINATION = Pagination(cursor_field="nextPageToken", cursor_param="pageToken")
 
 QUOTA_DOC_URL = "https://developers.google.com/workspace/calendar/api/guides/quota"
+
+# The API version this pack declares, and Google's discovery document for exactly
+# that version: the source its client libraries are generated from, and what
+# scripts/compare_pack_to_spec.py checks this pack against.
+API_VERSION = "v3"
+SPEC_URL = "https://calendar-json.googleapis.com/$discovery/rest?version=v3"
 # What each tool needs, as the scopes Google's reference accepts for its method,
 # less any that reach only some calendars: `calendar.events.owned` and
 # `calendar.app.created` miss calendars shared with the user. All of them are in
@@ -318,6 +324,8 @@ __all__ = [
     "CALENDAR_LIST_READ",
     "CALENDARS_READ",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "GOOGLE_PAGINATION",
     "events_get",
     "events_list",

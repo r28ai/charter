@@ -128,6 +128,11 @@ BASE_URL = "https://api.linear.app/"
 GRAPHQL_PATH = "graphql"
 QUOTA_DOC_URL = "https://linear.app/developers/rate-limiting"
 
+# Linear's GraphQL API is not versioned. Its schema is published with its SDK,
+# and the API also answers an introspection query without a key.
+API_VERSION = None
+SPEC_URL = "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+
 # Relay-style pagination. The cursor comes back nested under the connection and
 # goes out nested inside `variables` — which is why cursor_param is a path.
 # The response handler has already stripped `data` and the operation name by the
@@ -1792,6 +1797,8 @@ __all__ = [
     "BASE_URL",
     "GRAPHQL_PATH",
     "QUOTA_DOC_URL",
+    "API_VERSION",
+    "SPEC_URL",
     "LINEAR_PAGINATION",
     "LINEAR_ENVELOPE",
     "LINEAR_REFUSAL",
