@@ -301,6 +301,17 @@ def _pills(field: Any) -> List[Tuple[str, str]]:
             pills.append(("header", f"{marker.name}: {marker.template or '{}'}"))
         elif isinstance(marker, Case):
             pills.append(("case", marker.case))
+    # One value sent to several places (Cloud Storage's `bucket`, in the path and
+    # the body): the table it sits in names the first, and this the others. A
+    # header has a pill of its own.
+    from charter.types.markers import locations
+
+    places = [type(m).__name__.lower() for m in locations(field)]
+    # The first is the table the field is listed in (`_placements` reads the same
+    # order); a header already has a pill naming it.
+    also = [w for w in places[1:] if w != "header"]
+    if also:
+        pills.append(("also", "also in the " + " and the ".join(also)))
     for mode in sorted(modes):
         pills.append(("mode", mode))
     return pills
@@ -314,7 +325,9 @@ def published_name(name: str, field: Any) -> str:
     was listed under the body and its pills were dropped — Calendar's
     ``iCalUID`` lost the ``import`` pill that says when it may be set.
     """
-    wire = next((m.name for m in field.metadata if isinstance(m, WireName)), None)
+    wire = next(
+        (m.name for m in field.metadata if isinstance(m, WireName) and not m.wire_only), None
+    )
     return wire or to_camel(name)
 
 
@@ -815,21 +828,16 @@ def _placements(tool: Tool) -> Dict[str, str]:
     ``$select``, and keyed by ``to_camel("select")`` it matched nothing and was
     listed under the body.
     """
-    from charter.types.markers import Body, Query
-    from charter.types.markers import Path as PathMarker
+    from charter.types.markers import locations
 
+    # The first place a field is sent: one value sent to several (a path `bucket`
+    # also sent in the body) is listed once, where the URL takes it, and its pill
+    # names the rest.
     out: Dict[str, str] = {}
     for name, field in tool.args_schema.model_fields.items():
-        key = published_name(name, field)
-        for marker in field.metadata:
-            if isinstance(marker, PathMarker):
-                out[key] = "path"
-            elif isinstance(marker, Query):
-                out[key] = "query"
-            elif isinstance(marker, Header):
-                out[key] = "header"
-            elif isinstance(marker, Body):
-                out[key] = "body"
+        found = locations(field)
+        if found:
+            out[published_name(name, field)] = type(found[0]).__name__.lower()
     return out
 
 

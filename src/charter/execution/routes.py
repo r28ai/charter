@@ -35,7 +35,7 @@ from typing import Any, Mapping, Sequence, Tuple, Type, Union
 from pydantic import BaseModel
 
 from charter.types.errors import DeclarationError
-from charter.types.markers import Path, WireName
+from charter.types.markers import FromContext, Mode, Path, WireName
 
 __all__ = ["UrlTemplate", "check_routes", "choose_route", "placeholders", "routes_of"]
 
@@ -83,14 +83,16 @@ def check_routes(
     path_case: str,
     tool_name: str,
 ) -> None:
-    """Refuse a sequence of routes that cannot do what it declares.
+    """Refuse routes that cannot do what they declare.
 
-    A single template is the long-standing shape and is not checked here: it is
-    the pack test suites' job, and existing tools built by hand rely on it.
+    For every tool, one route or several: a placeholder no ``Path()`` field fills,
+    which failed only when called (``Missing required path parameter``), and a
+    ``Path()`` field no route takes, whose value was never sent. Then, for several
+    routes, the order and the last route.
+
+    A tool whose ``build_request`` fills a path value itself still declares the
+    ``Path()`` field it fills: the seven shipped tools that have one all do.
     """
-    if len(routes) < 2:
-        return
-
     from charter.execution.casing import DictKeyParser
 
     path_fields = {}
@@ -99,7 +101,23 @@ def check_routes(
             continue
         wire = next((m.name for m in field.metadata if isinstance(m, WireName)), None)
         always = field.is_required() or field.default is not None
-        path_fields[wire or DictKeyParser.convert_key(name, path_case)] = (name, always)
+        key = wire or DictKeyParser.convert_key(name, path_case)
+        path_fields[key] = (name, always)
+        # Filled by nobody: the model is never shown it, the host does not pass it
+        # and it has no value of its own. GitHub's `alert_number`, drafted from a
+        # shared schema marked `readOnly`, built and failed on every call.
+        withheld = any(
+            isinstance(m, Mode) and m.modes & {"response_only", "disabled"} for m in field.metadata
+        )
+        hosted = any(isinstance(m, FromContext) for m in field.metadata)
+        if withheld and not hosted and field.default is None:
+            raise DeclarationError(
+                f"Tool {tool_name!r}: Path() field {name!r} is withheld from the model and "
+                f"has no default and no FromContext(), so nothing ever fills {{{key}}}. A "
+                f"path parameter is the caller's to give: drop the Mode, or have the host "
+                f"pass it.",
+                docs=_DOCS,
+            )
 
     used = set()
     for route in routes:
@@ -118,6 +136,9 @@ def check_routes(
             f"Tool {tool_name!r}: Path() fields {unused} appear in none of its routes.",
             docs=_DOCS,
         )
+
+    if len(routes) < 2:
+        return
 
     for later, route in enumerate(routes):
         needed = set(placeholders(route))

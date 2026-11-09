@@ -132,6 +132,19 @@ One tool: mark the second format `Body(media_type="text/plain")`. Set, it is the
 whole body and excludes every other body field — the rule is derived from the
 marker, so do not write a `ConflictsWith` list beside it.
 
+**One name in two places.** Decide which of three things the API means, and
+declare that; see [one value in two places](docs/tools/wire-contract.md#one-value-in-two-places).
+One value it wants in both (Cloud Storage's `bucket`, in the path and the body, as
+most Google APIs do): one field, `Path(), Body()`, which the model fills once and
+the runtime sends to both. Two values that share a name (GitHub's variable update:
+the path `name` picks the variable, the body `name` renames it): two fields, one of
+them `WireName("name", wire_only=True)`, which is sent as `name` and shown to the
+model under its own field name, with a `Gloss` on each saying which is which. Two
+values where the second falls back to the first: those two fields and a validator
+that copies. Never nest the body to dodge the clash, and never group arguments by
+location: a model fills one flat object per tool. The schema refuses the clash
+undeclared.
+
 **A constant the API wants on every request** (Azure `api-version`, a
 `Notion-Version` header). Use `static_query` / `static_headers` on the factory.
 Never put it in the schema: the model would see a field it must not set.

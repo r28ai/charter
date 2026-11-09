@@ -64,7 +64,9 @@ from charter.types.markers import (
     TransportOverride,
     WireName,
     declared_body_fields,
+    only_in_body,
 )
+from charter.types.markers import locations as field_locations
 from charter.types.transport import network_error
 from charter.types.upload import Upload, holds_upload
 
@@ -412,7 +414,11 @@ def _extract_http_params(
     )
 
     for name, field in model.__class__.model_fields.items():
-        loc = next((m for m in field.metadata if isinstance(m, (Path, Query, Body, Header))), None)
+        # Every place the field is declared to go. Usually one; one value the API
+        # wants in two places (Cloud Storage's `bucket`, in the path and the body)
+        # is one field with two markers, which the model fills once.
+        locations = field_locations(field)
+        loc = locations[0] if locations else None
 
         # An unmarked top-level field is an unstated contract, and this is the
         # one place the runtime could paper over one. It used to default to
@@ -439,7 +445,8 @@ def _extract_http_params(
 
         # A header is rendered on its own, by `_header_fields`; nothing about
         # it touches the path, the query or the body.
-        if isinstance(loc, Header):
+        locations = [m for m in locations if not isinstance(m, Header)]
+        if not locations:
             continue
 
         val = getattr(model, name)
@@ -462,22 +469,28 @@ def _extract_http_params(
         elif isinstance(val, (list, dict)):
             val = _dumped(val)
 
-        if isinstance(loc, Path):
-            path_params[name] = val
-        elif isinstance(loc, Query):
-            query_params[name] = val
-        elif isinstance(loc, Body) and loc.media_type:
-            raw = (name, val, loc.media_type)
-        else:  # Body
-            body_fields.append((name, val, loc))
+        for loc in locations:
+            if isinstance(loc, Path):
+                path_params[name] = val
+            elif isinstance(loc, Query):
+                query_params[name] = val
+            elif isinstance(loc, Body) and loc.media_type:
+                raw = (name, val, loc.media_type)
+            elif isinstance(loc, Body):
+                body_fields.append((name, val, loc))
 
     if raw is not None:
         # The view a model fills in refuses this already — the exclusion is
         # derived from the marker — so reaching it means input that skipped
         # that view. Sending one and dropping the others would be a request the
         # caller did not make.
-        if body_fields:
-            others = ", ".join(name for name, _, _ in body_fields)
+        # A field also sent elsewhere still goes there: only its copy in the body
+        # has nowhere to go, so it is not a conflict.
+        alone = [
+            name for name, _, _ in body_fields if only_in_body(model.__class__.model_fields[name])
+        ]
+        if alone:
+            others = ", ".join(alone)
             raise ToolValidationError(
                 f"'{raw[0]}' is the whole request body, sent as {raw[2]}, and cannot be "
                 f"combined with {others}.",

@@ -41,6 +41,7 @@ from typing import (
     List,
     Mapping,
     Optional,
+    Tuple,
     Type,
     Union,
     cast,
@@ -64,9 +65,11 @@ from pydantic.alias_generators import to_camel, to_pascal, to_snake
 from pydantic_core import PydanticUndefined
 
 from charter.transforms import get_transform
+from charter.types.errors import DeclarationError
 from charter.types.markers import (
     ConflictsWith,
     Format,
+    FromContext,
     Gloss,
     Mode,
     WireName,
@@ -101,9 +104,61 @@ def _api_name(field_name: str, field_info: Any) -> str:
     on the factory's casing, which is not knowable here.
     """
     for marker in getattr(field_info, "metadata", []):
-        if isinstance(marker, WireName):
+        if isinstance(marker, WireName) and not marker.wire_only:
             return marker.name
     return to_camel(to_snake(field_name))
+
+
+def _refuse_shared_names(model_name: str, named: Iterable[Tuple[str, Any]]) -> None:
+    """Refuse two fields the model would see under one name.
+
+    ``named`` is ``(field name, name the model sees)``. A JSON schema holds one
+    property per name, so the second silently stopped existing: a path ``parent``
+    beside a body field spelled ``parent`` on the wire left the model filling the
+    body and the URL empty. The API keeps the two apart, so the tool must too.
+    """
+    published: Dict[str, str] = {}
+    for field_name, name in named:
+        first = published.setdefault(str(name), field_name)
+        if first != field_name:
+            raise DeclarationError(
+                f"{model_name}.{first} and .{field_name} would both reach the model as "
+                f"{name!r}, and a schema holds one property per name, so one of them could "
+                f"never be filled. If the API takes both, mark one WireName({name!r}, "
+                f"wire_only=True): it is sent as {name!r} and shown to the model under its "
+                f"own field name.",
+                docs="reference/markers#wirename",
+            )
+
+
+def check_shown_names(schema: Type[BaseModel]) -> None:
+    """The same refusal, made when a tool is built rather than when its view is.
+
+    Over the top-level fields the model is shown whatever the tool's modes: no
+    ``Mode`` that can withhold them and no ``FromContext()``. Anything less certain,
+    and every nested model, is checked when the view is built, where what is shown
+    is known.
+    """
+
+    def shown(field: Any) -> bool:
+        for marker in field.metadata:
+            if isinstance(marker, FromContext):
+                return False
+            if isinstance(marker, Mode) and marker.modes - {"request_only"}:
+                return False
+        return True
+
+    def name(field_name: str, field: Any) -> str:
+        wire = next(
+            (m.name for m in field.metadata if isinstance(m, WireName) and not m.wire_only),
+            None,
+        )
+        return str(wire or field.alias or _spellings(field_name).choices[0])
+
+    _refuse_shared_names(
+        schema.__name__,
+        ((n, name(n, f)) for n, f in schema.model_fields.items() if shown(f)),
+    )
 
 
 def _gloss_text(field_info: Any) -> str:
@@ -1124,7 +1179,8 @@ def _create_llm_schema(
             else:
                 fields[field_name] = (rewritten, field_info)
 
-    # A WireName names the field for the model as well as for the wire.
+    # A WireName names the field for the model as well as for the wire, unless it
+    # is `wire_only`: then another field holds that name for the model.
     #
     # The description is the API's own text and refers to the field by the API's
     # own name, so publishing a different one asks the model to read `iCalUID`
@@ -1132,9 +1188,19 @@ def _create_llm_schema(
     # gives priority over the generator on LLMBase, and the API's name goes first
     # so it is the one in the JSON schema. The conventional spellings stay
     # accepted, because a model that guesses them should still be understood.
+    #
+    # Read off the declared field, as the gloss pass below is: a `Format` field's
+    # markers have moved onto its annotation by now, so on the FieldInfo in hand a
+    # field with both `Format` and `WireName` had no wire name and reached the
+    # model under its Python name, while the documentation published the API's.
     for field_name, (annotation, field_info) in list(fields.items()):
+        declared = original_schema.model_fields.get(field_name)
         wire = next(
-            (m.name for m in getattr(field_info, "metadata", []) if isinstance(m, WireName)),
+            (
+                m.name
+                for m in getattr(declared, "metadata", [])
+                if isinstance(m, WireName) and not m.wire_only
+            ),
             None,
         )
         if wire is None:
@@ -1148,7 +1214,37 @@ def _create_llm_schema(
         field_info.validation_alias = AliasChoices(*spellings)
         field_info.serialization_alias = wire
         field_info.alias = wire
+        if get_origin(annotation) is Annotated:
+            # The `Format` branch's annotation carries the markers, and pydantic
+            # rebuilds a field declared that way from the arguments its FieldInfos
+            # were constructed with: an alias assigned afterwards is dropped. Given
+            # as a Field in the annotation, it is one of them.
+            annotation = Annotated[
+                (
+                    annotation,
+                    Field(
+                        validation_alias=AliasChoices(*spellings),
+                        serialization_alias=wire,
+                        alias=wire,
+                    ),
+                )
+            ]
         fields[field_name] = (annotation, field_info)
+
+    # Two fields the model would see under one name. The JSON schema can hold one
+    # property per name, so the other silently stops existing: a path `parent`
+    # beside a body field spelled `parent` on the wire left the model filling the
+    # body and the URL with nothing in it. The API keeps the two apart, so the
+    # tool must too: one of them takes `WireName(..., wire_only=True)` and reaches
+    # the model under its own field name. Withheld fields are gone by now, so a
+    # body `id` the model is never shown does not clash with a path `id`.
+    _refuse_shared_names(
+        original_schema.__name__,
+        (
+            (field_name, field_info.alias or _spellings(field_name).choices[0])
+            for field_name, (_, field_info) in fields.items()
+        ),
+    )
 
     # A Gloss is the pack's own sentence, and this view is the only place it goes.
     #

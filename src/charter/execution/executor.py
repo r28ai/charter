@@ -53,7 +53,6 @@ from charter.transforms import apply_transform
 from charter.types.envelope import Envelope
 from charter.types.errors import CredentialError, DeclarationError, TransformError
 from charter.types.markers import (
-    Body,
     Format,
     Header,
     KeyCase,
@@ -62,6 +61,7 @@ from charter.types.markers import (
     TransportOverride,
     declared_body_fields,
 )
+from charter.types.markers import locations as field_locations
 from charter.types.pagination import Pagination
 from charter.types.upload import upload_fields
 
@@ -277,36 +277,35 @@ def _create_auto_transformer(
         for field_name, transformed_value in transformed_fields.items():
             field_info = original_schema.model_fields[field_name]
 
-            location = None
-            for metadata in field_info.metadata:
-                if isinstance(metadata, (Path, Query, Body, Header)):
-                    location = metadata
-                    break
+            # Every place the field goes, as `_extract_http_params` sends it: one
+            # value in the path and the body is transformed for both, or the body
+            # would carry the value the transform was declared to replace.
+            locations = field_locations(field_info)
 
             transformed_value = _dump_like_json(transformed_value)
 
-            if isinstance(location, Path):
-                path_overrides[field_name] = transformed_value
-            elif isinstance(location, Query):
-                query_overrides[field_name] = transformed_value
-            elif isinstance(location, Header):
-                header_overrides[location.name] = render_header(
-                    field_name, location, transformed_value
-                )
-            elif isinstance(location, Body) and location.media_type:
-                # The field is the whole body in its own media type, and nothing
-                # else is merged with it: what the transform produced is the body.
+            if not locations:
                 body_override = transformed_value
-            elif isinstance(location, Body):
-                if unwraps_body(body_field_count, location, transformed_value):
+            for location in locations:
+                if isinstance(location, Path):
+                    path_overrides[field_name] = transformed_value
+                elif isinstance(location, Query):
+                    query_overrides[field_name] = transformed_value
+                elif isinstance(location, Header):
+                    header_overrides[location.name] = render_header(
+                        field_name, location, transformed_value
+                    )
+                elif location.media_type:
+                    # The field is the whole body in its own media type, and nothing
+                    # else is merged with it: what the transform produced is the body.
+                    body_override = transformed_value
+                elif unwraps_body(body_field_count, location, transformed_value):
                     body_override = transformed_value
                 else:
                     if body_override is None:
                         body_override = {}
                     if isinstance(body_override, dict):
                         body_override[field_name] = transformed_value
-            else:
-                body_override = transformed_value
 
         if path_overrides:
             result["path"] = path_overrides

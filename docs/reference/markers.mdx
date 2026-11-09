@@ -556,7 +556,7 @@ which never fires and otherwise reads as enforced.
 
 ```python
 class WireName:
-    def __init__(self, name: str) -> None: ...
+    def __init__(self, name: str, *, wire_only: bool = False) -> None: ...
 ```
 
 The exact key this field takes on the wire. Wins over every convention in the
@@ -564,6 +564,11 @@ cascade, because it is not a convention: it is the name the API documents.
 
 <ParamField path="name" type="str" required>
   The key as the API's reference spells it.
+</ParamField>
+
+<ParamField path="wire_only" type="bool" default="False">
+  Send the field under `name` but show it to the model under its own field name.
+  For two inputs the API keeps apart under one name, in two places; see below.
 </ParamField>
 
 [`Case`](#case) covers an API that is consistent in a convention Charter knows.
@@ -591,6 +596,41 @@ It names the field for the model too, not just the wire — the description is t
 API's own text and refers to the field by the API's own name, so publishing a
 different one would ask the model to read `iCalUID` everywhere and send
 `iCalUid`. The conventional spellings stay accepted on input.
+
+The one case where it cannot is an API that takes two different inputs under one
+name, in two places. GitHub's variable update takes the variable's `name` in the
+path and its new `name` in the body. A JSON schema holds one property per name, so
+one of the two is shown to the model under its own field name, and `wire_only`
+still sends it as `name`. A [`Gloss`](#gloss) on each says which is which:
+
+```python
+from typing import Annotated, Optional
+
+from pydantic import BaseModel, Field
+from charter import Body, Gloss, Path, WireName
+
+
+class UpdateVariable(BaseModel):
+    name: Annotated[
+        str,
+        Field(..., description="The name of the variable."),
+        Path(),
+        Gloss("The variable to update; `bodyName` is its new name."),
+    ]
+    body_name: Annotated[
+        Optional[str],
+        Field(None, description="The name of the variable."),
+        Body(),
+        WireName("name", wire_only=True),
+        Gloss("Sent as `name` in the body: the variable's new name."),
+    ]
+```
+
+The model sees `name` and `bodyName`; the request goes to `.../variables/{name}`
+with `{"name": ...}` in the body. Two fields the model would see under one name
+without it are refused with a
+[`DeclarationError`](/reference/errors#declarationerror) when the schema is built,
+since one of them could never be filled.
 
 <Warning>
   This is worth a marker rather than a workaround because of how it fails. Many

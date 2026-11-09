@@ -32,6 +32,18 @@ here, with the migration in the same entry.
 
 - **`openapi_to_pack.py` reads a host declared on every path**, for a spec with no
   top-level `servers` (Open-Meteo's), rather than drafting `BASE_URL = "/"`.
+- **One field can be sent to several places: `Path(), Body()`.** Cloud Storage takes
+  the bucket in the path and again in the body, and most Google APIs bind their path
+  variables to the request's fields the same way. Declared as one field marked for
+  both, the model fills it once, so it cannot send two that disagree, and the runtime
+  sends it to every place it is marked for. Before, the second marker was ignored
+  and the body copy dropped without a word. A place marked twice, or a
+  `Body(media_type=...)` also sent somewhere else, is refused when the tool is
+  built. `openapi_to_pack.py --same-value` decides which of a spec's pairs are one
+  value: by default a Google discovery document's path parameter and body field
+  (all 92 such pairs across fourteen Google APIs were), never an OpenAPI
+  document's, where GitHub's variable update takes two; the report lists every
+  pair and what was decided.
 - **`openapi_to_pack.py` reads Google discovery documents**, the source Google's
   own client libraries are generated from, served live per API and version. The
   third-party OpenAPI conversions the Google packs were checked against had not
@@ -91,6 +103,33 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
   credential and is dropped from every tool.
 
 ### Fixed
+
+- **A field with both `WireName` and `Format` reached the model under its Python
+  name.** A `Format` field's markers move onto its annotation, and pydantic rebuilt
+  the field without the alias set after it, so the model was shown `val` while the
+  documentation published `theKey`. It is shown the wire name now.
+- **A `FromContext()` fact with nowhere to be sent counted as a body field**, so
+  adding one to a tool turned its body from `{"a": "x"}` into `{"body": {"a": "x"}}`.
+- **A route placeholder nothing can fill is refused when the tool is built**: a
+  `Path()` field withheld from the model, with no default and no `FromContext()`.
+  Every call to such a tool failed.
+
+- **A route's placeholders are checked for a tool with one route too.** A
+  placeholder no `Path()` field fills failed only when called (`Missing required
+  path parameter`), and a `Path()` field the route never takes had its value thrown
+  away, with nothing raised. Both are refused when the tool is built, as they
+  already were for a tool with several routes. `openapi_to_pack.py` declares a placeholder
+  the spec never declares as a required string, and lists it for review.
+
+- **Two inputs an API names the same, in two places, can both be offered.** GitHub's
+  variable update takes the variable's `name` in the path and its new `name` in the
+  body. A JSON schema holds one property per name, so the second was silently
+  unreachable and the tool built without a word. `WireName("name", wire_only=True)`
+  sends a field under the API's name and shows it to the model under its own field
+  name, and two fields the model would see under one name without it are refused
+  when the schema is built. `openapi_to_pack.py` writes it: the path keeps the name,
+  then the query, then a header; a body field becomes `body_<name>`, with a `Gloss`
+  on each saying which is which.
 
 - **`openapi_to_pack.py`, run on every shipped pack's own spec.** Five crashes or
   unimportable drafts, and six drafts that would have offered the model the wrong

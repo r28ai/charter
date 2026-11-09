@@ -90,10 +90,14 @@ class Outer(BaseModel):
 def _tool(**kw):
     from charter import Tool
 
+    # A route the schema can fill: `Outer` and its kin take `user_id` in the path,
+    # and a tool whose route names a placeholder no field fills is refused.
+    schema = kw.get("args_schema", Outer)
+    route = "v1/{user_id}" if "user_id" in schema.model_fields else "v1/x"
     base = dict(
         name="t",
         method="POST",
-        url_template="v1/{user_id}",
+        url_template=route,
         args_schema=Outer,
         base_url="https://api.example.com/",
         api_key_headers={"x-api-key": "k"},
@@ -543,7 +547,7 @@ def test_two_tools_that_would_share_a_row_raise_rather_than_overwrite():
         return Tool(
             name=name,
             method="GET",
-            url_template="v1/x",
+            url_template="v1/{user_id}",
             args_schema=Outer,
             base_url="https://api.example.com/",
             api_key_headers={"x-api-key": "k"},

@@ -1060,6 +1060,40 @@ def test_a_gloss_and_a_wire_name_on_one_field_both_take_effect():
     )
 
 
+def test_two_fields_the_model_would_see_under_one_name_are_refused_unless_declared():
+    """A schema holds one property per name, so the second silently replaced the
+    first: a path `parent` beside a body field spelled `parent` on the wire left
+    the model filling the body and the URL empty. Declared `wire_only`, both are
+    offered."""
+    from charter.types import WireName
+
+    class Clashing(BaseModel):
+        parent: Annotated[str, Path()]
+        parent_2: Annotated[Optional[str], Body(), WireName("parent")] = None
+
+    with pytest.raises(DeclarationError, match="both reach the model as 'parent'") as refused:
+        create_llm_schema(Clashing)
+    # The API keeps the two apart, so the message says how the tool can too.
+    assert "WireName('parent', wire_only=True)" in str(refused.value)
+
+    class Declared(BaseModel):
+        parent: Annotated[str, Path()]
+        parent_2: Annotated[Optional[str], Body(), WireName("parent", wire_only=True)] = None
+
+    assert list(create_llm_schema(Declared).model_json_schema()["properties"]) == [
+        "parent",
+        "parent2",
+    ]
+
+    # A field the model never sees cannot clash: Gmail's label `id` is in the path
+    # and, server-set, also in the body.
+    class Withheld(BaseModel):
+        id: Annotated[str, Path()]
+        id_2: Annotated[Optional[str], Body(), WireName("id"), Mode("response_only")] = None
+
+    assert list(create_llm_schema(Withheld).model_json_schema()["properties"]) == ["id"]
+
+
 # The shapes `create_llm_schema` walks. A gloss that lands on a scalar and not
 # on a retyped field, or not inside a dict value, is the silent half-failure
 # this matrix exists to refuse: the marker reads as declared either way.

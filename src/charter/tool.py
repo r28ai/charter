@@ -55,6 +55,7 @@ from charter.execution.http import ArrayFormat, BaseUrl, BodyFormat, HTTPMethod
 from charter.execution.routes import UrlTemplate, check_routes, routes_of
 from charter.execution.schema import (
     _get_field_modes,
+    check_shown_names,
     create_llm_schema,
     in_force,
     llm_json_schema,
@@ -74,6 +75,7 @@ from charter.types.markers import (
     KeyCase,
     TransportOverride,
     check_header_fields,
+    check_locations,
     context_fields,
 )
 from charter.types.pagination import Pagination
@@ -748,6 +750,13 @@ class Tool:
         # Several routes for one operation are a declaration that can be wrong
         # in ways no call would show until the one that hits it.
         check_routes(self.url_templates, args_schema, path_case, name)
+
+        # A field sent to several places, each of which has to be one it can go.
+        check_locations(args_schema, name)
+
+        # Two fields the model would see under one name, refused here rather than
+        # on the first call: one of them could never be filled.
+        check_shown_names(args_schema)
 
         # A header field a model fills in cannot be allowed to replace the
         # credential, or a value the author fixed for every call.

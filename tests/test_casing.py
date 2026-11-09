@@ -267,6 +267,45 @@ async def test_a_wire_name_reaches_an_unwrapped_body():
     assert json.loads(route.calls[0].request.content) == {"iCalUID": "a", "summary": "s"}
 
 
+@respx.mock
+async def test_two_inputs_the_api_names_the_same_each_reach_their_own_place():
+    """A query `parent` and a different body `parent`. A JSON schema holds one
+    property per name, so the body's is shown to the model under its own field
+    name, and `wire_only` keeps it `parent` on the wire. The model can fill both,
+    and `parent` means the query one: the wire name is not one of the body
+    field's accepted spellings."""
+    from charter import Tool
+
+    class Args(BaseModel):
+        parent: Annotated[Optional[str], Field(None), Query()]
+        body_parent: Annotated[
+            Optional[str], Field(None), Body(), WireName("parent", wire_only=True)
+        ]
+        title: Annotated[Optional[str], Field(None), Body()]
+
+    tool = Tool(
+        name="t",
+        method="POST",
+        url_template="go",
+        args_schema=Args,
+        base_url="https://x.test/",
+        api_key_headers={"Authorization": "Bearer k"},
+    )
+    assert set(tool.to_json_schema()["parameters"]["properties"]) == {
+        "parent",
+        "bodyParent",
+        "title",
+    }
+    route = respx.post(url__regex=r"https://x\.test/go.*").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await tool.ainvoke({"parent": "q", "bodyParent": "b", "title": "t"})
+    sent = route.calls[0].request
+    assert dict(sent.url.params) == {"parent": "q"}
+    assert json.loads(sent.content) == {"parent": "b", "title": "t"}
+    assert repr(WireName("parent", wire_only=True)) == "WireName('parent', wire_only=True)"
+
+
 def test_a_wire_name_must_actually_name_something():
     from charter.types.errors import DeclarationError
 
@@ -291,3 +330,31 @@ async def test_a_field_case_is_honoured_on_a_query_at_default_casing():
     )
     await _tool(Args).ainvoke({"displayName": "a", "plain": "b"})
     assert dict(route.calls[0].request.url.params) == {"DisplayName": "a", "plain": "b"}
+
+
+@respx.mock
+async def test_a_wire_name_on_a_transformed_field_names_it_for_the_model_too():
+    """A `Format` field's markers move onto its annotation, where the alias pass
+    did not look, and pydantic rebuilt the field without the alias assigned after
+    it: the model was shown `val` while the documentation published `theKey`."""
+    from charter import Format, Tool
+
+    class Keyed(BaseModel):
+        val: Annotated[str, Query(), Body(), WireName("theKey"), Format("base64url")]
+
+    tool = Tool(
+        name="t",
+        method="POST",
+        url_template="go",
+        args_schema=Keyed,
+        base_url="https://x.test/",
+        api_key_headers={"Authorization": "Bearer k"},
+    )
+    assert list(tool.to_json_schema()["parameters"]["properties"]) == ["theKey"]
+    route = respx.post(url__regex=r"https://x\.test/go.*").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await tool.ainvoke({"theKey": "a b"})
+    sent = route.calls[0].request
+    assert dict(sent.url.params) == {"theKey": "YSBi"}
+    assert json.loads(sent.content) == {"theKey": "YSBi"}

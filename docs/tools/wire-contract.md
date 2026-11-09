@@ -166,11 +166,84 @@ always, so a `folder_id` cannot reach another route. `Tool.url_template` is the
 first route and `Tool.url_templates` all of them; a
 [`ToolCall`](/reference/observability) records the route the call took.
 
-A sequence is checked when the tool is built, and refused with a
+Routes are checked when the tool is built, and refused with a
 [`DeclarationError`](/reference/errors#declarationerror) if a placeholder is not a
-`Path()` field, a `Path()` field appears in no route, an earlier route would win
-every time a later one could, or the last route needs a value a call may leave
-out.
+`Path()` field or a `Path()` field appears in no route — for one route as for
+several, since either failed only on the call that reached it — and, for several,
+if an earlier route would win every time a later one could, or the last route
+needs a value a call may leave out.
+
+## One value in two places
+
+Some APIs want one value in two places. Cloud Storage takes the bucket in the path
+and again in the body, and so do most Google APIs, whose path variables are bound to
+fields of the request. Declare it as one field with both markers:
+
+```python one_value_two_places.py
+from typing import Annotated, Optional
+
+from pydantic import BaseModel, Field
+from charter import Body, Path
+
+
+class PatchBucketAcl(BaseModel):
+    bucket: Annotated[str, Field(..., description="Name of a bucket."), Path(), Body()]
+    role: Annotated[Optional[str], Field(None, description="The access permission."), Body()]
+```
+
+The model sees `bucket` once and fills it once; the runtime sends it to both:
+`PATCH .../b/photos/acl` with `{"bucket": "photos", "role": "READER"}`. A copy the
+model makes is a copy it can get wrong, so it never makes one. Any of `Path()`,
+`Query()`, `Header()` and `Body()` combine. Each place takes the field's wire
+name (its `WireName` if it has one; a header takes the name in `Header(...)`).
+Marking one place twice is refused, and so is a `Body(media_type=...)`, which is
+the whole body and has no room for anything else.
+
+That is one of three things an API can mean by one name in two places, and each
+is a different declaration, because each rules out what the others allow:
+
+| What the API does | Declaration | The model sees |
+|---|---|---|
+| One value, wanted in both (Cloud Storage's `bucket`) | one field, `Path(), Body()` | `bucket` |
+| Two values that share a name (GitHub's variable update: the path `name` picks the variable, the body `name` renames it) | two fields; the body's is [`WireName("name", wire_only=True)`](/reference/markers#wirename) | `name`, `bodyName` |
+| Two values, the second falling back to the first (a `PUT` that renames only if asked) | two fields, and a validator that copies when the second is unset | `name`, `bodyName` |
+
+Declared as one, GitHub's rename could not be expressed: the body would always
+repeat the old name. Declared as two, Cloud Storage's call makes the model copy a
+value. The third is a rule on the model, beside the fields it reads:
+
+```python defaults_to_the_path.py
+from typing import Annotated, Optional
+
+from pydantic import BaseModel, Field, model_validator
+from charter import Body, Gloss, Path, WireName
+
+
+class ReplaceVariable(BaseModel):
+    name: Annotated[str, Field(..., description="The name of the variable."), Path()]
+    body_name: Annotated[
+        Optional[str],
+        Field(None, description="The name of the variable."),
+        Body(),
+        WireName("name", wire_only=True),
+        Gloss("Leave unset to keep `name`; set it to rename."),
+    ]
+
+    @model_validator(mode="after")
+    def _body_name_defaults_to_the_path(self) -> "ReplaceVariable":
+        if self.body_name is None:
+            self.body_name = self.name
+        return self
+```
+
+[`openapi_to_pack.py`](https://github.com/r28ai/charter/blob/main/scripts/openapi_to_pack.py)
+cannot read which one an API means, because no spec says. It drafts a Google
+discovery document's path parameter and body field of one name as one value, which
+Google's design implies and all 92 such pairs across fourteen Google APIs were, and
+every other pair as two,
+since taking two for one only makes the model copy a value while taking one for
+two makes an operation impossible. `--same-value all`, `none` or a list of names
+overrides it, and the report lists every pair with what was decided.
 
 ## Static parameters
 

@@ -153,20 +153,42 @@ class WireName:
     rows. Charter's Calendar pack sent ``iCalUid`` for exactly as long as it
     existed.
 
+    The model is shown the same name, because the description is the API's own
+    text and refers to the field by it. ``wire_only=True`` is for the one case
+    where it cannot be: two different values the API takes under one name, in
+    two places. GitHub's variable update takes the variable's ``name`` in the
+    path and its new ``name`` in the body. A JSON schema holds one property per
+    name, so one of the two is shown to the model under its own field name and
+    sent under this one; a ``Gloss`` says which is which::
+
+        name: Annotated[str, Path()]
+        body_name: Annotated[
+            Optional[str],
+            Body(),
+            WireName("name", wire_only=True),
+            Gloss("Sent as `name` in the body: the variable's new name."),
+        ]
+
+    One value the API wants in both places (Cloud Storage's ``bucket``, and most
+    of Google's) is not this: it is one field marked ``Path(), Body()``, which
+    the model fills once.
+
     Example:
         >>> i_cal_uid: Annotated[str, WireName("iCalUID"), Query()]
     """
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str, *, wire_only: bool = False) -> None:
         if not name or not name.strip():
             raise DeclarationError(
                 "WireName needs the key the API documents, e.g. WireName('iCalUID').",
                 docs="tools/key-case-cascade",
             )
         self.name: str = name
+        self.wire_only: bool = wire_only
 
     def __repr__(self) -> str:
-        return f"WireName({self.name!r})"
+        flag = ", wire_only=True" if self.wire_only else ""
+        return f"WireName({self.name!r}{flag})"
 
 
 # -----------------------------------------------------
@@ -659,9 +681,78 @@ def declared_body_fields(schema: Type[BaseModel]) -> int:
     return sum(
         1
         for field in schema.model_fields.values()
-        if not any(isinstance(m, (Path, Query, Header)) for m in field.metadata)
-        and raw_body_media_type(field) is None
+        if in_body(field) and raw_body_media_type(field) is None
     )
+
+
+def locations(field: Any) -> List[Any]:
+    """Every place ``field`` is sent, as its markers declare them, in their order.
+
+    Usually one. One value the API wants in two places (Cloud Storage's ``bucket``,
+    in the path and the body) is one field marked for both, which the model fills
+    once. The first is where documentation lists it. Every reader of "where does
+    this field go" asks here, so a new marker cannot reach some of them and not
+    others, which is how the transform pass came to send a value to its first
+    place only.
+    """
+    return [
+        m
+        for m in getattr(field, "metadata", None) or ()
+        if isinstance(m, (Path, Query, Header, Body))
+    ]
+
+
+def in_body(field: Any) -> bool:
+    """Whether the body carries ``field``.
+
+    A field marked ``Body()`` does, wherever else it goes. A field with no place at
+    all does too, to be refused later by name rather than miscounted here — except
+    a ``FromContext()`` one, which is a fact the host passes for the rules to read
+    and goes nowhere: counted, adding one to a tool changed the body's shape.
+    """
+    found = locations(field)
+    if found:
+        return any(isinstance(m, Body) for m in found)
+    return not any(isinstance(m, FromContext) for m in getattr(field, "metadata", None) or ())
+
+
+def only_in_body(field: Any) -> bool:
+    """Whether the body is the only place ``field`` goes.
+
+    The fields a ``Body(media_type=...)`` alternative excludes: when that is the
+    body, a value also sent in the path still goes there, and only its copy in the
+    body has nowhere to go.
+    """
+    return in_body(field) and all(isinstance(m, Body) for m in locations(field))
+
+
+def check_locations(schema: Type[BaseModel], tool_name: str) -> None:
+    """Refuse a field whose location markers cannot all be honoured.
+
+    A field may be sent to several places: one value the API wants in the path
+    and again in the body is one field marked ``Path(), Body()``, which the model
+    fills once and the runtime sends to both. Two markers for one place say
+    nothing more and are a slip, and a ``Body(media_type=...)`` field is the whole
+    request body, which has no room for a copy of anything and cannot be in the
+    path besides.
+    """
+    for field_name, field in schema.model_fields.items():
+        markers = locations(field)
+        kinds = [type(m).__name__ for m in markers]
+        repeated = sorted({k for k in kinds if kinds.count(k) > 1})
+        if repeated:
+            raise DeclarationError(
+                f"Tool {tool_name!r}: field {field_name!r} is marked {repeated[0]}() twice. "
+                f"A field goes to each place once; to send it to two, mark two places.",
+                docs="tools/wire-contract#one-value-in-two-places",
+            )
+        raw = raw_body_media_type(field)
+        if raw is not None and len(markers) > 1:
+            raise DeclarationError(
+                f"Tool {tool_name!r}: field {field_name!r} is the whole request body, sent "
+                f"as {raw}, so it cannot also be sent as {', '.join(k for k in kinds if k != 'Body')}.",
+                docs="tools/wire-contract#one-value-in-two-places",
+            )
 
 
 def raw_body_media_type(field: Any) -> Optional[str]:
@@ -677,17 +768,11 @@ def raw_body_exclusions(fields: Dict[str, Any]) -> List[Tuple[str, Tuple[str, ..
 
     ``fields`` maps a field name to its ``FieldInfo``. A field that is the whole
     request body cannot share it, so it excludes every other field the body
-    would carry — everything that is not ``Path()``, ``Query()`` or ``Header()``. Derived from
+    would carry alone — every field :func:`only_in_body` names. Derived from
     the marker rather than declared beside it, because a list a pack author
     writes out is a list that forgets the body field added next year.
     """
-    body = [
-        name
-        for name, info in fields.items()
-        if not any(
-            isinstance(m, (Path, Query, Header)) for m in getattr(info, "metadata", None) or ()
-        )
-    ]
+    body = [name for name, info in fields.items() if only_in_body(info)]
     rules = []
     for name in body:
         media_type = raw_body_media_type(fields[name])

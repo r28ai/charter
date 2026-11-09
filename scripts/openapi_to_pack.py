@@ -34,6 +34,16 @@ What it decides mechanically, and why each rule is the skill's rule:
 * ``readOnly`` is ``Mode("response_only")``; ``deprecated`` is
   ``Mode("disabled")``; ``format: byte`` is ``Format("base64")``.
 * A wire name the casing convention cannot produce gets ``WireName``.
+* A parameter and a body field of one name are one value or two, by
+  ``--same-value``: one for a Google discovery document, which binds path
+  variables to the request's fields, and two for any other spec unless named. One
+  value is one field sent to both places, ``Path(), Body()``; see
+  :meth:`Generator.same_value`.
+* Inputs the model would see under one name (GitHub's variable update takes
+  ``name`` in the path and a new ``name`` in the body) are all offered: the path
+  keeps the name, then the query, a header, the body, and each other becomes
+  ``<location>_<name>`` with ``WireName(..., wire_only=True)`` and a ``Gloss``
+  saying which is which. See :meth:`Generator.apart`.
 * A ``multipart/form-data`` body is ``body_format="multipart"``, and a
   ``format: binary`` field is an ``Upload`` marked ``FromContext()``: a model
   cannot hold a file, so the host passes it per call.
@@ -95,6 +105,9 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
+
+from pydantic.alias_generators import to_camel as _model_camel
+from pydantic.alias_generators import to_snake as _model_snake
 
 METHODS = ("get", "post", "put", "patch", "delete")
 _SKIPPED_METHODS = ("head", "options", "trace")
@@ -763,6 +776,9 @@ class FieldDef:
     description: Optional[str]
     constraints: Dict[str, Any] = field(default_factory=dict)
     markers: List[str] = field(default_factory=list)
+    # The key the API documents and where it goes: what Generator.apart reads.
+    wire: Optional[str] = None
+    location: Optional[str] = None
 
 
 @dataclass
@@ -1355,6 +1371,137 @@ class Generator:
         placeholder.fields = fields
         placeholder.deps = deps
 
+    def same_value(self, tool: str, fields: List[FieldDef]) -> None:
+        """A parameter and a body field of one name: one value, or two?
+
+        No spec says. A Google discovery document implies it: Google binds path
+        variables to fields of the request, so Cloud Storage's path ``bucket`` and
+        the body's ``bucket`` are one value, as all 92 such pairs across fourteen
+        Google APIs were. OpenAPI implies nothing, and GitHub's variable update
+        takes ``name`` in the path and a new ``name`` in the body. So ``--same-value``
+        decides, and the report says what it decided for every pair:
+
+        * ``auto`` (the default): one value for a discovery document's path
+          parameter, two for anything else, since taking two for one only makes the
+          model copy a value, and taking one for two makes the operation impossible
+          to express;
+        * ``all`` or ``none``: one value, or two, for every pair;
+        * names (``bucket,entity``): one value for those, two for the rest.
+
+        One value is the parameter's field, which keeps its description and
+        constraints word for word, with the body's ``Body`` marker added: the model
+        fills it once and the runtime sends it to both. The body's own text is
+        dropped, since "must match the bucket in the path" describes a second input
+        the model no longer has. Two values are left to :meth:`apart`.
+        """
+        mode = str(self.args.same_value)
+        named = set() if mode in ("auto", "all", "none") else set(mode.split(","))
+        discovery = (self.spec.get("info") or {}).get("x-source-format") == "google-discovery"
+
+        def shown(f: FieldDef) -> bool:
+            return not any(m.startswith("Mode(") for m in f.markers)
+
+        # The path's first, then the query's, then a header's: if two parameters
+        # share the body field's name, the one the URL takes is the one it joins.
+        params: Dict[str, FieldDef] = {}
+        for location in _LOCATIONS:
+            for f in fields:
+                if f.location == location and shown(f):
+                    params.setdefault(str(f.wire), f)
+        for body in [f for f in fields if f.location == "Body" and shown(f)]:
+            param = params.get(str(body.wire))
+            if param is None:
+                continue
+            where = str(param.location).lower()
+            if mode == "all" or body.wire in named:
+                one, why = True, f"--same-value {mode}"
+                self.same_value_named = getattr(self, "same_value_named", set()) | {body.wire}
+            elif mode == "auto" and discovery and param.location == "Path":
+                # A path variable is what Google binds to the request's field; a
+                # query parameter of the same name may be the request's own field
+                # beside the resource's, which the data did not cover.
+                one, why = True, "a discovery document"
+            else:
+                one = False
+                why = "--same-value none" if mode == "none" else "the spec does not say"
+            if not one:
+                self.note(
+                    _SAME_VALUE,
+                    f"{tool}.{body.wire}: two fields, {where} and body ({why}; "
+                    f"--same-value {body.wire} if they are one value)",
+                )
+                continue
+            fields.remove(body)
+            if body.required and not param.required:
+                # The body needs it, so the one field does: an optional query
+                # parameter the body requires is required.
+                param.required = True
+                if param.annotation.startswith("Optional[") and param.annotation.endswith("]"):
+                    param.annotation = param.annotation[len("Optional[") : -1]
+            marker = next(m for m in body.markers if m.startswith("Body("))
+            at = next(i for i, m in enumerate(param.markers) if m.split("(")[0] in _LOCATIONS)
+            param.markers.insert(at + 1, marker)
+            self.note(_SAME_VALUE, f"{tool}.{body.wire}: one field, {where} and body ({why})")
+
+    def apart(self, tool: str, fields: List[FieldDef]) -> None:
+        """Inputs the model would see under one name, each offered under its own.
+
+        GitHub's ``PATCH .../actions/variables/{name}`` takes the variable's ``name``
+        in the path and its new ``name`` in the body. A JSON schema holds one
+        property per name, so of the fields the model would see under one name, the
+        one in the first location keeps it — path, query, header, body, in that
+        order, since a path placeholder is the URL's — and each other becomes
+        ``<location>_<name>``, still sent under the API's name (``WireName(...,
+        wire_only=True)``, or its ``Header``). A ``Gloss`` on each says which is which.
+
+        Grouped by the name the model sees, not the wire name: a ``Prefer`` header
+        and a ``prefer`` query parameter are two keys on the wire and one name to the
+        model, and so are ``user_id`` and ``userId``. A field the model is never
+        shown (server-set, deprecated) cannot clash and is left alone.
+        """
+        order = {"Path": 0, "Query": 1, "Header": 2, "Body": 3}
+        groups: Dict[str, List[FieldDef]] = {}
+        for f in fields:
+            if f.wire is None or f.location not in order:
+                continue
+            if any(m.startswith("Mode(") for m in f.markers):
+                continue
+            groups.setdefault(_shown(f), []).append(f)
+        taken = {f.name for f in fields}
+        for shown, group in groups.items():
+            if len(group) < 2:
+                continue
+            # Stable: within one location, the spec's order decides.
+            group.sort(key=lambda f: order[str(f.location)])
+            kept, renamed = group[0], group[1:]
+            kept_where = str(kept.location).lower()
+            for f in renamed:
+                where = str(f.location).lower()
+                base = f"{where}_{snake(str(f.wire))}"
+                new, n = base, 2
+                while new in taken:
+                    new, n = f"{base}_{n}", n + 1
+                taken.discard(f.name)
+                taken.add(new)
+                f.name = new
+                f.markers = [m for m in f.markers if not m.startswith("WireName(")]
+                if f.location != "Header":
+                    f.markers.append(f'WireName("{f.wire}", wire_only=True)')
+                other = (
+                    f"`{shown}` is the one in the {kept_where}."
+                    if kept.wire == shown and kept.location != f.location
+                    else f"`{shown}` sends `{kept.wire}` in the {kept_where}."
+                )
+                f.markers.append(call("Gloss", f"Sent as `{f.wire}` in the {where}. {other}"))
+            others = "; ".join(
+                f"`{_shown(f)}` is the `{f.wire}` in the {str(f.location).lower()}" for f in renamed
+            )
+            kept.markers.append(call("Gloss", f"The `{kept.wire}` in the {kept_where}; {others}."))
+            self.note(
+                "Inputs the model would see under one name (renamed for the model)",
+                f"{tool}: {shown} -> {', '.join(f.name for f in renamed)}",
+            )
+
     def field(
         self,
         wire: str,
@@ -1443,7 +1590,9 @@ class Generator:
             )
         if not required and annotation != "None":
             annotation = f"Optional[{annotation}]"
-        return FieldDef(name, annotation, required, desc, constraints, markers)
+        return FieldDef(
+            name, annotation, required, desc, constraints, markers, wire=wire, location=location
+        )
 
     # ----- operations -----
 
@@ -1617,6 +1766,23 @@ class Generator:
                 url = url.replace("{" + wire + "}", "{" + fdef.name + "}")
             fields.append(fdef)
 
+        # A placeholder the spec never declares as a parameter. The URL still needs
+        # a value for it, so it is a required string, and the reviewer is told: a
+        # tool whose route names something no field fills is refused when built.
+        declared = {wire for (where, wire) in params if where == "path"}
+        for wire in re.findall(r"\{([^}]+)\}", called):
+            if wire in declared:
+                continue
+            fdef = _unique(
+                self.field(wire, {"type": "string"}, True, request, module, "Path"), fields, wire
+            )
+            url = url.replace("{" + wire + "}", "{" + fdef.name + "}")
+            fields.append(fdef)
+            self.note(
+                "Path placeholders the spec does not declare (drafted as required strings)",
+                f"{name}: {{{wire}}}",
+            )
+
         body_format = None
         body = self.deref(op.get("requestBody") or {})
         content = body.get("content") or {}
@@ -1718,6 +1884,8 @@ class Generator:
                     "Raw bodies (Body(media_type=...); check what the model should send)",
                     f"{name}: {media}",
                 )
+        self.same_value(name, fields)
+        self.apart(name, fields)
         self.current_deps = None
 
         doc_lines = [summary or name]
@@ -1864,6 +2032,23 @@ def _description(node: Any) -> Optional[str]:
         if concrete and all(texts) and not any(m.get("properties") for m in concrete):
             return "\n".join(dict.fromkeys(t for t in texts if t))
     return None
+
+
+_SAME_VALUE = "A parameter and a body field of one name (one value, or two?)"
+_LOCATIONS = ("Path", "Query", "Header")
+
+_WIRE_NAME = re.compile(r'^WireName\("((?:[^"\\]|\\.)*)"\)$')
+
+
+def _shown(fdef: FieldDef) -> str:
+    """The name the model sees a field under, by the rule ``create_llm_schema``
+    applies: its ``WireName`` unless that is ``wire_only``, else its name in
+    pydantic's camelCase."""
+    for marker in fdef.markers:
+        match = _WIRE_NAME.match(marker)
+        if match:
+            return match.group(1)
+    return _model_camel(_model_snake(fdef.name))
 
 
 def _unique(fdef: FieldDef, fields: List[FieldDef], wire: str) -> FieldDef:
@@ -2556,6 +2741,12 @@ def generate(
     gen.survey_case()
     gen.survey_parameters()
     gen.build_tools()
+    named = str(args.same_value)
+    if named not in ("auto", "all", "none"):
+        # A name that is no pair's: a typo would otherwise change nothing, silently.
+        unknown = sorted(set(named.split(",")) - getattr(gen, "same_value_named", set()))
+        if unknown:
+            gen.note("Review", f"--same-value names no pair in this spec: {', '.join(unknown)}")
     if not gen.tools:
         sys.exit("The document declares no operations.")
     written = write_pack(gen, out, args)
@@ -2601,6 +2792,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--more-field", help="The response field that says another page exists.")
     parser.add_argument(
         "--reference-url", help="Per-operation docs URL, with {method}, {path} and {slug}."
+    )
+    parser.add_argument(
+        "--same-value",
+        default="auto",
+        help="A parameter and a body field of one name: one value the model fills once, or "
+        "two? `auto` (one for a Google discovery document's path parameter, two otherwise), "
+        "`all`, `none`, "
+        "or the names that are one value, comma-separated.",
     )
     parser.add_argument("--force", action="store_true", help="Overwrite an existing pack.")
     parser.add_argument(

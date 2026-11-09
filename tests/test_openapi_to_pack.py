@@ -629,6 +629,84 @@ async def test_a_field_google_requires_on_one_method_is_required_on_that_one_onl
         insert.llm_schema()(parent="lists/abc")
 
 
+VARIABLES: Dict[str, Any] = {
+    "openapi": "3.0.3",
+    "info": {"title": "Variables", "version": "1"},
+    "servers": [{"url": "https://api.vars.test"}],
+    "paths": {
+        "/repos/{repo}/variables/{name}": {
+            "patch": {
+                "operationId": "updateVariable",
+                "description": "Update a variable.",
+                "parameters": [
+                    {"name": "repo", "in": "path", "required": True, "schema": {"type": "string"}},
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": True,
+                        "description": "The name of the variable.",
+                        "schema": {"type": "string"},
+                    },
+                    {"name": "value", "in": "query", "schema": {"type": "string"}},
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "description": "The name of the variable.",
+                                    },
+                                    "value": {
+                                        "type": "string",
+                                        "description": "The value of the variable.",
+                                    },
+                                    "id": {"type": "string", "readOnly": True},
+                                },
+                            }
+                        }
+                    }
+                },
+            }
+        }
+    },
+}
+
+
+@respx.mock
+async def test_two_inputs_the_api_names_the_same_are_both_offered_and_both_sent(packs_dir, capsys):
+    """GitHub's variable update: the path `name` picks the variable, the body `name`
+    renames it. The model must be able to fill both, and each must reach its place.
+
+    The path keeps the name (its placeholder is the URL's), then the query; the
+    body's is shown as `bodyName` and sent as `name`. A server-set field cannot
+    clash, since the model never sees it.
+    """
+    variables = _generate(packs_dir, "genvars", VARIABLES)
+    assert "update_variable: name -> body_name" in capsys.readouterr().out
+    variables.configure(api_key="v-1")
+    tool = variables.update_variable
+    shown = tool.llm_schema().model_json_schema()["properties"]
+    assert {"name", "bodyName", "value", "bodyValue"} <= set(shown)
+    assert "id" not in shown
+    assert shown["bodyName"]["description"] == (
+        "The name of the variable. Sent as `name` in the body. `name` is the one in the path."
+    )
+    assert shown["name"]["description"].endswith(
+        "The `name` in the path; `bodyName` is the `name` in the body."
+    )
+
+    route = respx.patch(url__startswith="https://api.vars.test/repos/r/variables/OLD").mock(
+        return_value=httpx.Response(204)
+    )
+    await tool.ainvoke(repo="r", name="OLD", bodyName="NEW", value="q", bodyValue="v")
+    sent = route.calls[0].request
+    assert sent.url.params["value"] == "q"
+    assert json.loads(sent.content) == {"name": "NEW", "value": "v"}
+
+
 def test_enum_descriptions_and_what_is_not_drafted_reach_the_review(packs_dir, capsys):
     tasks = _generate(packs_dir, "gentasks", TASKS_DISCOVERY)
     report = capsys.readouterr().out
@@ -1397,6 +1475,81 @@ def test_no_spec_anywhere_says_what_was_tried_and_where_to_go_instead(monkeypatc
     assert "this script uses no model" in message
 
 
+def _clash_spec(params: list, body: Any = None) -> Dict[str, Any]:
+    op: Dict[str, Any] = {"operationId": "doIt", "description": "Do it.", "parameters": params}
+    if body is not None:
+        schema = {"type": "object", "properties": body}
+        op["requestBody"] = {"content": {"application/json": {"schema": schema}}}
+    return {
+        "openapi": "3.0.3",
+        "info": {"title": "T", "version": "1"},
+        "servers": [{"url": "https://api.t.test"}],
+        "paths": {"/things/{id}": {"patch": op}},
+    }
+
+
+def _param(name: str, where: str = "query") -> Dict[str, Any]:
+    return {
+        "name": name,
+        "in": where,
+        "required": where == "path",
+        "description": f"The {where} {name}.",
+        "schema": {"type": "string"},
+    }
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "params, body, call, query, header, sent",
+    [
+        # One name in three places: the path keeps it.
+        (
+            [_param("id", "path"), _param("id")],
+            {"id": {"type": "string", "description": "Body id."}},
+            {"id": "P", "queryId": "Q", "bodyId": "B"},
+            {"id": "Q"},
+            {},
+            {"id": "B"},
+        ),
+        # Two keys on the wire, one name to the model: a header and a query
+        # parameter that differ only in case.
+        (
+            [_param("id", "path"), _param("Prefer", "header"), _param("prefer")],
+            None,
+            {"id": "P", "prefer": "Q", "headerPrefer": "H"},
+            {"prefer": "Q"},
+            {"prefer": "H"},
+            None,
+        ),
+        # Two query parameters whose names snake to one field.
+        (
+            [_param("id", "path"), _param("user_id"), _param("userId")],
+            None,
+            {"id": "P", "userId": "A", "queryUserId": "B"},
+            {"user_id": "A", "userId": "B"},
+            {},
+            None,
+        ),
+    ],
+    ids=["three places", "header and query by case", "one location, two spellings"],
+)
+async def test_every_input_the_model_would_see_under_one_name_reaches_its_own_place(
+    packs_dir, params, body, call, query, header, sent
+):
+    """Grouped by the name the model sees, not by the wire name, which is how the
+    second and third cases slipped through to the schema's refusal."""
+    pack = _generate(packs_dir, "genclash", _clash_spec(params, body))
+    pack.configure(api_key="c-1")
+    route = respx.patch(url__startswith="https://api.t.test/things/P").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await pack.do_it.ainvoke(call)
+    request = route.calls[0].request
+    assert dict(request.url.params) == query
+    assert {k: v for k, v in request.headers.items() if k == "prefer"} == header
+    assert (json.loads(request.content) if request.content else None) == sent
+
+
 def test_a_spec_file_name_is_a_file_even_when_it_is_missing(monkeypatch):
     """`spec.json` also looks like a host: read as one, a typo became a request to
     https://spec.json and a list of failed fetches."""
@@ -1407,6 +1560,111 @@ def test_a_spec_file_name_is_a_file_even_when_it_is_missing(monkeypatch):
     with pytest.raises(SystemExit):
         generator.locate("localhost:8000")
     assert asked[0] == "http://localhost:8000"
+
+
+def _named_task_patch() -> Dict[str, Any]:
+    """The discovery fixture, with the `name` a Google resource carries: the same
+    value as the `{+name}` its update is addressed by."""
+    spec = copy.deepcopy(TASKS_DISCOVERY)
+    spec["schemas"]["Task"]["properties"]["name"] = {
+        "type": "string",
+        "description": "Identifier. Must match the task in the URL.",
+    }
+    return spec
+
+
+@respx.mock
+async def test_one_value_google_wants_in_the_path_and_the_body_is_one_field(packs_dir, capsys):
+    """Google binds path variables to the request's fields, so a discovery
+    document's path `name` and body `name` are one value. The model fills it once,
+    under the path's own words, and the runtime sends it to both: the body's text
+    ("must match the task in the URL") describes an input the model no longer has."""
+    tasks = _generate(packs_dir, "gentasks", _named_task_patch())
+    report = capsys.readouterr().out
+    assert "lists_tasks_patch.name: one field, path and body (a discovery document)" in report
+    tasks.configure(api_key="t-1")
+    patch = tasks.lists_tasks_patch
+    shown = patch.llm_schema().model_json_schema()["properties"]
+    assert "bodyName" not in shown
+    assert shown["name"]["description"] == "The task."
+
+    route = respx.patch(url__startswith="https://tasks.googleapis.test/v2/lists/a/tasks/b").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await patch.ainvoke(name="lists/a/tasks/b", status="DONE")
+    assert json.loads(route.calls[0].request.content) == {
+        "name": "lists/a/tasks/b",
+        "status": "DONE",
+    }
+
+
+def test_same_value_none_keeps_two_fields_even_for_google(packs_dir, capsys):
+    tasks = _generate(packs_dir, "gentasks", _named_task_patch(), "--same-value", "none")
+    assert "lists_tasks_patch.name: two fields, path and body (--same-value none;" in (
+        capsys.readouterr().out
+    )
+    assert {"name", "body_name"} <= set(tasks.lists_tasks_patch.args_schema.model_fields)
+
+
+@respx.mock
+async def test_an_openapi_spec_says_nothing_so_its_pairs_stay_two_unless_named(packs_dir, capsys):
+    """GitHub's `name` is two values; the report says how to declare one that is not."""
+    _generate(packs_dir, "genvars", VARIABLES)
+    assert (
+        "update_variable.name: two fields, path and body (the spec does not say; "
+        "--same-value name if they are one value)"
+    ) in capsys.readouterr().out
+    one = _generate(packs_dir, "genvarsone", VARIABLES, "--same-value", "name")
+    assert "update_variable.name: one field, path and body (--same-value name)" in (
+        capsys.readouterr().out
+    )
+    one.configure(api_key="v-1")
+    tool = one.update_variable
+    shown = tool.llm_schema().model_json_schema()["properties"]
+    # `value` was not named, so it is still two: the query's and the body's.
+    assert {"name", "value", "bodyValue"} <= set(shown) and "bodyName" not in shown
+    route = respx.patch(url__startswith="https://api.vars.test/repos/r/variables/X").mock(
+        return_value=httpx.Response(204)
+    )
+    await tool.ainvoke(repo="r", name="X", value="q", bodyValue="v")
+    assert json.loads(route.calls[0].request.content) == {"name": "X", "value": "v"}
+
+
+@respx.mock
+async def test_a_placeholder_the_spec_never_declares_is_a_required_path_field(packs_dir, capsys):
+    """The URL needs a value for it, and a route naming something no field fills is
+    refused when the tool is built, so the draft declares it and says so."""
+    paths = {"/v1/holds/{hold_id}": {"get": {"operationId": "holds_get", "summary": "A hold."}}}
+    pack = _generate(packs_dir, "genholds", _spec(paths))
+    assert "holds_get: {hold_id}" in capsys.readouterr().out
+    pack.configure(api_key="h-1")
+    field = pack.holds_get.args_schema.model_fields["hold_id"]
+    assert field.is_required()
+    route = respx.get(url__startswith="https://t.test/v1/holds/h1").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await pack.holds_get.ainvoke(hold_id="h1")
+    assert route.called
+
+
+def test_a_body_field_joins_the_path_parameter_of_its_name_and_keeps_its_requiredness(packs_dir):
+    """With a path and a query parameter of one name, the body's copy is the path
+    value's; and a body field the API requires stays required once it is one with
+    an optional parameter."""
+    spec = _clash_spec(
+        [_param("id", "path"), _param("id"), _param("tag")],
+        {"id": {"type": "string"}, "tag": {"type": "string"}},
+    )
+    # A POST: a PATCH body mandates nothing, so it would have no required field.
+    operation = spec["paths"]["/things/{id}"].pop("patch")
+    spec["paths"]["/things/{id}"]["post"] = operation
+    operation["requestBody"]["content"]["application/json"]["schema"]["required"] = ["tag"]
+    pack = _generate(packs_dir, "genjoin", spec, "--same-value", "all")
+    fields = pack.do_it.args_schema.model_fields
+    path_markers = [type(m).__name__ for m in fields["id"].metadata]
+    assert "Path" in path_markers and "Body" in path_markers
+    assert "Body" not in [type(m).__name__ for m in fields["query_id"].metadata]
+    assert fields["tag"].is_required()
 
 
 def test_two_methods_a_discovery_document_serves_at_one_path_are_both_drafted(packs_dir):
@@ -1500,6 +1758,24 @@ def test_a_request_parameter_is_never_withheld_as_server_set(packs_dir):
         shown["properties"]
     )
     assert pack.get_alert.args_schema.model_fields["alert_number"].is_required()
+
+
+def test_a_discovery_query_parameter_spelled_like_a_body_field_stays_two(packs_dir, capsys):
+    """Google binds its path variables to the request; a query parameter of the same
+    name may be the request's own field beside the resource's, so `auto` keeps two."""
+    spec = copy.deepcopy(TASKS_DISCOVERY)
+    patch = spec["resources"]["lists"]["resources"]["tasks"]["methods"]["patch"]
+    patch["parameters"]["status"] = {"type": "string", "location": "query", "description": "Q."}
+    _generate(packs_dir, "gentasks", spec)
+    assert "lists_tasks_patch.status: two fields, query and body" in capsys.readouterr().out
+
+
+def test_a_same_value_name_that_is_no_pair_is_reported(packs_dir, capsys):
+    """A typo in the list would otherwise change nothing, silently."""
+    _generate(packs_dir, "genvars", VARIABLES, "--same-value", "nmae,name")
+    out = capsys.readouterr().out
+    assert "--same-value names no pair in this spec: nmae" in out
+    assert "update_variable.name: one field, path and body (--same-value nmae,name)" in out
 
 
 def test_a_bare_nullable_object_beside_a_type_is_its_null_not_a_second_type(packs_dir):

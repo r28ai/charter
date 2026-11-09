@@ -77,10 +77,42 @@ def test_the_model_sees_an_optional_argument_and_no_route():
     assert "messages" not in json.dumps(parameters)
 
 
+class ListInbox(BaseModel):
+    top: Annotated[Optional[int], Query()] = None
+
+
 def test_a_single_template_is_still_the_tools_route():
-    tool = _tool(ListMessages, "me/messages")
+    tool = _tool(ListInbox, "me/messages")
     assert tool.url_templates == ("me/messages",)
     assert tool.url_template == "me/messages"
+
+
+def test_one_route_naming_a_placeholder_no_field_fills_is_refused_when_built():
+    """It failed only when called, as `Missing required path parameter`."""
+
+    class Get(BaseModel):
+        id: Annotated[str, Path()]
+
+    with pytest.raises(DeclarationError, match="names \\{message_id\\}, which is not a Path"):
+        _tool(Get, "me/messages/{message_id}")
+
+
+def test_a_path_field_one_route_never_takes_is_refused_when_built():
+    """Its value was never sent: `folder_id` filled by the model, thrown away."""
+    with pytest.raises(DeclarationError, match="\\['folder_id'\\] appear in none of its routes"):
+        _tool(ListMessages, "me/messages")
+
+
+def test_a_request_builder_does_not_excuse_a_placeholder_no_field_fills():
+    """It could only fill one from a field it reads, so the field is declared."""
+
+    class Get(BaseModel):
+        id: Annotated[str, Path()]
+
+    with pytest.raises(DeclarationError, match="names \\{message_id\\}, which is not a Path"):
+        _tool(
+            Get, "me/messages/{message_id}", build_request=lambda m: {"path": {"message_id": m.id}}
+        )
 
 
 def test_the_first_route_is_the_one_everything_with_room_for_one_shows():
@@ -266,3 +298,15 @@ def test_a_conflict_declared_on_a_format_field_is_enforced():
     llm = _tool(Encoded, "x", "POST").llm_schema()
     with pytest.raises(ValidationError, match="cannot be combined with text"):
         llm(text="a", blob="b")
+
+
+def test_a_placeholder_nothing_can_fill_is_refused():
+    """Withheld from the model, with no default and no host to pass it: every call
+    would fail. GitHub's drafted `alert_number` was exactly this."""
+    from charter import Mode
+
+    class Get(BaseModel):
+        alert_number: Annotated[Optional[int], Path(), Mode("response_only")] = None
+
+    with pytest.raises(DeclarationError, match="nothing ever fills"):
+        _tool(Get, "alerts/{alert_number}")

@@ -19,11 +19,13 @@ from pydantic import BaseModel
 from charter import (
     APIError,
     Body,
+    Header,
     Pagination,
     Path,
     Query,
     Tool,
     ToolValidationError,
+    WireName,
     api_key_tool_factory,
     oauth_tool_factory,
 )
@@ -1417,3 +1419,158 @@ async def test_a_static_body_cannot_be_merged_into_a_raw_one():
     )
     with pytest.raises(DeclarationError, match="static_body cannot be merged into a raw body"):
         await tool.ainvoke(thing="x", content="bytes")
+
+
+# -----------------------------------------------------
+# One value in two places
+# -----------------------------------------------------
+
+
+class _Acl(BaseModel):
+    role: Optional[str] = None
+
+
+class AclPatch(BaseModel):
+    bucket: Annotated[str, Path(), Body()]
+    acl: Annotated[Optional[_Acl], Body()] = None
+
+
+@respx.mock
+async def test_one_value_the_api_wants_twice_is_filled_once_and_sent_to_both():
+    """Cloud Storage takes the bucket in the path and again in the body. One field
+    marked for both: the model sees `bucket` once, so it cannot send two that
+    disagree, and the runtime puts it in both places."""
+    route = respx.patch(url__startswith=f"{BASE}b/photos").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    tool = _tool(args_schema=AclPatch, method="PATCH", url_template="b/{bucket}")
+    assert list(tool.to_json_schema()["parameters"]["properties"]) == ["bucket", "acl"]
+    await tool.ainvoke(bucket="photos", acl={"role": "READER"})
+    # Two body fields, so the keys stay: the copy counts as a body field, and
+    # `acl` is not unwrapped into the root as a lone model would be.
+    assert json.loads(route.calls[0].request.content) == {
+        "bucket": "photos",
+        "acl": {"role": "READER"},
+    }
+
+
+@respx.mock
+async def test_one_value_can_go_to_the_path_query_header_and_body_at_once():
+    class Everywhere(BaseModel):
+        bucket: Annotated[str, Path(), Query(), Header("X-Bucket"), Body()]
+
+    route = respx.post(url__startswith=f"{BASE}b/photos").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await _tool(args_schema=Everywhere, url_template="b/{bucket}").ainvoke(bucket="photos")
+    sent = route.calls[0].request
+    assert dict(sent.url.params) == {"bucket": "photos"}
+    assert sent.headers["x-bucket"] == "photos"
+    # A lone scalar body field keeps its key.
+    assert json.loads(sent.content) == {"bucket": "photos"}
+
+
+@respx.mock
+async def test_an_optional_scope_left_out_is_left_out_of_the_body_too():
+    class Scoped(BaseModel):
+        bucket: Annotated[Optional[str], Path(), Body()] = None
+        role: Annotated[Optional[str], Body()] = None
+
+    route = respx.post(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    tool = _tool(args_schema=Scoped, url_template=("b/{bucket}/acl", "acl"))
+    await tool.ainvoke(role="R")
+    await tool.ainvoke(bucket="p", role="R")
+    wide, narrow = (call.request for call in route.calls)
+    assert (wide.url.path, json.loads(wide.content)) == ("/acl", {"role": "R"})
+    assert (narrow.url.path, json.loads(narrow.content)) == (
+        "/b/p/acl",
+        {"bucket": "p", "role": "R"},
+    )
+
+
+def test_a_place_marked_twice_is_refused():
+    class Twice(BaseModel):
+        bucket: Annotated[str, Path(), Path()]
+
+    with pytest.raises(DeclarationError, match="marked Path\\(\\) twice"):
+        _tool(args_schema=Twice, url_template="b/{bucket}")
+
+
+def test_a_whole_raw_body_cannot_also_be_sent_somewhere_else():
+    class Raw(BaseModel):
+        bucket: Annotated[str, Path(), Body(media_type="text/plain")]
+
+    with pytest.raises(DeclarationError, match="whole request body, sent as text/plain"):
+        _tool(args_schema=Raw, url_template="b/{bucket}")
+
+
+@respx.mock
+async def test_a_transformed_value_is_transformed_in_every_place_it_goes():
+    """The transform pass routed a value to its first marker only, so the body
+    carried the value the `Format` was declared to replace."""
+    from charter import Format
+
+    class Keyed(BaseModel):
+        key: Annotated[str, Path(), Body(), Format("base64url")]
+        note: Annotated[str, Body()] = "n"
+
+    route = respx.post(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    await _tool(args_schema=Keyed, url_template="k/{key}").ainvoke(key="hi there", note="n")
+    sent = route.calls[0].request
+    assert sent.url.path == "/k/aGkgdGhlcmU"
+    assert json.loads(sent.content) == {"key": "aGkgdGhlcmU", "note": "n"}
+
+
+@respx.mock
+async def test_a_fact_the_host_passes_for_the_rules_does_not_change_the_body():
+    """A `FromContext()` field with no place to go is not a body field. Counted as
+    one, adding it to a tool turned `{"a": "x"}` into `{"body": {"a": "x"}}`."""
+    from charter import FromContext
+
+    class Inner(BaseModel):
+        a: Optional[str] = None
+
+    class Plain(BaseModel):
+        body: Annotated[Inner, Body()]
+
+    class WithFact(Plain):
+        customer_id: Annotated[str, FromContext()]
+
+    route = respx.post(url__startswith=BASE).mock(return_value=httpx.Response(200, json={}))
+    await _tool(args_schema=Plain, url_template="v1/x").ainvoke(body={"a": "x"})
+    await _tool(args_schema=WithFact, url_template="v1/x").ainvoke(
+        {"body": {"a": "x"}}, context={"customer_id": "c1"}
+    )
+    plain, with_fact = (json.loads(call.request.content) for call in route.calls)
+    assert plain == with_fact == {"a": "x"}
+
+
+@respx.mock
+async def test_a_raw_body_alternative_leaves_a_value_also_sent_in_the_path_to_the_path():
+    """Graph's MIME `sendMail` beside a mailbox the path and the JSON body both take:
+    when the raw body is sent, the mailbox still goes in the URL, and its copy in
+    the body, which has no room for it, is not a conflict."""
+
+    class Send(BaseModel):
+        mailbox: Annotated[str, Path(), Body()]
+        subject: Annotated[Optional[str], Body()] = None
+        mime: Annotated[Optional[str], Body(media_type="text/plain")] = None
+
+    route = respx.post(url__startswith=BASE).mock(return_value=httpx.Response(202))
+    tool = _tool(args_schema=Send, url_template="users/{mailbox}/sendMail")
+    await tool.ainvoke(mailbox="ana", mime="RnJvbTog")
+    sent = route.calls[0].request
+    assert (sent.url.path, sent.content) == ("/users/ana/sendMail", b"RnJvbTog")
+    with pytest.raises(ToolValidationError):
+        await tool.ainvoke(mailbox="ana", mime="RnJvbTog", subject="Hi")
+
+
+def test_two_fields_the_model_would_see_under_one_name_are_refused_when_the_tool_is_built():
+    """Not on the first call: by then it is an agent's run that fails."""
+
+    class Clash(BaseModel):
+        name: Annotated[str, Path()]
+        name_2: Annotated[Optional[str], Body(), WireName("name")] = None
+
+    with pytest.raises(DeclarationError, match="both reach the model as 'name'"):
+        _tool(args_schema=Clash, url_template="v/{name}")
