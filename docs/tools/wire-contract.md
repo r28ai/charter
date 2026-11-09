@@ -480,6 +480,30 @@ GITHUB_SEARCH = Pagination(
 array. Both `page_param` and `per_page_param` are required, because without the
 page size there is no way to tell a full page from the last one.
 
+**A cursor in the `Link` header.** Some APIs keep the cursor out of the body
+altogether, in an RFC 8288 `Link` header: GitHub's Dependabot alerts, GitLab,
+Shopify's REST API. A response handler only sees the body and the model only sees
+the result, so neither could find it. `link_param` names the query parameter of
+the `rel="next"` URL that holds it, and the runtime copies it into the result:
+
+```python github_link_pagination.py
+DEPENDABOT = Pagination(
+    link_param="after",
+    cursor_field="next_cursor",
+    cursor_param="after",
+    items_field="alerts",
+)
+# [...] with Link: <...?after=Y3Vy...>; rel="next"
+# -> {"alerts": [...], "next_cursor": "Y3Vy..."}
+```
+
+The bare array moves under `items_field`, since an array has nowhere to hold a
+cursor, and the cursor is `null` on the last page, so the shape is the same on
+every call. It is put in after the response handler, which therefore sees the
+array the API documents and cannot drop a cursor that was never in it. A next
+link without the declared parameter raises rather than reading as the last page:
+a wrong `link_param` would otherwise stop every walk after page one, silently.
+
 `cursor_field` and `more_field` are paths into the response — dotted for nesting,
 with optional list indices such as `data[-1]` for APIs whose cursor is derived
 from the page rather than returned. `cursor_param` names the schema field that

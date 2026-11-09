@@ -263,16 +263,17 @@ def test_only_the_endpoints_that_page_declare_pagination():
     with a marker it does not have — `issues_get` advertising a `page` parameter
     it cannot accept. It is declared per tool instead, and at 138 tools the
     check has to be a rule rather than a list: a tool declares pagination when
-    and only when its schema has the two fields to walk with.
+    and only when its schema has the fields to walk with — `page` and
+    `per_page`, or the `after` of a `Link` cursor.
     """
     for tool in github.TOOLS:
         fields = set(tool.args_schema.model_fields)
-        walkable = {"page", "per_page"} <= fields
+        walkable = {"page", "per_page"} <= fields or "after" in fields
         if tool.pagination is not None:
-            assert walkable, f"{tool.name} declares pagination without page/per_page"
+            assert walkable, f"{tool.name} declares pagination without page/per_page or after"
         elif walkable:
             assert tool.name in _PAGES_BUT_DOES_NOT_WALK, (
-                f"{tool.name} accepts page and per_page but declares no pagination"
+                f"{tool.name} accepts a paging parameter but declares no pagination"
             )
 
 
@@ -287,14 +288,10 @@ _PAGES_BUT_DOES_NOT_WALK: Dict[str, str] = {}
 def test_the_endpoints_that_cannot_be_walked_are_the_ones_github_does_not_page():
     """Three list endpoints deliberately declare no pagination.
 
-    Each is a case where the marker would be a lie. `dependabot_list_alerts` has
-    no `page` parameter at all — GitHub pages it by an opaque cursor in the
-    `Link` header, which is not in the response body and so is not something
-    Charter can follow. The other two are not paged by GitHub in the first
-    place: pending deployments and requested reviewers come back whole.
+    Each is a case where the marker would be a lie: GitHub does not page them.
+    Pending deployments, requested reviewers and languages come back whole.
     """
     for name in (
-        "dependabot_list_alerts",
         "actions_list_pending_deployments",
         "pulls_list_requested_reviewers",
         "repos_list_languages",
@@ -310,6 +307,9 @@ def test_the_page_params_name_real_schema_fields():
         if tool.pagination is None:
             continue
         fields = set(tool.args_schema.model_fields)
+        if tool.pagination.style == "cursor":
+            assert tool.pagination.cursor_param in fields, tool.name
+            continue
         assert tool.pagination.page_param in fields, tool.name
         assert tool.pagination.per_page_param in fields, tool.name
 
@@ -1933,6 +1933,51 @@ def test_dismissing_a_dependabot_alert_must_say_why():
         owner="o", repo="r", alert_number=1, state="dismissed", dismissed_reason="not_used"
     )
     assert ok.dismissed_reason == "not_used"
+
+
+@respx.mock
+async def test_dependabot_alerts_walk_by_the_cursor_github_keeps_in_the_link_header():
+    """GitHub pages these only by `after`, given in the `Link` header and not the body.
+
+    Before `Pagination.link_param` the tool declared no walk at all: one call,
+    `per_page` alerts, and no way to reach the rest.
+    """
+    url = f"{API}repos/o/r/dependabot/alerts"
+    alert = {"number": 1, "state": "open", "security_advisory": {"severity": "high"}}
+    route = respx.get(url).mock(
+        side_effect=[
+            httpx.Response(
+                200,
+                json=[alert],
+                headers={
+                    "link": (
+                        f'<{url}?per_page=1&after=Y3Vyc29yOnYyOpLPAAAB%3D%3D>; rel="next", '
+                        f'<{url}?per_page=1&before=Y3Vyc29yOnYyOpLPAAAA%3D%3D>; rel="prev"'
+                    )
+                },
+            ),
+            httpx.Response(200, json=[{**alert, "number": 2}]),
+        ]
+    )
+
+    tool = github.dependabot_list_alerts
+    args: Any = {"owner": "o", "repo": "r", "per_page": 1}
+    first = await tool.ainvoke(args)
+    assert first == {
+        "alerts": [{"number": 1, "state": "open", "severity": "high"}],
+        "next_cursor": "Y3Vyc29yOnYyOpLPAAAB==",
+    }
+
+    assert tool.pagination is not None
+    args = tool.pagination.next_page_args(first, args)
+    assert args == {"owner": "o", "repo": "r", "per_page": 1, "after": "Y3Vyc29yOnYyOpLPAAAB=="}
+    last = await tool.ainvoke(args)
+    assert last == {
+        "alerts": [{"number": 2, "state": "open", "severity": "high"}],
+        "next_cursor": None,
+    }
+    assert tool.pagination.next_page_args(last, args) is None
+    assert route.calls[-1].request.url.params["after"] == "Y3Vyc29yOnYyOpLPAAAB=="
 
 
 @respx.mock

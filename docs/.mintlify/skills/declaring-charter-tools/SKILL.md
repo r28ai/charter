@@ -206,7 +206,10 @@ Before writing tools, settle the facts that are true of every call:
   `Pagination(cursor_field=..., cursor_param=...)` when the API hands back a
   token, and `Pagination(page_param=..., per_page_param=...)` when it does not and
   you count pages. `cursor_param` must name a real schema field, and may be dotted
-  (`variables.after`) to reach into a nested argument.
+  (`variables.after`) to reach into a nested argument. When the cursor is only in
+  a `Link` header (GitHub's Dependabot alerts, GitLab), add `link_param` and an
+  `items_field`; the runtime puts the cursor in the result for you, so do not
+  read it in a response handler.
   **Declare `more_field` whenever the API offers one** — the fallback is "a
   non-empty cursor means another page", which loops forever against any API that
   returns a cursor on its last page.

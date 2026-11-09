@@ -28,7 +28,10 @@ unpinned integration is one that breaks on GitHub's schedule rather than yours.
 **It pages by number, not by cursor.** There is no token to carry: you ask for
 page 1, 2, 3 and stop when a page comes back shorter than ``per_page``.
 :data:`GITHUB_PAGINATION` declares that style, so the same
-``next_page_args`` loop that walks Slack's cursors walks GitHub's pages.
+``next_page_args`` loop that walks Slack's cursors walks GitHub's pages. The
+exception is ``dependabot_list_alerts``, which GitHub pages only by a cursor in
+the ``Link`` header: :data:`DEPENDABOT_PAGINATION` has the runtime copy it into
+the result as ``next_cursor``.
 
 **Its objects are enormous.** One issue is 4-6KB of nested user objects,
 reaction counts and twenty ``*_url`` fields; a page of thirty is a quarter of a
@@ -79,14 +82,10 @@ declared rather than worked around:
 
 Known limits, named rather than hidden:
 
-* **The ``Link`` header is not read.** GitHub also advertises the next page in a
-  ``Link`` header (RFC 8288). Charter's response is the parsed body, so the page
-  number is the marker this pack declares. In practice the two agree; where they
-  differ is a repository mutating under you mid-walk, and neither marker is
-  reliable then. The one place this costs something is
-  ``dependabot_list_alerts``, which GitHub pages *only* by a ``Link`` cursor and
-  which therefore declares no pagination at all — raise ``per_page`` rather than
-  expecting a walk.
+* **Code and secret scanning alerts page by number.** GitHub accepts a ``Link``
+  cursor (``before``/``after``) on both as well, and they are not offered:
+  ``page`` already walks them, and two ways to page one list is a choice the
+  model has no basis for.
 * **Issues include pull requests.** That is GitHub's model, not a bug here:
   ``issues_list_for_repo`` returns both. The response handler sets
   ``is_pull_request`` on the ones that are, since GitHub's own signal for it
@@ -673,6 +672,14 @@ def _with_permissions(factory):
 # GitHub pages by number: there is no cursor, and a short page is the end
 # signal. https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api
 GITHUB_PAGINATION = Pagination(page_param="page", per_page_param="per_page")
+# Dependabot alerts page by a cursor GitHub keeps in the `Link` header only. The
+# runtime moves the bare array under `alerts` and puts the cursor beside it.
+DEPENDABOT_PAGINATION = Pagination(
+    link_param="after",
+    cursor_field="next_cursor",
+    cursor_param="after",
+    items_field="alerts",
+)
 
 # The search endpoints wrap their results in `items` instead of returning a bare
 # array, so the same page-number walk needs to look somewhere else for the list.
@@ -2554,12 +2561,13 @@ dependabot_list_alerts = _github(
         "List a repository's Dependabot alerts: which dependency, how severe, and "
         "the first version that fixes it. Several filters take a comma-separated "
         "list, so `state='open,dismissed'` is valid. Needs the `security_events` "
-        "scope. This endpoint has no page parameter — raise `per_page` rather "
-        "than paging."
+        "scope. Returns `alerts` and a `next_cursor`, which is null on the last "
+        "page; pass it as `after` for the next one."
     ),
     action_label="Lists GitHub Dependabot alerts.",
     scopes_override=[SECURITY],
     response_handler=trim_dependabot_alerts,
+    pagination_override=DEPENDABOT_PAGINATION,
 )
 
 dependabot_get_alert = _github(
@@ -2892,6 +2900,7 @@ __all__ = [
     "QUOTA_DOC_URL",
     "API_VERSION",
     "GITHUB_HEADERS",
+    "DEPENDABOT_PAGINATION",
     "GITHUB_PAGINATION",
     "SEARCH_PAGINATION",
     "SEARCH_RESULT_CAP",

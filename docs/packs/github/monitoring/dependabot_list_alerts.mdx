@@ -1,6 +1,6 @@
 ---
 title: "dependabot_list_alerts"
-description: "List a repository's Dependabot alerts: which dependency, how severe, and the first version that fixes it. Several filters take a comma-separated list, so `state='open,dismissed'` is valid. Needs the `security_events` scope. This endpoint has no page parameter — raise `per_page` rather than paging."
+description: "List a repository's Dependabot alerts: which dependency, how severe, and the first version that fixes it. Several filters take a comma-separated list, so `state='open,dismissed'` is valid. Needs the `security_events` scope. Returns `alerts` and a `next_cursor`, which is null on the last page; pass it as `after` for the next one."
 tag: "GET"
 ---
 
@@ -17,7 +17,7 @@ result = asyncio.run(github.dependabot_list_alerts.ainvoke({"owner": ..., "repo"
 ```
 
 <Note>
-  Requires `security_events` or `repo`. With `github.APP` or `github.FINE_GRAINED`, requires `vulnerability_alerts=read` or `vulnerability_alerts=write`.
+  Requires `security_events` or `repo`. With `github.APP` or `github.FINE_GRAINED`, requires `vulnerability_alerts=read` or `vulnerability_alerts=write`. Pages by cursor: `next_cursor` is sent back as `after`.
 </Note>
 
 ## Path parameters
@@ -51,5 +51,6 @@ result = asyncio.run(github.dependabot_list_alerts.ainvoke({"owner": ..., "repo"
 | `sort` | [DependabotSort](/packs/github/monitoring/objects#dependabotsort) | The property by which to sort the results. `created` means when the alert was created. `updated` means when the alert's state last changed. `epss_percentage` sorts by estimated exploitation probability. GitHub uses `created` when this is absent. |
 | `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction to sort the results by. GitHub uses `desc` when this is absent. |
 | `perPage` | `integer` | The number of results to return (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100</span> |
+| `after` | `string` | A cursor, as given in the Link header. If specified, the query only searches for results after this cursor. Pass the `next_cursor` of the previous page. |
 
 </div>

@@ -973,6 +973,7 @@ async def call_api(
     scope_refusals: Sequence[ScopeRefusal] = (),
     scope_requirements: Optional[Callable[[Optional[Kind]], Sequence[ScopeRequirement]]] = None,
     tool_name: str = "this tool",
+    read_headers: Optional[Callable[[httpx.Headers], None]] = None,
 ) -> Any:
     """Map a validated tool input onto an HTTP request, send it, return the body.
 
@@ -1048,6 +1049,11 @@ async def call_api(
         an ``InsufficientScope`` can say which of the scopes the provider names
         is the narrowest, or name the tool's own when the provider names none.
     tool_name: Named in that error when the provider names no scope.
+    read_headers: Called with the headers of a response that did not fail on
+        its status, before the body is read. The executor takes a ``Link``
+        cursor this way (see :attr:`~charter.types.pagination.Pagination.link_param`),
+        since it has to reach the result after the response handler, which only
+        ever sees the body.
 
     Raises
     ------
@@ -1452,6 +1458,9 @@ async def call_api(
 
     if logger.isEnabledFor(logging.DEBUG):
         logger.debug("HTTP ← %s %s", resp.status_code, resp.reason_phrase)
+
+    if read_headers is not None:
+        read_headers(resp.headers)
 
     # Handle empty body (e.g. 204 No Content)
     if not resp.content:

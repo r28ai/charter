@@ -808,6 +808,7 @@ class Tool:
             build_request=build_request,
             response_handler=response_handler,
             envelope=envelope,
+            pagination=pagination,
             scope_refusals=self.scope_refusals,
             scope_requirements=lambda kind: _requirements(self, kind),
             name=name,

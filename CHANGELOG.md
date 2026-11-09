@@ -26,6 +26,16 @@ here, with the migration in the same entry.
 
 - **`openapi_to_pack.py` reads a host declared on every path**, for a spec with no
   top-level `servers` (Open-Meteo's), rather than drafting `BASE_URL = "/"`.
+- **A cursor kept in a `Link` header: `Pagination(link_param=...)`.** GitHub's
+  cursor endpoints, GitLab, Shopify's REST API and Sentry put the next page in an
+  RFC 8288 `Link` header, which neither a response handler nor the model ever
+  sees. `link_param` names the query parameter of the `rel="next"` URL that holds
+  it, and the runtime copies it into the result at `cursor_field` after the
+  handler has run, moving a bare array under `items_field`. A next link without
+  that parameter raises rather than ending the walk. GitHub's
+  `dependabot_list_alerts`, which GitHub pages only this way and which could not
+  page at all, now returns `{"alerts": [...], "next_cursor": ...}` and takes
+  `after`.
 - **File uploads: `body_format="multipart"` and `Upload`.** A file field is
   `Annotated[Upload, Body(), FromContext()]`, and the host passes
   `Upload(content, filename, media_type)` per call in `context=`: a model has no

@@ -19,6 +19,12 @@ Two *styles* cover the field, and a ``Pagination`` declares exactly one:
   ``per_page_param``, with ``items_field`` naming where the array lives
   (``None`` when the body *is* the array, as GitHub's list endpoints are).
 
+A cursor need not be in the body at all. GitHub's cursor endpoints, GitLab,
+Shopify's REST API and Sentry put the next page's address in an RFC 8288
+``Link`` header, which neither a response handler nor the model ever sees.
+Declare ``link_param`` and the runtime copies the cursor out of that header
+into the result, at ``cursor_field``, after the response handler has run.
+
 Declaring it means a caller can page without knowing the convention, and a
 response handler that trims a payload can keep the cursor without re-deriving
 where it lives.
@@ -33,6 +39,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
+from urllib.parse import parse_qs, urlsplit
 
 from charter.types.errors import DeclarationError
 
@@ -40,6 +47,25 @@ __all__ = ["Pagination"]
 
 
 _SEGMENT = re.compile(r"^([^\[\]]+)((?:\[-?\d+\])*)$")
+
+# RFC 8288: `<target>; rel="next"; title="x", <target>; rel="last"`. A target
+# is delimited by angle brackets and a quoted value may hold `;` or `,`, so
+# neither can be split on.
+_LINK = re.compile(r'<([^>]*)>((?:\s*;\s*[^;,=\s]+(?:\s*=\s*(?:"[^"]*"|[^;,]*))?)*)')
+_LINK_PARAM = re.compile(r'\s*;\s*([^;,=\s]+)(?:\s*=\s*(?:"([^"]*)"|([^;,]*)))?')
+
+
+def _next_link(header: str) -> Optional[str]:
+    """The target of the ``rel="next"`` link in a ``Link`` header, if there is one.
+
+    ``rel`` may name several relations at once (``rel="next last"``), and its
+    values are compared without case.
+    """
+    for target, params in _LINK.findall(header):
+        for name, quoted, bare in _LINK_PARAM.findall(params):
+            if name.lower() == "rel" and "next" in (quoted or bare).lower().split():
+                return target
+    return None
 
 
 def _parse_path(path: str) -> List[tuple]:
@@ -115,6 +141,13 @@ class Pagination:
         call is the one that fails — so the loop in :meth:`next_page_args` ends
         by raising rather than by finishing. Declared here, the wall is where
         the walk stops.
+    link_param:
+        Cursor style, for an API that keeps the cursor in an RFC 8288 ``Link``
+        header rather than the body: the query parameter of the
+        ``rel="next"`` URL that holds it, e.g. ``"after"``. The runtime copies
+        it into the result at ``cursor_field`` (``None`` on the last page),
+        which must then be a plain key, and moves a bare-array body under
+        ``items_field`` to make room for it. See :meth:`with_link_cursor`.
     """
 
     cursor_field: Optional[str] = None
@@ -124,9 +157,10 @@ class Pagination:
     per_page_param: Optional[str] = None
     items_field: Optional[str] = None
     max_items: Optional[int] = None
+    link_param: Optional[str] = None
 
     def __post_init__(self) -> None:
-        is_cursor = bool(self.cursor_field or self.cursor_param)
+        is_cursor = bool(self.cursor_field or self.cursor_param or self.link_param)
         is_page = bool(self.page_param or self.per_page_param)
 
         if is_cursor and is_page:
@@ -148,6 +182,24 @@ class Pagination:
                 "in the response) and cursor_param (the request field it goes back in).",
                 docs="reference/envelopes-and-pagination#pagination",
             )
+        if self.link_param is not None:
+            if not self.items_field:
+                raise DeclarationError(
+                    "A Link-header cursor needs items_field: a bare-array body has "
+                    "nowhere to hold the cursor, so the runtime moves the array "
+                    "under that key and puts the cursor beside it.",
+                    docs="reference/envelopes-and-pagination#pagination",
+                )
+            for name, value in (
+                ("cursor_field", self.cursor_field),
+                ("items_field", self.items_field),
+            ):
+                if value and not re.fullmatch(r"[^.\[\]]+", value):
+                    raise DeclarationError(
+                        f"With link_param, {name} is a key the runtime writes at the top "
+                        f"of the result, so it must be a plain name, not the path {value!r}.",
+                        docs="reference/envelopes-and-pagination#pagination",
+                    )
         if is_page and not (self.page_param and self.per_page_param):
             raise DeclarationError(
                 "Page-number pagination needs both page_param and per_page_param — "
@@ -252,6 +304,67 @@ class Pagination:
             if flag is not self._MISSING:
                 return bool(flag)
         return self.next_cursor(response) is not None
+
+    def with_link_cursor(self, result: Any, link_header: Optional[str]) -> Any:
+        """``result`` with the cursor from a ``Link`` header put into it.
+
+        The runtime calls this after the response handler, so a handler written
+        against the body the API documents never sees the cursor and cannot drop
+        it. The cursor goes at ``cursor_field``, where :meth:`next_cursor` and
+        the model read every other cursor, and is ``None`` when there is no
+        ``rel="next"`` link. A bare array moves under ``items_field``; an object
+        keeps its shape and gains the one key, and an empty body (a 204) is an
+        empty list. Either way the shape is the same on every page, the last one
+        included.
+
+        An empty cursor (``?after=``) counts as absent, as it does in a body:
+        following it would ask for the first page again.
+
+        A next link without the declared parameter raises rather than reading as
+        the last page: the declaration names the wrong parameter, and every walk
+        would stop after page one without saying so. The page the call fetched is
+        on the error, as ``result``, with no cursor, so a host that wants it does not
+        lose it.
+        """
+        if self.link_param is None:
+            return result
+        cursor_field, items_field = self.cursor_field, self.items_field
+        assert cursor_field and items_field  # guaranteed by __post_init__
+
+        def shaped(cursor: Optional[str]) -> Any:
+            if isinstance(result, list):
+                return {items_field: result, cursor_field: cursor}
+            if isinstance(result, dict):
+                # `{}` is an empty body (a 204), which has no list to keep a place
+                # for; any other object keeps its own, under its own key.
+                return {**(result or {items_field: []}), cursor_field: cursor}
+            return result
+
+        if not isinstance(result, (list, dict)):
+            error = DeclarationError(
+                f"A Link-header cursor needs a result it can be put into — an array or "
+                f"an object — and this one is {type(result).__name__}. A response "
+                f"handler on a paged tool must return one of those.",
+                docs="reference/envelopes-and-pagination#pagination",
+            )
+            error.result = result  # type: ignore[attr-defined]
+            raise error
+
+        cursor: Optional[str] = None
+        target = _next_link(link_header) if link_header else None
+        if target is not None:
+            values = parse_qs(urlsplit(target).query, keep_blank_values=True).get(self.link_param)
+            if values is None:
+                error = DeclarationError(
+                    f"The Link header's next page carries no {self.link_param!r} "
+                    f"parameter: {target}. Name the parameter it does carry in "
+                    f"link_param, or every walk stops after the first page.",
+                    docs="reference/envelopes-and-pagination#pagination",
+                )
+                error.result = shaped(None)  # type: ignore[attr-defined]
+                raise error
+            cursor = values[0] or None
+        return shaped(cursor)
 
     def next_page_args(
         self, response: Any, previous: Optional[Dict[str, Any]] = None

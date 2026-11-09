@@ -36,7 +36,7 @@ from charter.packs.github.types.common import (
     RepoRequest,
     SortDirection,
 )
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query
 from charter.types.model import PackModel
 
 __all__ = [
@@ -229,8 +229,9 @@ class DependabotListAlertsRequest(RepoRequest):
     and a closed enum could not express it.
 
     This endpoint has no `page` parameter. GitHub pages it by an opaque cursor
-    in the `Link` header, which is not in the response body, so there is no walk
-    to declare — one call returns one page, and `per_page` is the control.
+    in the `Link` header, which the runtime copies into the result as
+    `next_cursor`, beside the `alerts`; `after` sends it back. `before` is not
+    offered: the result carries no cursor for the previous page.
 
     Needs the `security_events` scope, or `public_repo` for public repositories
     only.
@@ -384,6 +385,18 @@ class DependabotListAlertsRequest(RepoRequest):
             description="The number of results to return (max 100). Defaults to 30.",
         ),
         Query(),
+    ]
+    after: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "A cursor, as given in the Link header. If specified, the query only "
+                "searches for results after this cursor."
+            ),
+        ),
+        Query(),
+        Gloss("Pass the `next_cursor` of the previous page."),
     ]
 
 

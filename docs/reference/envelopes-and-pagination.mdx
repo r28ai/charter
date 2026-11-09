@@ -164,6 +164,7 @@ class Pagination:
     per_page_param: Optional[str] = None
     items_field: Optional[str] = None
     max_items: Optional[int] = None
+    link_param: Optional[str] = None
 ```
 
 Where one API keeps its place in a list. Declare either the cursor fields or the
@@ -200,7 +201,9 @@ raises [`DeclarationError`](/reference/errors#declarationerror).
 
 <ParamField path="items_field" type="Optional[str]" default="None">
   Page-number style: where the returned array lives. `None` means the response
-  body *is* the array, which is how GitHub's plain list endpoints answer.
+  body *is* the array, which is how GitHub's plain list endpoints answer. With
+  `link_param`, required: the key a bare-array body moves under, so the cursor
+  has somewhere to sit beside it.
 </ParamField>
 
 <ParamField path="max_items" type="Optional[int]" default="None">
@@ -209,6 +212,17 @@ raises [`DeclarationError`](/reference/errors#declarationerror).
   and then refuses anything past the first 1,000 matches. Without it `has_more`
   stays `True` right up to the wall and the *next* call is the one that fails,
   so the walk below ends by raising rather than by finishing.
+</ParamField>
+
+<ParamField path="link_param" type="Optional[str]" default="None">
+  Cursor style, for an API that keeps the cursor in an RFC 8288 `Link` header
+  rather than the body — GitHub's cursor endpoints, GitLab, Shopify's REST API,
+  Sentry. Names the query parameter of the `rel="next"` URL that holds it, such
+  as `"after"`. The runtime copies it into the result at `cursor_field`, which
+  must then be a plain key, after the response handler has run; it is `null` on
+  the last page. A next link without that parameter raises
+  [`DeclarationError`](/reference/errors#declarationerror) rather than reading as
+  the last page.
 </ParamField>
 
 ### Methods
@@ -234,6 +248,13 @@ raises [`DeclarationError`](/reference/errors#declarationerror).
   untouched.
 </ResponseField>
 
+<ResponseField name="with_link_cursor(result, link_header)" type="Any">
+  `result` with the `Link` header's cursor put into it, which is what the
+  runtime calls after the response handler. A bare array becomes
+  `{items_field: [...], cursor_field: cursor}`; an object gains the one key.
+  Returns `result` unchanged when no `link_param` is declared.
+</ResponseField>
+
 ```python
 from charter import Pagination
 
@@ -246,6 +267,19 @@ SLACK = Pagination(
 page = {"has_more": True, "response_metadata": {"next_cursor": "c2"}}
 assert SLACK.next_page_args(page, {"channel": "C1"}) == {"channel": "C1", "cursor": "c2"}
 assert SLACK.next_page_args({"has_more": False}, {"channel": "C1"}) is None
+
+# GitHub's Dependabot alerts: a bare array, and the cursor only in the header.
+DEPENDABOT = Pagination(
+    link_param="after",
+    cursor_field="next_cursor",
+    cursor_param="after",
+    items_field="alerts",
+)
+
+link = '<https://api.github.com/repositories/1/dependabot/alerts?after=c2>; rel="next"'
+page = DEPENDABOT.with_link_cursor([{"number": 1}], link)
+assert page == {"alerts": [{"number": 1}], "next_cursor": "c2"}
+assert DEPENDABOT.next_page_args(page, {"per_page": 1}) == {"per_page": 1, "after": "c2"}
 ```
 
 The declaration says where the marker is. It does not loop: following pages is

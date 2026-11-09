@@ -873,6 +873,175 @@ def test_a_missing_more_field_falls_back_to_the_cursor():
     assert partial.has_more({"next": "c1", "has_more": False}) is False
 
 
+# A cursor kept in an RFC 8288 `Link` header: GitHub's cursor endpoints, GitLab,
+# Shopify REST, Sentry. The body is a bare array with nowhere to hold it.
+LINKISH = Pagination(
+    link_param="after", cursor_field="next_cursor", cursor_param="after", items_field="items"
+)
+NEXT = "https://api.example.com/v1/alerts"
+
+
+class LinkPaged(BaseModel):
+    after: Annotated[Optional[str], Query()] = None
+    per_page: Annotated[Optional[int], Query()] = None
+
+
+def test_a_link_cursor_is_read_off_the_next_link_among_several():
+    header = (
+        f'<{NEXT}?page=1>; rel="prev", <{NEXT}?after=c2&before=>; rel="next", '
+        f'<{NEXT}?page=9>; rel="last"'
+    )
+    assert LINKISH.with_link_cursor([1], header) == {"items": [1], "next_cursor": "c2"}
+
+
+def test_a_link_header_is_parsed_rather_than_split_on_commas():
+    """A quoted value may hold `,` and `;`, `rel` may name several relations,
+    unquoted, in any case — all legal RFC 8288."""
+    header = f'<{NEXT}?after=c1>; title="a, b; c"; rel="prev", <{NEXT}?after=c2>; rel=NEXT'
+    assert LINKISH.with_link_cursor([], header)["next_cursor"] == "c2"
+    header = f'<{NEXT}?after=c3>; rel="next last"'
+    assert LINKISH.with_link_cursor([], header)["next_cursor"] == "c3"
+
+
+def test_a_link_cursor_is_decoded_once_so_it_is_sent_back_as_given():
+    """GitHub's cursors are base64 and arrive percent-encoded in the URL; the
+    query encoder encodes them again on the way out."""
+    header = f'<{NEXT}?after=Y3Vyc29yOnYy%3D%3D>; rel="next"'
+    assert LINKISH.next_cursor(LINKISH.with_link_cursor([], header)) == "Y3Vyc29yOnYy=="
+
+
+def test_the_last_page_keeps_the_shape_and_says_none():
+    """No `rel="next"` and no header at all read the same: the cursor is null,
+    and the result is still an object, so its shape does not change on the last page."""
+    for header in (None, f'<{NEXT}?page=1>; rel="prev"'):
+        last = LINKISH.with_link_cursor([1], header)
+        assert last == {"items": [1], "next_cursor": None}
+        assert LINKISH.next_page_args(last, {"after": "c1"}) is None
+    assert LINKISH.with_link_cursor([], f'<{NEXT}?after=>; rel="next"')["next_cursor"] is None
+
+
+def test_an_object_body_gains_the_cursor_and_keeps_its_shape():
+    """Shopify REST answers `{"products": [...]}`: the list already has a key."""
+    page = LINKISH.with_link_cursor({"products": [1]}, f'<{NEXT}?after=c2>; rel="next"')
+    assert page == {"products": [1], "next_cursor": "c2"}
+
+
+def test_a_next_link_without_the_declared_parameter_is_refused_with_the_page_on_it():
+    """Read as 'no cursor', a wrong `link_param` stops every walk after page one
+    and reports nothing wrong. Refused, but the page the call fetched is not lost."""
+    with pytest.raises(DeclarationError, match="carries no 'after' parameter") as refused:
+        LINKISH.with_link_cursor([1], f'<{NEXT}?page=2>; rel="next"')
+    assert refused.value.result == {"items": [1], "next_cursor": None}  # type: ignore[attr-defined]
+
+
+def test_an_empty_body_keeps_the_shape_of_every_other_page():
+    """A 204 or an empty 200 reaches the cursor as `{}`: without its list, a caller
+    reading `page["items"]` failed on exactly that page."""
+    page = LINKISH.with_link_cursor({}, f'<{NEXT}?after=c2>; rel="next"')
+    assert page == {"items": [], "next_cursor": "c2"}
+
+
+def test_a_link_cursor_needs_a_result_it_can_be_put_into():
+    with pytest.raises(DeclarationError, match="this one is str"):
+        LINKISH.with_link_cursor("a summary", f'<{NEXT}?after=c2>; rel="next"')
+
+
+def test_a_body_cursor_declaration_leaves_the_result_alone():
+    assert SLACKISH.with_link_cursor([1], f'<{NEXT}?after=c2>; rel="next"') == [1]
+
+
+@pytest.mark.parametrize(
+    "kwargs, message",
+    [
+        (dict(link_param="after"), "needs both cursor_field"),
+        (dict(link_param="after", cursor_field="next_cursor", cursor_param="after"), "items_field"),
+        (
+            dict(
+                link_param="after",
+                cursor_field="meta.next",
+                cursor_param="after",
+                items_field="items",
+            ),
+            "plain name",
+        ),
+        (
+            dict(
+                link_param="after",
+                cursor_field="next_cursor",
+                cursor_param="after",
+                page_param="page",
+                per_page_param="per_page",
+                items_field="items",
+            ),
+            "one style",
+        ),
+    ],
+)
+def test_a_link_cursor_declaration_is_checked_when_it_is_made(kwargs, message):
+    with pytest.raises(DeclarationError, match=message):
+        Pagination(**kwargs)
+
+
+@respx.mock
+async def test_a_link_cursor_reaches_the_result_after_the_response_handler():
+    """The handler sees the body the API documents — a bare array — and cannot
+    drop a cursor that was never in it."""
+    seen: List[Any] = []
+
+    async def trim(response: Any) -> Any:
+        seen.append(response)
+        return [{"id": item["id"]} for item in response]
+
+    respx.get(f"{BASE}v1/alerts").mock(
+        side_effect=[
+            httpx.Response(
+                200,
+                json=[{"id": 1, "noise": "x"}],
+                headers={"link": f'<{NEXT}?per_page=1&after=c2>; rel="next"'},
+            ),
+            httpx.Response(200, json=[{"id": 2, "noise": "y"}]),
+        ]
+    )
+    tool = _tool(
+        args_schema=LinkPaged,
+        method="GET",
+        url_template="v1/alerts",
+        pagination=LINKISH,
+        response_handler=trim,
+    )
+
+    args: Optional[Dict[str, Any]] = {"per_page": 1}
+    pages = []
+    while args is not None:
+        page = await tool.ainvoke(args)
+        pages.append(page)
+        args = tool.pagination.next_page_args(page, args)
+
+    assert pages == [
+        {"items": [{"id": 1}], "next_cursor": "c2"},
+        {"items": [{"id": 2}], "next_cursor": None},
+    ]
+    assert seen == [[{"id": 1, "noise": "x"}], [{"id": 2, "noise": "y"}]]
+
+
+@respx.mock
+async def test_a_tool_that_does_not_declare_a_link_cursor_returns_the_body_as_sent():
+    """GitHub sends `Link` on its page-number lists too. Undeclared, it is ignored
+    and the bare array the pack's handlers and callers expect is what comes back."""
+    respx.get(f"{BASE}v1/alerts").mock(
+        return_value=httpx.Response(
+            200, json=[{"id": 1}], headers={"link": f'<{NEXT}?page=2>; rel="next"'}
+        )
+    )
+    tool = _tool(
+        args_schema=LinkPaged,
+        method="GET",
+        url_template="v1/alerts",
+        pagination=Pagination(page_param="after", per_page_param="per_page"),
+    )
+    assert await tool.ainvoke(per_page=1) == [{"id": 1}]
+
+
 # -----------------------------------------------------
 # Path parameters cannot rewrite the URL
 # -----------------------------------------------------

@@ -1041,6 +1041,12 @@ def _render_pagination_style(pagination: Pagination) -> str:
             style += f", list under {_code(pagination.items_field)}"
         return style
 
+    if pagination.link_param:
+        return (
+            f"cursor from the {_code('Link')} header's {_code(pagination.link_param)}, "
+            f"at {_code(pagination.cursor_field)} beside the list under "
+            f"{_code(pagination.items_field)}, sent back as {_code(pagination.cursor_param)}"
+        )
     style = (
         f"cursor at {_code(pagination.cursor_field)}, sent back as {_code(pagination.cursor_param)}"
     )
@@ -1236,6 +1242,8 @@ def _py_pagination(pagination: Pagination, indent: str = "") -> str:
         args.append(f"page_param={_py(pagination.page_param)}")
         args.append(f"per_page_param={_py(pagination.per_page_param)}")
     else:
+        if pagination.link_param:
+            args.append(f"link_param={_py(pagination.link_param)}")
         args.append(f"cursor_field={_py(pagination.cursor_field)}")
         args.append(f"cursor_param={_py(pagination.cursor_param)}")
         if pagination.more_field:

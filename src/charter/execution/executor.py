@@ -62,6 +62,7 @@ from charter.types.markers import (
     TransportOverride,
     declared_body_fields,
 )
+from charter.types.pagination import Pagination
 from charter.types.upload import upload_fields
 
 __all__ = ["ToolExecutor", "ResponseHandler", "ApiKeyHeaders"]
@@ -359,6 +360,7 @@ class ToolExecutor:
         build_request: Optional[Callable[[BaseModel], TransportOverride]] = None,
         response_handler: Optional[ResponseHandler] = None,
         envelope: Optional[Envelope] = None,
+        pagination: Optional[Pagination] = None,
         body_format: BodyFormat = "json",
         array_format: ArrayFormat = "repeat",
         static_query: Optional[Dict[str, Any]] = None,
@@ -428,6 +430,7 @@ class ToolExecutor:
         self._provider = provider
         self._api_key_headers = api_key_headers
         self._envelope = envelope
+        self._pagination = pagination
         self._body_format: BodyFormat = body_format
         self._array_format: ArrayFormat = array_format
         self._static_query = static_query
@@ -490,14 +493,23 @@ class ToolExecutor:
             if probe is not None:
                 probe.transform_ms = (perf_counter() - started) * 1000
 
-        # 2. Auth + call_api
+        # 2. Auth + call_api. A cursor the API keeps in a `Link` header is read
+        # off the response here and put into the result in step 4.
+        pagination = self._pagination
+        link_header: Optional[str] = None
+
+        def read_link(response_headers: httpx.Headers) -> None:
+            nonlocal link_header
+            link_header = response_headers.get("link")
+
+        read_headers = read_link if pagination is not None and pagination.link_param else None
         if self._api_key_headers:
             response = await self._execute_api_key(
-                tool_input, transport_override, headers, client, probe
+                tool_input, transport_override, headers, client, probe, read_headers
             )
         else:
             response = await self._execute_bearer(
-                tool_input, transport_override, headers, client, probe
+                tool_input, transport_override, headers, client, probe, read_headers
             )
 
         # 3. Apply response handler if provided. Failures — HTTP or envelope —
@@ -510,6 +522,11 @@ class ToolExecutor:
                 if probe is not None:
                     probe.handler_ms = (perf_counter() - started) * 1000
 
+        # 4. After the handler, so one written against the body the API
+        # documents cannot drop a cursor that was never in it.
+        if read_headers is not None and pagination is not None:
+            response = pagination.with_link_cursor(response, link_header)
+
         return response
 
     async def _execute_api_key(
@@ -519,6 +536,7 @@ class ToolExecutor:
         request_headers: Optional[Mapping[str, str]],
         client: Optional[httpx.AsyncClient],
         probe: Optional[CallProbe] = None,
+        read_headers: Optional[Callable[[httpx.Headers], None]] = None,
     ) -> Any:
         """API-key mode — inject headers, no bearer credentials."""
         assert self._api_key_headers is not None
@@ -573,6 +591,7 @@ class ToolExecutor:
             scope_refusals=self._scope_refusals,
             scope_requirements=self._scope_requirements,
             tool_name=self._name,
+            read_headers=read_headers,
         )
 
     def _resolve_api_key_headers(self) -> Dict[str, str]:
@@ -614,6 +633,7 @@ class ToolExecutor:
         request_headers: Optional[Mapping[str, str]],
         client: Optional[httpx.AsyncClient],
         probe: Optional[CallProbe] = None,
+        read_headers: Optional[Callable[[httpx.Headers], None]] = None,
     ) -> Any:
         """Bearer mode — pull credentials from the provider, then call."""
         assert self._credential_provider is not None
@@ -664,6 +684,7 @@ class ToolExecutor:
                 scope_refusals=self._scope_refusals,
                 scope_requirements=self._scope_requirements,
                 tool_name=self._name,
+                read_headers=read_headers,
             )
         except CredentialError as exc:
             # The API refused this token — a status in credential_statuses, or an

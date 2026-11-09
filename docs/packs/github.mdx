@@ -246,10 +246,24 @@ search_issues = github_api_client(
         items_field="items",
     ),
 )
+
+# On dependabot_list_alerts.
+dependabot_list_alerts = github_api_client(
+    name="dependabot_list_alerts",
+    args_schema=DependabotListAlertsRequest,
+    method="GET",
+    url_template="repos/{owner}/{repo}/dependabot/alerts",
+    pagination=Pagination(
+        link_param="after",
+        cursor_field="next_cursor",
+        cursor_param="after",
+        items_field="alerts",
+    ),
+)
 ```
 
 <Note>
-Pagination is declared on `issues_list_for_repo`, `issues_list_comments`, `pulls_list`, `pulls_list_files`, `repos_list_for_authenticated_user`, `repos_list_commits`, `pulls_list_reviews`, `branches_list`, `actions_list_workflow_runs`, `search_code`, `actions_list_jobs_for_run`, `actions_list_workflows`, `actions_list_runs_for_workflow`, `actions_list_run_artifacts`, `actions_list_repo_secrets`, `checks_list_for_ref`, `checks_list_annotations`, `checks_list_suites_for_ref`, `repos_get_combined_status`, `pulls_list_review_comments`, `pulls_list_review_comments_for_repo`, `pulls_list_comments_for_review`, `pulls_list_commits`, `repos_get_commit`, `repos_compare_commits`, `repos_list_tags`, `issues_list_labels_for_repo`, `issues_list_milestones`, `issues_list_timeline`, `issues_list_events`, `issues_list_for_authenticated_user`, `issues_list_sub_issues`, `releases_list`, `releases_list_assets`, `notifications_list`, `code_scanning_list_alerts`, `secret_scanning_list_alerts`, `repos_list_for_org`, `repos_list_contributors`, `search_issues`, `search_repositories`, `search_commits` and `search_users`. The other 96 take no cursor.
+Pagination is declared on `issues_list_for_repo`, `issues_list_comments`, `pulls_list`, `pulls_list_files`, `repos_list_for_authenticated_user`, `repos_list_commits`, `pulls_list_reviews`, `branches_list`, `actions_list_workflow_runs`, `search_code`, `actions_list_jobs_for_run`, `actions_list_workflows`, `actions_list_runs_for_workflow`, `actions_list_run_artifacts`, `actions_list_repo_secrets`, `checks_list_for_ref`, `checks_list_annotations`, `checks_list_suites_for_ref`, `repos_get_combined_status`, `pulls_list_review_comments`, `pulls_list_review_comments_for_repo`, `pulls_list_comments_for_review`, `pulls_list_commits`, `repos_get_commit`, `repos_compare_commits`, `repos_list_tags`, `issues_list_labels_for_repo`, `issues_list_milestones`, `issues_list_timeline`, `issues_list_events`, `issues_list_for_authenticated_user`, `issues_list_sub_issues`, `releases_list`, `releases_list_assets`, `notifications_list`, `code_scanning_list_alerts`, `secret_scanning_list_alerts`, `repos_list_for_org`, `repos_list_contributors`, `search_issues`, `search_repositories`, `search_commits`, `search_users` and `dependabot_list_alerts`. The other 95 take no cursor.
 </Note>
 {/* generated:wire end */}
 
