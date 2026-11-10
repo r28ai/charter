@@ -557,3 +557,22 @@ def test_the_findings_do_not_depend_on_the_order_the_spec_lists_its_properties(p
         target["application/json"]["schema"]["properties"] = {k: properties[k] for k in order}
         found.append(_against(packs_dir, "genshop", shuffled).findings)
     assert found[0] == found[1] == {drift.NEW: ["create_order.bill_to.zip (body)"]}
+
+
+def test_a_union_with_any_string_beside_its_literals_is_open():
+    """Notion's date filter is a date or a keyword such as `today`. A pack that takes
+    any string accepts both, and was reported as refusing the seven keywords."""
+    from typing import Union
+
+    assert drift._parts(Union[str, Literal["today", "tomorrow"]]) == (set(), [])
+    assert drift._parts(Optional[Literal["today", "tomorrow"]])[0] == {"today", "tomorrow"}
+
+
+def test_a_path_parameter_renamed_is_the_same_input(packs_dir):
+    """Only a path parameter's value reaches the wire, so Stripe's `{intent}` and the
+    pack's `{payment_intent}` are one input, not one missing from each side."""
+    _draft(packs_dir, "genshop", SHOP)
+    spec = copy.deepcopy(SHOP)
+    spec["paths"]["/orders/{order}"] = spec["paths"].pop("/orders/{id}")
+    spec["paths"]["/orders/{order}"]["get"]["parameters"][0]["name"] = "order"
+    assert _against(packs_dir, "genshop", spec).findings == {}

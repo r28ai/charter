@@ -1469,7 +1469,12 @@ def test_no_spec_anywhere_says_what_was_tried_and_where_to_go_instead(monkeypatc
     with pytest.raises(SystemExit) as stopped:
         generator.locate("docs.x.test")
     message = str(stopped.value)
-    assert message.startswith("No machine-readable spec found for https://docs.x.test. Tried:")
+    # "Not found here" is not "none published": most specs it misses are in the
+    # vendor's GitHub organisation, and the message says so before the skill.
+    assert message.startswith(
+        "No spec found at https://docs.x.test, which is not the same as none published."
+    )
+    assert "GitHub" in message and message.index("GitHub") < message.index(generator.SKILL_URL)
     assert "https://docs.x.test/llms.txt: links no spec" in message
     assert "https://docs.x.test/api-reference/openapi.json: Not Found" in message
     assert generator.SKILL_URL in message
@@ -2017,3 +2022,216 @@ def test_the_stress_script_holds_a_draft_to_its_three_checks(packs_dir, tmp_path
     assert "tools drafted" in capsys.readouterr().out
     for pack in stress.OPENAPI_PACKS:
         assert importlib.import_module(f"charter.packs.{pack}").SPEC_URL
+
+
+def test_a_body_that_only_names_which_fields_are_required_is_its_properties(packs_dir, capsys):
+    """GitHub's reviewer request is `properties` beside `anyOf` of `required` lists.
+    Read as a union it drafted as one opaque `body: Any`, which also hid the pack's
+    fields from the drift check; it is the properties, with the rule for review."""
+    body = {
+        "type": "object",
+        "properties": {
+            "reviewers": {"type": "array", "items": {"type": "string"}, "description": "R."},
+            "team_reviewers": {"type": "array", "items": {"type": "string"}, "description": "T."},
+        },
+        "anyOf": [{"required": ["reviewers"]}, {"required": ["team_reviewers"]}],
+    }
+    spec = _spec(
+        {
+            "/reviews": {
+                "post": {
+                    "operationId": "requestReviewers",
+                    "description": "Ask.",
+                    "requestBody": {"content": {"application/json": {"schema": body}}},
+                }
+            }
+        }
+    )
+    pack = _generate(packs_dir, "genreview", spec)
+    fields = pack.request_reviewers.args_schema.model_fields
+    assert {"reviewers", "team_reviewers"} <= set(fields) and "body" not in fields
+    assert "one of these must be sent: reviewers; team_reviewers" in capsys.readouterr().out
+
+
+def test_a_body_declared_without_a_schema_sends_nothing(packs_dir):
+    """GitHub lists `application/json` with nothing in it on `GET /contents`."""
+    spec = _spec(
+        {
+            "/files/{path}": {
+                "get": {
+                    "operationId": "getFile",
+                    "description": "Read.",
+                    "parameters": [
+                        {
+                            "name": "path",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "requestBody": {"content": {"application/json": {}}},
+                }
+            }
+        }
+    )
+    pack = _generate(packs_dir, "genfile", spec)
+    assert "body" not in pack.get_file.args_schema.model_fields
+
+
+# -----------------------------------------------------
+# Shapes that crashed a draft of a real spec (2026-11-10: 19 of 51)
+# -----------------------------------------------------
+
+
+def _one_op(body: Any = None, parameters: Any = None, method: str = "post", **op: Any):
+    operation: Dict[str, Any] = {"operationId": "doIt", "description": "Do.", **op}
+    if parameters:
+        operation["parameters"] = parameters
+    if body is not None:
+        operation["requestBody"] = {"content": body}
+    return {"/things": {method: operation}}
+
+
+def test_names_python_cannot_spell_are_drafted_and_keep_their_wire_name(packs_dir):
+    """Jira's `16x16`, Cloudflare's `600`, DigitalOcean's `1-Click Applications` tag
+    and Perplexity's `async` tag each made a draft that did not import."""
+    body = {
+        "application/json": {
+            "schema": {"type": "object", "properties": {"16x16": {"type": "string"}}}
+        }
+    }
+    paths = _one_op(body, tags=["async"])
+    paths["/other"] = {
+        "get": {"operationId": "other", "description": "O.", "tags": ["1-Click Applications"]}
+    }
+    pack = _generate(packs_dir, "gennames", _spec(paths))
+    field = pack.do_it.args_schema.model_fields["n16x16"]
+    assert any(getattr(m, "name", None) == "16x16" for m in field.metadata)
+
+
+def test_a_file_outside_a_multipart_part_is_a_string(packs_dir):
+    """Mistral, Plaid, Trello, Front and PostHog declare `format: binary` in a JSON or
+    form body, Resend inside a JSON array and Jira inside a multipart object: an
+    Upload can only be a top-level multipart part, so each tool was refused."""
+    binary = {"type": "string", "format": "binary"}
+    body = {
+        "application/json": {
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "file": binary,
+                    "attachments": {
+                        "type": "array",
+                        "items": {"type": "object", "properties": {"content": binary}},
+                    },
+                },
+            }
+        }
+    }
+    pack = _generate(packs_dir, "genbinary", _spec(_one_op(body)))
+    import typing
+
+    fields = pack.do_it.args_schema.model_fields
+    assert fields["file"].annotation == typing.Optional[str]
+
+
+def test_a_pattern_pydantic_cannot_compile_is_dropped_for_review(packs_dir, capsys):
+    """Sentry's `^(?![0-9]+$)...` lookahead and Asana's `(,\\1)*` backreference made
+    the tool impossible to build."""
+    params = [
+        {
+            "name": "slug",
+            "in": "query",
+            "schema": {"type": "string", "pattern": "^(?![0-9]+$)[a-z0-9_-]+$"},
+        }
+    ]
+    pack = _generate(packs_dir, "genpattern", _spec(_one_op(parameters=params, method="get")))
+    pack.do_it.to_json_schema()
+    assert "Patterns pydantic cannot check" in capsys.readouterr().out
+
+
+def test_a_union_naming_itself_drafts(packs_dir):
+    """Algolia's `FacetFilters`, OpenAI's `VoiceIdsShared` and Exa's `JsonValue` named
+    themselves, and the module failed with a NameError on import."""
+    schemas = {
+        "Facet": {
+            "anyOf": [
+                {"type": "array", "items": {"$ref": "#/components/schemas/Facet"}},
+                {"type": "string"},
+            ]
+        },
+        "Voice": {"anyOf": [{"type": "string"}, {"$ref": "#/components/schemas/Voice"}]},
+    }
+    body = {
+        "application/json": {
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "facet": {"$ref": "#/components/schemas/Facet"},
+                    "voice": {"$ref": "#/components/schemas/Voice"},
+                },
+            }
+        }
+    }
+    pack = _generate(
+        packs_dir, "genrecursive", _spec(_one_op(body), components={"schemas": schemas})
+    )
+    pack.do_it.to_json_schema()
+
+
+def test_shapes_that_crashed_the_generator_itself_draft(packs_dir):
+    """Square's security requirement with no scope list, PagerDuty's `$ref` into an
+    array, Square's `$ref` to a definition it never declares, and Vercel's
+    `Content-Length` declared as a parameter."""
+    components = {
+        "securitySchemes": {
+            "o": {
+                "type": "oauth2",
+                "flows": {"implicit": {"authorizationUrl": "https://a", "scopes": {}}},
+            }
+        },
+        "schemas": {
+            "Base": {"allOf": [{"type": "object", "properties": {"a": {"type": "string"}}}]}
+        },
+    }
+    body = {
+        "application/json": {
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "first": {"$ref": "#/components/schemas/Base/allOf/0"},
+                    "gone": {"$ref": "#/components/schemas/Missing"},
+                },
+            }
+        }
+    }
+    params = [{"name": "Content-Length", "in": "header", "schema": {"type": "integer"}}]
+    paths = _one_op(body, parameters=params, security=[{"o": None}])
+    pack = _generate(packs_dir, "gencrash", _spec(paths, components=components))
+    assert "content_length" not in pack.do_it.args_schema.model_fields
+
+
+def test_a_header_that_takes_a_list_is_one_joined_string(packs_dir):
+    """OpenAI's `OpenAI-Beta` header is an array; a header carries one value."""
+    params = [
+        {
+            "name": "OpenAI-Beta",
+            "in": "header",
+            "schema": {"type": "array", "items": {"type": "string"}},
+        }
+    ]
+    pack = _generate(packs_dir, "genheader", _spec(_one_op(parameters=params, method="get")))
+    import typing
+
+    (field,) = [
+        f
+        for f in pack.do_it.args_schema.model_fields.values()
+        if any(getattr(m, "name", None) == "OpenAI-Beta" for m in f.metadata)
+    ]
+    assert field.annotation == typing.Optional[str]
+
+
+def test_yaml_s_value_tag_reads_as_a_string():
+    """Zendesk's spec has `change: =` in an example, which PyYAML's safe loader
+    cannot construct as YAML 1.1's value tag."""
+    assert generator.parse_spec("example:\n  change: =\n") == {"example": {"change": "="}}

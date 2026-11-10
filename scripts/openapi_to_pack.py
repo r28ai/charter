@@ -100,6 +100,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import keyword
@@ -111,7 +112,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Annotated, Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 from pydantic.alias_generators import to_camel as _model_camel
 from pydantic.alias_generators import to_snake as _model_snake
@@ -206,8 +207,14 @@ def parse_spec(text: str) -> Any:
         # PyYAML reads YAML 1.1, where an unquoted `on`, `off`, `yes` or `no` is a
         # boolean: Graph has a property named `on`, and `enum: [on, off]` would
         # become [True, False]. OpenAPI is YAML 1.2, where only true and false are.
+        # And `=` is YAML 1.1's value tag, which the safe loader cannot construct:
+        # Zendesk's spec has `change: =` in an example, 53,000 lines in.
         Loader.yaml_implicit_resolvers = {
-            first: [(tag, rx) for tag, rx in resolvers if tag != "tag:yaml.org,2002:bool"]
+            first: [
+                (tag, rx)
+                for tag, rx in resolvers
+                if tag not in ("tag:yaml.org,2002:bool", "tag:yaml.org,2002:value")
+            ]
             for first, resolvers in base.yaml_implicit_resolvers.items()
         }
         Loader.add_implicit_resolver(
@@ -733,6 +740,10 @@ def wire_case(names: Iterable[str]) -> str:
 def python_name(wire: str, case: str) -> Tuple[str, Optional[str]]:
     """The field name for a wire name, and the ``WireName`` it needs, if any."""
     name = snake(wire)
+    if name[0].isdigit():
+        # Jira's avatar sizes (`16x16`) and Cloudflare's status codes (`600`): a
+        # Python name cannot start with a digit, and the wire keeps its own.
+        name = "n" + name
     if keyword.iskeyword(name) or name in _BASEMODEL_NAMES or name.startswith("model_"):
         name += "_"
     produced = name if case == "snake" else to_camel(name)
@@ -857,6 +868,8 @@ class Generator:
     def __init__(self, spec: Dict[str, Any], args: argparse.Namespace) -> None:
         self.spec = spec
         self.args = args
+        # Whether the body being drafted is multipart, the one place a file goes.
+        self.multipart_now = False
         self.components: Dict[str, Any] = (spec.get("components") or {}).get("schemas") or {}
         self.models: Dict[str, ModelDef] = {}
         self.aliases: Dict[str, AliasDef] = {}
@@ -995,8 +1008,15 @@ class Generator:
                 return {}
             seen.add(ref)
             target: Any = self.spec
-            for part in ref[2:].split("/"):
-                target = target[part.replace("~1", "/").replace("~0", "~")]
+            try:
+                for part in ref[2:].split("/"):
+                    key = part.replace("~1", "/").replace("~0", "~")
+                    # PagerDuty points into an array (`.../allOf/0`).
+                    target = target[int(key)] if isinstance(target, list) else target[key]
+            except (KeyError, IndexError, ValueError, TypeError):
+                # Square's spec names `AppFeeAllocation` and never defines it.
+                self.note("Not expressed", f"$ref {ref!r} names nothing in the spec; typed Any")
+                return {}
             siblings = {k: v for k, v in node.items() if k != "$ref"}
             node = {**target, **siblings} if siblings else target
         return node
@@ -1081,8 +1101,18 @@ class Generator:
 
         key = self.component_key(node)
         if key is not None:
-            name = self.component(key)
             resolved = self.deref(node)
+            if resolved.get("type") == "string" and (
+                resolved.get("format") == "binary" or resolved.get("contentMediaType")
+            ):
+                # A file schema with a name (Mistral's and Ramp's `File`). Typed where it
+                # is used, not as an alias: the same component is an Upload in a
+                # multipart part and a string anywhere else, and `field()` marks an
+                # Upload FromContext() only when it can see the word.
+                return self.annotation(
+                    {k: v for k, v in resolved.items()}, hint, parent, module, depth
+                )
+            name = self.component(key)
             nullable = any(bool(n.get("nullable")) or _type_has_null(n) for n in (node, resolved))
             return name, nullable, {}
 
@@ -1133,6 +1163,16 @@ class Generator:
                     nullable = True
                 if not concrete:
                     return "None", True, {}
+                text = [m for m in concrete if _is_text(self.deref(m))]
+                files = [m for m in concrete if _is_file(self.deref(m))]
+                if text and files:
+                    # Text or a file (Cloudflare's KV `value`): a model can only write
+                    # the text, and a file it cannot hold, so the value is the text.
+                    self.note(
+                        "Text-or-file values (drafted as text; a file is the host's)",
+                        f"{parent}.{hint}",
+                    )
+                    concrete = [m for m in concrete if m not in files]
                 if len(concrete) == 1:
                     inner, inner_null, constraints = self.annotation(
                         concrete[0], hint, parent, module, depth
@@ -1180,7 +1220,8 @@ class Generator:
             return "Dict[str, Any]", nullable, {}
 
         if types == "string":
-            if node.get("format") == "binary" or node.get("contentMediaType"):
+            is_file = node.get("format") == "binary" or node.get("contentMediaType")
+            if is_file and self.multipart_now:
                 # A file. The model cannot hold one, so the field becomes the host's
                 # to fill per call: `field()` adds FromContext() beside it.
                 self.note(
@@ -1188,7 +1229,27 @@ class Generator:
                     f"{parent}.{hint}",
                 )
                 return "Upload", nullable, {}
-            return "str", nullable, _constraints(node, "string")
+            if is_file:
+                # A file anywhere a multipart part cannot carry one: in a JSON or form
+                # body, or nested inside an object (Resend's `attachments[].content`).
+                # Those APIs take the file's bytes as text, usually base64, so it is a
+                # string the reviewer checks.
+                self.note(
+                    "Binary fields outside a multipart part (drafted as strings; check "
+                    'for Format("base64"))',
+                    f"{parent}.{hint}",
+                )
+            constraints = _constraints(node, "string")
+            if "pattern" in constraints and not _pattern_compiles(constraints["pattern"]):
+                # Sentry's `^(?![0-9]+$)...` and Asana's `(,\1)*`: lookaround and
+                # backreferences, which pydantic's regex engine refuses, so the tool
+                # could not be built at all. Dropped, and named for a validator.
+                self.note(
+                    "Patterns pydantic cannot check (dropped: lookaround or a "
+                    "backreference; a validator can)",
+                    f"{parent}.{hint}: {constraints.pop('pattern')}",
+                )
+            return "str", nullable, constraints
         if types == "integer":
             return "int", nullable, _constraints(node, "number")
         if types == "number":
@@ -1486,11 +1547,16 @@ class Generator:
         outer = self.current_deps
         deps: Set[str] = set()
         self.current_deps = deps
+        # A nested object is not a multipart part, so a file inside one is not the
+        # host's to pass (Jira's attachment `resource.file`): FromContext is read
+        # at the top of a request only.
+        multipart, self.multipart_now = self.multipart_now, False
         required = set(node.get("required") or [])
         fields = []
         for wire, prop in (node.get("properties") or {}).items():
             fdef = self.field(wire, prop, wire in required, name, module, location=None)
             fields.append(_unique(fdef, fields, wire))
+        self.multipart_now = multipart
         self.current_deps = outer
         doc = (node.get("description") or node.get("title") or "").strip()
         if component:
@@ -1648,6 +1714,13 @@ class Generator:
         resolved = self.deref(prop) if isinstance(prop, dict) else {}
         desc = description or _description(prop) or _description(resolved)
         annotation, nullable, constraints = self.annotation(prop, wire, parent, module)
+        if location == "Header" and annotation.startswith("List["):
+            # One value per header, and OpenAPI's `simple` style spells a list as one
+            # comma-joined string (OpenAI's `OpenAI-Beta`), which is what it becomes.
+            annotation, constraints = "str", {}
+            self.note(
+                "Headers that take a list (drafted as one comma-joined string)", f"{parent}.{wire}"
+            )
         markers: List[str] = []
         deprecated = bool(prop.get("deprecated") or resolved.get("deprecated"))
         output_only = bool(desc and _OUTPUT_ONLY.search(desc))
@@ -1684,8 +1757,12 @@ class Generator:
             markers.append(f'Header("{header}")' if location == "Header" else f"{location}()")
         if wire_name:
             markers.append(f'WireName("{wire_name}")')
-        if re.search(r"\bUpload\b", annotation):
-            # A file is never the model's to fill in: the host passes it.
+        alias = self.aliases.get(annotation)
+        if re.search(r"\bUpload\b", annotation) or (
+            alias and re.search(r"\bUpload\b", alias.source)
+        ):
+            # A file is never the model's to fill in: the host passes it, whether
+            # the field names `Upload` or an alias that holds one.
             markers.append("FromContext()")
         # The spec's default, told to the model rather than sent: a Gloss, so the
         # description stays the spec's own words.
@@ -1816,11 +1893,18 @@ class Generator:
     def build_tool(
         self, name: str, path: str, method: str, op: Dict[str, Any], item: Dict[str, Any]
     ) -> None:
+        self.multipart_now = False
         # Untagged, an operation is filed under its first segment past the version.
         trimmed = re.sub(self.args.strip_prefix, "/", path)
         segments = [p for p in trimmed.split("/") if p and not p.startswith("{")]
         tag = ((op.get("tags") or [None])[0]) or (segments[0] if segments else "operations")
         module = snake(tag)
+        if module[0].isdigit():
+            # DigitalOcean's `1-Click Applications`: a module cannot start with one.
+            module = "n" + module
+        if keyword.iskeyword(module):
+            # Perplexity's `async`.
+            module += "_"
         if module in ("common", "types"):
             module += "_ops"
         request = self.claim(pascal(name) + "Request")
@@ -1847,7 +1931,9 @@ class Generator:
             location = {"path": "Path", "query": "Query", "header": "Header"}.get(where)
             if location is None:
                 continue
-            if where == "header" and wire.lower() in ("authorization", "content-type", "accept"):
+            if where == "header" and wire.lower() in _DERIVED_HEADERS:
+                # The HTTP client's to set from the request it sends (Vercel declares
+                # `Content-Length` as a parameter), or the credential's.
                 continue
             if where == "header" and wire.lower() == (self.args.token_header or "").lower():
                 # The credential, declared as a parameter rather than a scheme.
@@ -1940,6 +2026,7 @@ class Generator:
                     f"{name}: {media}",
                 )
                 media = "application/json"
+            self.multipart_now = body_format == "multipart"
             body_required = bool(body.get("required"))
             resolved = self.deref(schema)
             if "allOf" in resolved:
@@ -1954,8 +2041,26 @@ class Generator:
                     if shape is not None and ("style" in encoding or "explode" in encoding):
                         self.spelled(name, prop, encoding, shape)
             is_json = "json" in media or "form" in media
-            empty = resolved.get("type") == "object" and not any(
-                resolved.get(k) for k in ("properties", "additionalProperties", "oneOf", "anyOf")
+            alternatives = _required_alternatives(resolved)
+            if alternatives:
+                # GitHub's reviewer request: properties, plus `anyOf: [{required:
+                # [reviewers]}, {required: [team_reviewers]}]`. The members only say
+                # which fields must appear, so the body is the properties, and the
+                # rule goes to the review.
+                resolved = {k: v for k, v in resolved.items() if k not in ("anyOf", "oneOf")}
+                self.note(
+                    "Cross-field rules in prose (ConflictsWith or a validator)",
+                    f"{name}: one of these must be sent: "
+                    + "; ".join(" and ".join(group) for group in alternatives),
+                )
+            # A body declared with no schema at all (GitHub's `repos/get-content`
+            # lists `application/json` and nothing in it) has nothing to send either.
+            empty = not schema or (
+                resolved.get("type") == "object"
+                and not any(
+                    resolved.get(k)
+                    for k in ("properties", "additionalProperties", "oneOf", "anyOf")
+                )
             )
             if is_json and empty:
                 # An object with nothing in it (FastAPI writes one for a route whose
@@ -2086,7 +2191,7 @@ class Generator:
                 if (schemes.get(scheme_name) or {}).get("type") in ("oauth2", "openIdConnect"):
                     # Two OAuth schemes with the same scopes (Google's, converted:
                     # an implicit flow and a code flow) are one requirement, not two.
-                    scopes = list(dict.fromkeys(scope_list))
+                    scopes = list(dict.fromkeys(scope_list or []))
                     if scopes not in alternatives:
                         alternatives.append(scopes)
         return alternatives or None
@@ -2100,6 +2205,19 @@ class Generator:
 # A credential spelled as a parameter. Headers are matched by name alone, since a
 # header is rarely data; a query parameter only by the unambiguous names, because
 # `key` and `token` are also a sort key, a cache key and a pagination token.
+# Headers a schema field may not set (`charter.types.markers`), and `accept`, which
+# the runtime sends itself.
+_DERIVED_HEADERS = {
+    "authorization",
+    "proxy-authorization",
+    "cookie",
+    "host",
+    "content-length",
+    "content-type",
+    "transfer-encoding",
+    "connection",
+    "accept",
+}
 _CREDENTIAL_HEADERS = {"authorization", "token", "apikey", "xapikey", "accesstoken", "xauthtoken"}
 _CREDENTIAL_QUERY = {"accesstoken", "oauthtoken", "apikey"}
 
@@ -2242,6 +2360,19 @@ def _canonical(node: Any) -> str:
     return json.dumps(node, sort_keys=True, ensure_ascii=False)
 
 
+@functools.cache
+def _pattern_compiles(pattern: str) -> bool:
+    """Whether pydantic, which compiles a ``pattern`` with Rust's regex engine, takes it."""
+    from pydantic import Field, TypeAdapter
+    from pydantic_core import SchemaError
+
+    try:
+        TypeAdapter(Annotated[str, Field(pattern=pattern)])
+    except (SchemaError, ValueError):
+        return False
+    return True
+
+
 def _constraints(node: Dict[str, Any], kind: str) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     if kind == "string":
@@ -2292,6 +2423,31 @@ def _raw(pattern: str) -> str:
     return json.dumps(pattern)
 
 
+def _required_alternatives(node: Dict[str, Any]) -> Optional[List[List[str]]]:
+    """The field sets of an ``anyOf``/``oneOf`` that only says which fields must
+    appear, beside an object's ``properties``; None for any other combinator."""
+    if not node.get("properties"):
+        return None
+    for combinator in ("anyOf", "oneOf"):
+        members = node.get(combinator)
+        if members and all(
+            isinstance(m, dict) and m.get("required") and set(m) <= {"required", "description"}
+            for m in members
+        ):
+            return [list(m["required"]) for m in members]
+    return None
+
+
+def _is_file(node: Dict[str, Any]) -> bool:
+    return node.get("type") == "string" and bool(
+        node.get("format") == "binary" or node.get("contentMediaType")
+    )
+
+
+def _is_text(node: Dict[str, Any]) -> bool:
+    return node.get("type") == "string" and not _is_file(node) and "enum" not in node
+
+
 def _pick_media(content: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
     for preferred in ("application/json", "json", "form-urlencoded", "multipart"):
         for media, media_def in content.items():
@@ -2333,7 +2489,9 @@ def _imports(text: str, local: Set[str]) -> str:
     typing_names = [
         n
         for n in ("Annotated", "Any", "Dict", "List", "Literal", "Optional", "Union")
-        if re.search(rf"\b{n}\[|\b{n}\b(?=[,\]])", text)
+        # `X = Any` ends its line, so a name before a newline counts too: Brevo's
+        # spec has an alias of exactly that, and the module failed on import.
+        if re.search(rf"\b{n}\[|\b{n}\b(?=[,\])]|[ \t]*$)", text, re.M)
     ]
     marker_names = [
         n
@@ -2393,6 +2551,37 @@ def order(models: Dict[str, ModelDef], aliases: Dict[str, AliasDef]) -> List[str
     return done
 
 
+def _top_level(inner: str) -> List[str]:
+    """The comma-separated members of ``inner``, split only at bracket depth zero."""
+    parts, depth, start = [], 0, 0
+    for i, ch in enumerate(inner):
+        if ch == "[":
+            depth += 1
+        elif ch == "]":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(inner[start:i].strip())
+            start = i + 1
+    parts.append(inner[start:].strip())
+    return parts
+
+
+def _drop_member(source: str, name: str) -> str:
+    """``source`` without ``name`` as a member of its own top-level union.
+
+    Only the union the alias *is*: ``Union[str, X]`` loses ``X``, while
+    ``Dict[str, X]`` and ``List[X]`` keep theirs for :func:`_rename` to make Any.
+    """
+    wrapped = re.fullmatch(r"(Optional\[)?Union\[(.*)\](\])?", source, re.S)
+    if not wrapped or bool(wrapped.group(1)) != bool(wrapped.group(3)):
+        return source
+    members = [m for m in _top_level(wrapped.group(2)) if m != name]
+    if not members:
+        return "Any"
+    inner = members[0] if len(members) == 1 else f"Union[{', '.join(members)}]"
+    return f"Optional[{inner}]" if wrapped.group(1) else inner
+
+
 def _rename(source: str, name: str, replacement: str) -> str:
     """``source`` with each bare mention of ``name`` replaced, quoted ones left."""
     return re.sub(rf'(?<!["\w]){re.escape(name)}(?![\w"])', replacement, source)
@@ -2412,11 +2601,21 @@ def write_pack(gen: Generator, out: Path, args: argparse.Namespace) -> List[Path
     # Aliases that hold a quoted name: a model whose field names one has a
     # forward reference too, though every name it spells itself is defined.
     quoted: Set[str] = set()
+    rendered: Dict[str, str] = {}
     forward: List[str] = []
     for name in sequence:
         if name in gen.aliases:
             alias = gen.aliases[name]
             source = alias.source
+            if re.search(rf"\b{re.escape(name)}\b", source):
+                # An alias naming itself, which pydantic cannot build: Algolia's
+                # `FacetFilters = Union[List[FacetFilters], str]`, OpenAI's
+                # `VoiceIdsShared = Union[str, VoiceIdsShared]`. A bare member that
+                # is the alias adds nothing and goes; anywhere deeper is Any.
+                source = _rename(_drop_member(source, name), name, "Any")
+                gen.note(
+                    "Not expressed", f"{name}: recursive through itself; past one level it is Any"
+                )
             # An alias is evaluated when the module runs, so a class it names that
             # is not defined yet (a recursive union) has to be a string.
             for dep in sorted(alias.deps - defined - {name}):
@@ -2438,6 +2637,7 @@ def write_pack(gen: Generator, out: Path, args: argparse.Namespace) -> List[Path
                     source = _rename(source, dep, f'"{dep}"')
             if alias.deps - defined - {name} or alias.deps & quoted:
                 quoted.add(name)
+            rendered[name] = source
             body += f"\n\n{name} = {source}\n"
         else:
             model = common_models[name]
@@ -2479,6 +2679,18 @@ def write_pack(gen: Generator, out: Path, args: argparse.Namespace) -> List[Path
             )
             + _imports(body, set())
         )
+        # An alias that quotes a name (`SearchQuery = Union["SearchQueryAnd", ...]`)
+        # is resolved where the model using it lives, so that name is imported here
+        # too, though nothing in this module spells it: Close's search request failed
+        # to build without it. Marked, since a linter sees the import as unused.
+        behind = sorted(
+            {
+                quoted_name
+                for n in shared
+                for quoted_name in re.findall(r'"([A-Za-z_]\w*)"', rendered.get(n, ""))
+            }
+            & set(sequence) - set(shared)
+        )
         if shared:
             text += (
                 f"\nfrom charter.packs.{args.pack}.types.common import "
@@ -2488,6 +2700,11 @@ def write_pack(gen: Generator, out: Path, args: argparse.Namespace) -> List[Path
                     else "(\n" + "".join(f"    {n},\n" for n in shared) + ")"
                 )
                 + "\n"
+            )
+        for quoted_name in behind:
+            text += (
+                f"from charter.packs.{args.pack}.types.common import {quoted_name}  "
+                "# noqa: F401 - a forward reference reads it\n"
             )
         text += "\n__all__ = [\n" + "".join(f'    "{m.name}",\n' for m in models) + "]\n" + body
         (types_dir / f"{module}.py").write_text(text)
@@ -2874,12 +3091,15 @@ def locate(source: str) -> Tuple[str, Any, List[str]]:
     if found:
         ranked = sorted(found, key=lambda u: -_operations(found[u]))
         return ranked[0], found[ranked[0]], ranked[1:]
-    lines = [f"No machine-readable spec found for {source}. Tried:"]
+    lines = [f"No spec found at {source}, which is not the same as none published. Tried:"]
     lines += [f"  {url}: {reason}" for url, reason in tried]
     lines += [
         "",
-        "If you know where the spec is published, pass that URL or a local file instead.",
-        "If the vendor publishes none, declare its tools from its documentation with the",
+        "Most specs this misses are elsewhere: in a repository of the vendor's GitHub",
+        "organisation (Stripe's, GitHub's, Twilio's, OpenAI's), or on the API host rather",
+        "than the docs host. FINDING-THE-SOURCE.md lists where to look; pass the URL or a",
+        "local file once found.",
+        "Only once those are ruled out, declare the tools from the documentation with the",
         f"skill, in your coding agent: {SKILL_URL}",
         "That reads the reference pages a person would, so it runs on your agent's usage;",
         "this script uses no model.",
@@ -2998,8 +3218,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     if url != args.source:
         # Said, because a host's default can be a beta: Vertex AI's `$discovery/rest`
         # answers v1beta1 unless `?version=v1` is asked for.
+        # Said with what it is, so a wrong pick shows before anything is drafted:
+        # from cal.com's v2 reference this once found the site's own 3-operation
+        # spec, titled "cal.com website".
         version = stated_version(spec)
-        print(f"Found the spec at {url}" + (f", for version {version}" if version else ""))
+        title = (spec.get("info") or {}).get("title") or "untitled"
+        print(
+            f"Found {title!r} at {url}, {_operations(document)} operations"
+            + (f", for version {version}" if version else "")
+            + ". Check it is the vendor's whole API before reviewing the draft."
+        )
         for other in others[:3]:
             print(f"  (also found {other}, with fewer operations)")
         if len(others) > 3:

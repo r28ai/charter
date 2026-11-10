@@ -206,13 +206,40 @@ is used, with the others named. From their docs hosts it finds Granola's,
 Tavily's, Notion's, Luma's, Firecrawl's, ElevenLabs' and Google's, in one to
 fifteen seconds.
 
-It does not search GitHub. GitHub's, Stripe's and Microsoft's specs live in a
-repository in their organisation (the table above), and from `docs.github.com`,
-`docs.stripe.com` or `learn.microsoft.com` it finds nothing: pass the spec's URL.
+It finds less than exists. Run from the docs page of 84 vendors (2026-11-10), it found
+31 specs, and 30 more vendors publish one it missed. When it reports nothing, look
+here, in this order, before deciding there is none:
 
-When it finds nothing, it says what it tried and stops. For Slack that is the
-answer: the next step is the prose, and reading prose is a model's work, so it
-belongs in your coding agent with [`SKILL.md`](SKILL.md), not in the script.
+1. **A repository in the vendor's GitHub organisation.** 24 of the 30 were there:
+   Stripe's `stripe/openapi`, GitHub's `github/rest-api-description`, Twilio's
+   `twilio/twilio-oai`, OpenAI's `openai/openai-openapi`, Discord's, Figma's,
+   Sentry's, PagerDuty's, Square's, Plaid's, Okta's, Microsoft Graph's
+   `msgraph-metadata`. Search the org for `openapi`, `swagger` or `api-spec`.
+2. **The API host, not the docs host.** Attio's is `api.attio.com/openapi/api`,
+   Replicate's `api.replicate.com/openapi.json`; Mux's docs are at `docs.mux.com`
+   and its spec at `www.mux.com/api-spec.json`. A Google API's is its
+   `<api>.googleapis.com/$discovery/rest?version=<v>`, whatever its docs host.
+3. **The docs platform's own path.** Mintlify keeps a spec at
+   `/api-reference/openapi.json`, often linked from nowhere (Granola's).
+4. **The SDK generator's config.** A Stainless SDK's `.stats.yml` may name its
+   `openapi_spec_url`; Anthropic's and Groq's no longer do.
+5. **A catalogue, as a lead.** Jentic's `jentic/jentic-public-apis` and APIs.guru
+   record each spec's original URL (`import.source.resolvedOriginalUrl` in a
+   version's `meta/meta.json`; `x-origin` in APIs.guru's `list.json`). Use the
+   original, fetched live, and only when it is the vendor's own: their copies go
+   stale (Jentic's Stripe is `2025-03-31.basil`), some originals are a stranger's
+   gist, and where a vendor publishes nothing the "original" is a docs page the
+   catalogue rebuilt a spec from.
+
+Then check what you found: the vendor's, the version the pack pins, the whole API
+rather than one of the pieces some vendors split it into (Twilio per product,
+Brevo, Mixpanel), and not an archived copy (Slack's, from 2021). The script prints
+the title and the operation count of what it found, so a wrong pick shows: from
+cal.com's v2 reference it once took the site's own 3-operation spec.
+
+When none of those exists, as for Slack, the next step is the prose, and reading
+prose is a model's work, so it belongs in your coding agent with
+[`SKILL.md`](SKILL.md), not in the script.
 
 ## When there is no spec
 

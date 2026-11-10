@@ -83,6 +83,26 @@ here, with the migration in the same entry.
   `agent_assignment`, and the rule that an update sends `state` or `assignees`.
   Tavily: a top-level `output_schema` property needs its `description`, which the
   field said and nothing checked.
+- **`openapi_to_pack.py` drafts all 51 vendor specs tried, where it drafted 25.**
+  From one session's run over specs no pack is built on:
+  - a file outside a top-level multipart part is a string for review, not an
+    `Upload` the tool then refused (Mistral, Plaid, Trello, Front, PostHog,
+    Resend, Jira), and a named file component is typed where it is used (Mistral,
+    Ramp), so a multipart one is marked `FromContext()`;
+  - a value that is text or a file is the text (Cloudflare);
+  - a pattern pydantic cannot compile, a lookahead or a backreference, is dropped
+    and named for a validator (Sentry, Cohere, Supabase, Webflow, Asana);
+  - an alias naming itself drafts (Algolia, OpenAI, Exa), `X = Any` imports `Any`
+    (Brevo), and a request module imports the names an alias quotes (Close);
+  - names Python cannot spell: a field starting with a digit (Jira, Cloudflare)
+    and a tag that is a keyword or starts with one (Perplexity, DigitalOcean);
+  - a security requirement with no scope list (Square), a `$ref` into an array
+    (PagerDuty) or to nothing (Square), a header httpx sets declared as a
+    parameter (Vercel), a list header (OpenAI), and YAML 1.1's `=` (Zendesk);
+  - a body that only says which fields are required (GitHub's reviewer request)
+    is its properties with the rule for review, and a body with no schema sends
+    nothing. Both had been one opaque `body`, which also hid the pack's fields
+    from the drift comparison: it found the Dependabot field above.
 - **A weekly drift check, and a baseline so it reports only what moved.**
   `.github/workflows/drift.yml` compares every pack with its `SPEC_URL` each
   Monday. `compare_pack_to_spec.py --baseline` prints only the findings not in
@@ -216,6 +236,18 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
 
 ### Fixed
 
+- **`compare_pack_to_spec.py` reported inputs that are the same as different.** A
+  path parameter is matched by its place in the URL, since only its value is sent
+  (Stripe's `{intent}` is the pack's `{payment_intent}`); a union with a plain
+  string beside its literals takes any string (Notion's date filter is a date or
+  `today`); and a tool serving several routes may leave its scope optional.
+- **The wire check took Postmark's `None` for Python's.** A value the tool's schema
+  lists itself is the API's spelling, whatever it looks like.
+- **The spec finder said less than it knew.** Not finding a spec read as there being
+  none, though 30 of the 84 vendors it was run on publish one it missed; it now says
+  where those were (the vendor's GitHub organisation, the API host) before pointing
+  at the skill, and prints the title and operation count of what it does find, so a
+  wrong pick shows. `FINDING-THE-SOURCE.md` lists where to look, in order.
 - **`compare_pack_to_spec.py` reported a Google pack's findings in a different
   place on every run.** Google serves a discovery document's properties in another
   order on each fetch, and a model several fields share is reported under the first

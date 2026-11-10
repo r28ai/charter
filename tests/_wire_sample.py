@@ -20,7 +20,7 @@ import re
 import typing
 from email.parser import BytesParser
 from email.policy import HTTP
-from typing import Any, Dict, Iterator, List, Tuple
+from typing import Any, Dict, Iterator, List, Set, Tuple
 from urllib.parse import parse_qsl, unquote
 
 import httpx
@@ -116,12 +116,40 @@ def host_context(tool: Tool) -> Dict[str, Any]:
     return context
 
 
-def python_text(request: httpx.Request, headers: Tuple[str, ...] = ()) -> List[str]:
-    """Every value in ``request`` that is Python's text, by where it was found."""
+def declared_values(schema: Any) -> Set[str]:
+    """Every string a schema lists as an ``enum`` member or a ``const``.
+
+    One of these is the API's own spelling even when it reads like Python's:
+    Postmark's `TrackLinks` takes `None`, `HtmlAndText`, `HtmlOnly` or `TextOnly`,
+    and `None` there is a value, not a missing one.
+    """
+    found: Set[str] = set()
+    if isinstance(schema, dict):
+        for value in schema.get("enum") or []:
+            if isinstance(value, str):
+                found.add(value)
+        if isinstance(schema.get("const"), str):
+            found.add(schema["const"])
+        for item in schema.values():
+            found |= declared_values(item)
+    elif isinstance(schema, list):
+        for item in schema:
+            found |= declared_values(item)
+    return found
+
+
+def python_text(
+    request: httpx.Request, headers: Tuple[str, ...] = (), declared: Set[str] = frozenset()
+) -> List[str]:
+    """Every value in ``request`` that is Python's text, by where it was found.
+
+    ``declared`` are the values the tool's schema lists itself, which are never
+    Python's text whatever they look like.
+    """
     found: List[str] = []
 
     def check(where: str, value: str) -> None:
-        if _PYTHON_TEXT.search(value):
+        if value not in declared and _PYTHON_TEXT.search(value):
             found.append(f"{where}: {value[:120]}")
 
     for segment in request.url.raw_path.decode().split("?")[0].split("/"):
@@ -178,6 +206,7 @@ async def call_everything(tool: Tool, choices: int = 2) -> Tuple[int, List[str]]
     which a naive input is entitled to meet).
     """
     params = tool.to_json_schema()["parameters"]
+    declared = declared_values(params)
     context = host_context(tool)
     headers = tuple(
         marker.name
@@ -195,7 +224,7 @@ async def call_everything(tool: Tool, choices: int = 2) -> Tuple[int, List[str]]
             if key in tried:
                 continue
             tried.add(key)
-            sent_one, found = await _call(tool, args, context, headers, client)
+            sent_one, found = await _call(tool, args, context, headers, client, declared)
             sent += sent_one
             problems += [f"[{choice}] {p}" for p in found]
     return sent, problems
@@ -207,6 +236,7 @@ async def _call(
     context: Dict[str, Any],
     headers: Tuple[str, ...],
     client: httpx.AsyncClient,
+    declared: Set[str] = frozenset(),
 ) -> Tuple[int, List[str]]:
     with respx.mock(assert_all_called=False) as router:
         route = router.route().mock(return_value=httpx.Response(200, json={}))
@@ -219,7 +249,7 @@ async def _call(
                 return 0, [f"raised before sending: {type(exc).__name__}: {exc}"[:240]]
         if not route.called:
             return 0, []
-        return 1, python_text(route.calls[0].request, headers)
+        return 1, python_text(route.calls[0].request, headers, declared)
 
 
 def listed(problems: List[str], limit: int = 5) -> str:

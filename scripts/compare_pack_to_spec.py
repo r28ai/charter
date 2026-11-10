@@ -166,11 +166,16 @@ def _parts(annotation: Any) -> Tuple[Set[str], List[type]]:
         return set(), [annotation]
     values: Set[str] = set()
     models: List[type] = []
+    # A union with a plain `str` beside its literals takes any string, so the
+    # literals do not close it: Notion's date filter is a date or `today`, and a
+    # pack that takes any string was reported as missing seven values it accepts.
+    open_ = False
     for arg in typing.get_args(annotation):
+        open_ = open_ or _strip(arg) is str
         found, nested = _parts(arg)
         values |= found
         models += [m for m in nested if m not in models]
-    return values, models
+    return (set() if open_ else values), models
 
 
 def _locations(info: Any) -> List[str]:
@@ -573,6 +578,41 @@ def _listed(values: Set[str]) -> str:
     return shown + (f" and {len(ordered) - 12} more" if len(ordered) > 12 else "")
 
 
+def _placeholders(template: str) -> List[str]:
+    return [name.lstrip("+") for name in re.findall(r"\{([^}]*)\}", template)]
+
+
+def _pair_path_parameters(
+    tool: Tool, other: Tool, mine: Dict[str, Arg], theirs: Dict[str, Arg]
+) -> None:
+    """Key the draft's path parameters by the pack's names, position for position.
+
+    A path parameter's name never reaches the wire, only its value in the URL, so
+    Stripe's `{intent}` and the pack's `{payment_intent}` are one input. Keyed by
+    name they were reported twice, once missing from each side: 23 pairs across
+    the packs.
+    """
+    if not tool.url_templates or not other.url_templates:
+        return
+    own = _placeholders(tool.url_templates[0])
+    spec = _placeholders(other.url_templates[0])
+    if len(own) != len(spec):
+        return
+    for a, b in zip(own, spec, strict=True):
+        key_a, key_b = _norm(a), _norm(b)
+        if key_a == key_b or key_a not in mine or key_b not in theirs or key_a in theirs:
+            continue
+        if mine[key_a].where == "path" and theirs[key_b].where == "path":
+            theirs[key_a] = theirs.pop(key_b)
+    # A tool that serves several routes (Graph's `/me/mailFolders/{id}/messages` and
+    # `/me/messages`) leaves the scope optional, and leaving it out picks the
+    # shorter route: each route requires its own path, the tool does not.
+    if len(tool.url_templates) > 1:
+        for key, arg in mine.items():
+            if arg.where == "path" and key in theirs and theirs[key].where == "path":
+                theirs[key].required = arg.required
+
+
 def compare_tools(
     report: Report,
     pack_tools: List[Tool],
@@ -597,6 +637,7 @@ def compare_tools(
         used.update(id(t) for t in found)
         other = found[0]
         mine, theirs = tool_args(tool), tool_args(other)
+        _pair_path_parameters(tool, other, mine, theirs)
         # A body that is a union stays one `body` field in a draft, where a pack may
         # have spread one shape's fields out (Notion's block update): compare those
         # with the members merged rather than report a `body` the pack lacks.

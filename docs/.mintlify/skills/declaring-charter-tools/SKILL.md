@@ -43,10 +43,13 @@ compares the pack with the spec of its version and lists what moved; the
 generator will not write over a pack that exists. The `luma` pack is the worked
 example.
 
-**If the script finds no spec, it says so, and this checklist is the way.** Read
-the vendor's typed SDK before its prose if it has one, set `SPEC_URL = None` with a
-comment saying what the pack was built from, and record the reference root in the
-docstring.
+**A spec the script does not find may still exist.** Measured on 84 vendors, it
+missed 30 published specs, most in a repository of the vendor's GitHub organisation;
+[`FINDING-THE-SOURCE.md`](https://github.com/r28ai/charter/blob/main/skills/declaring-charter-tools/FINDING-THE-SOURCE.md) says where to look. When it does
+find one, check it is the vendor's whole API: it prints the title and the count.
+**Only when there is none, this checklist is the way.** Read the vendor's typed SDK
+before its prose if it has one, set `SPEC_URL = None` with a comment saying what the
+pack was built from, and record the reference root in the docstring.
 
 Then close the graph. One endpoint routinely spans ten documentation pages: the request
 body references a resource; the resource references an enum; the enum has values

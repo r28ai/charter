@@ -32,12 +32,10 @@ jobs:
       - name: Set up Python 3.12
         run: uv python install 3.12
 
-      # PyYAML for the specs published as YAML (Microsoft Graph's), which the
-      # dev extra only brings in through langchain.
       - name: Install
         run: |
           uv venv --python 3.12
-          uv pip install -e ".[dev]" pyyaml
+          uv pip install -e ".[dev]"
 
       - name: Compare every pack with its spec
         run: uv run python scripts/compare_pack_to_spec.py --all --baseline --json drift.json
