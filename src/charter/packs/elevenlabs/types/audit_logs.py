@@ -13,6 +13,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
+from charter.packs.elevenlabs.types.common import AuditActivityName, AuditClassName
 from charter.types import Gloss, Query
 from charter.types.model import PackModel
 
@@ -57,12 +58,12 @@ class AuditLogsListRequest(PackModel):
         Query(),
     ]
     class_name: Annotated[
-        Optional[str],
-        Field(None, description="Filter by OCSF event class name (e.g. Account Change)"),
+        Optional[AuditClassName],
+        Field(None, description="Filter by OCSF event class name"),
         Query(),
     ]
     activity_name: Annotated[
-        Optional[str],
-        Field(None, description="Filter by audit activity name (e.g. Subscription Creation)"),
+        Optional[AuditActivityName],
+        Field(None, description="Filter by audit activity name"),
         Query(),
     ]

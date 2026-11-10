@@ -439,6 +439,16 @@ class TriageTicketsUpdateRequest(PackModel):
         ),
         Body(),
     ]
+    qa_comment: Annotated[
+        Optional[str],
+        Field(
+            None,
+            min_length=1,
+            max_length=10000,
+            description="If provided, updates the ticket description. Omit to leave unchanged.",
+        ),
+        Body(),
+    ]
     status: Annotated[
         Optional[AgentConversationTicketStatus],
         Field(None, description="If provided, updates the ticket status. Omit to leave unchanged."),

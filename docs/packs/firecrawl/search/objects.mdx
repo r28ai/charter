@@ -7,7 +7,7 @@ description: "Every object and enum the Search tools accept."
 
 ## Model tree
 
-<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#searchsource">SearchSource</a></div><div className="tree-node"><a href="#searchcategory">SearchCategory</a></div><div className="tree-node"><a href="#scrapeoptionsnested">ScrapeOptionsNested</a><div className="tree-children"><div className="tree-node"><a href="#format">Format</a><div className="tree-children"><div className="tree-node"><a href="#viewport">Viewport</a></div></div></div><div className="tree-node"><a href="#pdfparser">PdfParser</a></div><div className="tree-node"><a href="#imageparser">ImageParser</a></div><div className="tree-node"><a href="#action">Action</a><div className="tree-children"><div className="tree-node"><a href="#viewport">Viewport</a></div></div></div><div className="tree-node"><a href="#scrapelocation">ScrapeLocation</a></div><div className="tree-node"><a href="#redactpiioptions">RedactPIIOptions</a></div><div className="tree-node"><a href="#browserprofile">BrowserProfile</a></div><div className="tree-node"><a href="#threatprotectionoverride">ThreatProtectionOverride</a></div><div className="tree-node"><a href="#auditmetadata">AuditMetadata</a></div></div></div><div className="tree-node"><a href="#threatprotectionoverride">ThreatProtectionOverride</a></div><div className="tree-node"><a href="#valuablesource">ValuableSource</a></div><div className="tree-node"><a href="#valuableresult">ValuableResult</a></div><div className="tree-node"><a href="#missingcontent">MissingContent</a></div></div></div>
+<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#searchsource">SearchSource</a></div><div className="tree-node"><a href="#searchcategory">SearchCategory</a></div><div className="tree-node"><a href="#scrapeoptionsnested">ScrapeOptionsNested</a><div className="tree-children"><div className="tree-node"><a href="#format">Format</a><div className="tree-children"><div className="tree-node"><a href="#viewport">Viewport</a></div><div className="tree-node"><a href="#selector">Selector</a></div></div></div><div className="tree-node"><a href="#pdfparser">PdfParser</a></div><div className="tree-node"><a href="#imageparser">ImageParser</a></div><div className="tree-node"><a href="#action">Action</a><div className="tree-children"><div className="tree-node"><a href="#viewport">Viewport</a></div></div></div><div className="tree-node"><a href="#scrapelocation">ScrapeLocation</a></div><div className="tree-node"><a href="#redactpiioptions">RedactPIIOptions</a></div><div className="tree-node"><a href="#browserprofile">BrowserProfile</a></div><div className="tree-node"><a href="#threatprotectionoverride">ThreatProtectionOverride</a></div><div className="tree-node"><a href="#auditmetadata">AuditMetadata</a></div></div></div><div className="tree-node"><a href="#threatprotectionoverride">ThreatProtectionOverride</a></div><div className="tree-node"><a href="#valuablesource">ValuableSource</a></div><div className="tree-node"><a href="#valuableresult">ValuableResult</a></div><div className="tree-node"><a href="#missingcontent">MissingContent</a></div></div></div>
 
 ## SearchSource
 
@@ -90,6 +90,7 @@ An output format. The API also accepts a bare type string in the formats list.
 | `tag` | `string` | Tag for change tracking. Only applicable to 'changeTracking'. |
 | `question` | `string` | The question to answer about the page. Required when type is 'question'. <span className="field-constraints">max length 10000</span> |
 | `query` | `string` | The text-selection query. Required when type is 'highlights'. <span className="field-constraints">max length 10000</span> |
+| `selectors` | [Selector](#selector)[] | The elements and attributes to extract. Required when type is 'attributes'; the values come back in the response's `attributes` field. |
 
 </div>
 
@@ -103,6 +104,19 @@ Viewport dimensions for screenshot actions or formats.
 | --- | --- | --- |
 | `width` <span className="required" title="required">*</span> | `integer` | The width of the viewport in pixels |
 | `height` <span className="required" title="required">*</span> | `integer` | The height of the viewport in pixels |
+
+</div>
+
+## Selector
+
+An element and the attribute to read from it, for the 'attributes' format.
+
+<div className="reference-table">
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `selector` <span className="required" title="required">*</span> | `string` | CSS selector to find elements. |
+| `attribute` <span className="required" title="required">*</span> | `string` | Attribute name to extract (for example `data-vehicle-name` or `id`). |
 
 </div>
 

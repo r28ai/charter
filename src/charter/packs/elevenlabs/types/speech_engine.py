@@ -22,6 +22,7 @@ from charter.packs.elevenlabs.types.common import (
     DuplicateSpeechEngineRequest,
     PrivacyConfigInput,
     SortDirection,
+    SpeechEngineAuthConfig,
     SpeechEngineConfig,
     SpeechEngineConversationInitiationClientDataConfig,
     TTSConversationalConfigInput,
@@ -92,6 +93,11 @@ class SpeechEngineCreateRequest(PackModel):
     call_limits: Annotated[
         Optional[AgentCallLimits],
         Field(None, description="Concurrency and daily conversation limits for this speech engine"),
+        Body(),
+    ]
+    auth: Annotated[
+        Optional[SpeechEngineAuthConfig],
+        Field(None, description="Who may start a conversation with this speech engine"),
         Body(),
     ]
     language: Annotated[
@@ -251,6 +257,11 @@ class SpeechEngineUpdateRequest(PackModel):
         Field(None),
         Body(),
         Gloss("Concurrency and daily conversation limits for this speech engine"),
+    ]
+    auth: Annotated[
+        Optional[SpeechEngineAuthConfig],
+        Field(None, description="Who may start a conversation with this speech engine"),
+        Body(),
     ]
     language: Annotated[
         Optional[str],

@@ -2514,7 +2514,8 @@
                   {
                     "group": "Audit logs",
                     "pages": [
-                      "packs/elevenlabs/audit_logs/audit_logs_list"
+                      "packs/elevenlabs/audit_logs/audit_logs_list",
+                      "packs/elevenlabs/audit_logs/objects"
                     ]
                   },
                   {

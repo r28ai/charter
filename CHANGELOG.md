@@ -37,6 +37,16 @@ here, with the migration in the same entry.
 
 ### Added
 
+- **What the vendors added since the packs last caught up.** ElevenLabs:
+  `gpt-6.1-terra` in every `llm` list (refused in twelve places),
+  `agents_architect` among API key permissions, the audit log's `class_name` and
+  `activity_name` now closed lists, noisy-environment detection on an agent's turn
+  and its overrides, a speech engine's `auth`, a document's auto-sync settings, a
+  triage ticket's `qa_comment`, a widget's `transcript_speech_sync_enabled`, a
+  workflow edge's `reroutes`, a tool-call test's `guardrail_trigger`, and
+  `created_by_user_id` on test invocations. Firecrawl: the `attributes`
+  format with its `selectors`, and `sort` on research paper search. Luma: the
+  `ascii-dark` and `ascii-light` themes and a ticket type's `tint_color`.
 - **A list sent as one value: `array_format="comma"`, `"space"` and `"pipe"`.**
   Microsoft Graph reads `$select=id,subject`, OpenAPI's `explode: false`, and
   Charter could only repeat the key or bracket it: a Graph draft sent

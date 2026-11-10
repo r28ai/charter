@@ -33,6 +33,7 @@ result = asyncio.run(elevenlabs.triage_tickets_update.ainvoke({"agentqaTicketId"
 | Field | Type | Description |
 | --- | --- | --- |
 | `title` | `string` | If provided, updates the ticket title. Omit to leave unchanged. <span className="field-constraints">min length 1; max length 120</span> |
+| `qaComment` | `string` | If provided, updates the ticket description. Omit to leave unchanged. <span className="field-constraints">min length 1; max length 10000</span> |
 | `status` | [AgentConversationTicketStatus](/packs/elevenlabs/triage_tickets/objects#agentconversationticketstatus) | If provided, updates the ticket status. Omit to leave unchanged. |
 | `assigneeUserId` | `string` | If provided, updates who is responsible for resolving this ticket. Must be a workspace member with at least viewer access to the agent. Pass null to unassign. Omit to leave unchanged. |
 | `priority` | [AgentConversationTicketPriority](/packs/elevenlabs/triage_tickets/objects#agentconversationticketpriority) | If provided, updates how urgently the ticket needs attention. Pass null to clear it. Omit to leave unchanged. |

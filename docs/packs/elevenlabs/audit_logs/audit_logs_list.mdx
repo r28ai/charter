@@ -31,7 +31,7 @@ result = asyncio.run(elevenlabs.audit_logs_list.ainvoke({}))
 | `timeFromUnixMs` | `integer` | Only include entries at or after this time (ms since epoch) |
 | `timeToUnixMs` | `integer` | Only include entries at or before this time (ms since epoch) |
 | `actorUid` | `string` | Filter by actor user ID |
-| `className` | `string` | Filter by OCSF event class name (e.g. Account Change) |
-| `activityName` | `string` | Filter by audit activity name (e.g. Subscription Creation) |
+| `className` | [AuditClassName](/packs/elevenlabs/audit_logs/objects#auditclassname) | Filter by OCSF event class name |
+| `activityName` | [AuditActivityName](/packs/elevenlabs/audit_logs/objects#auditactivityname) | Filter by audit activity name |
 
 </div>

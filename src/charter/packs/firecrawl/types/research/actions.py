@@ -64,6 +64,20 @@ class ResearchPapersSearchRequest(PackModel):
         Field(None, description="Inclusive upper bound on created/updated date."),
         Query(),
     ]
+    sort: Annotated[
+        Optional[Literal["relevance", "date_desc"]],
+        Field(
+            None,
+            description=(
+                "Result order. `relevance` (default) returns the most relevant papers "
+                "first. `date_desc` returns the newest papers among the most relevant "
+                "matches, newest first by created date, with undated papers last. It "
+                "does not list every paper in a date range; use `from` and `to` for "
+                "that."
+            ),
+        ),
+        Query(),
+    ]
 
 
 class ResearchPaperGetRequest(PackModel):

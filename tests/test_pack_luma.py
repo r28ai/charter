@@ -346,9 +346,9 @@ def test_a_cover_image_must_already_be_on_lumas_cdn():
 def test_the_closed_sets_hold_every_value_luma_lists():
     from charter.packs.luma.types import Currency, EventType, Font, SortDirection, Theme
 
-    # 69 on 2026-11-04, from 67 on 2026-10-27: Luma adds themes, and a
+    # 71 on 2026-11-10, 69 on 2026-11-04, 67 on 2026-10-27: Luma adds themes, and a
     # regeneration that moves this number is that, to be read and re-pinned.
-    assert len(get_args(Theme)) == 69
+    assert len(get_args(Theme)) == 71
     assert {"standard", "zigzag", "banknote-dark"} <= set(get_args(Theme))
     assert len(get_args(Font)) == 25
     assert {"usd", "eur", "solana_usdc"} <= set(get_args(Currency))

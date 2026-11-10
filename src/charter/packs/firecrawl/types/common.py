@@ -54,6 +54,7 @@ FormatType = Literal[
     "video",
     "question",
     "highlights",
+    "attributes",
 ]
 
 
@@ -62,6 +63,15 @@ class Viewport(PackModel):
 
     width: int = Field(..., description="The width of the viewport in pixels")
     height: int = Field(..., description="The height of the viewport in pixels")
+
+
+class Selector(PackModel):
+    """An element and the attribute to read from it, for the 'attributes' format."""
+
+    selector: str = Field(..., description="CSS selector to find elements.")
+    attribute: str = Field(
+        ..., description="Attribute name to extract (for example `data-vehicle-name` or `id`)."
+    )
 
 
 class Format(PackModel):
@@ -114,6 +124,13 @@ class Format(PackModel):
         None,
         max_length=10000,
         description="The text-selection query. Required when type is 'highlights'.",
+    )
+    selectors: Optional[List[Selector]] = Field(
+        None,
+        description=(
+            "The elements and attributes to extract. Required when type is 'attributes'; "
+            "the values come back in the response's `attributes` field."
+        ),
     )
 
 

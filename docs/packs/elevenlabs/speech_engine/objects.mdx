@@ -7,7 +7,7 @@ description: "Every object and enum the Speech engine tools accept."
 
 ## Model tree
 
-<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#speechengineconfig">SpeechEngineConfig</a></div><div className="tree-node"><a href="#baseturnconfig">BaseTurnConfig</a></div><div className="tree-node"><a href="#speechengineconversationinitiationclientdataconfig">SpeechEngineConversationInitiationClientDataConfig</a></div><div className="tree-node"><a href="#duplicatespeechenginerequest">DuplicateSpeechEngineRequest</a></div></div></div>
+<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#speechengineconfig">SpeechEngineConfig</a></div><div className="tree-node"><a href="#baseturnconfig">BaseTurnConfig</a></div><div className="tree-node"><a href="#speechengineauthconfig">SpeechEngineAuthConfig</a></div><div className="tree-node"><a href="#speechengineconversationinitiationclientdataconfig">SpeechEngineConversationInitiationClientDataConfig</a></div><div className="tree-node"><a href="#duplicatespeechenginerequest">DuplicateSpeechEngineRequest</a></div></div></div>
 
 ## SpeechEngineConfig
 
@@ -42,6 +42,18 @@ BaseTurnConfig
 | `interruptionIgnoreTermLanguages` | `string`[] | Language codes for which preset ignore-term categories have been activated. Stored explicitly so display is not inferred from term overlap. |
 | `mergeWithDefaultIgnoreTerms` | `boolean` | When enabled, the curated default terms for interruption_ignore_term_languages are used in addition to interruption_ignore_terms. |
 | `transcribeOnDisabledInterruptions` | `boolean` | When interruptions are disabled, still transcribe what the user says so it can carry into the next turn. When off, user speech during a non-interruptible turn is ignored and won't trigger a turn. Defaults to `false` when omitted. |
+
+</div>
+
+## SpeechEngineAuthConfig
+
+SpeechEngineAuthConfig
+
+<div className="reference-table">
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `enableAuth` | `boolean` | If true, starting a conversation with the speech engine requires a signed URL or token from an authorized caller, rather than only its ID Defaults to `false` when omitted. |
 
 </div>
 

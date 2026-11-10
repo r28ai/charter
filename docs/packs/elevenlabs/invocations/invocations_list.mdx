@@ -28,6 +28,7 @@ result = asyncio.run(elevenlabs.invocations_list.ainvoke({}))
 | --- | --- | --- |
 | `agentId` | `string` | Filter by agent ID |
 | `branchId` | `string` | Filter by branch ID |
+| `createdByUserId` | `string` | Filter by test run creator user ID |
 | `testId` | `string` | Filter to invocations that include a run of this test id |
 | `startTime` | `integer` | Inclusive lower bound on created_at, in unix seconds |
 | `endTime` | `integer` | Inclusive upper bound on created_at, in unix seconds |

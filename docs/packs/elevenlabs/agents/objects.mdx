@@ -63,6 +63,8 @@ TurnConfig
 | `mergeWithDefaultIgnoreTerms` | `boolean` | When enabled, the curated default terms for interruption_ignore_term_languages are used in addition to interruption_ignore_terms. |
 | `transcribeOnDisabledInterruptions` | `boolean` | When interruptions are disabled, still transcribe what the user says so it can carry into the next turn. When off, user speech during a non-interruptible turn is ignored and won't trigger a turn. Defaults to `false` when omitted. |
 | `softTimeoutConfig` | [SoftTimeoutConfig](#softtimeoutconfig) | Configuration for soft timeout functionality. Provides immediate feedback during longer LLM responses. |
+| `noisyEnvironmentDetection` | `boolean` | When enabled, the agent politely suggests the user move somewhere quieter when it hears other voices in the background. This improves transcription and turn-taking accuracy. Defaults to `false` when omitted. |
+| `noisyEnvironmentMessage` | `string` | What the agent says when it detects a noisy environment. Defaults to `Uhh ... sorry, I'm picking up some noise in the background. Could you move somewhere quieter?` when omitted. |
 
 </div>
 
@@ -409,6 +411,7 @@ WidgetConfig-Input
 | `showResizeButton` | `boolean` | Whether to show the resize button Defaults to `true` when omitted. |
 | `endConfirmationEnabled` | `boolean` | Whether to ask the user to confirm before ending a chat or call Defaults to `false` when omitted. |
 | `mobileFullscreen` | `boolean` | Whether the widget opens fullscreen on mobile Defaults to `true` when omitted. |
+| `transcriptSpeechSyncEnabled` | `boolean` | Whether voice call transcripts are revealed as the agent speaks Defaults to `true` when omitted. |
 | `languageSelector` | `boolean` | Whether to show the language selector Defaults to `false` when omitted. |
 | `supportsTextOnly` | `boolean` | Whether the widget can switch to text only mode Defaults to `true` when omitted. |
 | `customAvatarPath` | `string` | The custom avatar path |
@@ -767,6 +770,7 @@ TurnConfigOverrideConfig
 | Field | Type | Description |
 | --- | --- | --- |
 | `softTimeoutConfig` | [SoftTimeoutConfigOverrideConfig](#softtimeoutconfigoverrideconfig) | Configures overrides for nested fields. |
+| `noisyEnvironmentMessage` | `boolean` | Whether to allow overriding the noisy_environment_message field. Defaults to `false` when omitted. |
 
 </div>
 

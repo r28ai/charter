@@ -134,6 +134,60 @@ class DocumentsUpdateRequest(PackModel):
         Body(),
     ]
 
+    enable_auto_sync: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Whether the document or folder is refreshed automatically. Only "
+                "applicable to URL documents, folders, and externally-synced files. "
+                "Leave unset to keep the current value."
+            ),
+        ),
+        Body(),
+    ]
+    auto_remove: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Whether to automatically remove the document once its source is no "
+                "longer available. Only applicable when auto-sync is enabled. Leave "
+                "unset to keep the current value."
+            ),
+        ),
+        Body(),
+    ]
+    minimum_frequency_days: Annotated[
+        Optional[int],
+        Field(
+            None,
+            ge=1,
+            le=180,
+            description=(
+                "Minimum frequency (in days) at which the document is refreshed. The "
+                "actual interval may be shorter, never longer. Only applicable when "
+                "auto-sync is enabled. Leave unset to keep the current value."
+            ),
+        ),
+        Body(),
+    ]
+    tighten_only: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Folders only. When true, items already in the folder are only "
+                "tightened to stay at least as strict as the folder, and keep any "
+                "setting that is stricter than the folder's. When false, they are set "
+                "to exactly the folder's auto-sync settings. Ignored for externally "
+                "synced folders, whose contents always follow the folder's schedule."
+            ),
+        ),
+        Body(),
+        Gloss("Defaults to `false` when omitted."),
+    ]
+
 
 class DocumentsBulkDeleteRequest(PackModel):
     """Bulk Delete Knowledge Base Documents

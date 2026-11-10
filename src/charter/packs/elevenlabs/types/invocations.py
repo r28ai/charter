@@ -148,6 +148,11 @@ class InvocationsListRequest(PackModel):
         Field(None, description="Filter by branch ID"),
         Query(),
     ]
+    created_by_user_id: Annotated[
+        Optional[str],
+        Field(None, description="Filter by test run creator user ID"),
+        Query(),
+    ]
     test_id: Annotated[
         Optional[str],
         Field(None, description="Filter to invocations that include a run of this test id"),

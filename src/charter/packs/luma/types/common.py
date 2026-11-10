@@ -692,6 +692,18 @@ class TicketTypeCreateInput(PackModel):
             ),
         ),
     ]
+    tint_color: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`."
+                " It themes the guest's ticket and wallet pass. Setting the first color"
+                " on an event needs a Luma Pro calendar; once any ticket type on the "
+                "event has a color, the rest can be colored too. `null` removes it."
+            ),
+        ),
+    ]
     type: Annotated[
         Literal["free", "paid"],
         Field(...),
@@ -1483,6 +1495,8 @@ Theme = Literal[
     "holiday-sweater",
     "holiday-turkey",
     "hypnotic",
+    "ascii-dark",
+    "ascii-light",
     "celebrate-dark",
     "celebrate-light",
     "clouds",

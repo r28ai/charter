@@ -784,6 +784,10 @@ __all__ = [
     "BodyListApiRequestsV1WorkspaceAnalyticsRequestsPostSort",
     "BodyGetWorkspaceUsageV1WorkspaceAnalyticsQueryUsageByProductOverTimePostGroupByItems",
     "PermissionType",
+    "AuditClassName",
+    "AuditActivityName",
+    "SpeechEngineAuthConfig",
+    "UnitTestGuardrailTriggerEvaluationModel",
     "BodyCreateServiceAccountApiKeyV1ServiceAccountsServiceAccountUserIdApiKeysPostPermissions0",
     "BodyCreateServiceAccountApiKeyV1ServiceAccountsServiceAccountUserIdApiKeysPostPermissions",
     "BodyEditServiceAccountApiKeyV1ServiceAccountsServiceAccountUserIdApiKeysApiKeyIdPatchIsEnabled",
@@ -1946,6 +1950,7 @@ LLM = Literal[
     "gpt-6-sol",
     "gpt-6-luna",
     "gpt-6.1-sol",
+    "gpt-6.1-terra",
     "gpt-5-mini",
     "gpt-5-nano",
     "gpt-3.5-turbo",
@@ -4108,6 +4113,11 @@ class TurnConfigOverride(PackModel):
         ),
     ]
 
+    noisy_environment_message: Annotated[
+        Optional[str],
+        Field(None, description="What the agent says when it detects a noisy environment."),
+    ]
+
 
 class ConversationConfigClientOverrideInput(PackModel):
     """ConversationConfigClientOverride-Input"""
@@ -4161,6 +4171,11 @@ class LanguagePresetInput(PackModel):
     soft_timeout_translation: Annotated[
         Optional[LanguagePresetTranslation],
         Field(None, description="The translation of the soft timeout message"),
+    ]
+
+    noisy_environment_message_translation: Annotated[
+        Optional[LanguagePresetTranslation],
+        Field(None, description="The translation of the noisy environment message"),
     ]
 
 
@@ -4601,6 +4616,11 @@ class TurnConfigWorkflowOverride(PackModel):
                 "feedback during longer LLM responses."
             ),
         ),
+    ]
+
+    noisy_environment_message: Annotated[
+        Optional[str],
+        Field(None, description="What the agent says when it detects a noisy environment."),
     ]
 
 
@@ -5664,6 +5684,17 @@ class WorkflowEdgeModelInput(PackModel):
         ),
     ]
 
+    reroutes: Annotated[
+        Optional[List[PositionInput]],
+        Field(
+            None,
+            description=(
+                "Points the edge is routed through between its source and target, in "
+                "order. Layout only, no effect on execution."
+            ),
+        ),
+    ]
+
 
 class AgentWorkflowRequestModel(PackModel):
     """AgentWorkflowRequestModel"""
@@ -6679,6 +6710,27 @@ class TurnConfig(PackModel):
         ),
     ]
 
+    noisy_environment_detection: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "When enabled, the agent politely suggests the user move somewhere "
+                "quieter when it hears other voices in the background. This improves "
+                "transcription and turn-taking accuracy."
+            ),
+        ),
+        Gloss("Defaults to `false` when omitted."),
+    ]
+    noisy_environment_message: Annotated[
+        Optional[str],
+        Field(None, description="What the agent says when it detects a noisy environment."),
+        Gloss(
+            "Defaults to `Uhh ... sorry, I'm picking up some noise in the background. "
+            "Could you move somewhere quieter?` when omitted."
+        ),
+    ]
+
 
 class VADConfig(PackModel):
     """VADConfig"""
@@ -7607,6 +7659,12 @@ class TurnConfigOverrideConfig(PackModel):
     soft_timeout_config: Annotated[
         Optional[SoftTimeoutConfigOverrideConfig],
         Field(None, description="Configures overrides for nested fields."),
+    ]
+
+    noisy_environment_message: Annotated[
+        Optional[bool],
+        Field(None, description="Whether to allow overriding the noisy_environment_message field."),
+        Gloss("Defaults to `false` when omitted."),
     ]
 
 
@@ -8913,6 +8971,11 @@ class WidgetConfigInput(PackModel):
     mobile_fullscreen: Annotated[
         Optional[bool],
         Field(None, description="Whether the widget opens fullscreen on mobile"),
+        Gloss("Defaults to `true` when omitted."),
+    ]
+    transcript_speech_sync_enabled: Annotated[
+        Optional[bool],
+        Field(None, description="Whether voice call transcripts are revealed as the agent speaks"),
         Gloss("Defaults to `true` when omitted."),
     ]
     language_selector: Annotated[
@@ -11392,6 +11455,16 @@ class UnitTestWorkflowNodeTransitionEvaluationNodeId(PackModel):
     ]
 
 
+class UnitTestGuardrailTriggerEvaluationModel(PackModel):
+    """UnitTestGuardrailTriggerEvaluationModel"""
+
+    type: Annotated[
+        Optional[Literal["any"]],
+        Field(None, description="Match any guardrail triggered by the generated turn."),
+        Gloss("Defaults to `any` when omitted."),
+    ]
+
+
 class UnitTestToolCallEvaluationModelInput(PackModel):
     """UnitTestToolCallEvaluationModel-Input"""
 
@@ -11423,6 +11496,11 @@ class UnitTestToolCallEvaluationModelInput(PackModel):
                 "test will verify the agent transitions to the specified workflow node."
             ),
         ),
+    ]
+
+    guardrail_trigger: Annotated[
+        Optional[UnitTestGuardrailTriggerEvaluationModel],
+        Field(None, description="Evaluate guardrails triggered by the generated agent turn."),
     ]
 
 
@@ -13672,6 +13750,22 @@ class CompositionPlan(PackModel):
 
 
 SpeechEngineConfigRequestHeaders = Union[str, ConvAISecretLocator, ConvAIDynamicVariable]
+
+
+class SpeechEngineAuthConfig(PackModel):
+    """SpeechEngineAuthConfig"""
+
+    enable_auth: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "If true, starting a conversation with the speech engine requires a "
+                "signed URL or token from an authorized caller, rather than only its ID"
+            ),
+        ),
+        Gloss("Defaults to `false` when omitted."),
+    ]
 
 
 class SpeechEngineConfig(PackModel):
@@ -17267,6 +17361,7 @@ PermissionType = Literal[
     "forced_alignment",
     "convai_read",
     "convai_write",
+    "agents_architect",
     "music_generation",
     "image_video_generation",
     "flows",
@@ -17289,6 +17384,147 @@ PermissionType = Literal[
     "conversation_privacy_manage",
     "copy_resources_cross_workspace",
     "synthid_detector",
+]
+
+AuditClassName = Literal[
+    "Account Change",
+    "Authentication",
+    "Entity Management",
+    "User Access Management",
+    "Group Management",
+]
+
+AuditActivityName = Literal[
+    "Account Security Change",
+    "Agents User Memory Entity Deleted",
+    "Agents User Memory Erased",
+    "Agents User Memory Exported",
+    "Agents User Memory Fact Deleted",
+    "Agents User Memory Viewed",
+    "Agents User Properties Reordered",
+    "Agents User Property Archived",
+    "Agents User Property Created",
+    "Agents User Property Unarchived",
+    "Agents User Property Updated",
+    "API Key Creation",
+    "API Key Deletion",
+    "API Key Management",
+    "API Key Update",
+    "Architect Member Spend Limits Update",
+    "Auth Connection Creation",
+    "Auth Connection Deletion",
+    "Auth Connection Management",
+    "Auth Connection Update",
+    "Billing Management",
+    "Child Workspace Resource Override",
+    "Content Generation Terms Update",
+    "Create workspace custom role",
+    "Custom Auth Token Created",
+    "Data Export Request",
+    "Delete Scribe meeting",
+    "Delete workspace custom role",
+    "Domain Verification Addition",
+    "Domain Verification Management",
+    "Domain Verification Removal",
+    "Domain Verification Status Update",
+    "Encryption Key Deleted",
+    "Encryption Key Paused",
+    "Encryption Key Registered",
+    "Encryption Key Unpaused",
+    "Enterprise Copying Toggle",
+    "Gift Credit Code Applied",
+    "Group Creation",
+    "Group Deletion",
+    "Group Management",
+    "Group Member Addition",
+    "Group Member Removal",
+    "Group to Billing Group Conversion",
+    "Group Update",
+    "Identity Provider Update",
+    "Influencer Code Applied",
+    "In-App Term Acceptance",
+    "Logon",
+    "MFA Factor Enrollment",
+    "MFA Factor Enrollment Reverted (unverified)",
+    "MFA Factor Removal",
+    "MFA Removal via Backup Code",
+    "Model Approvals Update",
+    "Notification Preference Creation",
+    "Notification Preference Deletion",
+    "Notification Preference Management",
+    "Notification Preference Update",
+    "Password Reset Email Request",
+    "Password Reset Link Generation",
+    "Reporting Workspace SSO Inheritance Update",
+    "Resource Access Granted",
+    "Resource Access Management",
+    "Resource Access Revoked",
+    "Resource Copied to Workspace",
+    "Resource Locator Creation",
+    "Resource Locator Deletion",
+    "Resource Locator Management",
+    "Resource Locator Update",
+    "Resource Ownership Transferred",
+    "SCIM Group Creation",
+    "SCIM Group Deletion",
+    "SCIM Group Management",
+    "SCIM Group Update",
+    "SCIM Provisioning Seat Type Updated",
+    "SCIM Token Deleted",
+    "SCIM Token Generated",
+    "SCIM Token Management",
+    "SCIM Token Rotated",
+    "SCIM User Creation",
+    "SCIM User Deletion",
+    "SCIM User Management",
+    "SCIM User Update",
+    "Sensitive Action Verification",
+    "Service Account Creation",
+    "Service Account Deletion",
+    "Service Account Management",
+    "Service Account Update",
+    "Shared SSO Sibling Workspaces Update",
+    "Sign-In Request Approval",
+    "Sign-In Request Decline",
+    "SMB Free Trial Activation",
+    "SMB Reseller Subscription Lifecycle",
+    "SMB Reseller Tier Assignment",
+    "SMB Reseller Tier Change",
+    "SSO Management",
+    "SSO Provider Configuration",
+    "SSO Provider Removal",
+    "Update workspace custom role",
+    "User API Key Creation",
+    "User API Key Deletion",
+    "User API Key Management",
+    "User API Key Update",
+    "User Auto-Provisioning Disabled",
+    "User Auto-Provisioning Enabled",
+    "User Creation",
+    "User Metadata Update",
+    "User Self-Deletion",
+    "User Sharing Preferences Update",
+    "User Sharing Preferences Update (Admin)",
+    "Webhook Creation",
+    "Webhook Deletion",
+    "Webhook Management",
+    "Webhook Update",
+    "Workspace Creation",
+    "Workspace Deletion",
+    "Workspace Deletion Cancellation",
+    "Workspace Invitation Accepted",
+    "Workspace Invitation Declined",
+    "Workspace Invitation Management",
+    "Workspace Invitation Reminder Sent",
+    "Workspace Invitation Revoked",
+    "Workspace Invitation Sent",
+    "Workspace Member Removal",
+    "Workspace Member Resource Transfer",
+    "Workspace Member Update",
+    "Workspace Member Usage Limit Update",
+    "Workspace Metadata Update",
+    "Workspace Ownership Transfer",
+    "Workspace Sign-In",
 ]
 
 

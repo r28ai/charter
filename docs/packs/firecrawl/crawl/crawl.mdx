@@ -20,6 +20,22 @@ result = asyncio.run(firecrawl.crawl.ainvoke({"url": ...}))
   With `firecrawl.RESTRICTED_KEY`, requires `crawl`.
 </Note>
 
+<Warning>
+  This tool's JSON schema is 19 KB, because it models the whole resource this endpoint writes.
+  That is more context than most tasks. Narrow it at the call site
+  with [`Tool.derived`](/reference/tool#tool-derived):
+
+  ```python
+  narrowed = firecrawl.crawl.derived(
+      name="crawl_narrowed",
+      drop={"scrape_options.actions", "scrape_options.threat_protection", "webhook"},
+  )
+  ```
+
+  Those are its heaviest branches by schema size, not a recommendation: which ones you can spare is yours to decide. The tool underneath is unchanged.
+  See [Projections](/tools/projections).
+</Warning>
+
 ## Body
 
 <div className="reference-table">
