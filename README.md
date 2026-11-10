@@ -402,7 +402,7 @@ See [limitations](https://docs.r28.ai/charter/guarantees/limitations).
 ```bash
 uv venv
 uv pip install -e ".[dev,langchain,mcp]"
-uv run pytest
+uv run pytest -n auto
 uv run ruff check src tests examples
 uv run pyright --project . --pythonpath .venv/bin/python src
 ```

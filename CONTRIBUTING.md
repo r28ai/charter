@@ -9,7 +9,7 @@ a declaration fixed to match what an API really does.
 ```bash
 uv venv
 uv pip install -e ".[dev,langchain,mcp]"
-uv run pytest -q
+uv run pytest -q -n auto
 ```
 
 Everything must pass before you open a PR:
@@ -17,7 +17,7 @@ Everything must pass before you open a PR:
 ```bash
 uv run ruff check src tests examples scripts
 uv run pyright --pythonpath .venv/bin/python src
-uv run pytest -q
+uv run pytest -q -n auto
 ```
 
 ## The rules that are not negotiable

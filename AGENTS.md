@@ -24,9 +24,11 @@ declared the same way, with [the skill](skills/declaring-charter-tools/SKILL.md)
    only network calls are the API calls the user defined.
 3. **No secrets in the repo.** No `.env`, no tokens in tests, no real user data in
    fixtures. Every test runs offline against `respx`.
-4. **Type-checked and tested.** `uv run pytest`, `uv run ruff check src tests
-   examples`, and `uv run pyright --project . --pythonpath .venv/bin/python src`
-   must all be clean before you are done. `--project .` is not optional: pyright
+4. **Type-checked and tested.** `uv run pytest -n auto`, `uv run ruff check src
+   tests examples`, and `uv run pyright --project . --pythonpath .venv/bin/python
+   src` must all be clean before you are done. While working, run the test file
+   for what you changed (`uv run pytest tests/test_wire_contract.py`); the whole
+   suite, one worker per core, once at the end. `--project .` is not optional: pyright
    walks *up* from the working directory for a config file, so a
    `pyrightconfig.json` in any parent silently replaces this project's settings.
    One in the r28 monorepo turned `reportArgumentType` off for two weeks of

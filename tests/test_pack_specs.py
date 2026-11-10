@@ -21,6 +21,7 @@ with the renderer is what only it could get wrong.
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 import json
 import re
@@ -52,13 +53,24 @@ def _load_generator():
 
 GEN = _load_generator()
 
-PAGES = {path: body for path, body in GEN.all_pages().items()}
+# All in one worker under xdist: the pages are rendered once per process that
+# reads them, and rendering every tool's page is a quarter of the suite's start.
+pytestmark = pytest.mark.xdist_group("pack_specs")
+
+
+@functools.cache
+def _pages() -> Dict[str, str]:
+    """Every generated page, rendered the first time a test reads one. At import
+    it was paid by every run that collected this file, and every xdist worker."""
+    return dict(GEN.all_pages())
+
+
 CONFIG = json.loads(DOCS_JSON.read_text())
 
 
 def _page(pack, tool):
     """One tool's rendered page, found the way the navigation finds it."""
-    return PAGES[GEN.tool_page_path(pack, tool).lstrip("/") + ".mdx"]
+    return _pages()[GEN.tool_page_path(pack, tool).lstrip("/") + ".mdx"]
 
 
 def _rows(text: str):
@@ -89,7 +101,7 @@ def _hand_written_headings(slug: str):
     """Every heading a hand-written docs page offers, or ``None`` if there is no
     such page.
 
-    ``PAGES`` holds the generated tree only, and the pages linked out to are
+    ``_pages()`` holds the generated tree only, and the pages linked out to are
     written by hand and nest deeper: ``Tool.derived`` is an ``h3`` under
     ``Methods``, so the ``h2``-only sweep above would miss it and report a live
     anchor as dead.
@@ -129,14 +141,14 @@ def re_findall_braces(template: str):
 
 @pytest.mark.parametrize("pack", PACKS)
 def test_every_shipped_pack_has_a_reference(pack):
-    written = [path for path in PAGES if path.startswith(f"packs/{pack}/")]
+    written = [path for path in _pages() if path.startswith(f"packs/{pack}/")]
     assert written, (
         f"no pages under docs/packs/{pack}/. Run: uv run python scripts/generate_pack_specs.py"
     )
 
 
 def test_no_page_documents_a_pack_that_no_longer_exists():
-    packs = {path.split("/")[1] for path in PAGES}
+    packs = {path.split("/")[1] for path in _pages()}
     assert packs == set(PACKS), f"pages for {sorted(packs)} against packs {sorted(PACKS)}"
 
 
@@ -144,7 +156,7 @@ def test_the_reference_on_disk_is_what_the_code_says():
     """The point of the whole exercise."""
     stale = [
         path
-        for path, body in PAGES.items()
+        for path, body in _pages().items()
         if not (DOCS / path).exists() or (DOCS / path).read_text() != body
     ]
     assert not stale, f"stale pages: {stale[:5]}\nRun: uv run python scripts/generate_pack_specs.py"
@@ -154,7 +166,7 @@ def test_no_page_on_disk_is_left_over_from_a_tool_that_went_away():
     orphans = [
         str(path.relative_to(DOCS))
         for path in GEN._generated_paths()
-        if str(path.relative_to(DOCS)) not in PAGES
+        if str(path.relative_to(DOCS)) not in _pages()
     ]
     assert not orphans, f"pages nothing generates any more: {orphans}"
 
@@ -165,7 +177,7 @@ def test_the_generator_reports_a_clean_tree():
 
 
 def test_rendering_is_idempotent():
-    assert GEN.all_pages() == PAGES
+    assert GEN.all_pages() == _pages()
 
 
 # -----------------------------------------------------
@@ -177,7 +189,7 @@ def test_rendering_is_idempotent():
 def test_every_tool_has_a_page(pack):
     module = GEN.pack_module(pack)
     expected = {GEN.tool_page_path(pack, tool).lstrip("/") + ".mdx" for tool in module.TOOLS}
-    assert expected <= set(PAGES)
+    assert expected <= set(_pages())
     assert len(expected) == len(module.TOOLS), f"{pack}: two tools share a page"
 
 
@@ -435,7 +447,7 @@ def test_the_placement_is_not_repeated_as_a_marker(pack):
     which one and how the value is written into it, since the argument is listed
     under its own name — ``maxPageSize``, sent as ``Prefer``.
     """
-    for path, text in PAGES.items():
+    for path, text in _pages().items():
         if not path.startswith(f"packs/{pack}/"):
             continue
         for marker in re.findall(r'data-marker="(\w+)"', text):
@@ -466,7 +478,7 @@ def test_every_visible_transform_in_the_pack_is_annotated(pack):
         for pills in GEN.marker_map(tool.args_schema).values():
             expected |= {value for kind, value in sum(pills.values(), []) if kind == "transform"}
 
-    rendered = "".join(text for path, text in PAGES.items() if path.startswith(f"packs/{pack}/"))
+    rendered = "".join(text for path, text in _pages().items() if path.startswith(f"packs/{pack}/"))
     found = set(re.findall(r'data-marker="transform">([^<]+)<', rendered))
     assert expected <= found, f"{pack}: transforms declared but never rendered: {expected - found}"
 
@@ -478,7 +490,7 @@ def test_every_visible_transform_in_the_pack_is_annotated(pack):
 
 def test_the_gmail_send_body_carries_its_transform():
     """The worked example, pinned: an ``EmailContent`` in, RFC 822 base64 out."""
-    text = PAGES["packs/gmail/message/objects.mdx"]
+    text = _pages()["packs/gmail/message/objects.mdx"]
     row = next(row for row in _rows(text) if row[0].startswith("`raw`"))
     assert 'data-marker="transform">rfc822_base64<' in row[1]
     assert 'data-marker="mode">request_only<' in row[1]
@@ -491,7 +503,7 @@ def test_no_hidden_field_is_rendered(pack):
     They are dropped before the schema is built, so a marker naming one would
     mean the page is showing the caller a field they cannot set.
     """
-    for path, text in PAGES.items():
+    for path, text in _pages().items():
         if not path.startswith(f"packs/{pack}/"):
             continue
         for value in re.findall(r'data-marker="mode">([^<]+)<', text):
@@ -537,7 +549,7 @@ def test_every_type_link_lands_on_a_heading_that_exists(pack):
     broken-links check verifies the page and ignores the fragment, so the anchor
     is otherwise the one half of the link nothing checks.
     """
-    for path, text in PAGES.items():
+    for path, text in _pages().items():
         if not path.startswith(f"packs/{pack}/"):
             continue
         for target in _links(text):
@@ -546,8 +558,8 @@ def test_every_type_link_lands_on_a_heading_that_exists(pack):
                 headings = _hand_written_headings(page.lstrip("/"))
                 assert headings is not None, f"{path}: {target} has no page"
             elif page:
-                assert page.lstrip("/") + ".mdx" in PAGES, f"{path}: {target} has no page"
-                headings = _headings(PAGES[page.lstrip("/") + ".mdx"])
+                assert page.lstrip("/") + ".mdx" in _pages(), f"{path}: {target} has no page"
+                headings = _headings(_pages()[page.lstrip("/") + ".mdx"])
             else:
                 headings = _headings(text)
             if fragment:
@@ -563,10 +575,10 @@ def test_an_objects_page_publishes_nothing_no_field_reaches(pack):
     the reference claiming a coverage it does not have.
     """
     linked = set()
-    for path, text in PAGES.items():
+    for path, text in _pages().items():
         if path.startswith(f"packs/{pack}/"):
             linked |= {target.rpartition("#")[2] for target in _links(text)}
-    for path, text in PAGES.items():
+    for path, text in _pages().items():
         if not path.startswith(f"packs/{pack}/") or not path.endswith("objects.mdx"):
             continue
         for heading in _headings(text):
@@ -578,7 +590,7 @@ def test_an_objects_page_publishes_nothing_no_field_reaches(pack):
 @pytest.mark.parametrize("pack", PACKS)
 def test_a_type_column_never_breaks_the_row_it_is_in(pack):
     """An unescaped ``|`` in a union or a description silently eats a column."""
-    for path, text in PAGES.items():
+    for path, text in _pages().items():
         if not path.startswith(f"packs/{pack}/"):
             continue
         for row in _rows(text):
@@ -600,7 +612,7 @@ def _nav_pages(node):
 def test_the_navigation_lists_every_page_and_no_others():
     """A page nothing points at is a file, not a page."""
     listed = {page for page in _nav_pages(CONFIG) if page.startswith("packs/")}
-    generated = {path.removesuffix(".mdx") for path in PAGES}
+    generated = {path.removesuffix(".mdx") for path in _pages()}
     overviews = {f"packs/{pack}" for pack in PACKS} | {"packs/overview"}
     assert listed == generated | overviews
 

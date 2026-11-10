@@ -39,7 +39,7 @@ To work on Charter itself:
 ```bash
 uv venv
 uv pip install -e ".[dev,langchain,mcp]"
-uv run pytest
+uv run pytest -n auto
 uv run ruff check src tests examples
 uv run pyright --pythonpath .venv/bin/python src
 ```

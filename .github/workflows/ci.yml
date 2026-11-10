@@ -48,7 +48,7 @@ jobs:
         # Live tests assert a third party's behaviour, so a key reaching this
         # runner would make the pipeline fail on someone else's deploy. Run
         # them deliberately instead: `pytest -m live`.
-        run: uv run pytest -q -m "not live"
+        run: uv run pytest -q -m "not live" -n auto
 
   floor:
     # The oldest versions pyproject.toml admits, installed exactly. The job
@@ -73,7 +73,7 @@ jobs:
           uv pip install "pydantic==2.12.3" "httpx==0.27.0"
 
       - name: Pytest
-        run: uv run pytest -q -m "not live"
+        run: uv run pytest -q -m "not live" -n auto
 
   secrets:
     runs-on: ubuntu-latest

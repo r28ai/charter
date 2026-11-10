@@ -55,7 +55,7 @@ jobs:
       # and it would fail after the GitHub Release is already published, leaving
       # a tag with no artifact on PyPI. Run them deliberately: `pytest -m live`.
       - name: Pytest
-        run: uv run pytest -q -m "not live"
+        run: uv run pytest -q -m "not live" -n auto
 
   build:
     needs: verify
