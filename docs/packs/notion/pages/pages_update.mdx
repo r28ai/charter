@@ -20,6 +20,22 @@ result = asyncio.run(notion.pages_update.ainvoke({"pageId": ..., "body": ...}))
   Requires `Update content`.
 </Note>
 
+<Warning>
+  This tool's JSON schema is 20 KB, because it models the whole resource this endpoint writes.
+  That is more context than most tasks. Narrow it at the call site
+  with [`Tool.derived`](/reference/tool#tool-derived):
+
+  ```python
+  narrowed = notion.pages_update.derived(
+      name="pages_update_narrowed",
+      drop={"body.icon", "body.cover", "body.template"},
+  )
+  ```
+
+  Those are its heaviest branches by schema size, not a recommendation: which ones you can spare is yours to decide. The tool underneath is unchanged.
+  See [Projections](/tools/projections).
+</Warning>
+
 ## Path parameters
 
 <div className="reference-table">

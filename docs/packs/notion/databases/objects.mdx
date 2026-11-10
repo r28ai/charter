@@ -7,7 +7,7 @@ description: "Every object and enum the Databases tools accept."
 
 ## Model tree
 
-<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#databasecreatebody">DatabaseCreateBody</a><div className="tree-children"><div className="tree-node"><a href="#databaseparent">DatabaseParent</a></div><div className="tree-node"><a href="#initialdatasource">InitialDataSource</a><div className="tree-children"><div className="tree-node"><a href="#propertyconfiguration">PropertyConfiguration</a><div className="tree-children"><div className="tree-node"><a href="#emptyconfig">EmptyConfig</a></div><div className="tree-node"><a href="#numberconfig">NumberConfig</a></div><div className="tree-node"><a href="#selectconfig">SelectConfig</a><div className="tree-children"><div className="tree-node"><a href="#selectoption">SelectOption</a></div></div></div><div className="tree-node"><a href="#statusconfig">StatusConfig</a><div className="tree-children"><div className="tree-node"><a href="#statusoption">StatusOption</a></div></div></div><div className="tree-node"><a href="#formulaconfig">FormulaConfig</a></div><div className="tree-node"><a href="#relationconfig">RelationConfig</a><div className="tree-children"><div className="tree-node"><a href="#singlepropertyrelation">SinglePropertyRelation</a></div><div className="tree-node"><a href="#dualpropertyrelation">DualPropertyRelation</a></div></div></div><div className="tree-node"><a href="#rollupconfig">RollupConfig</a></div><div className="tree-node"><a href="#uniqueidconfig">UniqueIdConfig</a></div></div></div></div></div></div></div><div className="tree-node"><a href="#databaseupdatebody">DatabaseUpdateBody</a><div className="tree-children"><div className="tree-node"><a href="#databaseparent">DatabaseParent</a></div></div></div></div></div>
+<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#databasecreatebody">DatabaseCreateBody</a><div className="tree-children"><div className="tree-node"><a href="#databaseparent">DatabaseParent</a></div><div className="tree-node"><a href="#initialdatasource">InitialDataSource</a><div className="tree-children"><div className="tree-node"><a href="#propertyconfiguration">PropertyConfiguration</a><div className="tree-children"><div className="tree-node"><a href="#emptyconfig">EmptyConfig</a></div><div className="tree-node"><a href="#numberconfig">NumberConfig</a></div><div className="tree-node"><a href="#newselectconfig">NewSelectConfig</a><div className="tree-children"><div className="tree-node"><a href="#newselectoption">NewSelectOption</a></div></div></div><div className="tree-node"><a href="#newstatusconfig">NewStatusConfig</a><div className="tree-children"><div className="tree-node"><a href="#newstatusoption">NewStatusOption</a></div></div></div><div className="tree-node"><a href="#formulaconfig">FormulaConfig</a></div><div className="tree-node"><a href="#relationconfig">RelationConfig</a><div className="tree-children"><div className="tree-node"><a href="#singlepropertyrelation">SinglePropertyRelation</a></div><div className="tree-node"><a href="#dualpropertyrelation">DualPropertyRelation</a></div></div></div><div className="tree-node"><a href="#rollupconfig">RollupConfig</a></div><div className="tree-node"><a href="#uniqueidconfig">UniqueIdConfig</a></div></div></div></div></div></div></div><div className="tree-node"><a href="#databaseupdatebody">DatabaseUpdateBody</a><div className="tree-children"><div className="tree-node"><a href="#databaseparent">DatabaseParent</a></div></div></div></div></div>
 
 ## DatabaseCreateBody
 
@@ -37,7 +37,7 @@ Where a database lives.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `type` | `"page_id" \| "workspace"` | The type of parent. |
+| `type` <span className="required" title="required">*</span> | `"page_id" \| "workspace"` | The type of parent. |
 | `pageId` | `string` | The ID of the parent page. |
 | `workspace` | `boolean` | Always true, to create the database at the top level of the workspace. |
 
@@ -63,14 +63,14 @@ One column of a data source.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `type` | `string` | The type of the column. Returned on a read; on a write Notion infers it from whichever configuration field below is set. |
+| `type` | `string` | The type of the column. Returned on a read; on a write Notion infers it from whichever configuration field below is set. One of `number`, `formula`, `select`, `multi_select`, `status`, `relation`, `rollup`, `unique_id`, `title`, `rich_text`, `url`, `people`, `files`, `email`, `phone_number`, `date`, `checkbox`, `created_by`, `created_time`, `last_edited_by`, `last_edited_time`, `button`, `location`, `verification`, `last_visited_time`, `place`. |
 | `description` | `string` | The description of the property. <span className="field-constraints">max length 280</span> |
 | `title` | [EmptyConfig](#emptyconfig) | The title column. Every data source has exactly one, and it cannot be deleted. Send an empty object. |
 | `richText` | [EmptyConfig](#emptyconfig) | A text column. Send an empty object. |
 | `number` | [NumberConfig](#numberconfig) | A number column. |
-| `select` | [SelectConfig](#selectconfig) | A single-choice column. |
-| `multiSelect` | [SelectConfig](#selectconfig) | A multiple-choice column. |
-| `status` | [StatusConfig](#statusconfig) | A status column, whose options belong to three groups. |
+| `select` | [NewSelectConfig](#newselectconfig) | A single-choice column. |
+| `multiSelect` | [NewSelectConfig](#newselectconfig) | A multiple-choice column. |
+| `status` | [NewStatusConfig](#newstatusconfig) | A status column, whose options belong to three groups. |
 | `date` | [EmptyConfig](#emptyconfig) | A date column. Send an empty object. |
 | `people` | [EmptyConfig](#emptyconfig) | A people column. Send an empty object. |
 | `files` | [EmptyConfig](#emptyconfig) | A files column. Send an empty object. |
@@ -112,55 +112,53 @@ How a number column is displayed.
 
 </div>
 
-## SelectConfig
+## NewSelectConfig
 
-The options of a select or multi-select column.
+The options of a select or multi-select column being created.
 
 <div className="reference-table">
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `options` | [SelectOption](#selectoption)[] | The available options. <span className="field-constraints">max 100 items</span> |
+| `options` | [NewSelectOption](#newselectoption)[] | The available options. <span className="field-constraints">max 100 items</span> |
 
 </div>
 
-## SelectOption
+## NewSelectOption
 
-One option of a select or multi-select column.
+An option of a column being created, which has no ID until Notion gives it one.
 
 <div className="reference-table">
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | `string` | The name of the option, as it appears in Notion. |
-| `id` | `string` | The ID of an existing option, when updating it rather than adding one. |
+| `name` <span className="required" title="required">*</span> | `string` | The name of the option, as it appears in Notion. |
 | `color` | [SelectColor](#selectcolor) | The color of the option. |
 | `description` | `string` | The description of the option. |
 
 </div>
 
-## StatusConfig
+## NewStatusConfig
 
-The options of a status column.
+The options of a status column being created.
 
 <div className="reference-table">
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `options` | [StatusOption](#statusoption)[] | The available options. <span className="field-constraints">max 100 items</span> |
+| `options` | [NewStatusOption](#newstatusoption)[] | The available options. <span className="field-constraints">max 100 items</span> |
 
 </div>
 
-## StatusOption
+## NewStatusOption
 
-One option of a status column, which also belongs to a group.
+An option of a status column being created.
 
 <div className="reference-table">
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | `string` | The name of the option, as it appears in Notion. |
-| `id` | `string` | The ID of an existing option, when updating it rather than adding one. |
+| `name` <span className="required" title="required">*</span> | `string` | The name of the option, as it appears in Notion. |
 | `color` | [SelectColor](#selectcolor) | The color of the option. |
 | `description` | `string` | The description of the option. |
 | `group` | `"To-do" \| "In progress" \| "Complete"` | Which of the three status groups this option belongs to. |
@@ -221,7 +219,7 @@ What a rollup column gathers and how it aggregates it.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `function` <span className="required" title="required">*</span> | `string` | How the gathered values are aggregated: `count`, `count_values`, `empty`, `not_empty`, `unique`, `show_unique`, `percent_empty`, `percent_not_empty`, `sum`, `average`, `median`, `min`, `max`, `range`, `earliest_date`, `latest_date`, `date_range`, `checked`, `unchecked`, `percent_checked`, `percent_unchecked`, `count_per_group`, `percent_per_group` or `show_original`. |
+| `function` <span className="required" title="required">*</span> | `string` | How the gathered values are aggregated. One of `count`, `count_values`, `empty`, `not_empty`, `unique`, `show_unique`, `percent_empty`, `percent_not_empty`, `sum`, `average`, `median`, `min`, `max`, `range`, `earliest_date`, `latest_date`, `date_range`, `checked`, `unchecked`, `percent_checked`, `percent_unchecked`, `count_per_group`, `percent_per_group`, `show_original`. |
 | `relationPropertyName` | `string` | The name of the relation column to follow. |
 | `relationPropertyId` | `string` | The ID of the relation column to follow. |
 | `rollupPropertyName` | `string` | The name of the property to gather from the related pages. |

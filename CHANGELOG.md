@@ -11,6 +11,36 @@ here, with the migration in the same entry.
 
 ### Changed
 
+- **Breaking: Notion's requests take what Notion's spec accepts, and no more.** The
+  pack reused its response models for requests, so a model following the schema
+  could build calls Notion refuses; the drift comparison found 166 such places.
+  - A table holds only rows, a tab only the paragraphs that label its tabs, and a
+    column list two or more columns, at every depth. They were typed as any block.
+  - Block update has its own body: no `children` and no `table_width`, which
+    Notion's reference says cannot be updated, and rich text optional where the
+    spec leaves it so, since a field not sent keeps its value.
+  - Each call takes only its own parents: a page is created under a page, a data
+    source or the workspace, moved under a page or a data source, a comment goes
+    on a page or a block, and a data source belongs to a database.
+  - Block append places blocks at `start` or `end`; `page_start` and `page_end`
+    are a new page's.
+  - Filters nest two levels, as Notion allows, in the schema rather than in a
+    sentence.
+  - The type of a block, a property, a filter and a column is a closed list, as
+    are a rollup's `function` and a native icon's `color`.
+  - A data source update no longer offers `button`, `verification`, `location` or
+    `last_visited_time`, and a new column's options need a `name` and take no
+    `id`.
+  - Smaller changes: mentions take `custom_emoji` and no longer offer
+    `link_preview`; a people property takes groups; pages take a `place`;
+    verification cannot be set to `expired`; a page update's template is `default`
+    or `template_id`; media `type` is `external` or `file_upload`; the markdown
+    update requires its `type` and takes `markdown_version` and
+    `replace_all_matches`, as comments take `markdown_version`; a verification
+    filter takes `does_not_equal`.
+
+  A call that relied on any of these was refused by Notion already. Left out on
+  purpose: status group filters, which need a beta header the pack does not send.
 - **Breaking: an empty path value is refused**, with a `ToolValidationError`
   before any request. It left an empty segment: `users//items` is another
   endpoint to a server that merges slashes, and `DELETE users/u1/items/` is the

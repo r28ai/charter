@@ -21,11 +21,12 @@ API Reference: https://developers.notion.com/reference/data-source
 
 from __future__ import annotations
 
-from typing import Any, List, Literal, Optional, Union
+from typing import Annotated, Any, List, Literal, Optional, Union
 
 from pydantic import Field, model_serializer, model_validator
 
 from charter.packs.notion.types.common import SelectColor, exactly_one_of
+from charter.types import Mode
 from charter.types.model import PackModel, resolve_forward_refs
 
 __all__ = [
@@ -390,9 +391,18 @@ class VerificationCondition(PackModel):
     API Reference: https://developers.notion.com/reference/post-database-query-filter
     """
 
-    status: Literal["verified", "expired", "none"] = Field(
-        ..., description="The verification status to match."
+    status: Optional[Literal["verified", "expired", "none"]] = Field(
+        None, description="The verification status to match."
     )
+    does_not_equal: Optional[Literal["verified", "expired", "none"]] = Field(
+        None, description="The verification status to exclude."
+    )
+
+    @model_validator(mode="after")
+    def _one_test(self):
+        if (self.status is None) == (self.does_not_equal is None):
+            raise ValueError("a verification condition is `status` or `does_not_equal`")
+        return self
 
 
 # -----------------------------------------------------
@@ -400,8 +410,8 @@ class VerificationCondition(PackModel):
 # -----------------------------------------------------
 
 
-class Filter(PackModel):
-    """Which rows a query returns.
+class PropertyFilter(PackModel):
+    """A condition on one property or timestamp: the bottom of a filter.
 
     A filter is one of three things, and the validator below holds it to exactly
     one:
@@ -422,19 +432,6 @@ class Filter(PackModel):
     API Reference: https://developers.notion.com/reference/post-database-query-filter
     """
 
-    and_: Optional[List[Filter]] = Field(
-        None,
-        alias="and",
-        max_length=100,
-        description="Filters that must all match. Nests at most two levels deep.",
-    )
-    or_: Optional[List[Filter]] = Field(
-        None,
-        alias="or",
-        max_length=100,
-        description="Filters of which at least one must match. Nests at most two levels deep.",
-    )
-
     property: Optional[str] = Field(
         None,
         description="The name or ID of the property to filter on. Required for a property filter.",
@@ -446,7 +443,32 @@ class Filter(PackModel):
             "of its properties."
         ),
     )
-    type: Optional[str] = Field(None, description="The type of the property being filtered on.")
+    type: Optional[
+        Literal[
+            "title",
+            "rich_text",
+            "number",
+            "checkbox",
+            "select",
+            "multi_select",
+            "status",
+            "date",
+            "people",
+            "files",
+            "url",
+            "email",
+            "phone_number",
+            "relation",
+            "created_by",
+            "created_time",
+            "last_edited_by",
+            "last_edited_time",
+            "formula",
+            "unique_id",
+            "rollup",
+            "verification",
+        ]
+    ] = Field(None, description="The type of the property being filtered on.")
 
     title: Optional[TextCondition] = Field(None, description="A condition on the title.")
     rich_text: Optional[TextCondition] = Field(None, description="A condition on a text property.")
@@ -463,6 +485,10 @@ class Filter(PackModel):
         None, description="A condition on a checkbox property."
     )
     select: Optional[SelectCondition] = Field(None, description="A condition on a select property.")
+    # Notion's spec also has `group_equals` and `group_does_not_equal`, which match a
+    # status group rather than an option. They need the `Notion-Beta:
+    # status-group-filters-2026-10-06` header, which this pack does not send, so
+    # they would only ever fail; left out until the operators leave the beta.
     status: Optional[SelectCondition] = Field(None, description="A condition on a status property.")
     multi_select: Optional[MultiSelectCondition] = Field(
         None, description="A condition on a multi-select property."
@@ -537,6 +563,52 @@ class Filter(PackModel):
         if "or_" in data:
             data["or"] = data.pop("or_")
         return data
+
+
+class NestedFilter(PropertyFilter):
+    """A filter one level down: a condition, or a compound of conditions.
+
+    API Reference: https://developers.notion.com/reference/post-database-query-filter
+    """
+
+    and_: Optional[List[PropertyFilter]] = Field(
+        None,
+        alias="and",
+        max_length=100,
+        description="Conditions that must all match.",
+    )
+    or_: Optional[List[PropertyFilter]] = Field(
+        None,
+        alias="or",
+        max_length=100,
+        description="Conditions of which at least one must match.",
+    )
+
+
+class Filter(PropertyFilter):
+    """Which rows a query returns.
+
+    A condition, or ``and``/``or`` over filters that may themselves be compounds
+    of conditions: Notion nests compounds two levels deep, and the three tiers
+    are how that limit is the schema's rather than a sentence in it.
+
+    API Reference: https://developers.notion.com/reference/post-database-query-filter
+    """
+
+    and_: Optional[List[NestedFilter]] = Field(
+        None,
+        alias="and",
+        max_length=100,
+        description="Filters that must all match. Each may be a compound one level down.",
+    )
+    or_: Optional[List[NestedFilter]] = Field(
+        None,
+        alias="or",
+        max_length=100,
+        description=(
+            "Filters of which at least one must match. Each may be a compound one level down."
+        ),
+    )
 
 
 class Sort(PackModel):
@@ -618,6 +690,50 @@ class StatusConfig(PackModel):
     """
 
     options: Optional[List[StatusOption]] = Field(
+        None, max_length=100, description="The available options."
+    )
+
+
+class NewSelectOption(PackModel):
+    """An option of a column being created, which has no ID until Notion gives it one.
+
+    API Reference: https://developers.notion.com/reference/property-object#select
+    """
+
+    name: str = Field(..., description="The name of the option, as it appears in Notion.")
+    color: Optional[SelectColor] = Field(None, description="The color of the option.")
+    description: Optional[str] = Field(None, description="The description of the option.")
+
+
+class NewStatusOption(NewSelectOption):
+    """An option of a status column being created.
+
+    API Reference: https://developers.notion.com/reference/property-object#status
+    """
+
+    group: Optional[Literal["To-do", "In progress", "Complete"]] = Field(
+        None, description="Which of the three status groups this option belongs to."
+    )
+
+
+class NewSelectConfig(PackModel):
+    """The options of a select or multi-select column being created.
+
+    API Reference: https://developers.notion.com/reference/property-object#select
+    """
+
+    options: Optional[List[NewSelectOption]] = Field(
+        None, max_length=100, description="The available options."
+    )
+
+
+class NewStatusConfig(PackModel):
+    """The options of a status column being created.
+
+    API Reference: https://developers.notion.com/reference/property-object#status
+    """
+
+    options: Optional[List[NewStatusOption]] = Field(
         None, max_length=100, description="The available options."
     )
 
@@ -705,17 +821,32 @@ class RollupConfig(PackModel):
     API Reference: https://developers.notion.com/reference/property-object#rollup
     """
 
-    function: str = Field(
-        ...,
-        description=(
-            "How the gathered values are aggregated: `count`, `count_values`, "
-            "`empty`, `not_empty`, `unique`, `show_unique`, `percent_empty`, "
-            "`percent_not_empty`, `sum`, `average`, `median`, `min`, `max`, "
-            "`range`, `earliest_date`, `latest_date`, `date_range`, `checked`, "
-            "`unchecked`, `percent_checked`, `percent_unchecked`, "
-            "`count_per_group`, `percent_per_group` or `show_original`."
-        ),
-    )
+    function: Literal[
+        "count",
+        "count_values",
+        "empty",
+        "not_empty",
+        "unique",
+        "show_unique",
+        "percent_empty",
+        "percent_not_empty",
+        "sum",
+        "average",
+        "median",
+        "min",
+        "max",
+        "range",
+        "earliest_date",
+        "latest_date",
+        "date_range",
+        "checked",
+        "unchecked",
+        "percent_checked",
+        "percent_unchecked",
+        "count_per_group",
+        "percent_per_group",
+        "show_original",
+    ] = Field(..., description="How the gathered values are aggregated.")
     relation_property_name: Optional[str] = Field(
         None, description="The name of the relation column to follow."
     )
@@ -760,7 +891,36 @@ class PropertyConfiguration(PackModel):
     API Reference: https://developers.notion.com/reference/property-object
     """
 
-    type: Optional[str] = Field(
+    type: Optional[
+        Literal[
+            "number",
+            "formula",
+            "select",
+            "multi_select",
+            "status",
+            "relation",
+            "rollup",
+            "unique_id",
+            "title",
+            "rich_text",
+            "url",
+            "people",
+            "files",
+            "email",
+            "phone_number",
+            "date",
+            "checkbox",
+            "created_by",
+            "created_time",
+            "last_edited_by",
+            "last_edited_time",
+            "button",
+            "location",
+            "verification",
+            "last_visited_time",
+            "place",
+        ]
+    ] = Field(
         None,
         description=(
             "The type of the column. Returned on a read; on a write Notion infers "
@@ -782,9 +942,9 @@ class PropertyConfiguration(PackModel):
         None, description="A text column. Send an empty object."
     )
     number: Optional[NumberConfig] = Field(None, description="A number column.")
-    select: Optional[SelectConfig] = Field(None, description="A single-choice column.")
-    multi_select: Optional[SelectConfig] = Field(None, description="A multiple-choice column.")
-    status: Optional[StatusConfig] = Field(
+    select: Optional[NewSelectConfig] = Field(None, description="A single-choice column.")
+    multi_select: Optional[NewSelectConfig] = Field(None, description="A multiple-choice column.")
+    status: Optional[NewStatusConfig] = Field(
         None, description="A status column, whose options belong to three groups."
     )
     date: Optional[EmptyConfig] = Field(None, description="A date column. Send an empty object.")
@@ -854,6 +1014,66 @@ class PropertyUpdate(PropertyConfiguration):
     """
 
     name: Optional[str] = Field(None, description="The new name of the property.")
+    type: Optional[
+        Literal[
+            "number",
+            "formula",
+            "select",
+            "multi_select",
+            "status",
+            "relation",
+            "rollup",
+            "unique_id",
+            "title",
+            "rich_text",
+            "url",
+            "people",
+            "files",
+            "email",
+            "phone_number",
+            "date",
+            "checkbox",
+            "created_by",
+            "created_time",
+            "last_edited_by",
+            "last_edited_time",
+            "place",
+        ]
+    ] = Field(None, description="The type of the column. Notion infers it from the field set.")
+
+    # An existing column's options are kept by `id` or `name`, so an update takes
+    # the options that may carry one.
+    select: Optional[SelectConfig] = Field(None, description="A single-choice column.")
+    multi_select: Optional[SelectConfig] = Field(None, description="A multiple-choice column.")
+    status: Optional[StatusConfig] = Field(
+        None, description="A status column, whose options belong to three groups."
+    )
+
+    # Not in Notion's spec for an update. Button and verification schemas are
+    # response-only ("The API ignores `button` settings in schema writes"), and
+    # Notion's property reference has no location or last-visited-time type.
+    # Hidden rather than removed: pydantic keeps an inherited field, so a mode is
+    # how this endpoint says it does not take one.
+    button: Annotated[
+        Optional[EmptyConfig],
+        Field(None, description="Not accepted when updating a data source."),
+        Mode("disabled"),
+    ]
+    verification: Annotated[
+        Optional[EmptyConfig],
+        Field(None, description="Not accepted when updating a data source."),
+        Mode("disabled"),
+    ]
+    location: Annotated[
+        Optional[EmptyConfig],
+        Field(None, description="Not accepted when updating a data source."),
+        Mode("disabled"),
+    ]
+    last_visited_time: Annotated[
+        Optional[EmptyConfig],
+        Field(None, description="Not accepted when updating a data source."),
+        Mode("disabled"),
+    ]
 
     @model_validator(mode="after")
     def _one_type(self):

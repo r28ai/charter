@@ -21,14 +21,14 @@ result = asyncio.run(notion.blocks_update.ainvoke({"blockId": ..., "body": ...})
 </Note>
 
 <Warning>
-  This tool's JSON schema is 50 KB, because it models the whole resource this endpoint writes.
+  This tool's JSON schema is 25 KB, because it models the whole resource this endpoint writes.
   That is more context than most tasks. Narrow it at the call site
   with [`Tool.derived`](/reference/tool#tool-derived):
 
   ```python
   narrowed = notion.blocks_update.derived(
       name="blocks_update_narrowed",
-      drop={"body.numbered_list_item", "body.heading_4", "body.heading_3"},
+      drop={"body.paragraph", "body.callout", "body.file"},
   )
   ```
 

@@ -327,6 +327,25 @@ class PartialUser(PackModel):
     id: str = Field(..., description="The ID of the user.")
 
 
+class CustomEmojiData(PackModel):
+    """A workspace's own uploaded emoji.
+
+    API Reference: https://developers.notion.com/reference/emoji-object
+    """
+
+    id: str = Field(..., description="The ID of the custom emoji.")
+    name: Annotated[
+        Optional[str],
+        Field(None, description="The name of the custom emoji, without colons."),
+        Mode("response_only"),
+    ]
+    url: Annotated[
+        Optional[str],
+        Field(None, description="The URL of the custom emoji image."),
+        Mode("response_only"),
+    ]
+
+
 class Mention(PackModel):
     """An inline reference to something else in the workspace.
 
@@ -334,13 +353,20 @@ class Mention(PackModel):
     """
 
     type: Optional[
-        Literal["user", "page", "database", "date", "link_preview", "template_mention"]
+        Literal["user", "page", "database", "date", "template_mention", "custom_emoji"]
     ] = Field(None, description="The type of the inline mention.")
     user: Optional[PartialUser] = Field(None, description="The mentioned user.")
     page: Optional[PageRef] = Field(None, description="The mentioned page.")
     database: Optional[DatabaseRef] = Field(None, description="The mentioned database.")
     date: Optional[DateValue] = Field(None, description="The mentioned date.")
-    link_preview: Optional[LinkPreviewRef] = Field(None, description="The mentioned link preview.")
+    # Returned when a user shares a link as a preview; Notion's request schema has
+    # no way to create one.
+    link_preview: Annotated[
+        Optional[LinkPreviewRef],
+        Field(None, description="The mentioned link preview."),
+        Mode("response_only"),
+    ]
+    custom_emoji: Optional[CustomEmojiData] = Field(None, description="The mentioned custom emoji.")
     template_mention: Optional[TemplateMention] = Field(
         None, description="The template placeholder being mentioned."
     )
@@ -350,7 +376,15 @@ class Mention(PackModel):
         return exactly_one_of(
             self,
             "type",
-            ("user", "page", "database", "date", "link_preview", "template_mention"),
+            (
+                "user",
+                "page",
+                "database",
+                "date",
+                "link_preview",
+                "template_mention",
+                "custom_emoji",
+            ),
         )
 
 
@@ -501,25 +535,6 @@ class FileObject(PackModel):
         return exactly_one_of(self, "type", ("external", "file_upload", "file"))
 
 
-class CustomEmojiData(PackModel):
-    """A workspace's own uploaded emoji.
-
-    API Reference: https://developers.notion.com/reference/emoji-object
-    """
-
-    id: str = Field(..., description="The ID of the custom emoji.")
-    name: Annotated[
-        Optional[str],
-        Field(None, description="The name of the custom emoji, without colons."),
-        Mode("response_only"),
-    ]
-    url: Annotated[
-        Optional[str],
-        Field(None, description="The URL of the custom emoji image."),
-        Mode("response_only"),
-    ]
-
-
 class NotionIconData(PackModel):
     """One of Notion's own built-in icons.
 
@@ -527,7 +542,20 @@ class NotionIconData(PackModel):
     """
 
     name: str = Field(..., description="The name of the built-in Notion icon.")
-    color: Optional[str] = Field(None, description="The color applied to the icon.")
+    color: Optional[
+        Literal[
+            "gray",
+            "lightgray",
+            "brown",
+            "yellow",
+            "orange",
+            "green",
+            "blue",
+            "purple",
+            "pink",
+            "red",
+        ]
+    ] = Field(None, description="The color applied to the icon.")
 
 
 class Icon(PackModel):
@@ -676,6 +704,107 @@ class Parent(PackModel):
         return self
 
 
+def _one_parent_of(model: Any, names: tuple, needed: str) -> Any:
+    """Exactly one of ``names`` is set, and ``type``, when given, names it."""
+    present = [name for name in names if getattr(model, name, None) is not None]
+    if not present:
+        raise ValueError(f"a parent needs one of {needed}")
+    return exactly_one_of(model, "type", names)
+
+
+class PageParent(PackModel):
+    """Where a new page is created.
+
+    Not the parent a read returns, which can also be a block or an agent: a page
+    is created under a page, as a row of a data source, or, for a public
+    connection, at the top of the workspace.
+
+    API Reference: https://developers.notion.com/reference/post-page
+    """
+
+    type: Optional[Literal["page_id", "data_source_id", "database_id", "workspace"]] = Field(
+        None, description="The type of the parent."
+    )
+    page_id: Optional[str] = Field(None, description="The ID of the parent page.")
+    data_source_id: Optional[str] = Field(
+        None,
+        description=(
+            "The ID of the data source the page becomes a row of. This is the parent a "
+            "page in a database takes."
+        ),
+    )
+    database_id: Optional[str] = Field(
+        None,
+        description=(
+            "The pre-2025-09-03 spelling of a database parent: prefer `data_source_id`, "
+            "which names the table the page is a row of."
+        ),
+    )
+    workspace: Optional[Literal[True]] = Field(
+        None,
+        description=(
+            "True to create a private page at the top of the workspace. Public "
+            "connections and personal access tokens only."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _one_parent(self):
+        return _one_parent_of(
+            self,
+            ("page_id", "data_source_id", "database_id", "workspace"),
+            "`page_id`, `data_source_id`, or `workspace`",
+        )
+
+
+class MoveParent(PackModel):
+    """Where a page is moved to: another page, or a data source.
+
+    API Reference: https://developers.notion.com/reference/move-page
+    """
+
+    type: Optional[Literal["page_id", "data_source_id"]] = Field(
+        None, description="The type of the parent."
+    )
+    page_id: Optional[str] = Field(
+        None,
+        description=(
+            "The ID of the page to move it under. It must be a regular page, not a "
+            "database or any other kind of block."
+        ),
+    )
+    data_source_id: Optional[str] = Field(
+        None, description="The ID of the data source to move it into, as a row."
+    )
+
+    @model_validator(mode="after")
+    def _one_parent(self):
+        return _one_parent_of(self, ("page_id", "data_source_id"), "`page_id` or `data_source_id`")
+
+
+class CommentParent(PackModel):
+    """What a new discussion is attached to: a page, or one block of it.
+
+    API Reference: https://developers.notion.com/reference/create-a-comment
+    """
+
+    type: Optional[Literal["page_id", "block_id"]] = Field(
+        None, description="The type of the parent."
+    )
+    page_id: Optional[str] = Field(None, description="The ID of the page to comment on.")
+    block_id: Optional[str] = Field(
+        None,
+        description=(
+            "The ID of the block to attach the comment to, such as a paragraph, "
+            "heading or to-do item."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _one_parent(self):
+        return _one_parent_of(self, ("page_id", "block_id"), "`page_id` or `block_id`")
+
+
 # -----------------------------------------------------
 # Pagination
 # -----------------------------------------------------
@@ -732,16 +861,16 @@ class AfterBlockRef(PackModel):
 
 
 class Position(PackModel):
-    """Where new blocks are placed among a parent's existing children.
+    """Where a new page is placed among its parent page's content.
 
-    Replaces the ``after`` parameter, which earlier API versions took on block
-    append. Absent, new content is appended to the end.
+    A page's own spelling: block append places its blocks at ``start`` and ``end``
+    (``AppendPosition``), a new page at ``page_start`` and ``page_end``.
 
-    API Reference: https://developers.notion.com/reference/patch-block-children
+    API Reference: https://developers.notion.com/reference/post-page
     """
 
-    type: Optional[Literal["after_block", "page_start", "page_end"]] = Field(
-        None, description="Where to insert the new content."
+    type: Literal["after_block", "page_start", "page_end"] = Field(
+        ..., description="Where to insert the new content."
     )
     after_block: Optional[AfterBlockRef] = Field(
         None,
@@ -752,7 +881,7 @@ class Position(PackModel):
     def _placed(self):
         if self.type == "after_block" and self.after_block is None:
             raise ValueError("type='after_block' needs `after_block` naming the block to follow")
-        if self.after_block is not None and self.type not in (None, "after_block"):
+        if self.after_block is not None and self.type != "after_block":
             raise ValueError(f"`after_block` is not read when type is {self.type!r}")
         return self
 
@@ -789,3 +918,21 @@ class Template(PackModel):
         if self.template_id is not None and self.type != "template_id":
             raise ValueError(f"`template_id` is not read when type is {self.type!r}")
         return self
+
+
+class UpdateTemplate(Template):
+    """The template applied to an existing page.
+
+    An update takes a template or the parent's default, not `none`: leaving the
+    page as it is means leaving `template` out.
+
+    API Reference: https://developers.notion.com/reference/patch-page
+    """
+
+    type: Literal["default", "template_id"] = Field(
+        ...,
+        description=(
+            "Which template to apply: `default` for the parent database's default "
+            "template, or `template_id` for a specific one."
+        ),
+    )

@@ -18,7 +18,7 @@ from typing import Annotated, Dict, List, Literal, Optional
 
 from pydantic import Field, model_validator
 
-from charter.packs.notion.types.common import Cover, Icon, RichText
+from charter.packs.notion.types.common import Cover, Icon, RichText, exactly_one_of
 from charter.packs.notion.types.data_sources.models import PropertyConfiguration
 from charter.types import Body, ConflictsWith, Path
 from charter.types.model import PackModel
@@ -40,7 +40,7 @@ class DatabaseParent(PackModel):
     API Reference: https://developers.notion.com/reference/create-a-database
     """
 
-    type: Optional[Literal["page_id", "workspace"]] = Field(None, description="The type of parent.")
+    type: Literal["page_id", "workspace"] = Field(..., description="The type of parent.")
     page_id: Optional[str] = Field(None, description="The ID of the parent page.")
     workspace: Optional[Literal[True]] = Field(
         None,
@@ -51,7 +51,7 @@ class DatabaseParent(PackModel):
     def _one_parent(self):
         if (self.page_id is None) == (self.workspace is None):
             raise ValueError("a database parent is exactly one of `page_id` or `workspace`")
-        return self
+        return exactly_one_of(self, "type", ("page_id", "workspace"))
 
 
 class InitialDataSource(PackModel):

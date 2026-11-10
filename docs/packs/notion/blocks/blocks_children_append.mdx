@@ -21,7 +21,7 @@ result = asyncio.run(notion.blocks_children_append.ainvoke({"blockId": ..., "bod
 </Note>
 
 <Warning>
-  This tool's JSON schema is 53 KB, because `body.children` carries 45 kinds of edit behind one method.
+  This tool's JSON schema is 56 KB, because `body.children` carries 45 kinds of edit behind one method.
   That is more context than most tasks. Narrow it at the call site
   with [`Tool.derived`](/reference/tool#tool-derived):
 

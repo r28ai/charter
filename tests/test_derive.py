@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 import httpx
 import pytest
 import respx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from charter import PathCost, Tool, format_path_costs, pass_through, report_key
 from charter.discovery import schema_tokens
@@ -522,12 +522,12 @@ def test_drilling_into_a_recursive_field_lists_what_the_root_walk_lists():
     root walk is the definition — what ``under`` returns has to be the slice of
     it that starts there.
     """
-    from charter.packs import gmail, notion
+    from charter.packs import gmail
 
-    for tool, prefix in (
-        (notion.data_sources_query, "body.filter.and_"),
-        (gmail.messages_send, "body.payload.parts"),
-    ):
+    # Found on Notion's query filter, whose `and_` was a list of filters. That filter
+    # is three tiers now, as Notion's two-level limit has it, so it is no longer its
+    # own parent; a Gmail message part, which holds parts, still is.
+    for tool, prefix in ((gmail.messages_send, "body.payload.parts"),):
         deep = [p for p in tool.paths("", depth=8) if p.startswith(f"{prefix}.")]
         assert tool.paths(prefix) == [p[len(prefix) + 1 :] for p in deep], (
             f"{tool.name}: paths({prefix!r}) disagrees with the root walk"
@@ -589,37 +589,37 @@ def test_keep_still_prunes_below_a_field_that_is_its_own_ancestor():
     listing started applying the cycle guard from the root, the sibling lookup
     inherited it and answered "no siblings" under any model that is its own
     ancestor. `keep` then pruned nothing and handed back the whole tool, silently
-    granting everything the deployer had just asked to remove:
-    `keep={"body.filter.and_.checkbox"}` on `data_sources_query` went from a
-    3,383-byte projection to the full 21,849-byte tool.
+    granting everything the deployer had just asked to remove: found on Notion's
+    query filter, which was its own parent until it took Notion's two-level limit,
+    where `keep={"body.filter.and_.checkbox"}` went from a 3,383-byte projection to
+    the full 21,849-byte tool. A Gmail message part, which holds parts, is the case
+    now.
 
     A projection may only ever remove, and one that quietly removes nothing is
     the failure this module exists to prevent. The two questions are answered
     separately now: `paths()` lists, `_siblings` reads the parent's fields.
     """
-    from charter.packs import notion
+    from charter.packs import gmail
 
-    tool = notion.data_sources_query
-    plain = tool.derived(name="plain", keep={"body.filter.checkbox"})
-    cyclic = tool.derived(name="cyclic", keep={"body.filter.and_.checkbox"})
+    tool = gmail.messages_send
+    plain = tool.derived(name="plain", keep={"body.payload.mimeType"})
+    cyclic = tool.derived(name="cyclic", keep={"body.payload.parts.mimeType"})
 
-    # The same 26 siblings are pruned either way: `and_` is that same filter.
-    assert len(plain._prune) == len(cyclic._prune) == 26
-    assert "body.filter.and_.checkbox" not in cyclic._prune
+    # Five siblings are pruned either way: `parts` holds that same message part.
+    assert len(plain._prune) == len(cyclic._prune) == 5
+    assert "body.payload.parts.filename" in cyclic._prune
+    assert "body.payload.parts.mimeType" not in cyclic._prune
 
     # And the enforcement is real, not just recorded: a dropped sibling is gone
     # from the view the model fills in, so reaching for it fails validation
     # before a request is built.
-    for narrowed in (plain, cyclic):
-        assert (
-            len(json.dumps(narrowed.to_json_schema())) < len(json.dumps(tool.to_json_schema()))
-            or narrowed._prune
-        ), "the projection removed nothing"
-        with pytest.raises(ToolValidationError):
-            narrowed.invoke({"data_source_id": "d", "filter": {"phone_number": {}}})
+    with pytest.raises(ValidationError, match="filename"):
+        plain.llm_schema().model_validate({"body": {"payload": {"filename": "x"}}})
+    with pytest.raises(ValidationError, match="filename"):
+        cyclic.llm_schema().model_validate({"body": {"payload": {"parts": [{"filename": "x"}]}}})
 
     # The listing, meanwhile, stays consistent with the root walk.
-    assert tool.paths("body.filter.and_") == []
+    assert tool.paths("body.payload.parts") == []
 
 
 def test_siblings_reads_the_parent_rather_than_walking_the_schema():

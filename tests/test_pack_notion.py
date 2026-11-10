@@ -714,3 +714,99 @@ def test_every_field_resolved_and_knows_where_it_goes():
 
     assert not unresolved, f"annotations that never resolved: {unresolved}"
     assert not unplaced, f"top-level fields with no Path/Query/Body marker: {unplaced}"
+
+
+# -----------------------------------------------------
+# What Notion's spec accepts where the pack once offered more
+# -----------------------------------------------------
+
+_PARA = {"paragraph": {"rich_text": [{"text": {"content": "x"}}]}}
+_ROW = {"table_row": {"cells": [[{"text": {"content": "a"}}]]}}
+_LEAF = {"property": "Done", "checkbox": {"equals": True}}
+
+
+def _accepts(tool, args) -> bool:
+    try:
+        tool.llm_schema().model_validate(args)
+    except ValidationError:
+        return False
+    return True
+
+
+@pytest.mark.parametrize(
+    "block, accepted",
+    [
+        ({"table": {"table_width": 1, "children": [_PARA]}}, False),
+        ({"table": {"table_width": 1, "children": [_ROW]}}, True),
+        ({"tab": {"children": [{"divider": {}}]}}, False),
+        ({"tab": {"children": [_PARA]}}, True),
+        ({"column_list": {"children": [{"column": {"children": [_PARA]}}]}}, False),
+        (
+            {"column_list": {"children": [{"column": {"children": [_PARA]}}] * 2}},
+            True,
+        ),
+    ],
+)
+def test_a_container_holds_only_the_kind_of_block_notion_puts_in_it(block, accepted):
+    """A table holds rows, a tab paragraphs, a column list two or more columns.
+    Typed as any block, each said so only in its description, and a table of
+    paragraphs reached Notion as a 400."""
+    args = {"block_id": "b1", "body": {"children": [block]}}
+    assert _accepts(notion.blocks_children_append, args) is accepted
+
+
+@pytest.mark.parametrize(
+    "body, accepted",
+    [
+        ({"paragraph": {"rich_text": [], "children": [_PARA]}}, False),
+        ({"table": {"table_width": 3}}, False),
+        ({"paragraph": {"color": "red"}}, True),
+        ({"in_trash": True}, True),
+    ],
+)
+def test_an_update_takes_only_what_notion_updates(body, accepted):
+    """Children and a table's width cannot be updated, and a field not sent is kept,
+    so changing a colour does not mean resending the text."""
+    assert _accepts(notion.blocks_update, {"block_id": "b1", "body": body}) is accepted
+
+
+@pytest.mark.parametrize("where, accepted", [("start", True), ("end", True), ("page_start", False)])
+def test_appended_blocks_are_placed_in_append_s_own_words(where, accepted):
+    args = {"block_id": "b1", "body": {"children": [_PARA], "position": {"type": where}}}
+    assert _accepts(notion.blocks_children_append, args) is accepted
+
+
+@pytest.mark.parametrize(
+    "tool, args",
+    [
+        (notion.pages_create, {"body": {"parent": {"block_id": "x"}, "markdown": "hi"}}),
+        (notion.pages_move, {"page_id": "p1", "body": {"parent": {"database_id": "x"}}}),
+        (notion.comments_create, {"body": {"parent": {"database_id": "x"}, "markdown": "hi"}}),
+        (
+            notion.data_sources_create,
+            {"body": {"parent": {"page_id": "x"}, "properties": {"Name": {"title": {}}}}},
+        ),
+    ],
+)
+def test_each_call_takes_only_the_parents_notion_accepts_for_it(tool, args):
+    """One `Parent` listed every parent a read can return, so a page could be
+    offered a block as its parent and a comment a database."""
+    assert not _accepts(tool, args)
+
+
+def test_a_filter_nests_two_levels_and_no_deeper():
+    query = notion.data_sources_query
+    two = {"and": [{"or": [_LEAF]}]}
+    three = {"and": [{"or": [{"and": [_LEAF]}]}]}
+    assert _accepts(query, {"data_source_id": "d1", "body": {"filter": two}})
+    assert not _accepts(query, {"data_source_id": "d1", "body": {"filter": three}})
+
+
+def test_a_mention_can_be_a_custom_emoji_but_not_a_link_preview():
+    def caption(mention):
+        audio = {"external": {"url": "https://x.test/a.mp3"}, "caption": [{"mention": mention}]}
+        return {"block_id": "b1", "body": {"children": [{"audio": audio}]}}
+
+    append = notion.blocks_children_append
+    assert _accepts(append, caption({"custom_emoji": {"id": "e1"}}))
+    assert not _accepts(append, caption({"link_preview": {"url": "https://x.test"}}))

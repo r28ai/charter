@@ -17,10 +17,12 @@ from charter.packs.notion.types.blocks.models import Block
 from charter.packs.notion.types.common import (
     Cover,
     Icon,
+    MoveParent,
+    PageParent,
     PageWriteNotifications,
-    Parent,
     Position,
     Template,
+    UpdateTemplate,
     exactly_one_of,
 )
 from charter.packs.notion.types.pages.models import PagePropertyValue
@@ -55,7 +57,7 @@ class PageCreateBody(PackModel):
     API Reference: https://developers.notion.com/reference/post-page
     """
 
-    parent: Parent = Field(
+    parent: PageParent = Field(
         ...,
         description=(
             "Where the page is created: `page_id` for a subpage, or "
@@ -229,7 +231,7 @@ class PageUpdateBody(PackModel):
             "not block writes through the API."
         ),
     )
-    template: Optional[Template] = Field(None, description="A template to apply to the page.")
+    template: Optional[UpdateTemplate] = Field(None, description="A template to apply to the page.")
     erase_content: Optional[bool] = Field(
         None, description="Whether to delete every block on the page."
     )
@@ -274,7 +276,7 @@ class PageMoveBody(PackModel):
     API Reference: https://developers.notion.com/reference/move-page
     """
 
-    parent: Parent = Field(..., description="Where to move the page to.")
+    parent: MoveParent = Field(..., description="Where to move the page to.")
 
 
 class PagesMoveRequest(PackModel):
@@ -371,6 +373,13 @@ class ContentUpdate(PackModel):
         ),
     )
     new_str: str = Field(..., description="What to put in its place.")
+    replace_all_matches: Optional[bool] = Field(
+        None,
+        description=(
+            "If true, replaces all occurrences of old_str. If false (default), the "
+            "operation fails if there are multiple matches."
+        ),
+    )
 
 
 class UpdateContentOp(PackModel):
@@ -476,9 +485,18 @@ class PageMarkdownUpdateBody(PackModel):
     API Reference: https://developers.notion.com/reference/update-page-markdown
     """
 
-    type: Optional[
-        Literal["update_content", "replace_content", "insert_content", "replace_content_range"]
-    ] = Field(None, description="Which operation to perform.")
+    type: Literal[
+        "update_content", "replace_content", "insert_content", "replace_content_range"
+    ] = Field(..., description="Which operation to perform, named again by its field.")
+    markdown_version: Optional[Literal["v1", "v2"]] = Field(
+        None,
+        description=(
+            "The Markdown syntax to use. `v2` is Notion-flavored Markdown and is "
+            "recommended. `v1` is enhanced markdown. It's deprecated. It's the default on "
+            "current Notion-Versions. The next Notion-Version rejects `v1` with a `400` "
+            "`validation_error`."
+        ),
+    )
     update_content: Optional[UpdateContentOp] = Field(
         None, description="Edit parts of the page by search and replace."
     )

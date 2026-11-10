@@ -11,11 +11,37 @@ from __future__ import annotations
 
 from typing import Annotated, List, Literal, Optional
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
-from charter.packs.notion.types.blocks.models import Block, BlockColumnListContent
-from charter.packs.notion.types.common import PageWriteNotifications, PaginatedQuery, Position
-from charter.types import Body, Mode, Path
+from charter.execution.schema import partial_of
+from charter.packs.notion.types.blocks.models import (
+    Block,
+    BookmarkContent,
+    CalloutContent,
+    CodeContent,
+    ColumnContent,
+    EmptyContent,
+    EquationBlockContent,
+    HeadingContent,
+    LinkToPageContent,
+    ParagraphContent,
+    SyncedBlockContent,
+    TableOfContentsContent,
+    TableRowContent,
+    TemplateContent,
+    TextBlockContent,
+    ToDoContent,
+)
+from charter.packs.notion.types.common import (
+    AfterBlockRef,
+    ExternalFileData,
+    FileUploadRef,
+    PageWriteNotifications,
+    PaginatedQuery,
+    RichText,
+    exactly_one_of,
+)
+from charter.types import Body, Path
 from charter.types.model import PackModel
 
 __all__ = [
@@ -41,41 +67,209 @@ class BlocksRetrieveRequest(PackModel):
     block_id: Annotated[str, Field(..., description=BLOCK_ID), Path()]
 
 
-class BlockUpdateBody(Block):
-    """The body of an update-block request.
+# What an update takes, per kind, is what Notion's spec gives `PATCH /blocks/{id}`.
+# It is not the create shape: no `children` (Notion: "A block's children CANNOT be
+# directly updated with this endpoint"), no `table_width` ("Calls to the Update
+# block endpoint to update `table_width` fail"), and rich text optional where the
+# spec leaves it so, since a field that is not sent keeps its value. Derived with
+# `partial_of` where only the requiredness differs, so the descriptions keep one
+# home.
+ParagraphUpdate = partial_of(ParagraphContent, name="ParagraphUpdate")
+ToDoUpdate = partial_of(ToDoContent, name="ToDoUpdate")
+CalloutUpdate = partial_of(CalloutContent, name="CalloutUpdate")
+CodeUpdate = partial_of(CodeContent, name="CodeUpdate")
+BookmarkUpdate = partial_of(BookmarkContent, name="BookmarkUpdate")
 
-    A block's own content fields, all optional. The type cannot be changed:
-    send the field matching the block's existing type. Whatever is sent replaces
-    the whole value — sending `rich_text` replaces the entire array rather than
-    appending to it — and children are not editable here.
+
+class MediaUpdate(PackModel):
+    """New content for an image, a video, an audio clip or a PDF.
 
     API Reference: https://developers.notion.com/reference/update-a-block
     """
 
+    external: Optional[ExternalFileData] = Field(
+        None, description="A file hosted elsewhere, referenced by URL."
+    )
+    file_upload: Optional[FileUploadRef] = Field(
+        None, description="A completed file upload to attach, referenced by its ID."
+    )
+    caption: Optional[List[RichText]] = Field(
+        None, max_length=100, description="The caption shown beneath the media."
+    )
+
+    @model_validator(mode="after")
+    def _one_source(self):
+        if self.external is not None and self.file_upload is not None:
+            raise ValueError("a file comes from `external` or `file_upload`, not both")
+        return self
+
+
+class FileUpdate(MediaUpdate):
+    """New content for a file attachment.
+
+    API Reference: https://developers.notion.com/reference/update-a-block
+    """
+
+    name: Optional[str] = Field(
+        None, max_length=100, description="The name of the file, as shown in Notion."
+    )
+
+
+class EmbedUpdate(PackModel):
+    """New content for an embed.
+
+    API Reference: https://developers.notion.com/reference/update-a-block
+    """
+
+    url: Optional[str] = Field(None, description="The link to the embedded content.")
+    file_upload: Optional[FileUploadRef] = Field(
+        None,
+        description=(
+            "A completed file upload to embed. An uploaded `.html` file becomes an HTML embed."
+        ),
+    )
+    caption: Optional[List[RichText]] = Field(
+        None, max_length=100, description="The caption shown with the embed."
+    )
+
+    @model_validator(mode="after")
+    def _one_source(self):
+        if self.url is not None and self.file_upload is not None:
+            raise ValueError("an embed takes `url` or `file_upload`, not both")
+        return self
+
+
+class TableUpdate(PackModel):
+    """New settings for a table. Its width is fixed when it is created.
+
+    API Reference: https://developers.notion.com/reference/update-a-block
+    """
+
+    has_column_header: Optional[bool] = Field(
+        None, description="Whether the first row is styled as a header."
+    )
+    has_row_header: Optional[bool] = Field(
+        None, description="Whether the first column is styled as a header."
+    )
+
+
+_UPDATABLE = (
+    "paragraph",
+    "heading_1",
+    "heading_2",
+    "heading_3",
+    "heading_4",
+    "bulleted_list_item",
+    "numbered_list_item",
+    "quote",
+    "toggle",
+    "to_do",
+    "callout",
+    "code",
+    "template",
+    "synced_block",
+    "equation",
+    "bookmark",
+    "embed",
+    "image",
+    "video",
+    "audio",
+    "pdf",
+    "file",
+    "divider",
+    "breadcrumb",
+    "tab",
+    "table_of_contents",
+    "table",
+    "table_row",
+    "column",
+    "link_to_page",
+)
+
+
+class BlockUpdateBody(PackModel):
+    """The body of an update-block request.
+
+    A block's own content, under the field named for its type. The type cannot be
+    changed: send the field matching the block's existing type. Whatever is sent
+    replaces that value — sending `rich_text` replaces the entire array rather than
+    appending to it — and what is not sent is kept. Children are not editable
+    here: append to the block instead.
+
+    API Reference: https://developers.notion.com/reference/update-a-block
+    """
+
+    type: Optional[Literal[_UPDATABLE]] = Field(  # type: ignore[valid-type]
+        None, description="The block's type. Notion infers it from the content field sent."
+    )
     in_trash: Optional[bool] = Field(
         None,
         description="Whether the block is in the trash. False restores it.",
     )
+    paragraph: Optional[ParagraphUpdate] = Field(  # type: ignore[valid-type]
+        None, description="A paragraph of text."
+    )
+    heading_1: Optional[HeadingContent] = Field(None, description="A top-level heading.")
+    heading_2: Optional[HeadingContent] = Field(None, description="A second-level heading.")
+    heading_3: Optional[HeadingContent] = Field(None, description="A third-level heading.")
+    heading_4: Optional[HeadingContent] = Field(None, description="A fourth-level heading.")
+    bulleted_list_item: Optional[TextBlockContent] = Field(
+        None, description="A bulleted list item."
+    )
+    numbered_list_item: Optional[TextBlockContent] = Field(
+        None, description="A numbered list item."
+    )
+    quote: Optional[TextBlockContent] = Field(None, description="A quotation.")
+    toggle: Optional[TextBlockContent] = Field(
+        None, description="A toggle, which collapses the blocks beneath it."
+    )
+    to_do: Optional[ToDoUpdate] = Field(  # type: ignore[valid-type]
+        None, description="A checklist item."
+    )
+    callout: Optional[CalloutUpdate] = Field(  # type: ignore[valid-type]
+        None, description="A callout — text in a tinted box with an icon."
+    )
+    code: Optional[CodeUpdate] = Field(  # type: ignore[valid-type]
+        None, description="A block of code."
+    )
+    template: Optional[TemplateContent] = Field(
+        None, description="A template button. Deprecated by Notion."
+    )
+    synced_block: Optional[SyncedBlockContent] = Field(
+        None, description="Content mirrored between two places."
+    )
+    equation: Optional[EquationBlockContent] = Field(
+        None, description="A standalone LaTeX equation."
+    )
+    bookmark: Optional[BookmarkUpdate] = Field(  # type: ignore[valid-type]
+        None, description="A link rendered as a bookmark card."
+    )
+    embed: Optional[EmbedUpdate] = Field(None, description="Third-party content rendered inline.")
+    image: Optional[MediaUpdate] = Field(None, description="An image.")
+    video: Optional[MediaUpdate] = Field(None, description="A video.")
+    audio: Optional[MediaUpdate] = Field(None, description="An audio clip.")
+    pdf: Optional[MediaUpdate] = Field(None, description="A PDF.")
+    file: Optional[FileUpdate] = Field(None, description="A file attachment.")
+    divider: Optional[EmptyContent] = Field(
+        None, description="A horizontal rule. Send an empty object."
+    )
+    breadcrumb: Optional[EmptyContent] = Field(
+        None, description="The page's ancestry. Send an empty object."
+    )
+    tab: Optional[EmptyContent] = Field(None, description="A set of tabs. Send an empty object.")
+    table_of_contents: Optional[TableOfContentsContent] = Field(
+        None, description="A table of contents built from the page's headings."
+    )
+    table: Optional[TableUpdate] = Field(None, description="A table's header settings.")
+    table_row: Optional[TableRowContent] = Field(None, description="One row of a table.")
+    column: Optional[ColumnContent] = Field(None, description="One column of a column list.")
+    link_to_page: Optional[LinkToPageContent] = Field(
+        None, description="A link to another page, database or comment."
+    )
 
-    # Neither is accepted here, and both are inherited from `Block`. Hidden
-    # rather than removed: pydantic keeps an inherited field whatever you do, so
-    # the honest way to say "not on this endpoint" is a mode.
-    object: Annotated[
-        Optional[Literal["block"]],
-        Field(None, description="Not accepted when updating a block."),
-        Mode("disabled"),
-    ]
-    column_list: Annotated[
-        Optional[BlockColumnListContent],
-        Field(
-            None,
-            description=(
-                "Not accepted when updating a block. Change a column list by "
-                "appending to or deleting its columns."
-            ),
-        ),
-        Mode("disabled"),
-    ]
+    @model_validator(mode="after")
+    def _one_kind(self):
+        return exactly_one_of(self, "type", _UPDATABLE)
 
 
 class BlocksUpdateRequest(PackModel):
@@ -112,6 +306,32 @@ class BlocksChildrenListRequest(PaginatedQuery):
     block_id: Annotated[str, Field(..., description=BLOCK_OR_PAGE_ID), Path()]
 
 
+class AppendPosition(PackModel):
+    """Where appended blocks land among a block's existing children.
+
+    Not a page's position: Notion spells these `start` and `end`, where a new page
+    is placed at `page_start` or `page_end`.
+
+    API Reference: https://developers.notion.com/reference/patch-block-children
+    """
+
+    type: Literal["start", "end", "after_block"] = Field(
+        ..., description="Where to insert the new blocks."
+    )
+    after_block: Optional[AfterBlockRef] = Field(
+        None,
+        description="The existing block to insert after, when `type` is `after_block`.",
+    )
+
+    @model_validator(mode="after")
+    def _placed(self):
+        if self.type == "after_block" and self.after_block is None:
+            raise ValueError("type='after_block' needs `after_block` naming the block to follow")
+        if self.after_block is not None and self.type != "after_block":
+            raise ValueError(f"`after_block` is not read when type is {self.type!r}")
+        return self
+
+
 class BlockChildrenAppendBody(PackModel):
     """The body of an append-children request.
 
@@ -126,7 +346,7 @@ class BlockChildrenAppendBody(PackModel):
             "deep — build deeper trees by appending to the blocks that come back."
         ),
     )
-    position: Optional[Position] = Field(
+    position: Optional[AppendPosition] = Field(
         None,
         description=(
             "Where among the existing children the new blocks land. Appended to the "

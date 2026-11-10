@@ -17,7 +17,7 @@ from typing import Annotated, List, Literal, Optional
 
 from pydantic import Field, model_validator
 
-from charter.packs.notion.types.common import PaginatedQuery, Parent, RichText
+from charter.packs.notion.types.common import CommentParent, PaginatedQuery, RichText
 from charter.types import Body, ConflictsWith, Path, Query
 from charter.types.model import PackModel
 
@@ -30,6 +30,13 @@ __all__ = [
 ]
 
 COMMENT_ID = "The ID of the comment."
+MARKDOWN_VERSION = (
+    "The Markdown syntax to use. `v2` is Notion-flavored Markdown and is "
+    "recommended. `v1` is enhanced markdown. It's deprecated. It's the default on "
+    "current Notion-Versions. The next Notion-Version rejects `v1` with a `400` "
+    "`validation_error`."
+)
+
 MARKDOWN = (
     "The content of the comment as a Markdown string. Comments support inline "
     "formatting only — bold, italic, strikethrough, code, links, inline "
@@ -95,7 +102,7 @@ class CommentCreateBody(PackModel):
     """
 
     parent: Annotated[
-        Optional[Parent],
+        Optional[CommentParent],
         Field(
             None,
             description=("The page or block to comment on, starting a new discussion there."),
@@ -114,6 +121,7 @@ class CommentCreateBody(PackModel):
         ConflictsWith("markdown", reason="Content comes as rich text or as Markdown, not both."),
     ]
     markdown: Optional[str] = Field(None, description=MARKDOWN)
+    markdown_version: Optional[Literal["v1", "v2"]] = Field(None, description=MARKDOWN_VERSION)
     attachments: Optional[List[CommentAttachment]] = Field(
         None, max_length=3, description="Files to attach. At most three."
     )
@@ -179,6 +187,7 @@ class CommentUpdateBody(PackModel):
         ConflictsWith("markdown", reason="Content comes as rich text or as Markdown, not both."),
     ]
     markdown: Optional[str] = Field(None, description=MARKDOWN)
+    markdown_version: Optional[Literal["v1", "v2"]] = Field(None, description=MARKDOWN_VERSION)
 
 
 class CommentsUpdateRequest(PackModel):

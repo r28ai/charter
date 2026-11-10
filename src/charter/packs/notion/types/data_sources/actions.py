@@ -13,7 +13,7 @@ from typing import Annotated, Dict, List, Literal, Optional
 
 from pydantic import Field
 
-from charter.packs.notion.types.common import Icon, PaginatedQuery, Parent, RichText
+from charter.packs.notion.types.common import Icon, PaginatedQuery, RichText
 from charter.packs.notion.types.data_sources.models import (
     Filter,
     PropertyConfiguration,
@@ -35,13 +35,25 @@ DATA_SOURCE_ID = "The ID of the data source."
 TITLE = "The title of the data source, as it appears in Notion."
 
 
+class DataSourceParent(PackModel):
+    """The database a data source belongs to.
+
+    API Reference: https://developers.notion.com/reference/update-a-data-source
+    """
+
+    type: Optional[Literal["database_id"]] = Field(None, description="Always `database_id`.")
+    database_id: str = Field(
+        ..., description="The ID of the parent database, with or without dashes."
+    )
+
+
 class DataSourceCreateBody(PackModel):
     """The body of a create-data-source request.
 
     API Reference: https://developers.notion.com/reference/create-a-data-source
     """
 
-    parent: Parent = Field(
+    parent: DataSourceParent = Field(
         ...,
         description=(
             "The database this data source becomes a table of, as "
@@ -79,18 +91,6 @@ class DataSourcesRetrieveRequest(PackModel):
     """
 
     data_source_id: Annotated[str, Field(..., description=DATA_SOURCE_ID), Path()]
-
-
-class DataSourceParent(PackModel):
-    """The database a data source belongs to.
-
-    API Reference: https://developers.notion.com/reference/update-a-data-source
-    """
-
-    type: Optional[Literal["database_id"]] = Field(None, description="Always `database_id`.")
-    database_id: str = Field(
-        ..., description="The ID of the parent database, with or without dashes."
-    )
 
 
 class DataSourceUpdateBody(PackModel):

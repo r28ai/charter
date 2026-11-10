@@ -19,7 +19,7 @@ API Reference: https://developers.notion.com/reference/page-property-values
 
 from __future__ import annotations
 
-from typing import Annotated, List, Literal, Optional
+from typing import Annotated, List, Literal, Optional, Union
 
 from pydantic import Field, model_validator
 
@@ -130,6 +130,31 @@ class RelationRef(PackModel):
     id: str = Field(..., description="The ID of the related page.")
 
 
+class PartialGroup(PackModel):
+    """A group, referenced by ID, on a people property.
+
+    API Reference: https://developers.notion.com/reference/page-property-values#people
+    """
+
+    object: Literal["group"] = Field(..., description="Always `group`.")
+    id: str = Field(..., description="The ID of the group.")
+    name: Optional[str] = Field(None, description="The group's name.")
+
+
+class PlaceValue(PackModel):
+    """A place on a place property.
+
+    API Reference: https://developers.notion.com/reference/property-object#place
+    """
+
+    lat: float = Field(..., description="The latitude.")
+    lon: float = Field(..., description="The longitude.")
+    name: Optional[str] = Field(None, description="The place's name.")
+    address: Optional[str] = Field(None, description="The place's address.")
+    aws_place_id: Optional[str] = Field(None, description="The place's Amazon Location ID.")
+    google_place_id: Optional[str] = Field(None, description="The place's Google Maps place ID.")
+
+
 class VerificationValue(PackModel):
     """The verification state of a page in a wiki database.
 
@@ -138,11 +163,11 @@ class VerificationValue(PackModel):
     API Reference: https://developers.notion.com/reference/page-property-values#verification
     """
 
-    state: Literal["verified", "unverified", "expired"] = Field(
+    state: Literal["verified", "unverified"] = Field(
         ...,
         description=(
-            "The verification state of the page. `expired` is a state Notion moves a "
-            "page into when its verification lapses; set `verified` or `unverified`."
+            "The verification state of the page. A read can also say `expired`, which "
+            "Notion moves a page into when its verification lapses and which cannot be set."
         ),
     )
     date: Optional[DateValue] = Field(
@@ -266,7 +291,26 @@ class PagePropertyValue(PackModel):
     API Reference: https://developers.notion.com/reference/page-property-values
     """
 
-    type: Optional[str] = Field(
+    type: Optional[
+        Literal[
+            "title",
+            "rich_text",
+            "number",
+            "url",
+            "select",
+            "multi_select",
+            "people",
+            "email",
+            "phone_number",
+            "date",
+            "checkbox",
+            "relation",
+            "files",
+            "status",
+            "place",
+            "verification",
+        ]
+    ] = Field(
         None,
         description=(
             "The type of this property value. Returned on a read; on a write Notion "
@@ -302,8 +346,10 @@ class PagePropertyValue(PackModel):
     date: Optional[DateValue] = Field(
         None, description="A date or date range. Send null to clear it."
     )
-    people: Optional[List[PartialUser]] = Field(
-        None, max_length=100, description="The users assigned to a people property."
+    people: Optional[List[Union[PartialUser, PartialGroup]]] = Field(
+        None,
+        max_length=100,
+        description="The users and groups assigned to a people property.",
     )
     files: Optional[List[FileObject]] = Field(
         None,
@@ -337,6 +383,9 @@ class PagePropertyValue(PackModel):
     )
     verification: Optional[VerificationValue] = Field(
         None, description="The verification state of a page in a wiki database."
+    )
+    place: Optional[PlaceValue] = Field(
+        None, description="A place: coordinates and optional place details. Send null to clear it."
     )
 
     # ---------- computed by Notion ----------

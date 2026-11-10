@@ -7,7 +7,7 @@ description: "Every object and enum the Comments tools accept."
 
 ## Model tree
 
-<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#commentcreatebody">CommentCreateBody</a><div className="tree-children"><div className="tree-node"><a href="#commentattachment">CommentAttachment</a></div><div className="tree-node"><a href="#displayname">DisplayName</a><div className="tree-children"><div className="tree-node"><a href="#customdisplayname">CustomDisplayName</a></div></div></div></div></div><div className="tree-node"><a href="#commentupdatebody">CommentUpdateBody</a></div></div></div>
+<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#commentcreatebody">CommentCreateBody</a><div className="tree-children"><div className="tree-node"><a href="#commentparent">CommentParent</a></div><div className="tree-node"><a href="#commentattachment">CommentAttachment</a></div><div className="tree-node"><a href="#displayname">DisplayName</a><div className="tree-children"><div className="tree-node"><a href="#customdisplayname">CustomDisplayName</a></div></div></div></div></div><div className="tree-node"><a href="#commentupdatebody">CommentUpdateBody</a></div></div></div>
 
 ## CommentCreateBody
 
@@ -17,12 +17,27 @@ The body of a create-comment request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `parent` | [Parent](/packs/notion/pages/objects#parent) | The page or block to comment on, starting a new discussion there. |
+| `parent` | [CommentParent](#commentparent) | The page or block to comment on, starting a new discussion there. |
 | `discussionId` | `string` | The ID of an existing discussion to reply to. |
 | `richText` | [RichText](/packs/notion/pages/objects#richtext)[] | The content of the comment, as rich text. <span className="field-constraints">max 100 items</span> |
 | `markdown` | `string` | The content of the comment as a Markdown string. Comments support inline formatting only — bold, italic, strikethrough, code, links, inline equations and mentions. Fenced code blocks, headings, lists, tables and blockquotes do not become structured blocks. |
+| `markdownVersion` | `"v1" \| "v2"` | The Markdown syntax to use. `v2` is Notion-flavored Markdown and is recommended. `v1` is enhanced markdown. It's deprecated. It's the default on current Notion-Versions. The next Notion-Version rejects `v1` with a `400` `validation_error`. |
 | `attachments` | [CommentAttachment](#commentattachment)[] | Files to attach. At most three. <span className="field-constraints">max 3 items</span> |
 | `displayName` | [DisplayName](#displayname) | Who the comment appears to be from. |
+
+</div>
+
+## CommentParent
+
+What a new discussion is attached to: a page, or one block of it.
+
+<div className="reference-table">
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `type` | `"page_id" \| "block_id"` | The type of the parent. |
+| `pageId` | `string` | The ID of the page to comment on. |
+| `blockId` | `string` | The ID of the block to attach the comment to, such as a paragraph, heading or to-do item. |
 
 </div>
 
@@ -74,5 +89,6 @@ The body of an update-comment request.
 | --- | --- | --- |
 | `richText` | [RichText](/packs/notion/pages/objects#richtext)[] | The comment's new content, as rich text. <span className="field-constraints">max 100 items</span> |
 | `markdown` | `string` | The content of the comment as a Markdown string. Comments support inline formatting only — bold, italic, strikethrough, code, links, inline equations and mentions. Fenced code blocks, headings, lists, tables and blockquotes do not become structured blocks. |
+| `markdownVersion` | `"v1" \| "v2"` | The Markdown syntax to use. `v2` is Notion-flavored Markdown and is recommended. `v1` is enhanced markdown. It's deprecated. It's the default on current Notion-Versions. The next Notion-Version rejects `v1` with a `400` `validation_error`. |
 
 </div>
