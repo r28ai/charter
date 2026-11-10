@@ -37,6 +37,15 @@ here, with the migration in the same entry.
 
 ### Added
 
+- **A weekly drift check, and a baseline so it reports only what moved.**
+  `.github/workflows/drift.yml` compares every pack with its `SPEC_URL` each
+  Monday. `compare_pack_to_spec.py --baseline` prints only the findings not in
+  `scripts/drift_baseline.json`, and those recorded there and no longer found, and
+  `--accept` records them. Most findings are the review's own decisions and come
+  back every run, about 1,000 across the packs, so a vendor's change was only
+  visible to someone who remembered every decision. The operations a pack does
+  not carry are left out of the baseline. A spec that does not answer is fetched
+  three times before the run fails.
 - **What the vendors added since the packs last caught up.** ElevenLabs:
   `gpt-6.1-terra` in every `llm` list (refused in twelve places),
   `agents_architect` among API key permissions, the audit log's `class_name` and
@@ -161,6 +170,12 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
 
 ### Fixed
 
+- **`compare_pack_to_spec.py` reported a Google pack's findings in a different
+  place on every run.** Google serves a discovery document's properties in another
+  order on each fetch, and a model several fields share is reported under the first
+  one reached, so Docs' missing `Range.tab_id` moved between
+  `update_text_style.range` and `create_paragraph_bullets.range`. Fields are walked
+  by name now.
 - **A field with both `WireName` and `Format` reached the model under its Python
   name.** A `Format` field's markers move onto its annotation, and pydantic rebuilt
   the field without the alias set after it, so the model was shown `val` while the

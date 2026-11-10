@@ -442,3 +442,118 @@ def test_a_list_the_spec_spells_another_way_is_reported_for_the_tools_that_send_
             "list_orders: the pack sends array_format='repeat', the spec declares 'comma'"
         ]
     }
+
+
+# ------------------------------------------------------------------
+# The baseline: only what moved since the findings already seen
+# ------------------------------------------------------------------
+
+
+def _vendor_moves(packs_dir: Path, monkeypatch, spec: Dict[str, Any]) -> None:
+    """Point the drafted pack's SPEC_URL at ``spec``, as the vendor's file changing."""
+    published = packs_dir.parent / "genshop-published.json"
+    published.write_text(json.dumps(spec))
+    pack = importlib.import_module("charter.packs.genshop")
+    monkeypatch.setattr(pack, "SPEC_URL", str(published))
+
+
+def test_a_baseline_reports_only_what_moved_since_it_was_recorded(
+    packs_dir, monkeypatch, tmp_path, capsys
+):
+    """Most findings for a shipped pack are the review's decisions and stay true for
+    its life. Reported every run, they buried the one a vendor had just made."""
+    _draft(packs_dir, "genshop", SHOP)
+    baseline = tmp_path / "baseline.json"
+    decided = copy.deepcopy(SHOP)
+    since = {"name": "since", "in": "query", "description": "After.", "schema": {"type": "string"}}
+    decided["paths"]["/orders"]["get"]["parameters"].append(since)
+    _vendor_moves(packs_dir, monkeypatch, decided)
+    assert drift.main(["genshop", "--baseline", str(baseline), "--accept"]) == 0
+    assert drift.load_baseline(baseline) == {"genshop": {drift.NEW: ["list_orders.since (query)"]}}
+
+    capsys.readouterr()
+    assert drift.main(["genshop", "--baseline", str(baseline)]) == 0
+    assert "nothing new since the baseline" in capsys.readouterr().out
+
+    moved = copy.deepcopy(decided)
+    moved["components"]["schemas"]["Address"]["properties"]["kind"]["enum"].append("pickup")
+    _vendor_moves(packs_dir, monkeypatch, moved)
+    assert drift.main(["genshop", "--baseline", str(baseline)]) == 1
+    out = capsys.readouterr().out
+    assert "New since the baseline, " + drift.SPEC_ONLY_VALUES in out
+    assert "create_order.ship_to.kind: 'pickup'" in out
+    assert "since (query)" not in out
+
+
+def test_a_finding_the_spec_no_longer_produces_is_reported_too(
+    packs_dir, monkeypatch, tmp_path, capsys
+):
+    """A vendor dropping the field a review left out is also the spec moving."""
+    _draft(packs_dir, "genshop", SHOP)
+    baseline = tmp_path / "baseline.json"
+    decided = copy.deepcopy(SHOP)
+    decided["components"]["schemas"]["Address"]["properties"]["zip"] = {"type": "string"}
+    _vendor_moves(packs_dir, monkeypatch, decided)
+    assert drift.main(["genshop", "--baseline", str(baseline), "--accept"]) == 0
+    _vendor_moves(packs_dir, monkeypatch, SHOP)
+    capsys.readouterr()
+    assert drift.main(["genshop", "--baseline", str(baseline)]) == 1
+    assert "No longer found, " + drift.NEW + ": create_order.ship_to.zip (body)" in (
+        capsys.readouterr().out
+    )
+
+
+def test_operations_a_pack_leaves_out_are_not_baselined(packs_dir, monkeypatch, tmp_path):
+    """A pack is a chosen subset: Graph's spec has 17,945 operations its pack does not
+    carry, and a new one is not drift in what the pack ships."""
+    _draft(packs_dir, "genshop", SHOP)
+    baseline = tmp_path / "baseline.json"
+    _vendor_moves(packs_dir, monkeypatch, SHOP)
+    assert drift.main(["genshop", "--baseline", str(baseline), "--accept"]) == 0
+    more = copy.deepcopy(SHOP)
+    more["paths"]["/orders/{id}"]["delete"] = {
+        "operationId": "deleteOrder",
+        "description": "Delete one.",
+        "parameters": [],
+    }
+    _vendor_moves(packs_dir, monkeypatch, more)
+    assert drift.main(["genshop", "--baseline", str(baseline)]) == 0
+    assert drift.load_baseline(baseline) == {}
+
+
+def test_accepting_one_pack_keeps_every_other_pack_s_findings(tmp_path):
+    baseline = tmp_path / "baseline.json"
+    luma = drift.Report("luma", "spec", "v1", findings={drift.NEW: ["b (body)", "a (query)"]})
+    stripe = drift.Report("stripe", "spec", "v1", findings={drift.REQUIRED: ["x: pack required"]})
+    drift.write_baseline(baseline, [luma, stripe], {})
+    fixed = drift.Report("luma", "spec", "v1", findings={drift.NEW_OPERATIONS: ["GET /v1/new"]})
+    drift.write_baseline(baseline, [fixed], drift.load_baseline(baseline))
+    assert drift.load_baseline(baseline) == {"stripe": {drift.REQUIRED: ["x: pack required"]}}
+    drift.write_baseline(baseline, [luma], drift.load_baseline(baseline))
+    assert drift.load_baseline(baseline)["luma"] == {drift.NEW: ["a (query)", "b (body)"]}
+
+
+def test_accept_needs_a_baseline_and_the_pack_s_own_spec():
+    with pytest.raises(SystemExit):
+        drift.main(["luma", "--accept"])
+    with pytest.raises(SystemExit):
+        drift.main(["luma", "--baseline", "--accept", "--spec", "x.json"])
+
+
+def test_the_findings_do_not_depend_on_the_order_the_spec_lists_its_properties(packs_dir):
+    """Google serves a discovery document's properties in another order on every
+    fetch. A model two fields share is reported under the first one reached, so the
+    same finding moved between runs and a baseline could never settle."""
+    spec = copy.deepcopy(SHOP)
+    body = spec["paths"]["/orders"]["post"]["requestBody"]["content"]["application/json"]
+    body["schema"]["properties"]["billTo"] = {"$ref": "#/components/schemas/Address"}
+    _draft(packs_dir, "genshop", spec)
+    spec["components"]["schemas"]["Address"]["properties"]["zip"] = {"type": "string"}
+    found = []
+    for order in (["item", "shipTo", "billTo"], ["billTo", "item", "shipTo"]):
+        shuffled = copy.deepcopy(spec)
+        target = shuffled["paths"]["/orders"]["post"]["requestBody"]["content"]
+        properties = target["application/json"]["schema"]["properties"]
+        target["application/json"]["schema"]["properties"] = {k: properties[k] for k in order}
+        found.append(_against(packs_dir, "genshop", shuffled).findings)
+    assert found[0] == found[1] == {drift.NEW: ["create_order.bill_to.zip (body)"]}

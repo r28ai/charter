@@ -244,6 +244,23 @@ If the spec says it describes another version than `API_VERSION`, that comes fir
 and the rest is an upgrade to decide rather than drift. Neither side is right by
 default; settle each line against the operation's reference page.
 
+Most of what it reports is the review's: a field the pack leaves out, a value it
+refuses on purpose (Stripe's `''`), a parameter it requires that the spec leaves
+optional. Those come back on every run, so `--baseline` compares the findings with
+`scripts/drift_baseline.json` and prints only what is new since, or recorded there
+and no longer found:
+
+```
+uv run python scripts/compare_pack_to_spec.py --all --baseline
+uv run python scripts/compare_pack_to_spec.py luma --baseline --accept
+```
+
+`.github/workflows/drift.yml` runs the first weekly. When it reports a line, the
+vendor moved: fix the pack, or decide to leave it, and record either with
+`--accept`. A line in the baseline has been seen, not approved, and the first
+baseline (2026-11-10) records everything found that day, decided or not. The
+operations a pack does not carry are left out of it: a pack is a chosen subset.
+
 ## `llms.txt` is a starting point, not a path list
 
 Granola's omits `/v1/audit`. Assume any `llms.txt` is missing endpoints, cross-check

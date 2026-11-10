@@ -1,0 +1,51 @@
+name: Drift
+
+# Every pack against the spec it declares, weekly. Vendors change their specs
+# without notice: a day after the packs last caught up, ElevenLabs had added an
+# `llm` value that its pack refused in twelve places. Nothing ran the comparison
+# unless someone remembered to.
+#
+# It fails on a finding not in scripts/drift_baseline.json, or on one there that
+# is no longer found, and on a SPEC_URL that does not answer. Fix the pack or
+# decide the finding, then record it with
+# `scripts/compare_pack_to_spec.py <pack> --baseline --accept`. The full report
+# is the `drift` artifact.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      # PyYAML for the specs published as YAML (Microsoft Graph's), which the
+      # dev extra only brings in through langchain.
+      - name: Install
+        run: |
+          uv venv --python 3.12
+          uv pip install -e ".[dev]" pyyaml
+
+      - name: Compare every pack with its spec
+        run: uv run python scripts/compare_pack_to_spec.py --all --baseline --json drift.json
+
+      - name: Keep the full report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift
+          path: drift.json
+          if-no-files-found: ignore

@@ -221,6 +221,14 @@ describes the newest version, and the Stripe and GitHub packs pin older ones.
 Moving a pin is a deliberate, breaking change: draft from the new version's spec,
 compare, read the vendor's changelog, and say so in the CHANGELOG.
 
+Most findings are the review's own decisions and stay true for the pack's life, so
+`.github/workflows/drift.yml` runs `--all --baseline` weekly and fails only on what
+is not in `scripts/drift_baseline.json`, or is there and no longer found. When it
+fails, fix the pack or decide the finding, then record it with `<pack> --baseline
+--accept`, in the same commit as the fix. A line in the baseline has been seen,
+not approved. A change to the generator or to the comparison can move lines
+without any vendor changing anything: rerun `--accept` and read the diff.
+
 **Conformance.** `tests/test_conformance.py` checks the properties every pack must
 have, across all of them at once. Most of its checks exist because the property was
 violated in a shipped pack and nothing raised.

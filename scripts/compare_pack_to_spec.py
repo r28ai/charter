@@ -33,14 +33,27 @@ descriptions, or call the API. A spec is the vendor's own statement of its API,
 and it is wrong in places (``FINDING-THE-SOURCE.md`` lists the known ones), so the
 report is a list to review, never a list to apply.
 
+Most of what it reports stays true for as long as the pack does: a field the
+review left out, a value it refuses on purpose, a parameter it requires that the
+spec leaves optional. ``--baseline`` compares the findings with
+``scripts/drift_baseline.json``, the ones already seen, and prints only what is
+new since and what is no longer found, so a vendor's change is not buried under
+the review's decisions. ``--accept`` records the current findings there once
+each has been fixed or decided. The operations a pack does not carry are left
+out of it: a pack is a chosen subset, and the spec's other endpoints are not
+drift in what it ships. A line in the baseline has been seen, not approved;
+``FINDING-THE-SOURCE.md`` says how to read one.
+
 Usage::
 
     uv run python scripts/compare_pack_to_spec.py granola tavily
     uv run python scripts/compare_pack_to_spec.py --all
+    uv run python scripts/compare_pack_to_spec.py --all --baseline
+    uv run python scripts/compare_pack_to_spec.py luma --baseline --accept
     uv run python scripts/compare_pack_to_spec.py notion --spec ./notion.json
 
-Exits 1 when anything differs, so a scheduled job can say so, and 2 when a pack
-could not be compared.
+Exits 1 when anything differs (with ``--baseline``, anything new or no longer
+found), so a scheduled job can say so, and 2 when a pack could not be compared.
 """
 
 from __future__ import annotations
@@ -53,7 +66,9 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import typing
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
@@ -94,6 +109,10 @@ SECTIONS = (
     NEW_OPERATIONS,
     UNMATCHED,
 )
+
+# The sections a baseline holds: everything but the operations a pack leaves out.
+BASELINED = tuple(s for s in SECTIONS if s != NEW_OPERATIONS)
+BASELINE = Path(__file__).resolve().with_name("drift_baseline.json")
 
 _MAX_DEPTH = 8
 
@@ -476,6 +495,13 @@ class Comparison:
         self.marks_required = marks_required
 
     def fields(self, path: str, mine: Dict[str, Arg], theirs: Dict[str, Arg], depth: int) -> None:
+        # By name, not in the spec's order: Google serves a discovery document's
+        # properties in a different order on every fetch, and a model several fields
+        # share is reported under the first one reached, so the same finding moved
+        # from `update_text_style.range` to `create_paragraph_bullets.range` between
+        # two runs and a baseline could never settle.
+        theirs = dict(sorted(theirs.items()))
+        mine = dict(sorted(mine.items()))
         for key, other in theirs.items():
             own = mine.get(key)
             where = f"{path}.{other.wire}"
@@ -605,13 +631,25 @@ def compare_tools(
 # --------------------------------------------------------------------------
 
 
-def _fetch(source: str, into: Path) -> Path:
+def _fetch(source: str, into: Path, attempts: int = 3) -> Path:
     if not re.match(r"https?://", source):
         return Path(source)
     request = urllib.request.Request(source, headers={"User-Agent": "compare_pack_to_spec"})
     target = into / "spec"
-    with urllib.request.urlopen(request, timeout=300) as response:  # noqa: S310
-        target.write_bytes(response.read())
+    # A scheduled run fails on a pointer that no longer answers, so a connection
+    # reset on the way must not read as one: three tries, then the error.
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:  # noqa: S310
+                target.write_bytes(response.read())
+            return target
+        except urllib.error.HTTPError as exc:
+            if (exc.code < 500 and exc.code != 429) or attempt == attempts - 1:
+                raise
+        except OSError:
+            if attempt == attempts - 1:
+                raise
+        time.sleep(5 * (attempt + 1))
     return target
 
 
@@ -715,6 +753,75 @@ def render(report: Report, limit: Optional[int]) -> str:
     return "\n".join(lines)
 
 
+Seen = Dict[str, Dict[str, List[str]]]
+
+
+def load_baseline(path: Path) -> Seen:
+    """Pack -> section -> the findings already seen, or nothing for a missing file."""
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text())["packs"]
+
+
+def seen_in(report: Report) -> Dict[str, List[str]]:
+    """What a baseline records of a report: its findings in the baselined sections."""
+    return {
+        section: sorted(report.findings[section])
+        for section in BASELINED
+        if report.findings.get(section)
+    }
+
+
+def since(report: Report, seen: Dict[str, List[str]]) -> Tuple[Seen, Seen]:
+    """The findings not in ``seen``, and those in it no longer found, by section."""
+    now = seen_in(report)
+    new: Seen = {}
+    gone: Seen = {}
+    for section in BASELINED:
+        found, before = now.get(section, []), seen.get(section, [])
+        found_set, before_set = set(found), set(before)
+        added = [x for x in found if x not in before_set]
+        removed = [x for x in before if x not in found_set]
+        if added:
+            new[section] = added
+        if removed:
+            gone[section] = removed
+    return new, gone
+
+
+def write_baseline(path: Path, reports: List[Report], previous: Seen) -> None:
+    """Record the compared packs' findings, keeping every other pack's as it was."""
+    packs = dict(previous)
+    for report in reports:
+        if report.skipped:
+            packs.pop(report.pack, None)
+            continue
+        packs[report.pack] = seen_in(report)
+    document = {
+        "about": (
+            "Findings of scripts/compare_pack_to_spec.py already seen for each pack, "
+            "so --baseline prints only what moved since. A line here has been seen, "
+            "not approved. Rewrite with --baseline --accept."
+        ),
+        "packs": {name: packs[name] for name in sorted(packs) if packs[name]},
+    }
+    path.write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n")
+
+
+def render_since(report: Report, new: Seen, gone: Seen) -> str:
+    head = f"{report.pack}: "
+    if report.skipped:
+        return head + f"skipped, {report.skipped}"
+    if not new and not gone:
+        return head + "nothing new since the baseline"
+    lines = [head + f"{report.matched} of {report.tools} tools matched ({report.spec})"]
+    for title, found in (("New since the baseline", new), ("No longer found", gone)):
+        for section in BASELINED:
+            for entry in found.get(section, []):
+                lines.append(f"  {title}, {section}: {entry}")
+    return "\n".join(lines)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("packs", nargs="*", help="Packs to compare, e.g. granola tavily.")
@@ -722,15 +829,34 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--spec", help="Compare against this file or URL instead of SPEC_URL.")
     parser.add_argument("--json", help="Also write every finding to this file.")
     parser.add_argument("--full", action="store_true", help="Print every entry, not the first 20.")
+    parser.add_argument(
+        "--baseline",
+        nargs="?",
+        const=str(BASELINE),
+        help="Print only what is new since the findings in this file, and what it holds "
+        f"that is no longer found (default {BASELINE.name}).",
+    )
+    parser.add_argument(
+        "--accept",
+        action="store_true",
+        help="With --baseline: record the current findings of the packs compared.",
+    )
     args = parser.parse_args(argv)
     names = all_packs() if args.all else args.packs
     if not names:
         parser.error("name a pack, or pass --all")
     if args.spec and len(names) != 1:
         parser.error("--spec compares one pack")
+    if args.accept and not args.baseline:
+        parser.error("--accept records into a baseline: pass --baseline too")
+    if args.accept and args.spec:
+        parser.error("--accept records the pack's own SPEC_URL, not --spec")
 
+    baseline = Path(args.baseline) if args.baseline else None
+    seen = load_baseline(baseline) if baseline else {}
     reports: List[Report] = []
     failed = False
+    moved = False
     for name in names:
         try:
             report = compare(name, args.spec)
@@ -739,14 +865,24 @@ def main(argv: Optional[List[str]] = None) -> int:
             failed = True
             continue
         reports.append(report)
-        print(render(report, None if args.full else 20))
+        if baseline is None or args.accept:
+            print(render(report, None if args.full else 20))
+            moved = moved or report.drifted
+            continue
+        new, gone = since(report, seen.get(name, {}))
+        print(render_since(report, new, gone))
+        moved = moved or bool(new or gone)
     if args.json:
         Path(args.json).write_text(
             json.dumps([r.__dict__ for r in reports], indent=1, default=sorted) + "\n"
         )
     if failed:
         return 2
-    return 1 if any(r.drifted for r in reports) else 0
+    if baseline is not None and args.accept:
+        write_baseline(baseline, reports, seen)
+        print(f"\nRecorded the findings of {len(reports)} packs in {baseline}.")
+        return 0
+    return 1 if moved else 0
 
 
 if __name__ == "__main__":
