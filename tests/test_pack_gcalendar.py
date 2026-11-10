@@ -258,7 +258,7 @@ async def test_calendar_list_trimming_keeps_the_primary_flag():
         return_value=httpx.Response(200, json=payload)
     )
 
-    item = (await gcalendar.calendar_list_list.ainvoke(user_id="me"))["items"][0]
+    item = (await gcalendar.calendar_list_list.ainvoke())["items"][0]
     assert item == {
         "id": "primary-id",
         "summary": "someone@example.com",
@@ -458,6 +458,34 @@ def test_importing_without_an_ical_uid_is_refused():
     # The same event inserts without one.
     assert gcalendar.events_insert.llm_schema().model_validate(
         {"calendarId": "primary", "event": event}
+    )
+
+
+@pytest.mark.parametrize(
+    "tool", ["events_insert", "events_update", "events_patch", "events_import"]
+)
+def test_an_event_label_is_only_sent_with_the_version_that_reads_it(tool):
+    """Google reads `eventLabelId` only at `eventLabelVersion=1`, and at that version
+    ignores `colorId`: either mismatch is dropped without an error."""
+    import pydantic
+
+    event = {
+        "summary": "Kickoff",
+        "start": {"dateTime": "2026-09-14T09:00:00+02:00"},
+        "end": {"dateTime": "2026-09-14T09:45:00+02:00"},
+    }
+    if tool == "events_import":
+        event["iCalUID"] = "abc@example.com"
+    args = {"calendarId": "primary"}
+    if tool in ("events_update", "events_patch"):
+        args["eventId"] = "e1"
+    schema = getattr(gcalendar, tool).llm_schema()
+    with pytest.raises(pydantic.ValidationError, match="eventLabelVersion=1|event_label_version"):
+        schema.model_validate({**args, "event": {**event, "eventLabelId": "l1"}})
+    with pytest.raises(pydantic.ValidationError, match="color_id is ignored"):
+        schema.model_validate({**args, "eventLabelVersion": 1, "event": {**event, "colorId": "5"}})
+    assert schema.model_validate(
+        {**args, "eventLabelVersion": 1, "event": {**event, "eventLabelId": "l1"}}
     )
 
 

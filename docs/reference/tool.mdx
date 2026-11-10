@@ -519,7 +519,7 @@ gdocs.documents_batch_update.paths(by_cost=True)
 
 The figure is the tokens the generated schema loses when that path goes,
 measured by pruning it and regenerating rather than estimated from subtree size.
-Dropping `body.requests.replace_all_text` from a tool priced at 7,336 tokens
+Dropping `body.requests.replace_all_text` from a tool priced at 7,302 tokens
 leaves one of 7,822, which is its reported 361 exactly.
 
 Only the level being returned is priced, one schema generation per path. Drill
@@ -535,7 +535,7 @@ not noise in the measurement:
 - A negative cost means the drop makes the tool larger. Pruning inside a model
   several siblings share splits one `$def` into per-path copies. Dropping
   `body.requests.insert_text.location.index` turns one `Location_LLM` into two
-  and takes the tool from 7,336 tokens to 7,584.
+  and takes the tool from 7,302 tokens to 7,550.
 - A cost of zero means the path is not in the view at all, because
   [`Mode`](/reference/markers#mode) already removed it. `events_insert` prices
   `event.i_cal_uid` at 0 under `mode="write"`; `events_import`, which reveals

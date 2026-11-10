@@ -259,7 +259,7 @@ Paragraph styling information (partial).
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `alignment` | `string` | The text alignment for this paragraph. |
+| `alignment` | `string` | The text alignment for this paragraph. One of `ALIGNMENT_UNSPECIFIED`, `START`, `CENTER`, `END`, `JUSTIFIED`. |
 
 </div>
 
@@ -677,29 +677,25 @@ Optimistic concurrency for a batch update.
 
 </div>
 
+## CommentsViewMode
+
+<div className="enum-table">
+
+| Value |
+| --- |
+| `COMMENTS_VIEW_MODE_UNSPECIFIED` |
+| `COMMENTS_VIEW_MODE_DEFAULT_FOR_CURRENT_ACCESS` |
+| `COMMENTS_VIEW_MODE_OMITTED` |
+| `COMMENTS_VIEW_MODE_INCLUDED` |
+
+</div>
+
 ## BulletGlyphPreset
 
 <div className="enum-table">
 
 | Value |
 | --- |
-| `ARROW` |
-| `ARROW3D` |
-| `CHECKBOX` |
-| `CIRCLE` |
-| `DIAMOND` |
-| `DIAMONDX` |
-| `HOLLOWDIAMOND` |
-| `DISC` |
-| `SQUARE` |
-| `STAR` |
-| `ALPHA` |
-| `UPPERALPHA` |
-| `DECIMAL` |
-| `ZERODECIMAL` |
-| `ROMAN` |
-| `UPPERROMAN` |
-| `LEFTTRIANGLE` |
 | `BULLET_GLYPH_PRESET_UNSPECIFIED` |
 | `BULLET_DISC_CIRCLE_SQUARE` |
 | `BULLET_DIAMONDX_ARROW3D_SQUARE` |
@@ -750,6 +746,5 @@ Optimistic concurrency for a batch update.
 | `SECTION_TYPE_UNSPECIFIED` |
 | `CONTINUOUS` |
 | `NEXT_PAGE` |
-| `NEXT_COLUMN` |
 
 </div>

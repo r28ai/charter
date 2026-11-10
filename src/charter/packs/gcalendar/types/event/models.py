@@ -188,6 +188,11 @@ class Attendee(PackModel):
         None,
         description="Whether this is an optional attendee. Optional. The default is False.",
     )
+    id: Annotated[
+        Optional[str],
+        Field(None, description="The attendee's Profile ID, if available."),
+        Mode("response_only"),
+    ]
     organizer: Annotated[
         Optional[bool],
         Field(
@@ -432,6 +437,40 @@ class EntryPoint(PackModel):
             "for more, http: or https: schema is required."
         ),
     )
+    entry_point_features: Optional[List[str]] = Field(
+        None,
+        description=(
+            "Features of the entry point, such as being toll or toll-free. One entry point "
+            "can have multiple features. However, toll and toll-free cannot be both set on "
+            "the same entry point."
+        ),
+    )
+    region_code: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The CLDR/ISO 3166 region code for the country associated with this phone "
+                'access. Example: "SE" for Sweden. Calendar backend will populate this field '
+                "only for EntryPointType.PHONE."
+            ),
+        ),
+        Mode("response_only"),
+    ]
+
+
+class ConferenceParametersAddOnParameters(PackModel):
+    """Add-on specific data for a conference."""
+
+    parameters: Optional[Dict[str, str]] = Field(None)
+
+
+class ConferenceParameters(PackModel):
+    """Additional properties related to a conference."""
+
+    add_on_parameters: Optional[ConferenceParametersAddOnParameters] = Field(
+        None, description="Additional add-on specific data."
+    )
 
 
 class ConferenceData(PackModel):
@@ -476,6 +515,13 @@ class ConferenceData(PackModel):
         description=(
             "Additional notes (such as instructions from the domain administrator, legal notices) to display to the user. "
             "Can contain HTML. The maximum length is 2048 characters. Optional."
+        ),
+    )
+    parameters: Optional[ConferenceParameters] = Field(
+        None,
+        description=(
+            "Additional properties related to a conference. An example would be a "
+            "solution-specific setting for enabling video streaming."
         ),
     )
     signature: Annotated[
@@ -717,6 +763,18 @@ class Event(PackModel):
     color_id: Optional[str] = Field(
         None,
         description="The color of the event. This is an ID referring to an entry in the event section of the colors definition (see the colors endpoint). Optional.",
+    )
+    event_label_id: Optional[str] = Field(
+        None,
+        description=(
+            "The ID of the event label assigned to the event. Optional. This refers to the "
+            "ID of an entry in the labelProperties.eventLabels property of the calendar "
+            "(see the Calendars.get endpoint.) This property supersedes the index-based "
+            "colorId property. To set or change this property, you need to specify "
+            "eventLabelVersion=1 in the parameters of the insert, import, update, and patch "
+            "methods. Setting an empty string, or not setting this field at all, will remove "
+            "the existing label from the event."
+        ),
     )
     description: Optional[str] = Field(
         None,

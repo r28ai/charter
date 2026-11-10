@@ -2249,6 +2249,7 @@ async def test_no_tool_sends_a_parameter_it_was_not_given():
         "pulls_request_reviewers": ["reviewers"],
         "pulls_create_review_comment": ["line"],
         "git_commits_create": ["parents"],
+        "dependabot_update_alert": ["assignees"],
     }
 
     anything = respx.route().mock(return_value=httpx.Response(200, json={}))
@@ -2420,6 +2421,10 @@ def test_no_tool_offers_the_model_a_field_github_does_not_accept():
         "rationale",
         "suggest",
         "confidence",
+        # `agent_assignment` on a Dependabot alert update.
+        "custom_instructions",
+        "custom_agent",
+        "model",
     }
     # The two declared departures, each argued for where it is made.
     allowed = {

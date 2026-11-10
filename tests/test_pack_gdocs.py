@@ -60,6 +60,32 @@ def test_google_query_parameters_are_camel_cased():
         assert tool.query_case == "camel", tool.name
 
 
+def test_comments_come_back_only_with_the_settings_google_requires():
+    """Google answers 400 to `commentsViewMode` without the tabs content, and to
+    INCLUDED without inline suggestions, so each is refused before the call."""
+    get = gdocs.documents_get
+    for bad in (
+        {"comments_view_mode": "COMMENTS_VIEW_MODE_OMITTED"},
+        {"comments_view_mode": "COMMENTS_VIEW_MODE_INCLUDED", "include_tabs_content": True},
+        {
+            "comments_view_mode": "COMMENTS_VIEW_MODE_DEFAULT_FOR_CURRENT_ACCESS",
+            "include_tabs_content": True,
+            "suggestions_view_mode": "PREVIEW_WITHOUT_SUGGESTIONS",
+        },
+    ):
+        with pytest.raises(ToolValidationError):
+            _validate(get, {"document_id": "d1", **bad})
+    assert _validate(
+        get,
+        {
+            "document_id": "d1",
+            "comments_view_mode": "COMMENTS_VIEW_MODE_INCLUDED",
+            "include_tabs_content": True,
+            "suggestions_view_mode": "SUGGESTIONS_INLINE",
+        },
+    )
+
+
 # -----------------------------------------------------
 # The oneof, which used to be dropped
 # -----------------------------------------------------

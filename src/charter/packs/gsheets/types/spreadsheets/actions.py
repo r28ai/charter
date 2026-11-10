@@ -15,7 +15,7 @@ API Reference: https://developers.google.com/workspace/sheets/api/reference/rest
 
 from __future__ import annotations
 
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
 from pydantic import Field
 
@@ -94,6 +94,25 @@ class SpreadsheetsGetRequest(PackModel):
             None,
             description=(
                 "True if tables should be excluded in the banded ranges. False if not set."
+            ),
+        ),
+        Query(),
+    ]
+    comments_view_mode: Annotated[
+        Optional[
+            Literal[
+                "COMMENTS_VIEW_MODE_UNSPECIFIED",
+                "COMMENTS_VIEW_MODE_DEFAULT_FOR_CURRENT_ACCESS",
+                "COMMENTS_VIEW_MODE_OMITTED",
+                "COMMENTS_VIEW_MODE_INCLUDED",
+            ]
+        ],
+        Field(
+            None,
+            description=(
+                "The comments view mode to apply to the spreadsheet. This allows viewing the "
+                "spreadsheet with comments omitted or included. If one is not specified, "
+                "COMMENTS_VIEW_MODE_OMITTED is used."
             ),
         ),
         Query(),

@@ -44,19 +44,8 @@ class CalendarListListRequest(PackModel):
     API Reference: https://developers.google.com/workspace/calendar/api/v3/reference/calendarList/list
     """
 
-    # Path parameter (implicit)
-    user_id: Annotated[
-        str,
-        Field(
-            "me",
-            description=(
-                'User identifier. The special value "me" can be used to indicate '
-                "the authenticated user. Other values are not supported by the REST API "
-                "but the field is included for completeness and symmetry with other endpoints."
-            ),
-        ),
-        Path(),
-    ]
+    # `users/me` is in the URL: the REST API supports no other user, so a field
+    # offering one could only fail.
 
     # Query parameters
     max_results: Annotated[

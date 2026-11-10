@@ -41,6 +41,13 @@ here, with the migration in the same entry.
 
   A call that relied on any of these was refused by Notion already. Left out on
   purpose: status group filters, which need a beta header the pack does not send.
+- **Breaking: `calendar_list_list` no longer takes `user_id`.** Its own description
+  said other values than `me` "are not supported by the REST API", so the field
+  could only fail. The URL is `users/me/calendarList`.
+- **Google Docs' bullet presets are Google's sixteen.** The list held seventeen
+  glyph names (`ARROW`, `ALPHA`, `DECIMAL`, ...) that are not presets, and
+  `NEXT_COLUMN` among section types; Google refuses each. A paragraph's
+  `alignment` is a closed list.
 - **Breaking: an empty path value is refused**, with a `ToolValidationError`
   before any request. It left an empty segment: `users//items` is another
   endpoint to a server that merges slashes, and `DELETE users/u1/items/` is the
@@ -67,6 +74,15 @@ here, with the migration in the same entry.
 
 ### Added
 
+- **What the packs were missing beside what the vendors added.** Google Calendar:
+  `event_label_id`, refused unless `event_label_version` is 1 (Google drops it
+  otherwise), and a `color_id` refused at version 1, where Google ignores it;
+  conference add-on `parameters` and entry point features. Google Docs and Sheets:
+  `comments_view_mode`, with Docs' three rules for it checked. Gmail:
+  classification labels on modify and batch modify. GitHub: a Dependabot alert's
+  `agent_assignment`, and the rule that an update sends `state` or `assignees`.
+  Tavily: a top-level `output_schema` property needs its `description`, which the
+  field said and nothing checked.
 - **A weekly drift check, and a baseline so it reports only what moved.**
   `.github/workflows/drift.yml` compares every pack with its `SPEC_URL` each
   Monday. `compare_pack_to_spec.py --baseline` prints only the findings not in

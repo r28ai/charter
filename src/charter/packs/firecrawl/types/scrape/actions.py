@@ -18,6 +18,13 @@ class ScrapeRequest(ScrapeOptionsMixin):
     API Reference: https://docs.firecrawl.dev/api-reference/endpoint/scrape
     """
 
+    # The spec's `alexandria` body is left out on purpose. It turns this endpoint
+    # into a runner for any tool in Firecrawl's provider catalogue: a provider and a
+    # capability named by string, and `options` free-form per capability. No schema
+    # here can say what any one of those accepts, so offering it would hand the
+    # model an unchecked call to arbitrary third-party tools. A catalogued tool an
+    # agent needs is declared as its own tool, with its own contract.
+
     url: Annotated[
         str,
         Field(..., description="The URL to scrape"),

@@ -7,7 +7,7 @@ description: "Every object and enum the Message tools accept."
 
 ## Model tree
 
-<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#message">Message</a></div><div className="tree-node"><a href="#modifymessagerequest">ModifyMessageRequest</a></div><div className="tree-node"><a href="#batchmodifymessagesrequest">BatchModifyMessagesRequest</a></div></div></div>
+<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#message">Message</a></div><div className="tree-node"><a href="#modifymessagerequest">ModifyMessageRequest</a><div className="tree-children"><div className="tree-node"><a href="#classificationlabelvalue">ClassificationLabelValue</a><div className="tree-children"><div className="tree-node"><a href="#classificationlabelfieldvalue">ClassificationLabelFieldValue</a></div></div></div></div></div><div className="tree-node"><a href="#batchmodifymessagesrequest">BatchModifyMessagesRequest</a><div className="tree-children"><div className="tree-node"><a href="#classificationlabelvalue">ClassificationLabelValue</a> <span className="tree-note">above</span></div></div></div></div></div>
 
 ## Message
 
@@ -32,6 +32,34 @@ Request body for Gmail `users.messages.modify` endpoint.
 | --- | --- | --- |
 | `addLabelIds` | `string`[] | A list of IDs of labels to add to this message. You can add up to 100 labels with each update. <span className="field-constraints">max 100 items</span> |
 | `removeLabelIds` | `string`[] | A list of IDs of labels to remove from this message. You can remove up to 100 labels with each update. <span className="field-constraints">max 100 items</span> |
+| `addClassificationLabels` | [ClassificationLabelValue](#classificationlabelvalue)[] | A list of classification label values to add. If a Classification Label with the same label ID is already applied to the message, fields with existing field IDs will be updated and fields with new field IDs will be added. There's a limit of 20 Classification Label values per request. If the message is already classified and the final total number of Classification Label values exceeds the maximum allowed number of Classification Label values per message, the modification fails. <span className="field-constraints">max 20 items</span> |
+| `removeClassificationLabelIds` | `string`[] | A list of Classification Label values to remove from this message. |
+
+</div>
+
+## ClassificationLabelValue
+
+Classification Labels applied to the email message.
+
+<div className="reference-table">
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `labelId` <span className="required" title="required">*</span> | `string` | Required. The canonical or raw alphanumeric classification label ID. Maps to the ID field of the Google Drive Label resource. |
+| `fields` | [ClassificationLabelFieldValue](#classificationlabelfieldvalue)[] | Field values for the given classification label ID. |
+
+</div>
+
+## ClassificationLabelFieldValue
+
+Field values for a classification label.
+
+<div className="reference-table">
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `fieldId` <span className="required" title="required">*</span> | `string` | Required. The field ID for the Classification Label Value. Maps to the ID field of the Google Drive `Label.Field` object. |
+| `selection` | `string` | Selection choice ID for the selection option. Should only be set if the field type is `SELECTION` in the Google Drive `Label.Field` object. Maps to the id field of the Google Drive `Label.Field.SelectionOptions` resource. |
 
 </div>
 
@@ -46,6 +74,8 @@ Request body for Gmail `users.messages.batchModify` endpoint.
 | `ids` <span className="required" title="required">*</span> | `string`[] | The IDs of the messages to modify. There is a limit of 1000 ids per request. <span className="field-constraints">max 1000 items</span> |
 | `addLabelIds` | `string`[] | A list of label IDs to add to messages. |
 | `removeLabelIds` | `string`[] | A list of label IDs to remove from messages. |
+| `addClassificationLabels` | [ClassificationLabelValue](#classificationlabelvalue)[] | A list of classification label values to add. If a Classification Label with the same label ID is already applied to the message, fields with existing field IDs will be updated and fields with new field IDs will be added. There's a limit of 20 Classification Label values per request. If the message is already classified and the final total number of Classification Label values exceeds the maximum allowed number of Classification Label values per message, the modification fails. <span className="field-constraints">max 20 items</span> |
+| `removeClassificationLabelIds` | `string`[] | A list of Classification Label values to remove from messages. |
 
 </div>
 

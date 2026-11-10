@@ -75,6 +75,17 @@ class OutputSchema(PackModel):
         description="Property names required in the output.",
     )
 
+    @model_validator(mode="after")
+    def _top_level_properties_are_described(self) -> OutputSchema:
+        """Tavily requires a `description` on each top-level property, as its spec
+        and the field's own text say; nested `items` may go without one."""
+        missing = sorted(n for n, p in self.properties.items() if not p.description)
+        if missing:
+            raise ValueError(
+                f"each top-level output_schema property needs a description: {', '.join(missing)}"
+            )
+        return self
+
 
 class ResearchFile(PackModel):
     """A file attached as an additional research source.

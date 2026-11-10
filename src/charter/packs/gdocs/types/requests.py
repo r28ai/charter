@@ -33,24 +33,10 @@ from charter.types.model import PackModel
 # Enums (Literal aliases)
 # =========================
 
+# The presets Google's discovery document lists. The glyph names that stood here
+# too (`ARROW`, `ALPHA`, `DECIMAL`, ...) are the parts a preset is named from,
+# not presets, and Google refuses them.
 BulletGlyphPreset = Literal[
-    "ARROW",
-    "ARROW3D",
-    "CHECKBOX",
-    "CIRCLE",
-    "DIAMOND",
-    "DIAMONDX",
-    "HOLLOWDIAMOND",
-    "DISC",
-    "SQUARE",
-    "STAR",
-    "ALPHA",
-    "UPPERALPHA",
-    "DECIMAL",
-    "ZERODECIMAL",
-    "ROMAN",
-    "UPPERROMAN",
-    "LEFTTRIANGLE",
     "BULLET_GLYPH_PRESET_UNSPECIFIED",
     "BULLET_DISC_CIRCLE_SQUARE",
     "BULLET_DIAMONDX_ARROW3D_SQUARE",
@@ -73,7 +59,7 @@ ImageReplaceMethod = Literal["IMAGE_REPLACE_METHOD_UNSPECIFIED", "CENTER_CROP"]
 
 HeaderFooterType = Literal["HEADER_FOOTER_TYPE_UNSPECIFIED", "DEFAULT"]
 
-SectionType = Literal["SECTION_TYPE_UNSPECIFIED", "CONTINUOUS", "NEXT_PAGE", "NEXT_COLUMN"]
+SectionType = Literal["SECTION_TYPE_UNSPECIFIED", "CONTINUOUS", "NEXT_PAGE"]
 
 # =========================
 # Simple / Re-usable models
@@ -187,8 +173,8 @@ class TextStyle(PackModel):
 class ParagraphStyle(PackModel):
     """Paragraph styling information (partial)."""
 
-    alignment: Optional[str] = Field(
-        default=None, description="The text alignment for this paragraph."
+    alignment: Optional[Literal["ALIGNMENT_UNSPECIFIED", "START", "CENTER", "END", "JUSTIFIED"]] = (
+        Field(default=None, description="The text alignment for this paragraph.")
     )
 
     model_config = {"extra": "allow"}

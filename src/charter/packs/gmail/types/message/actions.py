@@ -170,6 +170,60 @@ class MessagesAttachmentsGetRequest(PackModel):
     ]
 
 
+class ClassificationLabelFieldValue(PackModel):
+    """Field values for a classification label.
+
+    API Reference: https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages#ClassificationLabelFieldValue
+    """
+
+    field_id: str = Field(
+        ...,
+        description=(
+            "Required. The field ID for the Classification Label Value. Maps to the ID "
+            "field of the Google Drive `Label.Field` object."
+        ),
+    )
+    selection: Optional[str] = Field(
+        None,
+        description=(
+            "Selection choice ID for the selection option. Should only be set if the field "
+            "type is `SELECTION` in the Google Drive `Label.Field` object. Maps to the id "
+            "field of the Google Drive `Label.Field.SelectionOptions` resource."
+        ),
+    )
+
+
+class ClassificationLabelValue(PackModel):
+    """Classification Labels applied to the email message.
+
+    Classification Labels are different from Gmail inbox labels. Only used for
+    Google Workspace accounts.
+
+    API Reference: https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages#ClassificationLabelValue
+    """
+
+    label_id: str = Field(
+        ...,
+        description=(
+            "Required. The canonical or raw alphanumeric classification label ID. Maps to "
+            "the ID field of the Google Drive Label resource."
+        ),
+    )
+    fields: Optional[List[ClassificationLabelFieldValue]] = Field(
+        None, description="Field values for the given classification label ID."
+    )
+
+
+ADD_CLASSIFICATION_LABELS = (
+    "A list of classification label values to add. If a Classification Label with the "
+    "same label ID is already applied to the message, fields with existing field IDs will "
+    "be updated and fields with new field IDs will be added. There's a limit of 20 "
+    "Classification Label values per request. If the message is already classified and "
+    "the final total number of Classification Label values exceeds the maximum allowed "
+    "number of Classification Label values per message, the modification fails."
+)
+
+
 class ModifyMessageRequest(PackModel):
     """
     Request body for Gmail `users.messages.modify` endpoint.
@@ -186,6 +240,12 @@ class ModifyMessageRequest(PackModel):
         None,
         max_length=100,
         description="A list of IDs of labels to remove from this message. You can remove up to 100 labels with each update.",
+    )
+    add_classification_labels: Optional[List[ClassificationLabelValue]] = Field(
+        None, max_length=20, description=ADD_CLASSIFICATION_LABELS
+    )
+    remove_classification_label_ids: Optional[List[str]] = Field(
+        None, description="A list of Classification Label values to remove from this message."
     )
 
 
@@ -206,6 +266,12 @@ class BatchModifyMessagesRequest(PackModel):
     )
     remove_label_ids: Optional[List[str]] = Field(
         None, description="A list of label IDs to remove from messages."
+    )
+    add_classification_labels: Optional[List[ClassificationLabelValue]] = Field(
+        None, max_length=20, description=ADD_CLASSIFICATION_LABELS
+    )
+    remove_classification_label_ids: Optional[List[str]] = Field(
+        None, description="A list of Classification Label values to remove from messages."
     )
 
 

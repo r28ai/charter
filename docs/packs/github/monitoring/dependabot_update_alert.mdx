@@ -42,5 +42,6 @@ result = asyncio.run(github.dependabot_update_alert.ainvoke({"owner": ..., "repo
 | `dismissedReason` | [DismissedReason](/packs/github/monitoring/objects#dismissedreason) | Required when `state` is `dismissed`. A reason for dismissing the alert. |
 | `dismissedComment` | `string` | An optional comment associated with dismissing the alert. <span className="field-constraints">max length 280</span> |
 | `assignees` | `string`[] | Usernames to assign to this Dependabot alert. Pass one or more user logins to *replace* the set of assignees on this alert. Send an empty array to clear all assignees. |
+| `agentAssignment` | [AgentAssignment](/packs/github/monitoring/objects#agentassignment) | Parameters for AI agent assignment. Only used when an agent bot login is included in `assignees`. Ignored when no agent is being assigned. |
 
 </div>

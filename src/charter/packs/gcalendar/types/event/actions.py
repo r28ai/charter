@@ -490,7 +490,33 @@ class EventsInstancesRequest(PackModel):
 # ──────────────────────────────────────────────────────────
 
 
-class EventsInsertRequest(PackModel):
+class _WritesEvent(PackModel):
+    """The rule every request that writes an event shares.
+
+    Google reads ``eventLabelId`` only at ``eventLabelVersion=1`` and, at that
+    version, ignores ``colorId``. Both halves fail silently: a label sent at
+    version 0 is dropped, and a colour sent at version 1 is too. The version is a
+    query parameter and the label sits in the body, so the check is the request's.
+    """
+
+    @model_validator(mode="after")
+    def _event_label_needs_version_one(self):
+        event = getattr(self, "event", None)
+        version = getattr(self, "event_label_version", None)
+        if getattr(event, "event_label_id", None) is not None and version != 1:
+            raise ValueError(
+                "event_label_id is only read with event_label_version=1; Google drops it "
+                "otherwise. Set event_label_version to 1, or leave event_label_id out."
+            )
+        if version == 1 and getattr(event, "color_id", None) is not None:
+            raise ValueError(
+                "color_id is ignored when event_label_version is 1, where Google reads "
+                "event_label_id instead. Send one or the other."
+            )
+        return self
+
+
+class EventsInsertRequest(_WritesEvent):
     """
     Creates an event.
 
@@ -509,7 +535,7 @@ class EventsInsertRequest(PackModel):
     event: Annotated[Event, Field(..., description="The event to insert."), Body()]
 
 
-class EventsUpdateRequest(PackModel):
+class EventsUpdateRequest(_WritesEvent):
     """
     Updates an event. This method does not support patch semantics and always
     updates the entire event resource; to do a partial update, use `events_patch`.
@@ -550,7 +576,7 @@ class EventsUpdateRequest(PackModel):
 PatchEvent = partial_of(Event, name="PatchEvent")
 
 
-class EventsPatchRequest(PackModel):
+class EventsPatchRequest(_WritesEvent):
     """
     Updates an event. This method supports patch semantics: the provided fields
     are merged into the existing event.
@@ -582,7 +608,7 @@ class EventsPatchRequest(PackModel):
     ]
 
 
-class EventsImportRequest(PackModel):
+class EventsImportRequest(_WritesEvent):
     """
     Imports an event. This operation is used to add a private copy of an existing
     event to a calendar. Only events with an `eventType` of `default` may be imported.

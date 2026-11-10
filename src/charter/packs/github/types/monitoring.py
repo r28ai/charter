@@ -421,6 +421,19 @@ class DependabotGetAlertRequest(_AlertNumber):
     """
 
 
+class AgentAssignment(PackModel):
+    """Parameters for assigning an AI agent to a Dependabot alert.
+
+    API Reference: https://docs.github.com/en/rest/dependabot/alerts#update-a-dependabot-alert
+    """
+
+    custom_instructions: Optional[str] = Field(
+        None, description="Custom instructions for the agent."
+    )
+    custom_agent: Optional[str] = Field(None, description="A custom agent identifier.")
+    model: Optional[str] = Field(None, description="The model to use for the agent.")
+
+
 class DependabotUpdateAlertRequest(_AlertNumber):
     """Dismiss a Dependabot alert, or reopen one.
 
@@ -471,9 +484,23 @@ class DependabotUpdateAlertRequest(_AlertNumber):
         ),
         Body(),
     ]
+    agent_assignment: Annotated[
+        Optional[AgentAssignment],
+        Field(
+            None,
+            description=(
+                "Parameters for AI agent assignment. Only used when an agent bot login "
+                "is included in `assignees`. Ignored when no agent is being assigned."
+            ),
+        ),
+        Body(),
+    ]
 
     @model_validator(mode="after")
     def _dismissal_states_its_reason(self) -> DependabotUpdateAlertRequest:
+        # GitHub's body is `anyOf: [{required: [state]}, {required: [assignees]}]`.
+        if self.state is None and self.assignees is None:
+            raise ValueError("An alert update sends `state`, `assignees`, or both.")
         if self.state == "dismissed" and self.dismissed_reason is None:
             raise ValueError(
                 "`dismissed_reason` is required when `state` is 'dismissed'. Choose "
