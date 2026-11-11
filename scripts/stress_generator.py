@@ -20,6 +20,9 @@ Each draft must:
   spec it was drafted from finds nothing, so whatever it reports for a shipped
   pack is the vendor's change or the review's, never the script's.
 
+The GraphQL packs' schemas (Linear's, Shopify's) are drafted whole with
+``graphql_to_pack.py`` and held to the same three.
+
 A run of all of them takes about five minutes. It needs the network to fetch a
 spec the cache does not hold; nothing else does.
 
@@ -37,6 +40,7 @@ import asyncio
 import contextlib
 import importlib
 import io
+import json
 import random
 import shutil
 import sys
@@ -51,6 +55,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT))
 
 import compare_pack_to_spec as drift  # noqa: E402
+import graphql_schema  # noqa: E402
+import graphql_to_pack  # noqa: E402
 import openapi_to_pack  # noqa: E402
 from tests._wire_sample import call_everything  # noqa: E402
 
@@ -77,8 +83,8 @@ GOOGLE = {
 }
 
 # The shipped packs drafted from an OpenAPI spec, read from their own SPEC_URL.
-# Linear's and Shopify's are GraphQL and Slack's is none, which the generator does
-# not read; Outlook's is Graph's, which is large enough to be an option.
+# Linear's and Shopify's are GraphQL (GRAPHQL_PACKS, below) and Slack's is none;
+# Outlook's is Graph's, which is large enough to be an option.
 OPENAPI_PACKS = (
     "github",
     "notion",
@@ -89,6 +95,75 @@ OPENAPI_PACKS = (
     "tavily",
     "stripe",
 )
+
+
+# The GraphQL packs, drafted from their own SPEC_URL and posting to the endpoint
+# each pack calls.
+GRAPHQL_PACKS = {
+    "linear": "https://api.linear.app/graphql",
+    "shopify": "https://example.myshopify.com/admin/api/2026-07/graphql.json",
+}
+
+
+def graphql_specs() -> Dict[str, str]:
+    return {
+        f"{pack}graphql": importlib.import_module(f"charter.packs.{pack}").SPEC_URL
+        for pack in GRAPHQL_PACKS
+    }
+
+
+def fetch_graphql(name: str, url: str, cache: Path) -> Path:
+    """The schema, cached as a schema file or as an introspection result."""
+    if url.lower().endswith((".graphql", ".gql")):
+        return fetch(name, url, cache)
+    target = cache / f"{name}.json"
+    if not target.exists():
+        body = json.dumps({"query": graphql_schema.INTROSPECTION_QUERY}).encode()
+        request = urllib.request.Request(
+            url,
+            data=body,
+            headers={"Content-Type": "application/json", "User-Agent": "stress_generator"},
+        )
+        with urllib.request.urlopen(request, timeout=900) as response:  # noqa: S310
+            target.write_bytes(response.read())
+    return target
+
+
+def check_graphql(name: str, spec: Path, scratch: Path, sample: Optional[int]) -> List[str]:
+    """Every problem with the GraphQL draft of ``spec``."""
+    module = f"stress{name}"
+    endpoint = GRAPHQL_PACKS[name.removesuffix("graphql")]
+    source = str(spec) if spec.suffix == ".json" else str(spec.with_suffix(".graphql"))
+    if spec.suffix != ".json" and not Path(source).exists():
+        shutil.copy(spec, source)
+    argv = [source, "--pack", module, "--out", str(scratch / module), "--endpoint", endpoint]
+    with contextlib.redirect_stdout(io.StringIO()):
+        if graphql_to_pack.main([*argv, "--no-format", "--force"]) != 0:
+            return ["the drafter refused the schema"]
+    importlib.invalidate_caches()
+    pack = importlib.import_module(f"charter.packs.{module}")
+    pack.configure(api_key="stress")
+    tools = list(pack.TOOLS)
+    if sample is not None and len(tools) > sample:
+        tools = random.Random(7).sample(tools, sample)
+
+    async def call_all() -> List[str]:
+        problems = []
+        for tool in tools:
+            _sent, found = await call_everything(tool)
+            problems += [f"{tool.name} {p}" for p in found]
+        return problems
+
+    problems = asyncio.run(call_all())
+    report = drift.Report(module, source, None)
+    drift.compare_graphql(report, list(pack.TOOLS), graphql_schema.load_schema(source))
+    problems += [
+        f"self-compare, {section}: {line}"
+        for section, lines in report.findings.items()
+        for line in lines
+    ]
+    print(f"  {len(pack.TOOLS)} tools drafted, {len(tools)} called", end="")
+    return problems
 
 
 def specs(graph: bool) -> Dict[str, str]:
@@ -154,7 +229,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="Where fetched specs are kept between runs.",
     )
     args = parser.parse_args(argv)
-    every = specs(args.graph or "graph" in args.names)
+    every = {**specs(args.graph or "graph" in args.names), **graphql_specs()}
     unknown = [n for n in args.names if n not in every]
     if unknown:
         parser.error(f"no spec named {', '.join(unknown)}; the names are {', '.join(every)}")
@@ -169,7 +244,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             started = time.time()
             print(f"{name}:", end="", flush=True)
             try:
-                problems = check(name, fetch(name, url, cache), scratch, args.sample)
+                if name in graphql_specs():
+                    spec = fetch_graphql(name, url, cache)
+                    problems = check_graphql(name, spec, scratch, args.sample)
+                else:
+                    problems = check(name, fetch(name, url, cache), scratch, args.sample)
             except Exception as exc:  # noqa: BLE001 - one spec's failure is reported, not fatal
                 problems = [f"{type(exc).__name__}: {exc}"[:300]]
             print(f" ({time.time() - started:.0f}s)")

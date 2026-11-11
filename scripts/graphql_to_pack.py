@@ -1,0 +1,653 @@
+#!/usr/bin/env python
+"""Draft a Charter pack from a GraphQL schema, one tool per root field.
+
+The GraphQL counterpart of ``openapi_to_pack.py``. A GraphQL API is one URL that
+takes any document, and a tool that let the model write the document would be a
+shell, not an integration; so each tool here sends one fixed document, declared
+as ``static_body``, and the model fills only its variables. That is how the
+Linear and Shopify packs are built, and what this writes:
+
+* ``types/common.py`` — every input object and enum a variable reaches, with the
+  schema's descriptions verbatim. Not non-null means ``Optional[...] = None``; a
+  default is a ``ServerDefault``, told to the model and never copied onto the field;
+  ``@deprecated`` is ``Mode("disabled")``, and a field whose description opens
+  ``[Internal]`` or ``[Deprecated]``, as some 900 of Linear's do, is not drafted;
+  ``@oneOf`` is a validator.
+* ``types/operations.py`` — per root field, a ``<Name>Variables`` model of its
+  arguments and a ``<Name>Request`` holding it under ``variables``.
+* ``queries.py`` — per root field, the document: the field called with every
+  argument as a variable, but a deprecated one, and a selection set.
+* ``__init__.py`` — the credential, ``configure()``, the factory (the endpoint,
+  GraphQL's ``errors`` array as the ``Envelope``, the casing the arguments use)
+  and one tool per root field. A field taking ``after`` and returning a Relay
+  connection pages by its cursor.
+
+**The selection set is the one choice the schema does not make**: what a tool
+returns. The draft selects the return type's scalar and enum fields; a Relay
+connection's ``nodes`` and its ``pageInfo``; one level of a mutation payload's
+objects; a union's ``__typename`` and each member's ``id``. Fields that need an
+argument are left out. Narrow or widen each in review: a GraphQL API that charges
+by complexity (Linear, Shopify) charges for every field selected.
+
+Not decided here, and listed in the report: kinds of credential and scopes, an
+API that answers 200 with a failure inside ``data`` (Linear's ``success: false``,
+Shopify's ``userErrors``), and custom scalars, drafted as strings.
+
+``scripts/compare_pack_to_spec.py`` checks the result against the schema later,
+as it does an OpenAPI pack.
+
+Usage::
+
+    uv run python scripts/graphql_to_pack.py \\
+        https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql \\
+        --pack lineardraft --endpoint https://api.linear.app/graphql --only issues,issueCreate
+    uv run python scripts/graphql_to_pack.py https://api.example.com/graphql --pack example
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import keyword
+import re
+import sys
+import urllib.parse
+from pathlib import Path
+from typing import Dict, Iterable, List, Optional, Set, Tuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import graphql_schema as gql  # noqa: E402
+from openapi_to_pack import (  # noqa: E402
+    HEADER,
+    FieldDef,
+    ModelDef,
+    _imports,
+    format_output,
+    order,
+    pascal,
+    py_str,
+    python_name,
+    render_model,
+    snake,
+    wire_case,
+)
+
+SCALARS = {"String": "str", "ID": "str", "Int": "int", "Float": "float", "Boolean": "bool"}
+
+# How many leaf fields a drafted selection takes from one type, and which first.
+# Linear's `Issue` has 52 scalars; selected whole, a list of 50 issues is costly
+# against a complexity budget, and the review would only cut it back.
+MAX_SELECTED = 15
+_FIRST = ("id", "name", "title", "identifier", "key", "handle", "slug", "email", "url")
+_THEN = ("state", "status", "description", "createdAt", "updatedAt")
+_RESERVED = {
+    "Annotated",
+    "Any",
+    "Body",
+    "Dict",
+    "Field",
+    "Gloss",
+    "List",
+    "Literal",
+    "Mode",
+    "ServerDefault",
+    "Undocumented",
+}
+
+
+def _literal(text: str) -> object:
+    """A schema's default as a value: `50`, `true` and `"x"` parse, and an enum
+    member such as `OPEN` stays its name."""
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text
+
+
+_RESERVED |= {"Optional", "PackModel", "Union", "WireName"}
+
+
+class Drafter:
+    def __init__(self, schema: gql.Schema, args: argparse.Namespace) -> None:
+        self.schema = schema
+        self.args = args
+        self.models: Dict[str, ModelDef] = {}
+        self.one_of: Set[str] = set()
+        self.enums: Dict[str, str] = {}
+        self.report: Dict[str, List[str]] = {}
+        self.tools: List[Dict[str, object]] = []
+        self.names: Dict[str, str] = {}
+        wires = [
+            n for t in schema.types.values() if t.kind == "INPUT_OBJECT" for n in t.input_fields
+        ]
+        for kind in ("query", "mutation"):
+            root = schema.root(kind)
+            for f in root.fields.values() if root else []:
+                wires += list(f.args)
+        self.case = wire_case(wires)
+
+    def note(self, section: str, line: str) -> None:
+        entries = self.report.setdefault(section, [])
+        if line not in entries:
+            entries.append(line)
+
+    def class_name(self, graphql_name: str, suffix: str = "") -> str:
+        """A Python class name for a GraphQL type, never one the module imports."""
+        base = pascal(graphql_name) + suffix
+        return base + "Type" if base in _RESERVED else base
+
+    # ---------- inputs ----------
+
+    def annotation(self, ref: gql.TypeRef, deps: Set[str], where: str) -> str:
+        """The Python type for ``ref``, without its own ``Optional``."""
+        if ref.non_null and ref.of is not None:
+            return self.annotation(ref.of, deps, where)
+        if ref.kind == "LIST" and ref.of is not None:
+            inner = self.annotation(ref.of, deps, where)
+            return f"List[{inner if ref.of.non_null else f'Optional[{inner}]'}]"
+        name = ref.named
+        if name in SCALARS:
+            return SCALARS[name]
+        found = self.schema.types.get(name)
+        if found is None:
+            self.note("Not expressed", f"{where}: names {name}, which the schema does not define")
+            return "Any"
+        if found.kind == "ENUM":
+            alias = self.class_name(name)
+            if alias not in self.enums:
+                values = ", ".join(json.dumps(v) for v in found.offered_values or found.enum_values)
+                self.enums[alias] = f"Literal[{values}]"
+            deps.add(alias)
+            return alias
+        if found.kind == "INPUT_OBJECT":
+            cls = self.input_object(found)
+            deps.add(cls)
+            return cls
+        if found.kind == "SCALAR":
+            self.note("Custom scalars (drafted as strings; check the format)", name)
+            return "Dict[str, Any]" if "json" in name.lower() else "str"
+        self.note("Not expressed", f"{where}: an output type {name} in an input position")
+        return "Any"
+
+    def published(
+        self, values: Iterable[gql.InputValue], where: str, arguments: bool = False
+    ) -> List[gql.InputValue]:
+        """``values`` less those the schema describes as internal, unless required.
+
+        Of ``arguments``, a deprecated one is left out too: the document names every
+        argument it drafts, so a withheld one would still be in what is sent.
+        """
+        out = []
+        for value in values:
+            if value.required:
+                out.append(value)
+            elif gql.unpublished(value.description):
+                self.note(
+                    "Described as internal or deprecated (not drafted)", f"{where}.{value.name}"
+                )
+            elif arguments and value.deprecated:
+                self.note("Deprecated arguments (not drafted)", f"{where}.{value.name}")
+            else:
+                out.append(value)
+        return out
+
+    def input_value(self, value: gql.InputValue, deps: Set[str], where: str) -> FieldDef:
+        name, wire = python_name(value.name, self.case)
+        annotation = self.annotation(value.type, deps, f"{where}.{value.name}")
+        required = value.required
+        markers: List[str] = []
+        if wire:
+            markers.append(f"WireName({json.dumps(wire)})")
+        # `null` and an empty string say there is no default to tell.
+        if value.default is not None and _literal(value.default) not in (None, ""):
+            markers.append(f"ServerDefault({_literal(value.default)!r})")
+        if value.deprecated:
+            markers.append('Mode("disabled")')
+            required = False
+            self.note('Deprecated (withheld with Mode("disabled"))', f"{where}.{value.name}")
+        if not required:
+            annotation = f"Optional[{annotation}]"
+        if not value.description:
+            self.note(
+                "Undescribed (the model fills these blind; add an Undocumented)",
+                f"{where}.{value.name}",
+            )
+        return FieldDef(
+            name, annotation, required, value.description or None, markers=markers, wire=value.name
+        )
+
+    def input_object(self, found: gql.TypeDef) -> str:
+        name = self.class_name(found.name)
+        if name in self.models:
+            return name
+        model = ModelDef(
+            name, found.description or f"``{found.name}`` in the schema.", [], "common"
+        )
+        self.models[name] = model
+        deps: Set[str] = set()
+        model.fields = [
+            self.input_value(v, deps, found.name)
+            for v in self.published(found.input_fields.values(), found.name)
+        ]
+        model.deps = deps
+        if found.one_of:
+            self.one_of.add(name)
+        return name
+
+    # ---------- documents ----------
+
+    def is_leaf(self, ref: gql.TypeRef) -> bool:
+        found = self.schema.types.get(ref.named)
+        return ref.named in SCALARS or (found is not None and found.kind in ("SCALAR", "ENUM"))
+
+    def selection(self, ref: gql.TypeRef, depth: int, mutation: bool) -> str:
+        if self.is_leaf(ref):
+            return ""
+        found = self.schema.types.get(ref.named)
+        if found is None:
+            return "{ __typename }"
+        if found.kind == "UNION":
+            parts = ["__typename"] + [
+                f"... on {member} {{ id }}"
+                for member in found.possible_types
+                if self.schema.field_of(member, "id")
+            ]
+            return "{ " + " ".join(parts) + " }"
+        usable = {
+            n: f
+            for n, f in found.fields.items()
+            if f.offered and not any(a.required for a in f.args.values())
+        }
+        if "pageInfo" in usable and "nodes" in usable and depth == 0:
+            node = self.selection(usable["nodes"].type, depth + 1, False)
+            return f"{{ nodes {node} pageInfo {{ hasNextPage endCursor }} }}"
+        leaves = [n for n, f in usable.items() if self.is_leaf(f.type)]
+        ranked = sorted(
+            leaves,
+            key=lambda n: (
+                _FIRST.index(n)
+                if n in _FIRST
+                else len(_FIRST) + (_THEN.index(n) if n in _THEN else len(_THEN)),
+            ),
+        )
+        parts = ranked[:MAX_SELECTED]
+        if len(leaves) > MAX_SELECTED:
+            self.note(
+                f"Selections cut to {MAX_SELECTED} fields (add what the tool should return)",
+                f"{found.name}: {len(leaves) - MAX_SELECTED} of {len(leaves)} left out",
+            )
+        if mutation and depth == 0:
+            for n, f in usable.items():
+                if not self.is_leaf(f.type):
+                    inner = self.selection(f.type, depth + 1, False)
+                    if inner and inner != "{ __typename }":
+                        parts.append(f"{n} {inner}")
+        return "{ " + " ".join(parts or ["__typename"]) + " }"
+
+    def operation(self, kind: str, spec: gql.OutputField) -> None:
+        tool = snake(spec.name)
+        if keyword.iskeyword(tool):
+            # Shopify has a root query called `return`.
+            tool += "_"
+        if tool in self.names:
+            tool = f"{tool}_{kind}"
+        self.names[tool] = spec.name
+        # Named from the tool, which is unique, not the field: Linear has a query
+        # and a mutation both called `initiativeUpdate`.
+        request = self.class_name(tool, "Request")
+        variables_name = self.class_name(tool, "Variables")
+        args = self.published(spec.args.values(), spec.name, arguments=True)
+        deps: Set[str] = set()
+        fields = [self.input_value(a, deps, spec.name) for a in args]
+        model_fields: List[FieldDef] = []
+        if fields:
+            self.models[variables_name] = ModelDef(
+                variables_name, f"The arguments of ``{spec.name}``.", fields, "operations", deps
+            )
+            required = any(f.required for f in fields)
+            model_fields.append(
+                FieldDef(
+                    "variables",
+                    variables_name if required else f"Optional[{variables_name}]",
+                    required,
+                    f"The arguments of ``{spec.name}``.",
+                    markers=["Body(envelop=True)"],
+                )
+            )
+        doc = spec.description or f"``{spec.name}`` in the schema."
+        self.models[request] = ModelDef(
+            request, doc, model_fields, "operations", {variables_name} if fields else set()
+        )
+        signature = ", ".join(
+            f"${a.name}: {a.type}" + (f" = {a.default}" if a.default is not None else "")
+            for a in args
+        )
+        call = ", ".join(f"{a.name}: ${a.name}" for a in args)
+        selection = self.selection(spec.type, 0, kind == "mutation")
+        document = _indent(
+            f"{kind} {pascal(spec.name)}{f'({signature})' if signature else ''} "
+            f"{{ {spec.name}{f'({call})' if call else ''} {selection} }}"
+        )
+        returned = self.schema.types.get(spec.type.named)
+        paginates = "after" in spec.args and returned is not None and "pageInfo" in returned.fields
+        if not spec.description:
+            self.note("Operations with no description (write one)", spec.name)
+        self.tools.append(
+            {
+                "name": tool,
+                "request": request,
+                "constant": tool.upper(),
+                "document": document,
+                "operation": spec.name,
+                "description": spec.description or f"Call `{spec.name}`.",
+                "label": f"{'Changes' if kind == 'mutation' else 'Reads'} {spec.name}.",
+                "paginates": paginates,
+            }
+        )
+
+    def build(self) -> None:
+        only = {n.strip() for n in (self.args.only or "").split(",") if n.strip()}
+        for kind in ("query", "mutation"):
+            root = self.schema.root(kind)
+            for spec in root.fields.values() if root else []:
+                if only and spec.name not in only:
+                    continue
+                if not spec.offered:
+                    self.note(
+                        "Deprecated or internal operations (not drafted)", f"{kind} {spec.name}"
+                    )
+                    continue
+                self.operation(kind, spec)
+        missing = only - set(self.names.values())
+        if missing:
+            self.note("Review", f"--only names no root field: {', '.join(sorted(missing))}")
+
+
+# --------------------------------------------------------------------------
+# Writing
+# --------------------------------------------------------------------------
+
+
+def _indent(document: str) -> str:
+    """A one-line document laid out one field per line, two spaces a level.
+
+    A keyword stays with what follows it (``query Issues``, ``... on Issue``), and an
+    argument list with its field.
+    """
+    joiners = {"query", "mutation", "subscription", "...", "on"}
+    lines: List[str] = []
+    words: List[str] = []
+    depth = 0
+    for token in re.findall(r"\{|\}|\([^)]*\)|[^\s{}()]+", document):
+        if token == "{":
+            lines.append("  " * depth + " ".join(words + ["{"]))
+            words, depth = [], depth + 1
+        elif token == "}":
+            if words:
+                lines.append("  " * depth + " ".join(words))
+            words, depth = [], depth - 1
+            lines.append("  " * depth + "}")
+        elif token.startswith("(") and words:
+            words[-1] += token
+        elif words and words[-1] not in joiners:
+            lines.append("  " * depth + " ".join(words))
+            words = [token]
+        else:
+            words.append(token)
+    return "\n".join(lines) + "\n"
+
+
+def _one_of_validator(model: ModelDef) -> str:
+    names = ", ".join(json.dumps(f.name) for f in model.fields)
+    return (
+        '\n    @model_validator(mode="after")\n'
+        "    def _exactly_one(self):\n"
+        '        """``@oneOf`` in the schema: exactly one field is set."""\n'
+        f"        present = [n for n in ({names},) if getattr(self, n) is not None]\n"
+        "        if len(present) != 1:\n"
+        f'            raise ValueError("{model.name} takes exactly one of its fields, got " '
+        '+ (", ".join(present) or "none"))\n'
+        "        return self\n"
+    )
+
+
+def _module(drafter: Drafter, module: str, pack: str) -> Tuple[str, Set[str]]:
+    models = {n: m for n, m in drafter.models.items() if m.module == module}
+    aliases = {}
+    if module == "common":
+        from openapi_to_pack import AliasDef
+
+        aliases = {n: AliasDef(n, s, "common") for n, s in drafter.enums.items()}
+    sequence = order(models, aliases)
+    body = ""
+    defined: Set[str] = set()
+    forward: List[str] = []
+    for name in sequence:
+        if name in aliases:
+            body += f"\n\n{name} = {aliases[name].source}\n"
+        else:
+            model = models[name]
+            if any(d not in defined and d in models for d in model.deps) or name in model.deps:
+                forward.append(name)
+            text = render_model(model)
+            if name in drafter.one_of:
+                text += _one_of_validator(model)
+            body += text
+        defined.add(name)
+    if forward:
+        body += "\n\nresolve_forward_refs(" + ", ".join(forward) + ")\n"
+    return body, set(sequence)
+
+
+def write_pack(drafter: Drafter, out: Path, args: argparse.Namespace) -> List[Path]:
+    types_dir = out / "types"
+    types_dir.mkdir(parents=True, exist_ok=True)
+    written: List[Path] = []
+    source_line = f"Drafted from {args.source} by scripts/graphql_to_pack.py."
+
+    common_body, common_names = _module(drafter, "common", args.pack)
+    common = (
+        HEADER
+        + f'\n"""\nThe input objects and enums the {args.pack} operations take.\n\n{source_line}\n"""\n\n'
+    )
+    common += _imports(common_body, set())
+    if "model_validator" in common_body:
+        common = common.replace(
+            "from pydantic import Field", "from pydantic import Field, model_validator"
+        )
+    common += "\n__all__ = [\n" + "".join(f'    "{n}",\n' for n in sorted(common_names)) + "]\n"
+    (types_dir / "common.py").write_text(common + common_body)
+    written.append(types_dir / "common.py")
+
+    ops_body, ops_names = _module(drafter, "operations", args.pack)
+    shared = sorted(n for n in common_names if re.search(rf"\b{re.escape(n)}\b", ops_body))
+    ops = HEADER + f'\n"""\nThe variables of each {args.pack} operation.\n\n{source_line}\n"""\n\n'
+    ops += _imports(ops_body, set())
+    if shared:
+        ops += f"\nfrom charter.packs.{args.pack}.types.common import (\n"
+        ops += "".join(f"    {n},\n" for n in shared) + ")\n"
+    ops += "\n__all__ = [\n" + "".join(f'    "{n}",\n' for n in sorted(ops_names)) + "]\n"
+    (types_dir / "operations.py").write_text(ops + ops_body)
+    written.append(types_dir / "operations.py")
+
+    (types_dir / "__init__.py").write_text(
+        HEADER + f'\n"""The request schemas of the {args.pack} pack."""\n\n'
+        "from .common import *\nfrom .operations import *\n"
+    )
+    written.append(types_dir / "__init__.py")
+
+    queries = HEADER + (
+        f'\n"""\nThe documents the {args.pack} tools send, one per tool and fixed: the model\n'
+        "fills the variables and never the document.\n\n"
+        f'{source_line} Review each selection set: it is what the tool returns.\n"""\n\n'
+    )
+    for tool in drafter.tools:
+        queries += f'{tool["constant"]} = """\n{tool["document"]}"""\n\n\n'
+
+    (out / "queries.py").write_text(queries)
+    written.append(out / "queries.py")
+
+    (out / "response_handlers.py").write_text(
+        HEADER
+        + '\n"""Strip ``data`` and the operation name from a response, keeping ``pageInfo``."""\n\n'
+        "from __future__ import annotations\n\nfrom typing import Any, Callable\n\n\n"
+        "def unwrap(operation: str) -> Callable[[Any], Any]:\n"
+        "    async def handler(response: Any) -> Any:\n"
+        '        if isinstance(response, dict) and isinstance(response.get("data"), dict):\n'
+        '            return response["data"].get(operation)\n'
+        "        return response\n\n"
+        "    return handler\n"
+    )
+    written.append(out / "response_handlers.py")
+
+    (out / "__init__.py").write_text(render_init(drafter, args))
+    written.append(out / "__init__.py")
+    return written
+
+
+def render_init(drafter: Drafter, args: argparse.Namespace) -> str:
+    endpoint = args.endpoint or args.source
+    parts = urllib.parse.urlsplit(endpoint)
+    base = f"{parts.scheme}://{parts.netloc}/"
+    path = parts.path.lstrip("/")
+    env = args.env_var or f"{args.pack.upper()}_API_KEY"
+    lines = [
+        HEADER,
+        f'"""\nThe {args.pack} pack: {len(drafter.tools)} tools over a GraphQL API.\n\n'
+        f"Drafted from {args.source} by scripts/graphql_to_pack.py. Each tool sends one fixed\n"
+        "document and the model fills its variables. Review the selection sets in\n"
+        "``queries.py``, the descriptions, and whether the API reports failure inside\n"
+        "``data`` as well as in ``errors``: then declare it on the ``Envelope``.\n\n"
+        f'``configure()`` is optional if ``${env}`` is set.\n"""\n',
+        "from __future__ import annotations\n",
+        "from typing import Optional\n",
+        "from charter.auth import CredentialProvider",
+        "from charter.factories import oauth_tool_factory",
+        "from charter.packs._config import DeferredCredentialProvider, configure_key_or_provider",
+        f"from charter.packs.{args.pack} import queries, types",
+        f"from charter.packs.{args.pack}.response_handlers import unwrap",
+        "from charter.tool import Tool",
+        "from charter.types.envelope import Envelope",
+        "from charter.types.pagination import Pagination\n",
+        f"API_VERSION = None\nSPEC_URL = {json.dumps(args.source)}\n",
+        f"BASE_URL = {json.dumps(base)}\nGRAPHQL_PATH = {json.dumps(path)}\n",
+        "# GraphQL's own failure: a document the server would not run answers 200 with an",
+        "# `errors` array. A failure the API reports inside `data` is the review's to add.",
+        'ENVELOPE = Envelope(errors_field="errors")\n',
+        "# Relay: the cursor comes back under the connection and goes out in `variables`.",
+        "PAGINATION = Pagination(",
+        '    cursor_field="pageInfo.endCursor",',
+        '    cursor_param="variables.after",',
+        '    more_field="pageInfo.hasNextPage",',
+        ")\n",
+        f'_credentials = DeferredCredentialProvider("{args.pack}", env_var="{env}")\n\n',
+        "def configure(",
+        "    api_key: Optional[str] = None,",
+        "    *,",
+        "    credential_provider: Optional[CredentialProvider] = None,",
+        ") -> None:",
+        '    """Supply an API key, or a provider of one credential per call."""',
+        "    configure_key_or_provider(_credentials, api_key, credential_provider)\n\n",
+        f"_{args.pack} = oauth_tool_factory(",
+        f'    pack="{args.pack}",',
+        "    base_url=BASE_URL,",
+        f'    provider="{args.pack}",',
+        "    credential_provider=_credentials,",
+        f'    body_case="{drafter.case}",',
+        "    envelope=ENVELOPE,",
+        ")\n\n",
+        "def _tool(name, schema, document, operation, description, action_label, *, paginates=False):",
+        '    """One root field as a tool: the same POST, told apart by its document."""',
+        f"    return _{args.pack}(",
+        "        name=name,",
+        "        args_schema=schema,",
+        '        method="POST",',
+        "        url_template=GRAPHQL_PATH,",
+        "        description=description,",
+        "        action_label=action_label,",
+        '        static_body={"query": document},',
+        "        response_handler=unwrap(operation),",
+        "        pagination_override=PAGINATION if paginates else None,",
+        "    )\n\n",
+    ]
+    for tool in drafter.tools:
+        lines.append(
+            f"{tool['name']} = _tool(\n"
+            f"    {json.dumps(tool['name'])},\n"
+            f"    types.{tool['request']},\n"
+            f"    queries.{tool['constant']},\n"
+            f"    {json.dumps(tool['operation'])},\n"
+            f"    {py_str(str(tool['description']), indent=4)},\n"
+            f"    {json.dumps(tool['label'])},\n"
+            + ("    paginates=True,\n" if tool["paginates"] else "")
+            + ")\n"
+        )
+    lines.append(
+        "\nTOOLS: list[Tool] = [\n" + "".join(f"    {t['name']},\n" for t in drafter.tools) + "]\n"
+    )
+    return "\n".join(lines)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    parser.add_argument(
+        "source",
+        help="A schema file (.graphql) or its URL, a saved introspection result (.json), or "
+        "the GraphQL endpoint itself, which is sent the introspection query.",
+    )
+    parser.add_argument("--pack", required=True, help="The pack's name, e.g. linear.")
+    parser.add_argument(
+        "--endpoint", help="The URL the tools POST to (default: the source, when it is one)."
+    )
+    parser.add_argument("--out", help="Output directory (default src/charter/packs/<pack>).")
+    parser.add_argument("--env-var", help="Credential variable (default <PACK>_API_KEY).")
+    parser.add_argument(
+        "--only", help="Root fields to draft, comma-separated (default: every one)."
+    )
+    parser.add_argument("--force", action="store_true", help="Overwrite an existing pack.")
+    parser.add_argument("--no-format", action="store_true", help="Leave the draft unformatted.")
+    return parser
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not re.match(r"[a-z][a-z0-9]*$", args.pack):
+        parser.error("--pack must be lowercase letters and digits, e.g. linear")
+    if not args.endpoint and not re.match(r"https?://", args.source):
+        parser.error("--endpoint is needed when the schema is a local file")
+    if not args.endpoint and args.source.lower().split("?")[0].endswith(
+        (".graphql", ".gql", ".json")
+    ):
+        parser.error("--endpoint is needed when the schema is a file, not the API")
+    out = Path(args.out or f"src/charter/packs/{args.pack}")
+    if (out / "__init__.py").exists() and not args.force:
+        sys.exit(
+            f"{out} already holds a pack. To see what the schema changed, run "
+            "scripts/compare_pack_to_spec.py; --force overwrites it."
+        )
+    drafter = Drafter(gql.load_schema(args.source), args)
+    drafter.build()
+    if not drafter.tools:
+        sys.exit("The schema has no root fields to draft.")
+    written = write_pack(drafter, out, args)
+    if not args.no_format:
+        format_output(written)
+    print(f"Wrote {len(drafter.tools)} tools and {len(drafter.models)} models to {out}")
+    print(f"Casing: body_case={drafter.case!r}")
+    print("\nFor review (the drafter does not decide these):")
+    for section, entries in drafter.report.items():
+        print(f"\n  {section} ({len(entries)}):")
+        for entry in entries[:40]:
+            print(f"    - {entry}")
+        if len(entries) > 40:
+            print(f"    ... and {len(entries) - 40} more")
+    print(
+        "\n  Always: the selection sets in queries.py, failure inside `data` (an Envelope),"
+        "\n  kinds of credential, then add it to PACK_NAMES and write its tests."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

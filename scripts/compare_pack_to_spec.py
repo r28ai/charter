@@ -28,8 +28,16 @@ What it reports, in the order a reviewer acts on it:
 * **Operations** the spec has and the pack does not, and pack tools that no
   operation matches: an endpoint removed or moved, or a route written differently.
 
-What it does not do: read GraphQL (those packs are reported and skipped), compare
-descriptions, or call the API. A spec is the vendor's own statement of its API,
+A GraphQL pack (Linear's, Shopify's) is compared with its schema instead, read by
+``graphql_schema.py``: each tool's fixed document is matched by the root field it
+selects, then its arguments, the variables the pack's model sends, every input
+object and enum below them, and every field it selects, of which one the schema
+no longer has makes the whole query fail. What the schema deprecates is reported
+where the pack selects or sends it, and is never reported as new; so is what its
+descriptions call ``[Internal]``, as Linear's do for some 900 fields. A
+``SPEC_URL`` that is an endpoint is sent the introspection query.
+
+What it does not do: compare descriptions, or call the API. A spec is the vendor's own statement of its API,
 and it is wrong in places (``FINDING-THE-SOURCE.md`` lists the known ones), so the
 report is a list to review, never a list to apply.
 
@@ -79,12 +87,31 @@ from pydantic import BaseModel
 
 import charter.packs
 from charter.tool import Tool
-from charter.types import Body, FromContext, Header, Mode, Query, WireName
+from charter.types import (
+    Body,
+    FromContext,
+    Header,
+    Mode,
+    Query,
+    ServerDefault,
+    Undocumented,
+    WireName,
+)
 from charter.types import Path as PathMarker
 from charter.types.markers import locations as field_locations
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import graphql_schema  # noqa: E402
 import openapi_to_pack  # noqa: E402
+
+
+def _graphql_literal(text: str) -> Any:
+    """A schema's default as a value: `50` and `true` parse; an enum member stays its name."""
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text
+
 
 # The sections of a report, in the order they are printed.
 VERSION = "Version"
@@ -94,6 +121,12 @@ PACK_ONLY_VALUES = "Enum values the pack allows and the spec does not list"
 REQUIRED = "Required differs"
 LOCATION = "Location differs"
 SPELLING = "Lists spelled another way on the wire"
+TYPES = "Types differ"
+SELECTED_GONE = "Selected fields the spec does not have"
+SELECTED_DEPRECATED = "Selected fields the spec deprecates"
+SENT_DEPRECATED = "Sent fields the spec deprecates"
+DEFAULTS = "Defaults that differ"
+DESCRIBED = "Fields the pack calls undocumented that the spec describes"
 PACK_ONLY = "Only in the pack"
 NEW_OPERATIONS = "Operations the pack does not have"
 UNMATCHED = "Tools no operation in the spec matches"
@@ -104,7 +137,13 @@ SECTIONS = (
     PACK_ONLY_VALUES,
     REQUIRED,
     LOCATION,
+    TYPES,
     SPELLING,
+    SELECTED_GONE,
+    SELECTED_DEPRECATED,
+    SENT_DEPRECATED,
+    DEFAULTS,
+    DESCRIBED,
     PACK_ONLY,
     NEW_OPERATIONS,
     UNMATCHED,
@@ -210,11 +249,28 @@ class Arg:
     # Sent as a copy of a value the model gave once (the body's `bucket`, from the
     # path's): always present, so its requiredness is the other place's.
     copy: bool = False
+    # The ServerDefault, as the model reads it; whether the pack wrote the
+    # description (Undocumented); whether the field carries a description at all.
+    default: Optional[str] = None
+    undocumented: bool = False
+    described: bool = False
 
 
 def _arg(name: str, info: Any, where: str, required: bool) -> Arg:
     values, models = _parts(info.annotation)
-    return Arg(_wire(name, info), where, required, values, models, _withheld(info))
+    metadata = getattr(info, "metadata", [])
+    default = next((m.rendered for m in metadata if isinstance(m, ServerDefault)), None)
+    return Arg(
+        _wire(name, info),
+        where,
+        required,
+        values,
+        models,
+        _withheld(info),
+        default=default,
+        undocumented=any(isinstance(m, Undocumented) for m in metadata),
+        described=bool((info.description or "").strip()),
+    )
 
 
 _PRIORITY = {"path": 0, "query": 1, "header": 2, "body": 3}
@@ -537,6 +593,12 @@ class Comparison:
             )
         if own.where != other.where:
             self.report.add(LOCATION, f"{where}: pack {own.where}, spec {other.where}")
+        # Only a default both sides state: the draft leaves one out where the spec's
+        # own description already names it, so an absent one is not a change.
+        if own.default is not None and other.default is not None and own.default != other.default:
+            self.report.add(DEFAULTS, f"{where}: pack {own.default!r}, spec {other.default!r}")
+        if own.undocumented and other.described:
+            self.report.add(DESCRIBED, where)
         if own.values and other.values:
             if other.values - own.values:
                 self.report.add(SPEC_ONLY_VALUES, f"{where}: {_listed(other.values - own.values)}")
@@ -694,15 +756,238 @@ def _fetch(source: str, into: Path, attempts: int = 3) -> Path:
     return target
 
 
-def _is_graphql(source: str) -> bool:
-    """A schema file (`.graphql`), or an endpoint named for GraphQL that is not a
-    spec file: Shopify's `.../admin-graphql-direct-proxy/2026-07`, but not a REST
-    spec kept under `/graphql-api/openapi.json`."""
-    path = urllib.parse.urlsplit(source).path.lower()
-    if path.endswith((".graphql", ".gql")):
-        return True
-    is_document = re.search(r"\.(json|ya?ml)$", path) is not None
-    return not is_document and any("graphql" in segment for segment in path.split("/"))
+_is_graphql = graphql_schema.is_graphql_source
+
+
+# --------------------------------------------------------------------------
+# GraphQL
+# --------------------------------------------------------------------------
+
+
+def _variables_model(tool: Tool) -> Optional[type]:
+    """The model a GraphQL tool's ``variables`` body field holds, if it has one."""
+    for name, info in tool.args_schema.model_fields.items():
+        if _norm(_wire(name, info)) == "variables":
+            _, models = _parts(info.annotation)
+            return models[0] if models else None
+    return None
+
+
+class GraphQLComparison:
+    """One GraphQL pack against its schema, tool by tool.
+
+    A GraphQL tool is its document, so it is matched to the schema by the root
+    field the document selects rather than by a route. Then: every argument the
+    document passes exists and takes the variable's type; every argument the
+    schema requires is passed; every variable the document declares is a field of
+    the pack's ``variables`` model and the reverse; each input object and enum the
+    model sends is the schema's, at every depth; and every field the document
+    selects still exists, since one that does not makes the whole query fail.
+    """
+
+    def __init__(self, report: Report, schema: graphql_schema.Schema) -> None:
+        self.report = report
+        self.schema = schema
+        self.seen: Set[Tuple[type, str]] = set()
+        self.selected_seen: Set[Tuple[str, str]] = set()
+
+    def tool(self, tool: Tool, used: Set[Tuple[str, str]]) -> None:
+        document = (tool.static_body or {}).get("query")
+        if not isinstance(document, str):
+            self.report.add(UNMATCHED, f"{tool.name}: sends no GraphQL document")
+            return
+        operation = graphql_schema.parse_document(document)
+        root = self.schema.root(operation.kind)
+        tops = [s for _, s in graphql_schema.selected(operation.selections, operation.fragments)]
+        matched = True
+        for top in tops:
+            spec = root.fields.get(top.name or "") if root else None
+            if spec is None:
+                self.report.add(UNMATCHED, f"{tool.name}: {operation.kind} {top.name}")
+                matched = False
+                continue
+            used.add((operation.kind, spec.name))
+            self.arguments(tool.name, top, spec, operation)
+            self.selection(f"{tool.name}.{top.alias or top.name}", spec, top, operation)
+        if matched:
+            self.report.matched += 1
+        self.variables(tool, operation)
+
+    def arguments(
+        self,
+        where: str,
+        sent: graphql_schema.Selection,
+        spec: graphql_schema.OutputField,
+        operation: graphql_schema.Operation,
+    ) -> None:
+        for name, arg in sorted(spec.args.items()):
+            if name in sent.args or not arg.offered:
+                continue
+            required = ", required" if arg.required else ""
+            self.report.add(NEW, f"{where}.{name} (argument{required})")
+        for name, value in sent.args.items():
+            arg = spec.args.get(name)
+            if arg is None:
+                self.report.add(PACK_ONLY, f"{where}.{name} (argument)")
+                continue
+            if arg.retiring:
+                self.report.add(SENT_DEPRECATED, f"{where}.{name} (argument)")
+            if not value.startswith("$") or value[1:] not in operation.variables:
+                continue
+            declared, default = operation.variables[value[1:]]
+            if declared.named != arg.type.named or declared.is_list != arg.type.is_list:
+                self.report.add(TYPES, f"{where}.{name}: pack {declared}, spec {arg.type}")
+            elif arg.type.non_null and not declared.non_null and default is None:
+                self.report.add(REQUIRED, f"{where}.{name}: pack optional, spec required")
+
+    def selection(
+        self,
+        where: str,
+        spec: graphql_schema.OutputField,
+        sent: graphql_schema.Selection,
+        operation: graphql_schema.Operation,
+    ) -> None:
+        owner = spec.type.named
+        key = (owner, where.split(".", 1)[-1])
+        if key in self.selected_seen:
+            return
+        self.selected_seen.add(key)
+        for on, item in graphql_schema.selected(sent.children, operation.fragments):
+            parent = on or owner
+            if parent not in self.schema.types:
+                self.report.add(SELECTED_GONE, f"{where}: the type {parent}")
+                continue
+            if self.schema.types[parent].kind == "UNION" and item.name != "__typename":
+                continue
+            found = self.schema.field_of(parent, item.name or "")
+            path = f"{where}.{item.alias or item.name}"
+            if found is None:
+                self.report.add(SELECTED_GONE, path)
+                continue
+            if found.deprecated:
+                reason = f": {found.deprecation_reason}" if found.deprecation_reason else ""
+                self.report.add(SELECTED_DEPRECATED, f"{path}{reason}")
+            for name in item.args:
+                if name not in found.args:
+                    self.report.add(PACK_ONLY, f"{path}.{name} (argument)")
+            if item.children:
+                self.selection(path, found, item, operation)
+
+    def variables(self, tool: Tool, operation: graphql_schema.Operation) -> None:
+        model = _variables_model(tool)
+        mine = _fields_of(model) if model else {}
+        # A field with a default is sent on every call, so it is as good as required:
+        # Shopify's `first` defaults to a page size the document then requires.
+        defaulted = {
+            _norm(_wire(n, f))
+            for n, f in (model.model_fields.items() if model else ())
+            if f.default is not None and not f.is_required()
+        }
+        declared = {
+            _norm(name): (name, ref, default)
+            for name, (ref, default) in operation.variables.items()
+        }
+        for key, (name, ref, default) in declared.items():
+            own = mine.get(key)
+            where = f"{tool.name}.variables.{name}"
+            if own is None or own.withheld:
+                if ref.non_null and default is None:
+                    self.report.add(NEW, f"{where} (variable, required)")
+                continue
+            sent = own.required or key in defaulted
+            if sent != (ref.non_null and default is None) and not (sent and not ref.non_null):
+                self.report.add(
+                    REQUIRED,
+                    f"{where}: pack {_said(own.required)}, spec {_said(ref.non_null)}",
+                )
+            self.value(where, own, ref, 0)
+        for key, own in mine.items():
+            if key not in declared and not own.withheld:
+                self.report.add(PACK_ONLY, f"{tool.name}.variables.{own.wire} (variable)")
+
+    def value(self, where: str, own: Arg, ref: graphql_schema.TypeRef, depth: int) -> None:
+        """A value the pack sends against the schema type that receives it."""
+        spec = self.schema.types.get(ref.named)
+        if spec is None:
+            self.report.add(TYPES, f"{where}: the spec has no type {ref.named}")
+            return
+        if spec.kind == "ENUM":
+            values = set(spec.enum_values)
+            current = set(spec.offered_values)
+            if own.values:
+                if current - own.values:
+                    self.report.add(SPEC_ONLY_VALUES, f"{where}: {_listed(current - own.values)}")
+                if own.values - values:
+                    self.report.add(PACK_ONLY_VALUES, f"{where}: {_listed(own.values - values)}")
+            elif not own.models:
+                self.report.add(
+                    SPEC_ONLY_VALUES, f"{where}: the spec closes it to {_listed(current)}"
+                )
+            return
+        if spec.kind != "INPUT_OBJECT" or depth >= _MAX_DEPTH or not own.models:
+            return
+        # An input object is named in the schema and reached from many places, so a
+        # finding inside one is named by its type (`IssueFilter.ageTime`), not by
+        # the first route to it, which for Linear's filters was six levels deep.
+        for model in own.models:
+            if (model, spec.name) in self.seen:
+                continue
+            self.seen.add((model, spec.name))
+            mine = _fields_of(model)
+            for name, spec_field in sorted(spec.input_fields.items()):
+                key = _norm(name)
+                arg = mine.get(key)
+                path = f"{spec.name}.{name}"
+                if arg is None:
+                    if spec_field.offered:
+                        required = ", required" if spec_field.required and not spec.one_of else ""
+                        self.report.add(NEW, f"{path} (input{required})")
+                    continue
+                if arg.withheld:
+                    continue
+                if spec_field.retiring:
+                    self.report.add(SENT_DEPRECATED, f"{path} (input)")
+                if arg.default is not None and spec_field.default is not None:
+                    theirs = ServerDefault(_graphql_literal(spec_field.default)).rendered
+                    if arg.default != theirs:
+                        self.report.add(DEFAULTS, f"{path}: pack {arg.default!r}, spec {theirs!r}")
+                if arg.undocumented and spec_field.description.strip():
+                    self.report.add(DESCRIBED, f"{path} (input)")
+                if not spec.one_of and arg.required != spec_field.required:
+                    self.report.add(
+                        REQUIRED,
+                        f"{path}: pack {_said(arg.required)}, spec {_said(spec_field.required)}",
+                    )
+                self.value(path, arg, spec_field.type, depth + 1)
+            known = {_norm(n) for n in spec.input_fields}
+            for key, arg in sorted(mine.items()):
+                if key not in known and not arg.withheld:
+                    self.report.add(PACK_ONLY, f"{spec.name}.{arg.wire} (input)")
+
+
+def compare_graphql(report: Report, tools: List[Tool], schema: graphql_schema.Schema) -> None:
+    """Every tool against ``schema``, and the root fields no tool reaches."""
+    comparison = GraphQLComparison(report, schema)
+    used: Set[Tuple[str, str]] = set()
+    report.tools = len(tools)
+    for tool in tools:
+        comparison.tool(tool, used)
+    for kind in ("query", "mutation"):
+        root = schema.root(kind)
+        for name, spec in (root.fields if root else {}).items():
+            if (kind, name) not in used and spec.offered:
+                report.add(NEW_OPERATIONS, f"{kind} {name}")
+
+
+def _load_schema(source: str, attempts: int = 3) -> graphql_schema.Schema:
+    for attempt in range(attempts):
+        try:
+            return graphql_schema.load_schema(source)
+        except (urllib.error.URLError, OSError):
+            if attempt == attempts - 1:
+                raise
+            time.sleep(5 * (attempt + 1))
+    raise AssertionError("unreachable")
 
 
 def compare(pack_name: str, spec_source: Optional[str] = None) -> Report:
@@ -714,7 +999,7 @@ def compare(pack_name: str, spec_source: Optional[str] = None) -> Report:
         report.skipped = "no machine-readable spec (the comment on SPEC_URL says why)"
         return report
     if _is_graphql(source):
-        report.skipped = "a GraphQL schema, which this does not read yet"
+        compare_graphql(report, list(pack.TOOLS), _load_schema(source))
         return report
 
     scratch = Path(tempfile.mkdtemp(prefix="compare_pack_to_spec_"))

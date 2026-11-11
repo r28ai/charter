@@ -218,6 +218,14 @@ the crashes were.
 
 **A pack's version, and checking it for drift.** Every pack declares `API_VERSION`
 (`None` for an unversioned API) and `SPEC_URL`, the source of exactly that version
+**A pack from a GraphQL schema.** Draft it with `scripts/graphql_to_pack.py`: one tool
+per root field, each sending a fixed document (`static_body`) whose variables are
+all the model fills, as the Linear and Shopify packs do. Review the selection sets
+first: they are the one thing the schema does not decide, and an API that prices
+queries by complexity charges for every field. `compare_pack_to_spec.py` reads the
+schema through `scripts/graphql_schema.py`, so a GraphQL pack is checked for drift
+like any other.
+
 (`None` where there is none, with a comment saying why); the conformance suite
 requires both. `scripts/compare_pack_to_spec.py <pack>` compares the pack with that
 spec and lists what moved. Never compare against a vendor's default spec: it

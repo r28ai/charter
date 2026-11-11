@@ -112,6 +112,27 @@ here, with the migration in the same entry.
   for lessons: a mistake models make, or behaviour the docs do not state. The
   packs' 1,704 glosses became 785 defaults, 372 descriptions and 349 lessons; 195
   that only reworded the API's own description were dropped.
+- **A GraphQL reader, and the drift check reads GraphQL packs.**
+  `scripts/graphql_schema.py` reads a schema in the definition language (Linear's
+  `schema.graphql`) or as an introspection result (Shopify's explorer endpoint, sent
+  the introspection query), and the documents a pack sends. Stdlib only.
+  - `compare_pack_to_spec.py` compares a GraphQL pack with its schema: each tool's
+    document is matched by the root field it selects, then its arguments, the
+    variables its model sends, every input object and enum below them, and every
+    field it selects, under new sections for a selected field the schema no longer
+    has, which fails the whole query, one it deprecates or a pack sends deprecated,
+    and types that differ. What a description calls `[Internal]`, as some 900 of
+    Linear's do, is not reported as missing: it was half of Linear's findings.
+    Linear and Shopify had never been checked; both now are, in the weekly job.
+  - `scripts/graphql_to_pack.py` drafts a pack from a schema: one tool per root
+    field, each sending a fixed document whose variables are all the model fills,
+    with input objects and enums as models, `@oneOf` as a validator, a default as a
+    `Gloss`, `@deprecated` withheld, `[Internal]` left out, and a Relay connection
+    paged by its cursor. The selection set, which the schema does not decide,
+    takes up to fifteen fields a type, identifying ones first, and the report
+    names what it left out. A draft of Linear's whole public schema (471 tools)
+    and of Shopify's (736) imports, sends what it is given, and compares with its
+    own schema as equal; `stress_generator.py` now checks both.
 - **What the packs were missing beside what the vendors added.** Google Calendar:
   `event_label_id`, refused unless `event_label_version` is 1 (Google drops it
   otherwise), and a `color_id` refused at version 1, where Google ignores it;

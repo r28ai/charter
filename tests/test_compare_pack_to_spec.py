@@ -199,16 +199,11 @@ def test_a_spec_that_describes_another_version_is_an_upgrade_not_drift(packs_dir
     assert line.startswith("the spec describes 2026-06-01; the pack declares 2026-01-01")
 
 
-def test_a_pack_with_nothing_machine_readable_to_compare_is_skipped_and_says_so(
-    packs_dir, monkeypatch
-):
+def test_a_pack_with_nothing_machine_readable_to_compare_is_skipped_and_says_so(packs_dir):
     _draft(packs_dir, "genshop", SHOP)
-    pack = importlib.import_module("charter.packs.genshop")
     assert drift.compare("genshop").skipped == (
         "no machine-readable spec (the comment on SPEC_URL says why)"
     )
-    monkeypatch.setattr(pack, "SPEC_URL", "https://example.test/schema.graphql")
-    assert drift.compare("genshop").skipped == "a GraphQL schema, which this does not read yet"
 
 
 # -----------------------------------------------------
@@ -576,3 +571,225 @@ def test_a_path_parameter_renamed_is_the_same_input(packs_dir):
     spec["paths"]["/orders/{order}"] = spec["paths"].pop("/orders/{id}")
     spec["paths"]["/orders/{order}"]["get"]["parameters"][0]["name"] = "order"
     assert _against(packs_dir, "genshop", spec).findings == {}
+
+
+# ------------------------------------------------------------------
+# GraphQL: a tool is its document, compared with the schema it runs on
+# ------------------------------------------------------------------
+
+_GRAPHQL_SCHEMA = """
+type Query { issues(first: Int, after: String, filter: IssueFilter): IssueConnection! }
+type Mutation { issueCreate(input: IssueCreateInput!): IssuePayload! }
+type IssueConnection { nodes: [Issue!]! pageInfo: PageInfo! }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type Issue { id: ID! title: String! state: IssueState }
+type IssuePayload { success: Boolean! issue: Issue }
+enum IssueState { OPEN CLOSED }
+input IssueFilter { title: StringComparator, state: IssueState, and: [IssueFilter!] }
+input StringComparator { eq: String }
+input IssueCreateInput { title: String!, teamId: String! }
+"""
+
+_ISSUES = """
+query Issues($first: Int, $after: String, $filter: IssueFilter) {
+  issues(first: $first, after: $after, filter: $filter) {
+    nodes { id title state }
+    pageInfo { hasNextPage endCursor }
+  }
+}
+"""
+_ISSUE_CREATE = """
+mutation IssueCreate($input: IssueCreateInput!) {
+  issueCreate(input: $input) { success issue { id title } }
+}
+"""
+
+
+def _graphql_tools():
+    from typing import Annotated as A
+
+    from pydantic import Field
+
+    from charter import Tool
+    from charter.types import Body
+
+    class StringComparator(BaseModel):
+        eq: Optional[str] = None
+
+    class IssueFilter(BaseModel):
+        title: Optional[StringComparator] = None
+        state: Optional[Literal["OPEN", "CLOSED"]] = None
+        and_: Optional[List[IssueFilter]] = Field(None, alias="and")
+
+    class IssuesVariables(BaseModel):
+        first: Optional[int] = None
+        after: Optional[str] = None
+        filter: Optional[IssueFilter] = None
+
+    class IssueCreateInput(BaseModel):
+        title: str
+        team_id: str
+
+    class IssueCreateVariables(BaseModel):
+        input: IssueCreateInput
+
+    def request(variables):
+        return type(
+            "Request",
+            (BaseModel,),
+            {"__annotations__": {"variables": A[variables, Field(...), Body(envelop=True)]}},
+        )
+
+    def tool(name, variables, document):
+        return Tool(
+            name=name,
+            method="POST",
+            url_template="graphql",
+            args_schema=request(variables),
+            base_url="https://api.x.test/",
+            static_body={"query": document},
+            api_key_headers={"Authorization": "test"},
+        )
+
+    return [
+        tool("issues_list", IssuesVariables, _ISSUES),
+        tool("issue_create", IssueCreateVariables, _ISSUE_CREATE),
+    ]
+
+
+def _graphql_report(schema_text: str):
+    gql = sys.modules.get("graphql_schema") or _load("graphql_schema")
+    report = drift.Report("gengraphql", "schema.graphql", None)
+    drift.compare_graphql(report, _graphql_tools(), gql.parse_sdl(schema_text))
+    return report
+
+
+def test_a_graphql_pack_compared_with_its_own_schema_differs_in_nothing():
+    report = _graphql_report(_GRAPHQL_SCHEMA)
+    assert (report.matched, report.tools) == (2, 2)
+    assert report.findings == {}
+
+
+def test_what_a_graphql_vendor_changes_is_reported_where_a_reviewer_acts_on_it():
+    """Linear and Shopify were never checked: the comparison read no GraphQL.
+
+    A selected field the schema drops fails the whole query, so it has a section of
+    its own; one it deprecates still works, and is named with Linear's reason.
+    """
+    changed = (
+        _GRAPHQL_SCHEMA.replace(
+            "title: String! state", 'title: String! @deprecated(reason: "Use name.") state'
+        )
+        .replace("{ OPEN CLOSED }", "{ OPEN CLOSED TRIAGE }")
+        .replace("teamId: String! }", "teamId: String!, priority: Int! }")
+        .replace("filter: IssueFilter)", "filter: IssueFilter, sort: String!)")
+        .replace("{ success: Boolean!", "{ ok: Boolean!")
+        .replace("teamId: String!", 'teamId: String! @deprecated(reason: "Use team.")')
+        .replace("eq: String }", '"[DEPRECATED] Use is." eq: String }')
+    )
+    assert _graphql_report(changed).findings == {
+        drift.NEW: [
+            "issues_list.sort (argument, required)",
+            "IssueCreateInput.priority (input, required)",
+        ],
+        drift.SPEC_ONLY_VALUES: ["IssueFilter.state: 'TRIAGE'"],
+        drift.SELECTED_GONE: ["issue_create.issueCreate.success"],
+        drift.SELECTED_DEPRECATED: [
+            "issues_list.issues.nodes.title: Use name.",
+            "issue_create.issueCreate.issue.title: Use name.",
+        ],
+        # Sent, it still works, as a deprecated selection does: in either form.
+        drift.SENT_DEPRECATED: ["StringComparator.eq (input)", "IssueCreateInput.teamId (input)"],
+    }
+
+
+def test_what_the_schema_describes_as_internal_is_not_reported():
+    """Linear marks some 900 fields `[Internal]` in their descriptions, not with a
+    directive. Reported as new, they were half of its 227 findings, and none is a
+    field a pack can rely on."""
+    changed = (
+        _GRAPHQL_SCHEMA.replace(
+            "type Query { issues", 'type Query { "[Internal] For staff." staffIssues: Issue issues'
+        )
+        .replace(
+            "teamId: String! }",
+            'teamId: String!, "[Internal] As Prosemirror." titleData: String,'
+            ' "[DEPRECATED] Ignored." private: Boolean }',
+        )
+        .replace("filter: IssueFilter)", 'filter: IssueFilter, "[INTERNAL] Sorted." sort: String)')
+        .replace("{ OPEN CLOSED }", '{ OPEN CLOSED "[Internal] Staff only." HIDDEN }')
+    )
+    assert _graphql_report(changed).findings == {}
+
+
+def test_a_graphql_root_field_the_schema_no_longer_has_is_unmatched():
+    report = _graphql_report(_GRAPHQL_SCHEMA.replace("issueCreate(", "createIssue("))
+    assert report.findings[drift.UNMATCHED] == ["issue_create: mutation issueCreate"]
+    assert report.findings[drift.NEW_OPERATIONS] == ["mutation createIssue"]
+
+
+# ------------------------------------------------------------------
+# What the pack states beside the spec: its defaults, its own descriptions
+# ------------------------------------------------------------------
+
+
+def test_a_default_the_spec_changes_is_reported_and_the_draft_states_it_as_data(packs_dir):
+    spec = copy.deepcopy(SHOP)
+    spec["paths"]["/orders"]["get"]["parameters"][0]["schema"]["default"] = "open"
+    source = _draft(packs_dir, "gendefault", spec)
+    drafted = (packs_dir / "gendefault" / "types").rglob("*.py")
+    assert any("ServerDefault('open')" in f.read_text() for f in drafted)
+    assert drift.compare("gendefault", str(source)).findings == {}
+
+    spec["paths"]["/orders"]["get"]["parameters"][0]["schema"]["default"] = "closed"
+    assert _against(packs_dir, "gendefault", spec).findings == {
+        drift.DEFAULTS: ["list_orders.status: pack 'open', spec 'closed'"]
+    }
+
+
+def test_a_graphql_field_the_pack_describes_or_defaults_is_checked_against_the_schema():
+    """A pack's description of a field the API left blank should go once the API
+    writes its own; a default the pack states should be the one the API applies."""
+    from typing import Annotated as A
+
+    from pydantic import Field
+
+    from charter import Tool
+    from charter.types import Body, ServerDefault, Undocumented
+
+    class IssueFilter(BaseModel):
+        title: A[Optional[str], Field(None), Undocumented("Matches the title.")] = None
+        limit: A[Optional[int], Field(None), ServerDefault(50)] = None
+
+    class Variables(BaseModel):
+        filter: Optional[IssueFilter] = None
+
+    class Request(BaseModel):
+        variables: A[Variables, Field(...), Body(envelop=True)]
+
+    tool = Tool(
+        name="issues_list",
+        method="POST",
+        url_template="graphql",
+        args_schema=Request,
+        base_url="https://api.x.test/",
+        static_body={"query": "query I($filter: IssueFilter) { issues(filter: $filter) { id } }"},
+        api_key_headers={"Authorization": "test"},
+    )
+    schema = gql_module().parse_sdl(
+        """
+        type Query { issues(filter: IssueFilter): [Issue!]! }
+        type Issue { id: ID! }
+        input IssueFilter { "The title." title: String, limit: Int = 25 }
+        """
+    )
+    report = drift.Report("gengraphql", "schema.graphql", None)
+    drift.compare_graphql(report, [tool], schema)
+    assert report.findings == {
+        drift.DEFAULTS: ["IssueFilter.limit: pack '50', spec '25'"],
+        drift.DESCRIBED: ["IssueFilter.title (input)"],
+    }
+
+
+def gql_module():
+    return sys.modules.get("graphql_schema") or _load("graphql_schema")
