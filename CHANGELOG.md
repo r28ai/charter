@@ -187,7 +187,11 @@ here, with the migration in the same entry.
   workflow edge's `reroutes`, a tool-call test's `guardrail_trigger`, and
   `created_by_user_id` on test invocations. Firecrawl: the `attributes`
   format with its `selectors`, and `sort` on research paper search. Luma: the
-  `ascii-dark` and `ascii-light` themes and a ticket type's `tint_color`.
+  `ascii-dark` and `ascii-light` themes and a ticket type's `tint_color`. And
+  ElevenLabs again, the day the weekly check first ran: `PS256`, `PS384` and
+  `PS512` among JWT signing algorithms, `last_reported` as a ticket sort, an
+  environment variable reference in a webhook's request headers, and no
+  `audio/pcma` in a realtime session's audio formats, which its spec dropped.
 - **A list sent as one value: `array_format="comma"`, `"space"` and `"pipe"`.**
   Microsoft Graph reads `$select=id,subject`, OpenAPI's `explode: false`, and
   Charter could only repeat the key or bracket it: a Graph draft sent

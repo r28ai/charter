@@ -7124,7 +7124,9 @@ class ConvAIWebhooks(PackModel):
     ]
 
 
-ConversationInitiationClientDataWebhookRequestHeaders = Union[str, ConvAISecretLocator]
+ConversationInitiationClientDataWebhookRequestHeaders = Union[
+    str, ConvAISecretLocator, ConvAIEnvVarLocator
+]
 
 
 class ConversationInitiationClientDataWebhook(PackModel):
@@ -10763,7 +10765,7 @@ class ExpiresAfter(PackModel):
 AudioInputPacing = Literal["realtime", "bursty"]
 
 
-AudioFormat = Literal["audio/pcm", "audio/pcmu", "audio/pcma"]
+AudioFormat = Literal["audio/pcm", "audio/pcmu"]
 
 
 class OpenAIAudioInputFormat(PackModel):
@@ -16428,7 +16430,9 @@ class CreateBearerAuthRequest(PackModel):
     ]
 
 
-CreateOAuth2JwtRequestAlgorithm = Literal["HS256", "HS384", "HS512", "RS256", "RS384", "RS512"]
+CreateOAuth2JwtRequestAlgorithm = Literal[
+    "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512"
+]
 
 
 CreateOAuth2JwtRequestTokenResponseField = Literal["access_token", "id_token"]
@@ -16810,7 +16814,7 @@ AgentConversationTicketSource = Literal["qa", "agent", "manual"]
 AgentConversationTicketPriority = Literal["low", "medium", "high", "urgent"]
 
 
-AgentConversationTicketSortBy = Literal["created_at", "priority"]
+AgentConversationTicketSortBy = Literal["created_at", "priority", "last_reported"]
 
 
 AgentConversationTicketIssueType = Literal[
