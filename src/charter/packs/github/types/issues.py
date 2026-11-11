@@ -14,7 +14,7 @@ from typing import Annotated, List, Literal, Optional, Union
 from pydantic import Field
 
 from charter.packs.github.types.common import GitHubListRequest, RepoRequest, SortDirection
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -88,9 +88,10 @@ class IssuesListForRepoRequest(RepoRequest, GitHubListRequest):
         Optional[IssueState],
         Field(
             "open",
-            description=("Indicates the state of the issues to return. Defaults to `open`."),
+            description="Indicates the state of the issues to return.",
         ),
         Query(),
+        ServerDefault("open"),
     ]
     assignee: Annotated[
         Optional[str],
@@ -138,23 +139,29 @@ class IssuesListForRepoRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "A comma-separated list of issue field filters in `field_slug:value` format. "
-                "Only issues matching all specified field values are returned. Requires "
-                "issue fields to be enabled for the repository. Issue fields are not "
-                "available for user-owned repositories."
+                "A comma-separated list of issue field filters in `field_slug:value` "
+                "format. Only issues matching all specified field values are returned. "
+                "Requires issue fields to be enabled for the repository. Supports both "
+                "user-owned and organization-owned repositories. Field availability "
+                "depends on the owner's issue field visibility settings and the "
+                "caller's access. For example, `priority:Urgent,severity:High` filters "
+                "issues where the `priority` field is `Urgent` AND the `severity` field"
+                " is `High`."
             ),
         ),
         Query(),
     ]
     sort: Annotated[
         Optional[IssueSort],
-        Field("created", description="What to sort results by. Defaults to `created`."),
+        Field("created", description="What to sort results by."),
         Query(),
+        ServerDefault("created"),
     ]
     direction: Annotated[
         Optional[SortDirection],
-        Field("desc", description="The direction to sort the results by. Defaults to `desc`."),
+        Field("desc", description="The direction to sort the results by."),
         Query(),
+        ServerDefault("desc"),
     ]
     since: Annotated[
         Optional[datetime],
@@ -199,18 +206,18 @@ class IssueFieldValue(PackModel):
 
 
 class _Suggestion(PackModel):
-    """What an update can carry beside its value: why, and whether to apply it."""
+    """What an update can carry beside its value: why, and whether to apply it.
 
-    rationale: Optional[str] = Field(None, description="Optional reasoning for this choice.")
+    GitHub words `rationale` and `confidence` for each kind of value, so each
+    subclass declares them.
+    """
+
     suggest: Optional[bool] = Field(
         None,
         description=(
             "If `true`, the change is stored as a pending suggestion for human review "
             "rather than applied directly."
         ),
-    )
-    confidence: Optional[Literal["low", "medium", "high"]] = Field(
-        None, description="The confidence level for this choice."
     )
 
 
@@ -219,6 +226,13 @@ class IssueFieldValueUpdate(IssueFieldValue, _Suggestion):
 
     API Reference: https://docs.github.com/en/rest/issues/issues#update-an-issue
     """
+
+    rationale: Optional[str] = Field(
+        None, description="Optional reasoning for setting this field value."
+    )
+    confidence: Optional[Literal["low", "medium", "high"]] = Field(
+        None, description="The confidence level for this field value choice."
+    )
 
 
 class IssueTypeUpdate(_Suggestion):
@@ -229,6 +243,12 @@ class IssueTypeUpdate(_Suggestion):
 
     value: Optional[str] = Field(
         None, description="The name of the issue type to associate with this issue."
+    )
+    rationale: Optional[str] = Field(
+        None, description="Optional reasoning for selecting this type."
+    )
+    confidence: Optional[Literal["low", "medium", "high"]] = Field(
+        None, description="The confidence level for this type choice."
     )
 
 
@@ -244,10 +264,18 @@ class IssueCreateBody(PackModel):
         None,
         description="The number of the milestone to associate this issue with.",
     )
-    labels: Optional[List[str]] = Field(
-        None,
-        description="Labels to associate with this issue. Pass label names, not IDs.",
-    )
+    labels: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description=(
+                "Labels to associate with this issue. _NOTE: Only users with push "
+                "access can set labels for new issues. Labels are silently dropped "
+                "otherwise._"
+            ),
+        ),
+        Gloss("Pass label names, not IDs."),
+    ] = None
     assignees: Optional[List[str]] = Field(
         None,
         description="Logins for Users to assign to this issue.",
@@ -270,10 +298,10 @@ class IssueCreateBody(PackModel):
     issue_field_values: Optional[List[IssueFieldValue]] = Field(
         None,
         description=(
-            "An array of issue field values to set on this issue. Each field value must "
-            "include the field ID and the value to set. Issue fields are only available "
-            "for organization-owned repositories with the feature enabled. Field values "
-            "are silently dropped otherwise."
+            "An array of issue field values to set on this issue. Each field value "
+            "must include the field ID and the value to set. Issue fields must be "
+            "enabled for the repository owner. Field values are silently dropped "
+            "otherwise."
         ),
     )
 
@@ -284,11 +312,7 @@ class IssuesCreateRequest(RepoRequest):
     API Reference: https://docs.github.com/en/rest/issues/issues#create-an-issue
     """
 
-    body: Annotated[
-        IssueCreateBody,
-        Field(..., description="The issue to create."),
-        Body(),
-    ]
+    body: Annotated[IssueCreateBody, Field(..., description="The issue to create."), Body()]
 
 
 class IssueUpdateBody(PackModel):
@@ -310,13 +334,14 @@ class IssueUpdateBody(PackModel):
         None,
         description=("The reason for the state change. Ignored unless `state` is changed."),
     )
-    milestone: Optional[Union[int, str]] = Field(
-        None,
-        description=(
-            "The number of the milestone to associate this issue with. Set to null to "
-            "remove the current milestone."
+    milestone: Annotated[
+        Optional[Union[int, str]],
+        Field(
+            None,
+            description="The number of the milestone to associate this issue with.",
         ),
-    )
+        Gloss("Set to null to remove the current milestone."),
+    ] = None
     labels: Optional[List[str]] = Field(
         None,
         description=(
@@ -350,9 +375,9 @@ class IssueUpdateBody(PackModel):
     issue_field_values: Optional[List[IssueFieldValueUpdate]] = Field(
         None,
         description=(
-            "An array of issue field values to set on this issue. Each field value must "
-            "include the field ID and the value to set. Only users with push access can "
-            "set field values for issues."
+            "An array of issue field values to set on this issue. Each field value "
+            "must include the field ID and the value to set. Only users with push "
+            "access can set field values for issues"
         ),
     )
 
@@ -368,11 +393,7 @@ class IssuesUpdateRequest(RepoRequest):
         Field(..., description="The number that identifies the issue."),
         Path(),
     ]
-    body: Annotated[
-        IssueUpdateBody,
-        Field(..., description="The fields to change."),
-        Body(),
-    ]
+    body: Annotated[IssueUpdateBody, Field(..., description="The fields to change."), Body()]
 
 
 class CommentCreateBody(PackModel):
@@ -394,18 +415,15 @@ class IssuesCreateCommentRequest(RepoRequest):
         int,
         Field(
             ...,
-            description=(
-                "The number that identifies the issue. A pull request number works "
-                "here too — GitHub treats pull requests as issues for commenting."
-            ),
+            description="The number that identifies the issue.",
         ),
         Path(),
+        Gloss(
+            "A pull request number works here too — GitHub treats pull requests as "
+            "issues for commenting."
+        ),
     ]
-    body: Annotated[
-        CommentCreateBody,
-        Field(..., description="The comment to post."),
-        Body(),
-    ]
+    body: Annotated[CommentCreateBody, Field(..., description="The comment to post."), Body()]
 
 
 class IssuesListCommentsRequest(RepoRequest, GitHubListRequest):
@@ -424,8 +442,9 @@ class IssuesListCommentsRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "Only show results that were last updated after the given time, in ISO "
-                "8601 format: `YYYY-MM-DDTHH:MM:SSZ`."
+                "Only show results that were last updated after the given time. This is"
+                " a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) "
+                "format: `YYYY-MM-DDTHH:MM:SSZ`."
             ),
         ),
         Query(),
@@ -481,11 +500,13 @@ class IssuesAddLabelsRequest(_IssueNumber):
             ...,
             min_length=1,
             description=(
-                "The names of the labels to add to the issue's existing labels. Each "
-                "must already exist on the repository."
+                "The labels to add to the issue's existing labels. You can also pass an"
+                " `array` of labels directly, but GitHub recommends passing an object "
+                "with the `labels` key."
             ),
         ),
         Body(envelop=True),
+        Gloss("Each must already exist on the repository."),
     ]
 
 
@@ -503,11 +524,12 @@ class IssuesSetLabelsRequest(_IssueNumber):
         Field(
             ...,
             description=(
-                "The names of the labels to set for the issue. These replace any "
-                "existing labels. Pass an empty array to remove all labels."
+                "The names of the labels to set for the issue. Pass an empty array to "
+                "remove all labels."
             ),
         ),
         Body(envelop=True),
+        Gloss("These replace any existing labels."),
     ]
 
 
@@ -535,8 +557,8 @@ class IssuesCreateLabelRequest(RepoRequest):
         Field(
             ...,
             description=(
-                "The name of the label. Emoji can be added to label names, using either "
-                "native emoji or colon-style markup, for example `:bug:`."
+                "The name of the label. Emoji can be added to label names, using either"
+                " native emoji or colon-style markup."
             ),
         ),
         Body(),
@@ -547,8 +569,8 @@ class IssuesCreateLabelRequest(RepoRequest):
             None,
             pattern=_HEX_COLOR,
             description=(
-                "The hexadecimal color code for the label, without the leading `#` — "
-                "`d73a4a`, not `#d73a4a`."
+                "The [hexadecimal color code](http://www.color-hex.com/) for the label,"
+                " without the leading `#`."
             ),
         ),
         Body(),
@@ -574,9 +596,7 @@ class IssuesUpdateLabelRequest(RepoRequest):
     """
 
     name: Annotated[
-        str,
-        Field(..., description="The current name of the label."),
-        Path(allow_slash=True),
+        str, Field(..., description="The current name of the label."), Path(allow_slash=True)
     ]
     new_name: Annotated[
         Optional[str],
@@ -621,9 +641,7 @@ class IssuesDeleteLabelRequest(RepoRequest):
     """
 
     name: Annotated[
-        str,
-        Field(..., description="The name of the label to delete."),
-        Path(allow_slash=True),
+        str, Field(..., description="The name of the label to delete."), Path(allow_slash=True)
     ]
 
 
@@ -654,8 +672,9 @@ class IssuesAddAssigneesRequest(_IssueNumber):
             min_length=1,
             max_length=MAX_ASSIGNEES,
             description=(
-                "Usernames of people to assign this issue to, at most ten. A user "
-                "without push access to the repository is silently ignored."
+                "Usernames of people to assign this issue to. _NOTE: Only users with "
+                "push access can add assignees to an issue. Assignees are silently "
+                "ignored otherwise._"
             ),
         ),
         Body(envelop=True),
@@ -673,7 +692,11 @@ class IssuesRemoveAssigneesRequest(_IssueNumber):
         Field(
             ...,
             min_length=1,
-            description="Usernames of the people to unassign from this issue.",
+            description=(
+                "Usernames of assignees to remove from an issue. _NOTE: Only users with"
+                " push access can remove assignees from an issue. Assignees are "
+                "silently ignored otherwise._"
+            ),
         ),
         Body(envelop=True),
     ]
@@ -697,27 +720,28 @@ class IssuesListMilestonesRequest(RepoRequest, GitHubListRequest):
         Optional[MilestoneState],
         Field(
             None,
-            description=("The state of the milestone. GitHub uses `open` when this is absent."),
+            description="The state of the milestone. Either `open`, `closed`, or `all`.",
         ),
         Query(),
+        ServerDefault("open"),
     ]
     sort: Annotated[
         Optional[MilestoneSort],
         Field(
             None,
-            description=(
-                "What to sort results by. GitHub uses `due_on` when this is absent; "
-                "`completeness` sorts by how much of the milestone is closed."
-            ),
+            description="What to sort results by. Either `due_on` or `completeness`.",
         ),
         Query(),
+        Gloss(
+            "GitHub uses `due_on` when this is absent; `completeness` sorts by how "
+            "much of the milestone is closed."
+        ),
     ]
     direction: Annotated[
         Optional[SortDirection],
-        Field(
-            None, description="The direction of the sort. GitHub uses `asc` when this is absent."
-        ),
+        Field(None, description="The direction of the sort. Either `asc` or `desc`."),
         Query(),
+        ServerDefault("asc"),
     ]
 
 
@@ -730,10 +754,9 @@ class IssuesCreateMilestoneRequest(RepoRequest):
     title: Annotated[str, Field(..., description="The title of the milestone."), Body()]
     state: Annotated[
         Optional[Literal["open", "closed"]],
-        Field(
-            None, description="The state of the milestone. GitHub uses `open` when this is absent."
-        ),
+        Field(None, description="The state of the milestone. Either `open` or `closed`."),
         Body(),
+        ServerDefault("open"),
     ]
     description: Annotated[
         Optional[str], Field(None, description="A description of the milestone."), Body()
@@ -849,8 +872,7 @@ class IssuesListTimelineRequest(_IssueNumber, GitHubListRequest):
         Field(
             None,
             description=(
-                "A comma-separated list of timeline event names to exclude from the "
-                "response, such as `cross-referenced,mentioned`."
+                "A comma-separated list of timeline event names to exclude from the response."
             ),
         ),
         Query(),
@@ -887,8 +909,9 @@ class IssuesLockRequest(_IssueNumber):
         Field(
             None,
             description=(
-                "The reason for locking the issue or pull request conversation. Locking "
-                "fails if the reason is not one of these four."
+                "The reason for locking the issue or pull request conversation. Lock "
+                "will fail if you don't use one of these reasons:  \n * `off-topic`  \n *"
+                " `too heated`  \n * `resolved`  \n * `spam`"
             ),
         ),
         Body(),
@@ -920,22 +943,24 @@ class IssuesListForAuthenticatedUserRequest(GitHubListRequest):
         Field(
             None,
             description=(
-                "Which sorts of issues to return. `assigned` means issues assigned to "
-                "you. `created` means issues created by you. `mentioned` means issues "
-                "mentioning you. `subscribed` means issues you're subscribed to updates "
-                "for. `all` or `repos` means all issues you can see, regardless of "
-                "participation or creation. GitHub uses `assigned` when this is absent."
+                "Indicates which sorts of issues to return. `assigned` means issues "
+                "assigned to you. `created` means issues created by you. `mentioned` "
+                "means issues mentioning you. `subscribed` means issues you're "
+                "subscribed to updates for. `all` or `repos` means all issues you can "
+                "see, regardless of participation or creation."
             ),
         ),
         Query(),
+        ServerDefault("assigned"),
     ]
     state: Annotated[
         Optional[IssueState],
         Field(
             None,
-            description="Indicates the state of the issues to return. GitHub uses `open` when this is absent.",
+            description="Indicates the state of the issues to return.",
         ),
         Query(),
+        ServerDefault("open"),
     ]
     labels: Annotated[
         Optional[str],
@@ -944,26 +969,27 @@ class IssuesListForAuthenticatedUserRequest(GitHubListRequest):
     ]
     sort: Annotated[
         Optional[IssueSort],
-        Field(
-            None, description="What to sort results by. GitHub uses `created` when this is absent."
-        ),
+        Field(None, description="What to sort results by."),
         Query(),
+        ServerDefault("created"),
     ]
     direction: Annotated[
         Optional[SortDirection],
         Field(
             None,
-            description="The direction to sort the results by. GitHub uses `desc` when this is absent.",
+            description="The direction to sort the results by.",
         ),
         Query(),
+        ServerDefault("desc"),
     ]
     since: Annotated[
         Optional[datetime],
         Field(
             None,
             description=(
-                "Only show results that were last updated after the given time, in ISO "
-                "8601 format: `YYYY-MM-DDTHH:MM:SSZ`."
+                "Only show results that were last updated after the given time. This is"
+                " a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) "
+                "format: `YYYY-MM-DDTHH:MM:SSZ`."
             ),
         ),
         Query(),
@@ -984,9 +1010,7 @@ class IssuesListForAuthenticatedUserRequest(GitHubListRequest):
         Query(),
     ]
     pulls: Annotated[
-        Optional[bool],
-        Field(None, description="Include pull requests alongside issues."),
-        Query(),
+        Optional[bool], Field(None, description="Include pull requests alongside issues."), Query()
     ]
 
 
@@ -1015,21 +1039,28 @@ class IssuesAddSubIssueRequest(_IssueNumber):
         Field(
             ...,
             description=(
-                "The id of the sub-issue to add — its `id` field, not the `#number` "
-                "shown in GitHub's interface. The sub-issue must belong to the same "
-                "repository owner as the parent issue."
+                "The id of the sub-issue to add. The sub-issue must belong to the same "
+                "repository owner as the parent issue"
             ),
         ),
         Body(),
+        Gloss(
+            "The id of the sub-issue to add — its `id` field, not the `#number` "
+            "shown in GitHub's interface."
+        ),
     ]
     replace_parent: Annotated[
         Optional[bool],
         Field(
             None,
             description=(
-                "When true, moves the sub-issue here from whatever parent it has now. "
-                "Absent, an issue that already has a parent is refused."
+                "Option that, when true, instructs the operation to replace the sub-"
+                "issues current parent issue"
             ),
         ),
         Body(),
+        Gloss(
+            "When true, moves the sub-issue here from whatever parent it has now. "
+            "Absent, an issue that already has a parent is refused."
+        ),
     ]

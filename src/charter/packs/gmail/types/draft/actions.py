@@ -5,7 +5,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Path, Query
+from charter.types import Body, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 from .._common import PAGE_TOKEN_DESCRIPTION, USER_ID_DESCRIPTION
@@ -25,7 +25,7 @@ class SendDraftRequest(PackModel):
     API Reference: https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.drafts/send
     """
 
-    id: str = Field(..., description="The immutable ID of the draft to send.")
+    id: str = Field(..., description="The immutable ID of the draft.")
 
 
 class DraftsCreateRequest(PackModel):
@@ -45,8 +45,9 @@ class DraftsCreateRequest(PackModel):
 
     body: Annotated[
         Draft,
-        Field(..., description="The draft to create."),
+        Field(...),
         Body(),
+        Undocumented("The draft to create."),
     ]
 
 
@@ -79,17 +80,21 @@ class DraftsGetRequest(PackModel):
         Field(
             None,
             description=(
-                "The format to return the draft in. Gmail applies 'full' when this is absent. "
-                "'minimal' returns only email message ID and labels; does not return the email headers, body, or payload. "
-                "'full' returns the full email message data with body content parsed in the payload field; the raw field is not used. "
-                "'raw' returns the full email message data with body content in the raw field as a base64url encoded string; "
-                "the payload field is not used. "
-                "'metadata' returns only email message ID, labels, and email headers. "
-                "'full' and 'raw' cannot be used when accessing the api using the gmail.metadata scope."
+                "The format to return the draft in. `minimal`: Returns only email "
+                "message ID and labels; does not return the email headers, body, or "
+                "payload. `full`: Returns the full email message data with body content"
+                " parsed in the `payload` field; the `raw` field is not used. Format "
+                "cannot be used when accessing the api using the gmail.metadata scope. "
+                "`raw`: Returns the full email message data with body content in the "
+                "`raw` field as a base64url encoded string; the `payload` field is not "
+                "used. Format cannot be used when accessing the api using the "
+                "gmail.metadata scope. `metadata`: Returns only email message ID, "
+                "labels, and email headers."
             ),
         ),
         Query(),
-    ]
+        ServerDefault("full"),
+    ] = None
 
 
 class DraftsListRequest(PackModel):
@@ -118,8 +123,8 @@ class DraftsListRequest(PackModel):
             ge=1,
             le=500,
             description=(
-                "Maximum number of drafts to return. Gmail returns 100 when this is absent. "
-                "The maximum allowed value for this field is 500."
+                "Maximum number of drafts to return. This field defaults to 100. The "
+                "maximum allowed value for this field is 500."
             ),
         ),
         Query(),
@@ -182,8 +187,9 @@ class DraftsUpdateRequest(PackModel):
     # Request body
     body: Annotated[
         Draft,
-        Field(..., description="The draft's replacement content."),
+        Field(...),
         Body(),
+        Undocumented("The draft's replacement content."),
     ]
 
     model_config = {
@@ -239,8 +245,9 @@ class DraftsSendRequest(PackModel):
     # Request body
     body: Annotated[
         SendDraftRequest,
-        Field(..., description="The draft to send."),
+        Field(...),
         Body(),
+        Undocumented("The draft to send."),
     ]
 
     model_config = {

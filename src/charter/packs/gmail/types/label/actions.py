@@ -6,7 +6,7 @@ from typing import Annotated
 from pydantic import Field
 
 from charter import partial_of
-from charter.types import Body, Path
+from charter.types import Body, Path, Undocumented
 from charter.types.model import PackModel
 
 from .._common import USER_ID_DESCRIPTION
@@ -73,8 +73,9 @@ class LabelsCreateRequest(PackModel):
 
     body: Annotated[
         Label,
-        Field(..., description="The label to create."),
+        Field(...),
         Body(),
+        Undocumented("The label to create."),
     ]
 
     model_config = {
@@ -127,8 +128,9 @@ class LabelsUpdateRequest(PackModel):
 
     body: Annotated[
         Label,
-        Field(..., description="The label's replacement content."),
+        Field(...),
         Body(),
+        Undocumented("The label's replacement content."),
     ]
 
     model_config = {
@@ -165,8 +167,9 @@ class LabelsPatchRequest(PackModel):
         # charter.execution.schema records why this is accepted and the
         # `relaxed()` shape that would avoid it.
         PatchLabelRequest,  # type: ignore[valid-type]
-        Field(..., description="The fields to change on the label."),
+        Field(...),
         Body(),
+        Undocumented("The fields to change on the label."),
     ]
 
     model_config = {

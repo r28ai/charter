@@ -52,7 +52,7 @@ result = asyncio.run(notion.pages_update.ainvoke({"pageId": ..., "body": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `filterProperties` | `string`[] | Property IDs to return on the page that comes back, instead of all of them. A page that does not have a listed property omits it. <span className="field-constraints">max 100 items</span> |
+| `filterProperties` | `string`[] | Property names or IDs to include in each page's `properties` object. Other properties are left out. Property IDs to return on the page that comes back, instead of all of them. A page that does not have a listed property omits it. <span className="field-constraints">max 100 items</span> |
 
 </div>
 

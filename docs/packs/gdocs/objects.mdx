@@ -17,7 +17,7 @@ The body of a create-document request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `title` | `string` | The title of the new document. This is the only field documents.create honours; the document is created empty. |
+| `title` | `string` | The title of the document. This is the only field documents.create honours; the document is created empty. |
 
 </div>
 
@@ -29,8 +29,8 @@ The body of a batch-update request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `requests` <span className="required" title="required">*</span> | [Request](#request)[] | The edits to apply, in order. Each entry sets exactly one kind of request. Note that edits are applied sequentially and indices shift as they are: when inserting several pieces of text by index, order the requests back-to-front so that earlier insertions do not move the positions later ones refer to. |
-| `writeControl` | [WriteControl](#writecontrol) | Optional concurrency control. Set requiredRevisionId to refuse the write if the document has changed since it was read. |
+| `requests` <span className="required" title="required">*</span> | [Request](#request)[] | A list of updates to apply to the document. The edits to apply, in order. Each entry sets exactly one kind of request. Note that edits are applied sequentially and indices shift as they are: when inserting several pieces of text by index, order the requests back-to-front so that earlier insertions do not move the positions later ones refer to. |
+| `writeControl` | [WriteControl](#writecontrol) | Provides control over how write requests are executed. Optional concurrency control. Set requiredRevisionId to refuse the write if the document has changed since it was read. |
 
 </div>
 
@@ -86,7 +86,7 @@ A single update to apply to a document.
 | --- | --- | --- |
 | `replaceText` <span className="required" title="required">*</span> | `string` | The text that will replace the matched text. |
 | `tabsCriteria` | [TabsCriteria](#tabscriteria) | Optional. The criteria used to specify in which tabs the replacement occurs. |
-| `containsText` <span className="required" title="required">*</span> | [SubstringMatchCriteria](#substringmatchcriteria) | Finds text in the document matching this substring criteria. |
+| `containsText` <span className="required" title="required">*</span> | [SubstringMatchCriteria](#substringmatchcriteria) | Finds text in the document matching this substring. |
 
 </div>
 
@@ -137,7 +137,7 @@ A particular location in the document.
 | Field | Type | Description |
 | --- | --- | --- |
 | `segmentId` | `string` | The ID of the header, footer or footnote the location is in. An empty segment ID signifies the document's body. |
-| `index` | `integer` | The zero-based index, in UTF-16 code units relative to the beginning of the segment. |
+| `index` | `integer` | The zero-based index, in UTF-16 code units. The index is relative to the beginning of the segment specified by segment_id. |
 | `tabId` | `string` | The tab that the location is in. When omitted, the request is applied to the first tab. |
 
 </div>
@@ -175,9 +175,9 @@ Text styling information.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `bold` | `boolean` | Whether the text is bold. |
-| `italic` | `boolean` | Whether the text is italic. |
-| `underline` | `boolean` | Whether the text is underlined. |
+| `bold` | `boolean` | Whether or not the text is rendered as bold. |
+| `italic` | `boolean` | Whether or not the text is italicized. |
+| `underline` | `boolean` | Whether or not the text is underlined. |
 
 </div>
 
@@ -189,9 +189,9 @@ The start and end indices of text in the document.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `startIndex` | `integer` | The start index of the range, in UTF-16 code units. |
-| `endIndex` | `integer` | The end index of the range, in UTF-16 code units. |
-| `segmentId` | `string` | The ID of the header, footer or footnote the range is in. An empty segment ID signifies the document's body. |
+| `startIndex` | `integer` | The zero-based start index of this range, in UTF-16 code units. In all current uses, a start index must be provided. |
+| `endIndex` | `integer` | The zero-based end index of this range, exclusive, in UTF-16 code units. In all current uses, an end index must be provided. |
+| `segmentId` | `string` | The ID of the header, footer, or footnote that this range is contained in. An empty segment ID signifies the document's body. |
 
 </div>
 
@@ -282,7 +282,7 @@ Paragraph styling information (partial).
 | `uri` <span className="required" title="required">*</span> | `string` | The image URI. |
 | `objectSize` | [Size](#size) | The size that the image should appear as in the document. |
 | `location` | [Location](#location) | Inserts the image at a specific index in the document. |
-| `endOfSegmentLocation` | [EndOfSegmentLocation](#endofsegmentlocation) | Inserts the image at the end of a header, footer, footnote or the document body. |
+| `endOfSegmentLocation` | [EndOfSegmentLocation](#endofsegmentlocation) | Inserts the text at the end of a header, footer or the document body. Inline images cannot be inserted inside a footnote. |
 
 </div>
 
@@ -294,8 +294,8 @@ Represents the width & height of an object.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `width` | `number` | Width in points. |
-| `height` | `number` | Height in points. |
+| `width` | `number` | The width of the object. Width in points. |
+| `height` | `number` | The height of the object. Height in points. |
 
 </div>
 
@@ -307,8 +307,8 @@ Represents the width & height of an object.
 | --- | --- | --- |
 | `rows` <span className="required" title="required">*</span> | `integer` | The number of rows in the table. |
 | `columns` <span className="required" title="required">*</span> | `integer` | The number of columns in the table. |
-| `location` | [Location](#location) | Inserts the table at a specific index in the document. |
-| `endOfSegmentLocation` | [EndOfSegmentLocation](#endofsegmentlocation) | Inserts the table at the end of a header, footer, footnote or the document body. |
+| `location` | [Location](#location) | Inserts the table at a specific model index. A newline character will be inserted before the inserted table, therefore the table start index will be at the specified location index + 1. |
+| `endOfSegmentLocation` | [EndOfSegmentLocation](#endofsegmentlocation) | Inserts the table at the end of the given header, footer or document body. A newline character will be inserted before the inserted table. Tables cannot be inserted inside a footnote. |
 
 </div>
 
@@ -411,7 +411,7 @@ Properties of a column in a table (partial).
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `width` | `number` | Column width in points. |
+| `width` | `number` | The width of the column. Set when the column's `width_type` is FIXED_WIDTH. |
 
 </div>
 
@@ -436,7 +436,7 @@ Styling for a table cell (partial).
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `backgroundColor` | `string` | Background color as a hex string. |
+| `backgroundColor` | `string` | The background color of the cell. |
 
 </div>
 
@@ -475,7 +475,7 @@ Styling for a table row (partial).
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `minRowHeight` | `number` | Minimum row height in points. |
+| `minRowHeight` | `number` | The minimum height of the row. The row will be rendered in the Docs editor at a height equal to or greater than this value in order to show all the content in the row's cells. |
 
 </div>
 
@@ -512,7 +512,7 @@ Overall document styling (partial).
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `background` | `string` | Background color as a hex string. |
+| `background` | `string` | The background of the document. Documents cannot have a transparent background color. |
 
 </div>
 
@@ -602,7 +602,7 @@ Styling for a section (partial).
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `marginLeft` | `number` | Left margin in points. |
+| `marginLeft` | `number` | The left page margin of the section. If unset, the value defaults to margin_left from DocumentStyle. Updating the left margin causes columns in this section to resize. |
 
 </div>
 
@@ -659,8 +659,8 @@ Optimistic concurrency for a batch update.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `requiredRevisionId` | `string` | The revision ID the write is applied to. If this is not the latest revision of the document, the request is not processed and returns a 400. Obtain it from `revisionId` on a document you fetched. |
-| `targetRevisionId` | `string` | The target revision ID. The request is applied to the latest revision, with any changes made since the target revision transformed onto it rather than rejected. Mutually exclusive with requiredRevisionId. |
+| `requiredRevisionId` | `string` | The optional revision ID of the document the write request is applied to. If this is not the latest revision of the document, the request is not processed and returns a 400 bad request error. Obtain it from `revisionId` on a document you fetched. |
+| `targetRevisionId` | `string` | The optional target revision ID of the document the write request is applied to. The request is applied to the latest revision, with any changes made since the target revision transformed onto it rather than rejected. Mutually exclusive with requiredRevisionId. |
 
 </div>
 

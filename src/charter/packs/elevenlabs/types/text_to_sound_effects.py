@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     SFXModelId,
     V1SoundGenerationPostParametersOutputFormat,
 )
-from charter.types import Body, Gloss, Query, WireName
+from charter.types import Body, Query, ServerDefault, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -49,7 +49,7 @@ class TextToSoundEffectsConvertRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `mp3_44100_128` when omitted."),
+        ServerDefault("mp3_44100_128"),
     ]
     enable_logging: Annotated[
         Optional[bool],
@@ -62,7 +62,7 @@ class TextToSoundEffectsConvertRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     text: Annotated[
         str,
@@ -73,7 +73,7 @@ class TextToSoundEffectsConvertRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to create a sound effect that loops smoothly."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     duration_seconds: Annotated[
         Optional[float],
@@ -104,5 +104,5 @@ class TextToSoundEffectsConvertRequest(PackModel):
         Field(None, description="The model ID to use for the sound generation."),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `eleven_text_to_sound_v2` when omitted."),
+        ServerDefault("eleven_text_to_sound_v2"),
     ]

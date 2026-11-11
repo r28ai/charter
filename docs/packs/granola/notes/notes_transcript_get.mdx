@@ -26,7 +26,7 @@ result = asyncio.run(granola.notes_transcript_get.ainvoke({"noteId": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `noteId` <span className="required" title="required">*</span> | `string` | The ID of the note, as returned by the list endpoint — a `not_` prefix followed by fourteen alphanumeric characters. The UUID in a Granola web app URL is a different identifier and is not accepted here. <span className="field-constraints">matches `^not_[a-zA-Z0-9]&#123;14&#125;$`</span> |
+| `noteId` <span className="required" title="required">*</span> | `string` | The ID of the note (case-insensitive) The ID of the note, as returned by the list endpoint — a `not_` prefix followed by fourteen alphanumeric characters. The UUID in a Granola web app URL is a different identifier and is not accepted here. <span className="field-constraints">matches `^not_[a-zA-Z0-9]&#123;14&#125;$`</span> |
 
 </div>
 
@@ -37,6 +37,6 @@ result = asyncio.run(granola.notes_transcript_get.ainvoke({"noteId": ...}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `cursor` | `string` | The opaque cursor returned by the previous page |
-| `pageSize` | `integer` | The maximum number of transcript items to return. The server returns 50 when this is absent. <span className="field-constraints">≥ 1; ≤ 100</span> |
+| `pageSize` | `integer` | The maximum number of transcript items to return Defaults to `50` when omitted. <span className="field-constraints">≥ 1; ≤ 100</span> |
 
 </div>

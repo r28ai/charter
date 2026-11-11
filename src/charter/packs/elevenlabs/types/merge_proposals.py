@@ -14,7 +14,7 @@ from typing import Annotated, List, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import MergeProposalReviewState, MergeProposalStatus
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -69,7 +69,7 @@ class MergeProposalsListRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=100, description="How many results at most should be returned"),
         Query(),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     cursor: Annotated[
         Optional[str],
@@ -189,7 +189,7 @@ class MergeProposalsUpdateRequest(PackModel):
         Optional[bool],
         Field(None, description="When true, close the merge_proposal without merging."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -279,7 +279,7 @@ class MergeProposalsMergeRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to archive the source branch after merging."),
         Body(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     force: Annotated[
         Optional[bool],
@@ -291,5 +291,5 @@ class MergeProposalsMergeRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]

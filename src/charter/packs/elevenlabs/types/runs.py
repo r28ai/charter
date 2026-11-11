@@ -14,7 +14,7 @@ from typing import Annotated, Dict, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import TemplateRunInput, WebhookTarget
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -58,7 +58,7 @@ class RunsListRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=100, description="How many runs to return per page."),
         Query(),
-        Gloss("Defaults to `30` when omitted."),
+        ServerDefault(30),
     ]
     version_id: Annotated[
         Optional[str],
@@ -161,5 +161,5 @@ class RunsGetRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The run's ID, as `runs_create` or `runs_list` returns it."),
+        Undocumented("The run's ID, as `runs_create` or `runs_list` returns it."),
     ]

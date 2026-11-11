@@ -20,7 +20,7 @@ Webhook specification for crawl or batch scrape jobs.
 | `url` <span className="required" title="required">*</span> | `string` | The URL to send the webhook to. |
 | `headers` | map of `string` | Headers to send to the webhook URL. |
 | `metadata` | `object` | Custom metadata that will be included in all webhook payloads. |
-| `events` | [WebhookEvent](#webhookevent)[] | Type of events that should be sent to the webhook URL. The server sends all events when this is absent. |
+| `events` | [WebhookEvent](#webhookevent)[] | Type of events that should be sent to the webhook URL. (default: all) The server sends all events when this is absent. |
 
 </div>
 

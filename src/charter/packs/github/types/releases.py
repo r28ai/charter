@@ -26,7 +26,7 @@ from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, Field
 
 from charter.packs.github.types.common import GitHubListRequest, RepoRequest
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query, ServerDefault
 from charter.types.markers import TransportOverride
 
 __all__ = [
@@ -102,8 +102,9 @@ class ReleasesGetByTagRequest(RepoRequest):
 
     tag: Annotated[
         str,
-        Field(..., description="The name of the tag, for example `v1.4.0`."),
+        Field(..., description="tag parameter"),
         Path(allow_slash=True),
+        Gloss("The name of the tag, for example `v1.4.0`."),
     ]
 
 
@@ -131,7 +132,7 @@ class ReleasesCreateRequest(RepoRequest):
             description=(
                 "Specifies the commitish value that determines where the Git tag is "
                 "created from. Can be any branch or commit SHA. Unused if the Git tag "
-                "already exists. Absent, the repository's default branch."
+                "already exists. Default: the repository's default branch."
             ),
         ),
         Body(),
@@ -141,35 +142,36 @@ class ReleasesCreateRequest(RepoRequest):
         Optional[str],
         Field(
             None,
-            description=(
-                "Text describing the contents of the tag. With "
-                "`generate_release_notes` set, this is placed above the generated "
-                "notes rather than replacing them."
-            ),
+            description="Text describing the contents of the tag.",
         ),
         Body(),
+        Gloss(
+            "With `generate_release_notes` set, this is placed above the generated "
+            "notes rather than replacing them."
+        ),
     ]
     draft: Annotated[
         Optional[bool],
         Field(
             None,
             description=(
-                "`true` to create a draft (unpublished) release, `false` to create a "
-                "published one. GitHub publishes when this is absent."
+                "`true` to create a draft (unpublished) release, `false` to create a published one."
             ),
         ),
         Body(),
+        ServerDefault(False),
     ]
     prerelease: Annotated[
         Optional[bool],
         Field(
             None,
             description=(
-                "`true` to identify the release as a prerelease. A prerelease is never "
-                "returned by `releases_get_latest`."
+                "`true` to identify the release as a prerelease. `false` to identify "
+                "the release as a full release."
             ),
         ),
         Body(),
+        Gloss("A prerelease is never returned by `releases_get_latest`."),
     ]
     discussion_category_name: Annotated[
         Optional[str],
@@ -188,10 +190,9 @@ class ReleasesCreateRequest(RepoRequest):
         Field(
             None,
             description=(
-                "Whether to automatically generate the name and body for this release "
-                "from the merged pull requests since the last one. If `name` is "
-                "specified, the specified name will be used; otherwise, a name will be "
-                "automatically generated."
+                "Whether to automatically generate the name and body for this release. "
+                "If `name` is specified, the specified name will be used; otherwise, a "
+                "name will be automatically generated."
             ),
         ),
         Body(),
@@ -201,14 +202,15 @@ class ReleasesCreateRequest(RepoRequest):
         Field(
             None,
             description=(
-                "Whether this release should be set as the latest release for the "
-                "repository — a string, not a boolean. Drafts and prereleases cannot "
-                "be set as latest. `legacy` determines the latest release from the "
-                "creation date and the higher semantic version. GitHub uses 'true' for "
-                "newly published releases."
+                "Specifies whether this release should be set as the latest release for"
+                " the repository. Drafts and prereleases cannot be set as latest. "
+                "Defaults to `true` for newly published releases. `legacy` specifies "
+                "that the latest release should be determined based on the release "
+                "creation date and higher semantic version."
             ),
         ),
         Body(),
+        Gloss("GitHub uses 'true' for newly published releases."),
     ]
 
 
@@ -241,10 +243,7 @@ class ReleasesUpdateRequest(_ReleaseId):
         Optional[bool],
         Field(
             None,
-            description=(
-                "`true` to make this a draft (unpublished) release, `false` to publish "
-                "it. Setting it to `false` is how a draft is published."
-            ),
+            description="`true` makes the release a draft, and `false` publishes the release.",
         ),
         Body(),
     ]
@@ -269,9 +268,9 @@ class ReleasesUpdateRequest(_ReleaseId):
         Field(
             None,
             description=(
-                "Whether this release should be set as the latest release for the "
-                "repository — a string, not a boolean. Drafts and prereleases cannot "
-                "be set as latest."
+                "Specifies whether this release should be set as the latest release for"
+                " the repository. Drafts and prereleases cannot be set as latest. "
+                "Defaults to `true` for newly published releases."
             ),
         ),
         Body(),
@@ -325,7 +324,7 @@ class ReleasesGenerateNotesRequest(RepoRequest):
             description=(
                 "The name of the previous tag to use as the starting point for the "
                 "release notes. Use to manually specify the range for the set of "
-                "changes considered as part of this release."
+                "changes considered as part this release."
             ),
         ),
         Body(),
@@ -336,11 +335,13 @@ class ReleasesGenerateNotesRequest(RepoRequest):
             None,
             description=(
                 "Specifies a path to a file in the repository containing configuration "
-                "settings used for generating the release notes. Absent, GitHub uses "
-                "`.github/release.yml` or `.github/release.yaml` if either exists."
+                "settings used for generating the release notes."
             ),
         ),
         Body(),
+        Gloss(
+            "Absent, GitHub uses `.github/release.yml` or `.github/release.yaml` if either exists."
+        ),
     ]
 
 
@@ -379,8 +380,8 @@ class ReleasesUploadAssetRequest(_ReleaseId):
         Field(
             ...,
             description=(
-                "The file name of the asset, for example `charter-1.2.0.tar.gz`. "
-                "GitHub rewrites names containing special characters."
+                "The file name of the asset, for example `charter-1.2.0.tar.gz`. GitHub"
+                " rewrites names containing special characters."
             ),
         ),
         Query(),

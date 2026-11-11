@@ -17,7 +17,7 @@ from charter.packs.tavily.types.common import (
     OutputLength,
     ResearchModel,
 )
-from charter.types import Body, Path, Query, WireName
+from charter.types import Body, Gloss, Path, Query, ServerDefault, WireName
 from charter.types.model import PackModel, resolve_forward_refs
 
 __all__ = [
@@ -37,18 +37,27 @@ class OutputSchemaProperty(PackModel):
     API Reference: https://docs.tavily.com/documentation/api-reference/endpoint/research
     """
 
-    type: OutputSchemaPropertyType = Field(..., description="Property type.")
-    description: Optional[str] = Field(
-        None,
-        description="Property description. Required on top-level properties; optional on nested `items`.",
+    type: OutputSchemaPropertyType = Field(
+        ...,
+        description=(
+            "The type of the property. Must be one of: object, string, integer, number, or array."
+        ),
     )
+    description: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="A description of the property.",
+        ),
+        Gloss("Required on top-level properties; optional on nested `items`."),
+    ] = None
     properties: Optional[Dict[str, OutputSchemaProperty]] = Field(
         None,
-        description="Nested properties when `type` is `object`.",
+        description=("Required when type is 'object'. Recursive definition of object properties."),
     )
     items: Optional[OutputSchemaProperty] = Field(
         None,
-        description="Item schema when `type` is `array`.",
+        description="Required when type is 'array'. Defines the schema for array items.",
     )
 
     @model_validator(mode="after")
@@ -68,11 +77,17 @@ class OutputSchema(PackModel):
 
     properties: Dict[str, OutputSchemaProperty] = Field(
         ...,
-        description="Property definitions keyed by name.",
+        description=(
+            "An object containing property definitions. Each key is a property "
+            "name, and each value is a property schema."
+        ),
     )
     required: Optional[List[str]] = Field(
         None,
-        description="Property names required in the output.",
+        description=(
+            "An array of property names that are required. At least one key from "
+            "the properties object must be included."
+        ),
     )
 
     @model_validator(mode="after")
@@ -95,16 +110,19 @@ class ResearchFile(PackModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
-    name: str = Field(..., description="Filename with a `.txt`, `.md`, or `.json` extension.")
+    name: str = Field(
+        ..., description="The filename, including its extension (`.txt`, `.md`, or `.json`)."
+    )
     data: str = Field(..., description="Base64-encoded file contents.")
     type_: Annotated[
         Optional[Literal["base64"]],
         Field(
             None,
             alias="type",
-            description="Encoding of the `data` field. The server applies `base64` when this is absent.",
+            description="The encoding of the `data` field.",
         ),
         WireName("type"),
+        ServerDefault("base64"),
     ] = None
 
     @model_serializer(mode="wrap")
@@ -140,15 +158,24 @@ class ResearchCreateRequest(PackModel):
         Optional[ResearchModel],
         Field(
             None,
-            description="Research agent model tier. The server applies `auto` when this is absent.",
+            description=(
+                'The model used by the research agent. "mini" is optimized for '
+                "targeted, efficient research and works best for narrow or well-scoped "
+                "questions."
+            ),
         ),
         Body(),
+        ServerDefault("auto"),
     ]
     output_schema: Annotated[
         Optional[OutputSchema],
         Field(
             None,
-            description="JSON Schema defining structured output shape.",
+            description=(
+                "A JSON Schema object that defines the structure of the research "
+                "output. When provided, the research response will be structured to "
+                "match this schema, ensuring a predictable and validated output shape."
+            ),
         ),
         Body(),
     ]
@@ -156,16 +183,21 @@ class ResearchCreateRequest(PackModel):
         Optional[CitationFormat],
         Field(
             None,
-            description="Citation format in the report. The server applies `numbered` when this is absent.",
+            description="The format for citations in the research report.",
         ),
         Body(),
+        ServerDefault("numbered"),
     ]
     include_domains: Annotated[
         Optional[List[str]],
         Field(
             None,
             max_length=20,
-            description="Soft source preference (max 20). Host-based subdomain matching.",
+            description=(
+                "Soft preference for sources. The research agent prioritizes these "
+                "domains, but URLs from other domains can still appear in the final "
+                "report."
+            ),
         ),
         Body(),
     ]
@@ -174,7 +206,10 @@ class ResearchCreateRequest(PackModel):
         Field(
             None,
             max_length=20,
-            description="Hard blocklist (max 20). Downward subdomain matching only.",
+            description=(
+                "Hard blocklist. No URL from a listed domain or any of its subdomains "
+                "appears in the response."
+            ),
         ),
         Body(),
     ]
@@ -182,9 +217,13 @@ class ResearchCreateRequest(PackModel):
         Optional[OutputLength],
         Field(
             None,
-            description="Target response size. The server applies `standard` when this is absent.",
+            description=(
+                "Typed control over response size. Ranges are targets, not hard caps — "
+                "individual responses can fall outside when the question requires it."
+            ),
         ),
         Body(),
+        ServerDefault("standard"),
     ]
     files: Annotated[
         Optional[List[ResearchFile]],
@@ -192,8 +231,9 @@ class ResearchCreateRequest(PackModel):
             None,
             max_length=5,
             description=(
-                "Attach up to 5 files as additional sources. Each file may be at "
-                "most 80,000 words; combined total at most 80,000 words."
+                "Attach files to the research request and the agent uses their contents"
+                " as a source alongside the web. Each entry carries a filename and its "
+                "base64-encoded contents."
             ),
         ),
         Body(),
@@ -208,14 +248,15 @@ class ResearchGetRequest(PackModel):
 
     request_id: Annotated[
         str,
-        Field(..., description="Research task UUID returned by `research_create`."),
+        Field(..., description="The unique identifier of the research task."),
         Path(),
+        Gloss("Research task UUID returned by `research_create`."),
     ]
     include_usage: Annotated[
         Optional[bool],
         Field(
             None,
-            description="Include credit usage in the response.",
+            description="Whether to include credit usage information in the response.",
         ),
         Query(),
     ]

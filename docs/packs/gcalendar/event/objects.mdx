@@ -47,7 +47,7 @@ Google Calendar Event resource.
 | `reminders` | [Reminders](#reminders) | Information about the event's reminders for the authenticated user. Note that changing reminders does not also change the updated property of the enclosing event. |
 | `source` | [Source](#source) | Source from which the event was created. For example, a web page, an email message or any document identifiable by an URL with HTTP or HTTPS scheme. Can only be seen or modified by the creator of the event. |
 | `workingLocationProperties` | [WorkingLocationProperties](#workinglocationproperties) | Working location event data. |
-| `iCalUID` | `string`<br /><span className="markers"><span className="marker" data-marker="mode">import</span></span> | Event unique identifier as defined in RFC5545. It is used to uniquely identify events across calendaring systems and must be supplied when importing events via the import method. Note that the iCalUID and the id are not identical and only one of them should be supplied at event creation time. |
+| `iCalUID` | `string`<br /><span className="markers"><span className="marker" data-marker="mode">import</span></span> | Event unique identifier as defined in RFC5545. It is used to uniquely identify events accross calendaring systems and must be supplied when importing events via the import method. Note that the iCalUID and the id are not identical and only one of them should be supplied at event creation time. |
 
 </div>
 
@@ -88,7 +88,7 @@ Represents the start or end of an event.
 | `displayName` | `string` | The attendee's name, if available. Optional. |
 | `optional` | `boolean` | Whether this is an optional attendee. Optional. The default is False. |
 | `resource` | `boolean` | Whether the attendee is a resource. Can only be set when the attendee is added to the event for the first time. Subsequent modifications are ignored. Optional. The default is False. |
-| `responseStatus` | `"needsAction" \| "declined" \| "tentative" \| "accepted"` | The attendee's response status. Possible values are: "needsAction" - The attendee has not responded to the invitation (recommended for new events). "declined" - The attendee has declined the invitation. "tentative" - The attendee has tentatively accepted the invitation. "accepted" - The attendee has accepted the invitation. Warning: If you add an event using the values declined, tentative, or accepted, attendees with certain settings might have their response reset to needsAction. Furthermore, if more than 200 guests are invited, response status is not propagated. |
+| `responseStatus` | `"needsAction" \| "declined" \| "tentative" \| "accepted"` | The attendee's response status. Possible values are: - "needsAction" - The attendee has not responded to the invitation (recommended for new events). - "declined" - The attendee has declined the invitation. - "tentative" - The attendee has tentatively accepted the invitation. - "accepted" - The attendee has accepted the invitation. |
 
 </div>
 
@@ -139,7 +139,7 @@ The conference solution, such as Google Meet.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `type` | `"eventHangout" \| "eventNamedHangout" \| "hangoutsMeet" \| "addOn"` | The conference solution type. If a client encounters an unfamiliar or empty type, it should still be able to display the entry points. However, it should disallow modifications. The possible values are: "eventHangout" - Hangouts for consumers (deprecated; existing events may show this conference solution type but new conferences cannot be created). "eventNamedHangout" - Classic Hangouts for Google Workspace users (deprecated; existing events may show this conference solution type but new conferences cannot be created). "hangoutsMeet" - Google Meet (http://meet.google.com). "addOn" - 3P conference providers. |
+| `type` | `"eventHangout" \| "eventNamedHangout" \| "hangoutsMeet" \| "addOn"` | The conference solution type. If a client encounters an unfamiliar or empty type, it should still be able to display the entry points. However, it should disallow modifications. The possible values are: - "eventHangout" for Hangouts for consumers (deprecated; existing events may show this conference solution type but new conferences cannot be created) - "eventNamedHangout" for classic Hangouts for Google Workspace users (deprecated; existing events may show this conference solution type but new conferences cannot be created) - "hangoutsMeet" for Google Meet (http://meet.google.com) - "addOn" for 3P conference providers |
 
 </div>
 
@@ -226,7 +226,7 @@ Focus Time event data. Used if eventType is focusTime.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `autoDeclineMode` | `"declineNone" \| "declineAllConflictingInvitations" \| "declineOnlyNewConflictingInvitations"` | Whether to decline meeting invitations which overlap Focus Time events. Valid values are: "declineNone" - no meeting invitations are declined. "declineAllConflictingInvitations" - all conflicting meeting invitations that conflict with the event are declined. "declineOnlyNewConflictingInvitations" - only new conflicting meeting invitations which arrive while the Focus Time event is present are to be declined. |
+| `autoDeclineMode` | `"declineNone" \| "declineAllConflictingInvitations" \| "declineOnlyNewConflictingInvitations"` | Whether to decline meeting invitations which overlap Focus Time events. Valid values are declineNone, meaning that no meeting invitations are declined; declineAllConflictingInvitations, meaning that all conflicting meeting invitations that conflict with the event are declined; and declineOnlyNewConflictingInvitations, meaning that only new conflicting meeting invitations which arrive while the Focus Time event is present are to be declined. |
 | `chatStatus` | `"available" \| "doNotDisturb"` | The status to mark the user in Chat and related products. This can be available or doNotDisturb. |
 | `declineMessage` | `string` | Response message to set if an existing event or new invitation is automatically declined by Calendar. |
 
@@ -259,7 +259,7 @@ Out of office event data. Used if eventType is outOfOffice.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `autoDeclineMode` | `"declineNone" \| "declineAllConflictingInvitations" \| "declineOnlyNewConflictingInvitations"` | Whether to decline meeting invitations which overlap Out of office events. Valid values are: "declineNone" - no meeting invitations are declined. "declineAllConflictingInvitations" - all conflicting meeting invitations that conflict with the event are declined. "declineOnlyNewConflictingInvitations" - only new conflicting meeting invitations which arrive while the Out of office event is present are to be declined. |
+| `autoDeclineMode` | `"declineNone" \| "declineAllConflictingInvitations" \| "declineOnlyNewConflictingInvitations"` | Whether to decline meeting invitations which overlap Out of office events. Valid values are declineNone, meaning that no meeting invitations are declined; declineAllConflictingInvitations, meaning that all conflicting meeting invitations that conflict with the event are declined; and declineOnlyNewConflictingInvitations, meaning that only new conflicting meeting invitations which arrive while the Out of office event is present are to be declined. |
 | `declineMessage` | `string` | Response message to set if an existing event or new invitation is automatically declined by Calendar. |
 
 </div>

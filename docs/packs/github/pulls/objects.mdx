@@ -17,14 +17,14 @@ The body of a create-pull-request request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `title` | `string` | The title of the new pull request. Required unless `issue` is given. |
-| `head` <span className="required" title="required">*</span> | `string` | The name of the branch where your changes are implemented. For cross-repository pull requests, prefix with a username, e.g. `username:branch`. |
-| `headRepo` | `string` | The name of the repository where the changes in the pull request were made. Used for cross-repository pull requests from forks. |
+| `title` | `string` | The title of the new pull request. Required unless `issue` is specified. |
+| `head` <span className="required" title="required">*</span> | `string` | The name of the branch where your changes are implemented. For cross-repository pull requests in the same network, namespace `head` with a user like this: `username:branch`. |
+| `headRepo` | `string` | The name of the repository where the changes in the pull request were made. This field is required for cross-repository pull requests if both repositories are owned by the same organization. |
 | `base` <span className="required" title="required">*</span> | `string` | The name of the branch you want the changes pulled into. This should be an existing branch on the current repository. |
 | `body` | `string` | The contents of the pull request. |
 | `maintainerCanModify` | `boolean` | Indicates whether maintainers can modify the pull request. |
 | `draft` | `boolean` | Indicates whether the pull request is a draft. |
-| `issue` | `integer` | An issue number to convert into a pull request. Required unless `title` is given. The issue's title, body and comments carry over. |
+| `issue` | `integer` | An issue in the repository to convert to a pull request. The issue title, body, and comments will become the title, body, and comments on the new pull request. Required unless `title` is specified. The issue's title, body and comments carry over. |
 
 </div>
 
@@ -36,9 +36,9 @@ One inline comment left as part of a review.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `path` <span className="required" title="required">*</span> | `string` | The file the comment is on, relative to the repo root. |
+| `path` <span className="required" title="required">*</span> | `string` | The relative path to the file that necessitates a review comment. |
 | `body` <span className="required" title="required">*</span> | `string` | The comment text. |
-| `line` | `integer` | The line in the diff the comment applies to. For a multi-line comment, the last line of the range. |
+| `line` | `integer` | For a multi-line comment, the last line of the range. |
 | `side` | [ReviewSide](#reviewside) | Which side of the diff: 'LEFT' is the old file, 'RIGHT' the new. |
 | `startLine` | `integer` | The first line of a multi-line comment. |
 | `startSide` | [ReviewSide](#reviewside) | Which side the multi-line range starts on. |

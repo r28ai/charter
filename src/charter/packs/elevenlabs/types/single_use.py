@@ -14,7 +14,7 @@ from typing import Annotated
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import SingleUseTokenType
-from charter.types import Gloss, Path
+from charter.types import Path, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -35,7 +35,8 @@ class SingleUseCreateRequest(PackModel):
         SingleUseTokenType,
         Field(...),
         Path(),
-        Gloss(
-            "What the token opens: a realtime Scribe session, a batch Scribe request, or a text-to-speech WebSocket."
+        Undocumented(
+            "What the token opens: a realtime Scribe session, a batch Scribe "
+            "request, or a text-to-speech WebSocket."
         ),
     ]

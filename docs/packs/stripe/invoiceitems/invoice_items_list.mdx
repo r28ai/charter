@@ -26,12 +26,12 @@ result = asyncio.run(stripe.invoice_items_list.ainvoke({}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `limit` | `integer` | A limit on the number of objects to be returned, between 1 and 100. Defaults to 10. <span className="field-constraints">≥ 1; ≤ 100; defaults to `10`</span> |
+| `limit` | `integer` | Defaults to 10. A limit on the number of objects to be returned, between 1 and 100. <span className="field-constraints">≥ 1; ≤ 100; defaults to `10`</span> |
 | `startingAfter` | `string` | A cursor for use in pagination: an object ID that defines your place in the list. To get the next page, pass the id of the last object in the current page. |
 | `endingBefore` | `string` | A cursor for use in pagination: an object ID that defines your place in the list. Returns the page before the named object. Mutually exclusive with starting_after. |
-| `customer` | `string` | Only return lines for this customer. |
-| `invoice` | `string` | Only return lines on this invoice. Naming one makes the customer filter unnecessary. |
-| `pending` | `boolean` | True for lines not yet on any invoice, false for lines already attached. Absent, both. |
-| `created` | [CreatedFilter](/packs/stripe/payments/objects#createdfilter) | Only return lines created in this window. |
+| `customer` | `string` | The identifier of the customer whose invoice items to return. If none is provided, returns all invoice items. |
+| `invoice` | `string` | Only return invoice items belonging to this invoice. If none is provided, all invoice items will be returned. If specifying an invoice, no customer identifier is needed. Naming one makes the customer filter unnecessary. |
+| `pending` | `boolean` | Set to `true` to only show pending invoice items, which are not yet attached to any invoices. Set to `false` to only show invoice items already attached to invoices. Absent, both. |
+| `created` | [CreatedFilter](/packs/stripe/payments/objects#createdfilter) | Only return invoice items that were created during the given date interval. |
 
 </div>

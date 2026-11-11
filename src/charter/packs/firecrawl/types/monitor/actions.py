@@ -13,7 +13,7 @@ from typing import Annotated, List, Literal, Optional, Union
 from pydantic import Field, model_validator
 
 from charter.packs.firecrawl.types.common import CrawlTargetOptions, ScrapeOptionsNested
-from charter.types import Body, Path, Query
+from charter.types import Body, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -50,12 +50,16 @@ class MonitorSchedule(PackModel):
     )
     text: Optional[str] = Field(
         None,
-        description="Natural language schedule such as 'every 30 minutes' or 'daily at 9am'.",
+        description="Natural language schedule.",
     )
-    timezone: Optional[str] = Field(
-        None,
-        description="IANA timezone for the schedule. The server applies 'UTC' when this is absent.",
-    )
+    timezone: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="IANA timezone for the schedule.",
+        ),
+        ServerDefault("UTC"),
+    ] = None
 
     @model_validator(mode="after")
     def _cron_or_text(self) -> MonitorSchedule:
@@ -78,7 +82,7 @@ class MonitorWebhook(PackModel):
     )
     events: Optional[List[MonitorWebhookEvent]] = Field(
         None,
-        description="Monitor webhook events to receive. The server sends all monitor events when this is absent.",
+        description="Monitor webhook events to receive. Defaults to all monitor events.",
     )
 
 
@@ -108,7 +112,7 @@ class MonitorScrapeTarget(PackModel):
     id: Optional[str] = Field(
         None, description="Optional stable ID for this target. Generated if omitted."
     )
-    type_: Annotated[Literal["scrape"], Field(..., alias="type", description="Scrape target type.")]
+    type_: Literal["scrape"] = Field(..., alias="type", description="Scrape target type.")
     urls: List[str] = Field(..., min_length=1, description="URLs to scrape on each check.")
     scrape_options: Optional[ScrapeOptionsNested] = Field(
         None, description="Scrape options applied to each URL."
@@ -121,10 +125,13 @@ class MonitorCrawlTarget(PackModel):
     id: Optional[str] = Field(
         None, description="Optional stable ID for this target. Generated if omitted."
     )
-    type_: Annotated[Literal["crawl"], Field(..., alias="type", description="Crawl target type.")]
+    type_: Literal["crawl"] = Field(..., alias="type", description="Crawl target type.")
     url: str = Field(..., description="Root URL to crawl on each check.")
     crawl_options: Optional[CrawlTargetOptions] = Field(
-        None, description="Crawl options such as limit and includePaths."
+        None,
+        description=(
+            "Crawl options such as `limit`, `maxDepth`, `includePaths`, and `excludePaths`."
+        ),
     )
     scrape_options: Optional[ScrapeOptionsNested] = Field(
         None, description="Scrape options applied to each crawled page."
@@ -137,23 +144,34 @@ class MonitorSearchTarget(PackModel):
     id: Optional[str] = Field(
         None, description="Optional stable ID for this target. Generated if omitted."
     )
-    type_: Annotated[Literal["search"], Field(..., alias="type", description="Search target type.")]
+    type_: Literal["search"] = Field(..., alias="type", description="Search target type.")
     queries: List[str] = Field(
         ...,
         min_length=1,
         max_length=12,
         description="Search queries to run on each check (1-12).",
     )
-    search_window: Optional[MonitorSearchWindow] = Field(
-        None,
-        description="Recency filter for search results. The server applies '24h' when this is absent.",
-    )
-    max_results: Optional[int] = Field(
-        None,
-        ge=1,
-        le=50,
-        description="Total results to evaluate per check. The server applies 10 when this is absent.",
-    )
+    search_window: Annotated[
+        Optional[MonitorSearchWindow],
+        Field(
+            None,
+            description="Recency filter — only consider results published within this window.",
+        ),
+        ServerDefault("24h"),
+    ] = None
+    max_results: Annotated[
+        Optional[int],
+        Field(
+            None,
+            ge=1,
+            le=50,
+            description=(
+                "Total results to evaluate per check, merged and deduped across all "
+                "queries (a combined cap, not per-query)."
+            ),
+        ),
+        ServerDefault(10),
+    ] = None
     include_domains: Optional[List[str]] = Field(
         None, max_length=50, description="Restrict results to these domains."
     )
@@ -182,7 +200,9 @@ class MonitorCreateRequest(PackModel):
     ]
     webhook: Annotated[
         Optional[MonitorWebhook],
-        Field(None, description="Webhook destination for monitor events."),
+        Field(
+            None, description="Webhook destination for monitor page and check completion events."
+        ),
         Body(),
     ]
     notification: Annotated[
@@ -194,7 +214,9 @@ class MonitorCreateRequest(PackModel):
             None,
             ge=1,
             le=365,
-            description="How long to retain monitor history. The server applies 30 when this is absent.",
+            description=(
+                "How long to retain monitor history. The server applies 30 when this is absent."
+            ),
         ),
         Body(),
     ]
@@ -263,7 +285,9 @@ class MonitorUpdateRequest(PackModel):
     ]
     webhook: Annotated[
         Optional[MonitorWebhook],
-        Field(None, description="Webhook destination for monitor events."),
+        Field(
+            None, description="Webhook destination for monitor page and check completion events."
+        ),
         Body(),
     ]
     notification: Annotated[
@@ -382,7 +406,9 @@ class MonitorCheckGetRequest(PackModel):
             None,
             ge=1,
             le=100,
-            description="Maximum page results to return. The server applies 25 when this is absent.",
+            description=(
+                "Maximum page results to return. The server applies 25 when this is absent."
+            ),
         ),
         Query(),
     ]
@@ -391,9 +417,13 @@ class MonitorCheckGetRequest(PackModel):
         Field(
             None,
             ge=0,
-            description="Number of page results to skip. The server applies 0 when this is absent.",
+            description=(
+                "Number of page results to skip. Use the `next` URL from the previous "
+                "response for pagination."
+            ),
         ),
         Query(),
+        ServerDefault(0),
     ]
     status: Annotated[
         Optional[MonitorPageStatus],

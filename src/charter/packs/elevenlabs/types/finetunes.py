@@ -22,7 +22,16 @@ from charter.packs.elevenlabs.types.common import (
     V1MusicFinetunesGetParametersSortDirection,
     V1MusicFinetunesPostRequestBodyContentMultipartFormDataSchemaVisibility,
 )
-from charter.types import Body, FromContext, Gloss, Path, Query, Upload, WireName
+from charter.types import (
+    Body,
+    FromContext,
+    Path,
+    Query,
+    ServerDefault,
+    Undocumented,
+    Upload,
+    WireName,
+)
 from charter.types.model import PackModel
 
 __all__ = [
@@ -85,13 +94,13 @@ class FinetunesListRequest(PackModel):
         Optional[V1MusicFinetunesGetParametersSort],
         Field(None, description="Sort by field (created_at or name)"),
         Query(),
-        Gloss("Defaults to `created_at` when omitted."),
+        ServerDefault("created_at"),
     ]
     sort_direction: Annotated[
         Optional[V1MusicFinetunesGetParametersSortDirection],
         Field(None, description="Sort direction (asc or desc)"),
         Query(),
-        Gloss("Defaults to `desc` when omitted."),
+        ServerDefault("desc"),
     ]
 
 
@@ -107,7 +116,7 @@ class FinetunesGetRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The finetune's ID, as `finetunes_list` returns it."),
+        Undocumented("The finetune's ID, as `finetunes_list` returns it."),
     ]
 
 
@@ -123,7 +132,7 @@ class FinetunesDeleteRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The finetune's ID, as `finetunes_list` returns it."),
+        Undocumented("The finetune's ID, as `finetunes_list` returns it."),
     ]
 
 
@@ -139,7 +148,7 @@ class FinetunesUpdateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The finetune's ID, as `finetunes_list` returns it."),
+        Undocumented("The finetune's ID, as `finetunes_list` returns it."),
     ]
     name: Annotated[
         Optional[str],
@@ -197,7 +206,7 @@ class FinetunesCreateRequest(PackModel):
         Optional[List[str]],
         Field(None, description="Tags to associate with the finetune."),
         Body(),
-        Gloss("Defaults to `[]` when omitted."),
+        ServerDefault([]),
     ]
     visibility: Annotated[
         Optional[V1MusicFinetunesPostRequestBodyContentMultipartFormDataSchemaVisibility],
@@ -209,5 +218,5 @@ class FinetunesCreateRequest(PackModel):
         Field(None, description="The model to create a finetune for."),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `music_v1` when omitted."),
+        ServerDefault("music_v1"),
     ]

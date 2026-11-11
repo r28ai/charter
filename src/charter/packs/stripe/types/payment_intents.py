@@ -59,28 +59,21 @@ class AutomaticPaymentMethods(PackModel):
     https://docs.stripe.com/api/payment_intents/create#create_payment_intent-automatic_payment_methods
     """
 
-    enabled: Annotated[
-        bool,
-        Field(
-            ...,
-            description=(
-                "Offer the payment methods enabled in the dashboard. Stripe "
-                "requires this whenever the object is sent at all."
-            ),
+    enabled: bool = Field(
+        ...,
+        description=(
+            "Offer the payment methods enabled in the dashboard. Stripe requires "
+            "this whenever the object is sent at all."
         ),
-    ]
-    allow_redirects: Annotated[
-        Optional[Literal["always", "never"]],
-        Field(
-            None,
-            description=(
-                "'never' keeps the intent to methods that finish without sending "
-                "the customer off-site, which is what makes a server-side "
-                "`confirm` possible without a `return_url`. Absent, Stripe allows "
-                "redirects."
-            ),
+    )
+    allow_redirects: Optional[Literal["always", "never"]] = Field(
+        None,
+        description=(
+            "'never' keeps the intent to methods that finish without sending the "
+            "customer off-site, which is what makes a server-side `confirm` "
+            "possible without a `return_url`. Absent, Stripe allows redirects."
         ),
-    ] = None
+    )
 
 
 # What may be sent. The object reports four more that Stripe generates.
@@ -106,20 +99,25 @@ class PaymentIntentsCreateRequest(PackModel):
         Field(
             ...,
             ge=1,
-            description=(
-                "The amount to collect, in the smallest currency unit. Stripe "
-                "enforces a minimum of roughly fifty cents."
-            ),
+            description="Amount intended to be collected by this PaymentIntent.",
         ),
         Body(),
         Gloss(
             "Cents, not dollars: $15.00 is 1500, and 15 collects fifteen cents. "
             "Multiply a decimal amount by 100."
         ),
+        Gloss("Stripe enforces a minimum of roughly fifty cents."),
     ]
     currency: Annotated[
         str,
-        Field(..., description="Three-letter lowercase ISO currency code."),
+        Field(
+            ...,
+            description=(
+                "Three-letter [ISO currency "
+                "code](https://www.iso.org/iso-4217-currency-codes.html), in lowercase."
+                " Must be a [supported currency](https://stripe.com/docs/currencies)."
+            ),
+        ),
         Body(),
     ]
     customer: Annotated[
@@ -127,8 +125,9 @@ class PaymentIntentsCreateRequest(PackModel):
         Field(
             None,
             description=(
-                "The customer to charge. A payment method attached to a different "
-                "customer cannot be used."
+                "ID of the Customer this PaymentIntent belongs to, if one exists. "
+                "Payment methods attached to other Customers cannot be used with this "
+                "PaymentIntent."
             ),
         ),
         Body(),
@@ -138,83 +137,116 @@ class PaymentIntentsCreateRequest(PackModel):
         Field(
             None,
             description=(
-                "The payment method to charge. If it belongs to a customer, name that customer too."
+                "ID of the payment method (a PaymentMethod, Card, or [compatible "
+                "Source](https://docs.stripe.com/payments/payment-"
+                "methods/transitioning#compatibility) object) to attach to this "
+                "PaymentIntent."
             ),
         ),
         Body(),
+        Gloss("If it belongs to a customer, name that customer too."),
     ]
     capture_method: Annotated[
         Optional[CaptureMethod],
         Field(
             None,
-            description=(
-                "'manual' authorises the card and holds the funds for a later "
-                "capture. Absent, Stripe captures as soon as the customer authorises."
-            ),
+            description="Controls when the funds will be captured from the customer's account.",
         ),
         Body(),
+        Gloss(
+            "'manual' authorises the card and holds the funds for a later capture. "
+            "Absent, Stripe captures as soon as the customer authorises."
+        ),
     ]
     confirm: Annotated[
         Optional[bool],
         Field(
             None,
             description=(
-                "Attempt the payment immediately rather than leaving the intent for "
-                "the client to confirm. Needs either `return_url` or "
-                "`automatic_payment_methods` with `allow_redirects='never'`, since "
-                "the account's enabled payment methods may include ones that send "
-                "the customer off-site."
+                "Set to `true` to attempt to [confirm this "
+                "PaymentIntent](https://docs.stripe.com/api/payment_intents/confirm) "
+                "immediately. This parameter defaults to `false`."
             ),
         ),
         Body(),
+        Gloss(
+            "Needs either `return_url` or `automatic_payment_methods` with "
+            "`allow_redirects='never'`, since the account's enabled payment methods"
+            " may include ones that send the customer off-site."
+        ),
     ]
     automatic_payment_methods: Annotated[
         Optional[AutomaticPaymentMethods],
         Field(
             None,
             description=(
-                "Which payment methods to offer. Send "
-                "`{'enabled': true, 'allow_redirects': 'never'}` to confirm a "
-                "payment here without a return URL."
+                "When you enable this parameter, this PaymentIntent accepts payment "
+                "methods that you enable in the Dashboard and that are compatible with "
+                "this PaymentIntent's other parameters."
             ),
         ),
         Body(),
+        Gloss(
+            "Send `{'enabled': true, 'allow_redirects': 'never'}` to confirm a "
+            "payment here without a return URL."
+        ),
     ]
     return_url: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "Where to send the customer back to after a payment method that "
-                "redirects. Required by a `confirm` that allows redirects."
+                "The URL to redirect your customer back to after they authenticate or "
+                "cancel their payment on the payment method's app or site."
             ),
         ),
         Body(),
+        Gloss("Required by a `confirm` that allows redirects."),
     ]
     off_session: Annotated[
         Optional[bool],
         Field(
             None,
-            description=("The customer is not present. Only meaningful alongside `confirm`."),
+            description=(
+                "Set to `true` to indicate that the customer isn't in your checkout "
+                "flow during this payment attempt and can't authenticate."
+            ),
         ),
         Body(),
+        Gloss("The customer is not present. Only meaningful alongside `confirm`."),
     ]
     description: Annotated[
-        Optional[str], Field(None, description="An internal note on the payment."), Body()
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "An arbitrary string attached to the object. Often useful for displaying to users."
+            ),
+        ),
+        Body(),
     ]
     receipt_email: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "Email a receipt here. In live mode this sends regardless of your email settings."
+                "Email address to send the receipt to. If you specify `receipt_email` "
+                "for a payment in live mode, you send a receipt regardless of your "
+                "[email settings](https://dashboard.stripe.com/account/emails)."
             ),
         ),
         Body(),
     ]
     metadata: Annotated[
         Optional[Dict[str, str]],
-        Field(None, description="Set of key-value pairs attached to the payment."),
+        Field(
+            None,
+            description=(
+                "Set of [key-value pairs](https://docs.stripe.com/api/metadata) that "
+                "you can attach to an object. This can be useful for storing additional"
+                " information about the object in a structured format."
+            ),
+        ),
         Body(),
     ]
 
@@ -244,29 +276,46 @@ class PaymentIntentsCaptureRequest(_IntentId):
             None,
             ge=1,
             description=(
-                "Capture less than was authorised. Absent, the whole capturable "
-                "amount. It cannot exceed the original."
+                "The amount to capture from the PaymentIntent, which must be less than "
+                "or equal to the original amount. Defaults to the full "
+                "`amount_capturable` if it's not provided."
             ),
         ),
         Body(),
+        Gloss("Absent, the whole capturable amount. It cannot exceed the original."),
     ]
     final_capture: Annotated[
         Optional[bool],
         Field(
             None,
             description=(
-                "False keeps the remaining authorised funds available for a later "
-                "capture. Only send this on an intent that supports multi-capture, "
-                "which an online card payment does not: Stripe refuses the whole "
-                "capture otherwise, even when the value matches what it would have "
-                "done anyway. Absent, the uncaptured remainder is released."
+                "Defaults to `true`. When capturing a PaymentIntent, setting "
+                "`final_capture` to `false` notifies Stripe to not release the "
+                "remaining uncaptured funds to make sure that they're captured in "
+                "future requests. You can only use this setting when "
+                "[multicapture](https://docs.stripe.com/payments/multicapture) is "
+                "available for PaymentIntents."
             ),
         ),
         Body(),
+        Gloss(
+            "False keeps the remaining authorised funds available for a later "
+            "capture. Only send this on an intent that supports multi-capture, "
+            "which an online card payment does not: Stripe refuses the whole "
+            "capture otherwise, even when the value matches what it would have done"
+            " anyway. Absent, the uncaptured remainder is released."
+        ),
     ]
     metadata: Annotated[
         Optional[Dict[str, str]],
-        Field(None, description="Set of key-value pairs attached to the payment."),
+        Field(
+            None,
+            description=(
+                "Set of [key-value pairs](https://docs.stripe.com/api/metadata) that "
+                "you can attach to an object. This can be useful for storing additional"
+                " information about the object in a structured format."
+            ),
+        ),
         Body(),
     ]
 
@@ -284,11 +333,15 @@ class PaymentIntentsCancelRequest(_IntentId):
         Field(
             None,
             description=(
-                "Why the payment is being cancelled. Stripe records its own reasons "
-                "for cancellations it makes; these four are the ones you may send."
+                "Reason for canceling this PaymentIntent. Possible values are: "
+                "`duplicate`, `fraudulent`, `requested_by_customer`, or `abandoned`"
             ),
         ),
         Body(),
+        Gloss(
+            "Stripe records its own reasons for cancellations it makes; these four "
+            "are the ones you may send."
+        ),
     ]
 
 

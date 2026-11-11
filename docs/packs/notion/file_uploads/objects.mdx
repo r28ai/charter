@@ -17,10 +17,10 @@ The body of a create-file-upload request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `mode` | `"single_part" \| "multi_part" \| "external_url"` | How the file arrives. `single_part` when absent: the bytes are sent in one follow-up request. `multi_part` for files over 20 MiB. `external_url` imports from a public HTTPS URL with no upload step. |
-| `filename` | `string` | The name of the file. Required for `multi_part` and `external_url`. Include an extension, or give `content_type` so one can be inferred. |
-| `contentType` | `string` | The MIME type of the file. It must match the bytes and any extension on `filename`. |
-| `numberOfParts` | `integer` | How many parts a `multi_part` upload is split into. It must match the number of parts actually sent. <span className="field-constraints">≥ 1; ≤ 10000</span> |
-| `externalUrl` | `string` | A public HTTPS URL for Notion to import. Required for an `external_url` upload. |
+| `mode` | `"single_part" \| "multi_part" \| "external_url"` | How the file is sent. Defaults to single_part. Use multi_part for files larger than 20 MiB or external_url for a temporary public HTTPS URL. How the file arrives. `single_part` when absent: the bytes are sent in one follow-up request. `external_url` imports from a public HTTPS URL with no upload step. |
+| `filename` | `string` | The filename. Required for multi_part and external_url uploads. Include an extension or provide content_type so one can be inferred. The name of the file. |
+| `contentType` | `string` | The MIME type. It must match the uploaded file and any filename extension. |
+| `numberOfParts` | `integer` | The number of parts in a multi_part upload. Required only for multi_part uploads. This must match the number of uploaded parts and the final part_number sent. <span className="field-constraints">≥ 1; ≤ 10000</span> |
+| `externalUrl` | `string` | A public HTTPS URL to import. Required only for external_url uploads. |
 
 </div>

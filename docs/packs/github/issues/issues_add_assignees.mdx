@@ -38,6 +38,6 @@ result = asyncio.run(github.issues_add_assignees.ainvoke({"owner": ..., "repo": 
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `assignees` <span className="required" title="required">*</span> | `string`[] | Usernames of people to assign this issue to, at most ten. A user without push access to the repository is silently ignored. <span className="field-constraints">min 1 items; max 10 items</span> |
+| `assignees` <span className="required" title="required">*</span> | `string`[] | Usernames of people to assign this issue to. _NOTE: Only users with push access can add assignees to an issue. Assignees are silently ignored otherwise._ <span className="field-constraints">min 1 items; max 10 items</span> |
 
 </div>

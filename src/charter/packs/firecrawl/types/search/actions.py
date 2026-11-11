@@ -6,7 +6,7 @@ from typing import Annotated, List, Literal, Optional, Union
 from pydantic import Field
 
 from charter.packs.firecrawl.types.common import ScrapeOptionsNested, ThreatProtectionOverride
-from charter.types import Body, ConflictsWith, Gloss, Path, WireName
+from charter.types import Body, ConflictsWith, Gloss, Path, ServerDefault, Undocumented, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -26,21 +26,25 @@ class SearchSource(PackModel):
     API Reference: https://docs.firecrawl.dev/api-reference/endpoint/search
     """
 
-    type_: Annotated[
-        Literal["web", "images", "news", "alexandria"],
-        Field(..., alias="type", description="The source type to search."),
-    ]
+    type_: Literal["web", "images", "news", "alexandria"] = Field(
+        ..., alias="type", description="The source type to search."
+    )
     tbs: Optional[str] = Field(
         None,
         description=(
-            "Time-based search parameter for web sources. Supports predefined time ranges "
-            "(qdr:h, qdr:d, qdr:w, qdr:m, qdr:y), custom date ranges "
-            "(cdr:1,cd_min:MM/DD/YYYY,cd_max:MM/DD/YYYY), and sort by date (sbd:1)."
+            "Time-based search parameter. Supports predefined time ranges (`qdr:h`,"
+            " `qdr:d`, `qdr:w`, `qdr:m`, `qdr:y`), custom date ranges "
+            "(`cdr:1,cd_min:MM/DD/YYYY,cd_max:MM/DD/YYYY`), and sort by date "
+            "(`sbd:1`). Values can be combined, e.g."
         ),
     )
     location: Optional[str] = Field(
         None,
-        description="Location parameter for web sources (e.g. San Francisco,California,United States).",
+        description=(
+            "Location parameter for search results (e.g. `San "
+            "Francisco,California,United States`). For best results, set both this "
+            "and the `country` parameter."
+        ),
     )
 
 
@@ -50,10 +54,9 @@ class SearchCategory(PackModel):
     API Reference: https://docs.firecrawl.dev/api-reference/endpoint/search
     """
 
-    type_: Annotated[
-        Literal["developer", "gov", "research", "pdf"],
-        Field(..., alias="type", description="The category type to filter results by."),
-    ]
+    type_: Literal["developer", "gov", "research", "pdf"] = Field(
+        ..., alias="type", description="The category type to filter results by."
+    )
 
 
 class SearchRequest(PackModel):
@@ -73,32 +76,38 @@ class SearchRequest(PackModel):
             None,
             ge=1,
             le=100,
-            description="Maximum number of results to return per source type. The server applies 10 when this is absent.",
+            description=(
+                "Maximum number of results to return (per source type when using multiple sources)"
+            ),
         ),
         Body(),
+        ServerDefault(10),
     ]
     sources: Annotated[
         Optional[List[Union[Literal["web", "images", "news", "alexandria"], SearchSource]]],
         Field(
             None,
             description=(
-                "Sources to search. Strings or objects. The documented default is ['web']; "
-                "objects add source-specific options such as tbs and location. The "
-                "`alexandria` source returns tool contracts discovered from the Alexandria "
-                "catalogue in `data.tools` instead of search results; it is free and is never "
-                "counted in `creditsUsed`. Requires the team's Alexandria access to be "
-                "enabled (403 otherwise)."
+                "Sources to search. Will determine the arrays available in the "
+                "response. Defaults to ['web']. The plain string form (e.g. `[\"web\", "
+                '"alexandria"]`) is also accepted. The `alexandria` source returns tool'
+                " contracts discovered from the Alexandria catalogue in `data.tools` "
+                "instead of search results; it is free and is never counted in "
+                "`creditsUsed`. Requires the team's Alexandria access to be enabled "
+                "(403 otherwise)."
             ),
         ),
         Body(),
-    ]
+        Gloss("Objects add source-specific options such as tbs and location."),
+    ] = None
     categories: Annotated[
         Optional[List[Union[Literal["developer", "gov", "research", "pdf"], SearchCategory]]],
         Field(
             None,
             description=(
-                "Categories to filter results by. Strings or objects. "
-                "The server applies no category filter when this is absent."
+                "Categories to filter results by. Pass either an array of category "
+                'names, such as `["research", "pdf"]`, or an array of objects, such as '
+                '`[{"type": "research"}]`; one array cannot mix the two forms.'
             ),
         ),
         Body(),
@@ -107,7 +116,11 @@ class SearchRequest(PackModel):
         Optional[List[str]],
         Field(
             None,
-            description="Restricts search results to these hostnames. Cannot be used with excludeDomains.",
+            description=(
+                "Restricts search results to the specified domains. Domains should be "
+                "hostnames only, without protocol or path. Cannot be used with "
+                "excludeDomains."
+            ),
         ),
         Body(),
         ConflictsWith(
@@ -118,7 +131,11 @@ class SearchRequest(PackModel):
         Optional[List[str]],
         Field(
             None,
-            description="Excludes search results from these hostnames. Cannot be used with includeDomains.",
+            description=(
+                "Excludes search results from the specified domains. Domains should be "
+                "hostnames only, without protocol or path. Cannot be used with "
+                "includeDomains."
+            ),
         ),
         Body(),
         ConflictsWith("include_domains", reason="Drop includeDomains to exclude domains."),
@@ -147,9 +164,13 @@ class SearchRequest(PackModel):
         Optional[str],
         Field(
             None,
-            description="ISO country code for geo-targeting. The server applies US when this is absent.",
+            description=(
+                "ISO country code for geo-targeting search results (e.g. `US`). For "
+                "best results, set both this and the `location` parameter."
+            ),
         ),
         Body(),
+        ServerDefault("US"),
     ]
     safe: Annotated[
         Optional[bool],
@@ -163,14 +184,22 @@ class SearchRequest(PackModel):
         Optional[int],
         Field(
             None,
-            description="Timeout in milliseconds. The server applies 60000 when this is absent.",
+            description="Timeout in milliseconds",
         ),
         Gloss("Milliseconds, not seconds: 30000 is thirty seconds, and 30 fails instantly."),
         Body(),
+        ServerDefault(60000),
     ]
     ignore_invalid_urls: Annotated[
         Optional[bool],
-        Field(None, description="Excludes URLs that are invalid for other Firecrawl endpoints."),
+        Field(
+            None,
+            description=(
+                "Excludes URLs from the search results that are invalid for other "
+                "Firecrawl endpoints. This helps reduce errors if you are piping data "
+                "from search into other Firecrawl API endpoints."
+            ),
+        ),
         Body(),
         WireName("ignoreInvalidURLs"),
     ]
@@ -204,15 +233,23 @@ class SearchRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description="Generate query-relevant highlights. The server applies true when this is absent.",
+            description=(
+                "Generate query-relevant highlights for search results. Set to false to"
+                " return provider descriptions or snippets without highlighting."
+            ),
         ),
         Body(),
+        ServerDefault(True),
     ]
     enterprise: Annotated[
         Optional[List[Literal["anon", "zdr"]]],
         Field(
             None,
-            description="Enterprise Zero Data Retention options. ['zdr'] is end-to-end ZDR; ['anon'] is anonymized ZDR.",
+            description=(
+                'Enterprise search options for Zero Data Retention (ZDR). Use `["zdr"]`'
+                ' for end-to-end ZDR (10 credits / 10 results) or `["anon"]` for '
+                "anonymized ZDR (2 credits / 10 results)."
+            ),
         ),
         Body(),
     ]
@@ -240,13 +277,21 @@ class ValuableSource(PackModel):
 class ValuableResult(PackModel):
     """A useful result, addressed by the group it appears in and its position there."""
 
-    source: Literal["web", "images", "news"] = Field(
-        ..., description="The `data` group the result appears in."
-    )
-    position: int = Field(
-        ..., ge=1, le=100, description="The result's 1-indexed position within its group."
-    )
-    reason: Optional[str] = Field(None, max_length=1000, description="Why it was useful.")
+    source: Annotated[
+        Literal["web", "images", "news"],
+        Field(...),
+        Undocumented("The `data` group the result appears in."),
+    ]
+    position: Annotated[
+        int,
+        Field(..., ge=1, le=100),
+        Undocumented("The result's 1-indexed position within its group."),
+    ]
+    reason: Annotated[
+        Optional[str],
+        Field(None, max_length=1000),
+        Undocumented("Why it was useful."),
+    ] = None
 
 
 class MissingContent(PackModel):
@@ -307,7 +352,9 @@ class SearchFeedbackRequest(PackModel):
         Optional[str],
         Field(
             None,
-            description="Origin label for the feedback. The server applies 'api' when this is absent.",
+            description=(
+                "Origin label for the feedback. The server applies 'api' when this is absent."
+            ),
         ),
         Body(),
     ]

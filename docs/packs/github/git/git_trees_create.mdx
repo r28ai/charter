@@ -37,7 +37,7 @@ result = asyncio.run(github.git_trees_create.ainvoke({"owner": ..., "repo": ...,
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `tree` <span className="required" title="required">*</span> | [TreeEntry](/packs/github/git/objects#treeentry)[] | One entry per path being added, changed or removed. <span className="field-constraints">min 1 items; max 100000 items</span> |
-| `baseTree` | `string` | The SHA1 of an existing Git tree object which will be used as the base for the new tree — normally the `tree.sha` of the commit you are building on. Entries in `tree` overwrite entries with the same path. Omitting it means the new tree contains *only* the entries listed, so a commit on it deletes every other file in the repository. |
+| `tree` <span className="required" title="required">*</span> | [TreeEntry](/packs/github/git/objects#treeentry)[] | Objects (of `path`, `mode`, `type`, and `sha`) specifying a tree structure. <span className="field-constraints">min 1 items; max 100000 items</span> |
+| `baseTree` | `string` | The SHA1 of an existing Git tree object which will be used as the base for the new tree. If provided, a new Git tree object will be created from entries in the Git tree object pointed to by `base_tree` and entries defined in the `tree` parameter. Entries defined in the `tree` parameter will overwrite items from `base_tree` with the same `path`. Omitting it means the new tree contains *only* the entries listed, so a commit on it deletes every other file in the repository. |
 
 </div>

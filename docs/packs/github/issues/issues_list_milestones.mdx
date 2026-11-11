@@ -39,8 +39,8 @@ result = asyncio.run(github.issues_list_milestones.ainvoke({"owner": ..., "repo"
 | --- | --- | --- |
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
-| `state` | [IssueState](/packs/github/issues/objects#issuestate) | The state of the milestone. GitHub uses `open` when this is absent. |
-| `sort` | [MilestoneSort](/packs/github/issues/objects#milestonesort) | What to sort results by. GitHub uses `due_on` when this is absent; `completeness` sorts by how much of the milestone is closed. |
-| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction of the sort. GitHub uses `asc` when this is absent. |
+| `state` | [IssueState](/packs/github/issues/objects#issuestate) | The state of the milestone. Either `open`, `closed`, or `all`. Defaults to `open` when omitted. |
+| `sort` | [MilestoneSort](/packs/github/issues/objects#milestonesort) | What to sort results by. Either `due_on` or `completeness`. GitHub uses `due_on` when this is absent; `completeness` sorts by how much of the milestone is closed. |
+| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction of the sort. Either `asc` or `desc`. Defaults to `asc` when omitted. |
 
 </div>

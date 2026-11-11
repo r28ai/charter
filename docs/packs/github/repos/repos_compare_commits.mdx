@@ -28,7 +28,7 @@ result = asyncio.run(github.repos_compare_commits.ainvoke({"owner": ..., "repo":
 | --- | --- | --- |
 | `owner` <span className="required" title="required">*</span> | `string` | The account owner of the repository. The name is not case sensitive. |
 | `repo` <span className="required" title="required">*</span> | `string` | The name of the repository without the `.git` extension. The name is not case sensitive. |
-| `basehead` <span className="required" title="required">*</span> | `string` | The base and head to compare, as `BASE...HEAD` — for example `main...my-feature`. Across repositories in the same network, prefix each side with its owner: `octocat:main...contributor:fix`. |
+| `basehead` <span className="required" title="required">*</span> | `string` | The base branch and head branch to compare. This parameter expects the format `BASE...HEAD`. Both must be branch names in `repo`. The base and head to compare, as `BASE...HEAD` — for example `main...my-feature`. Across repositories in the same network, prefix each side with its owner: `octocat:main...contributor:fix`. |
 
 </div>
 

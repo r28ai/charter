@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import AgentDeploymentRequest
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -60,11 +60,11 @@ class DeploymentsListRequest(PackModel):
         Optional[int],
         Field(None, ge=1, description="Page number, starting at 1"),
         Query(),
-        Gloss("Defaults to `1` when omitted."),
+        ServerDefault(1),
     ]
     page_size: Annotated[
         Optional[int],
         Field(None, ge=1, le=100, description="How many results at most should be returned"),
         Query(),
-        Gloss("Defaults to `30` when omitted."),
+        ServerDefault(30),
     ]

@@ -22,7 +22,7 @@ from charter.packs.elevenlabs.types.common import (
     V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaTimestampsGranularity,
     V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaWebhookMetadata,
 )
-from charter.types import Body, FromContext, Gloss, Query, Upload, WireName
+from charter.types import Body, FromContext, Query, ServerDefault, Upload, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -58,7 +58,7 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     model_id_: Annotated[
         str,
@@ -118,7 +118,7 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     num_speakers: Annotated[
         Optional[int],
@@ -146,7 +146,7 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `word` when omitted."),
+        ServerDefault("word"),
     ]
     diarize: Annotated[
         Optional[bool],
@@ -157,7 +157,7 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     diarization_threshold: Annotated[
         Optional[float],
@@ -197,7 +197,7 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `other` when omitted."),
+        ServerDefault("other"),
     ]
     cloud_storage_url: Annotated[
         Optional[str],
@@ -239,7 +239,7 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     webhook_id: Annotated[
         Optional[str],
@@ -353,11 +353,11 @@ class SpeechToTextConvertRequest(PackModel):
             None,
             description=(
                 "If true, the transcription will not have any filler words, false "
-                "starts and non-speech sounds. Only supported with scribe_v2 model."
+                "starts and non-speech sounds."
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     use_speaker_library: Annotated[
         Optional[bool],
@@ -371,7 +371,7 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     detect_speaker_roles: Annotated[
         Optional[bool],
@@ -386,7 +386,7 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     entity_redaction: Annotated[
         Optional[V1SpeechToTextPostRequestBodyContentMultipartFormDataSchemaEntityRedaction],
@@ -413,7 +413,7 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `enumerated_entity_type` when omitted."),
+        ServerDefault("enumerated_entity_type"),
     ]
     keyterms: Annotated[
         Optional[List[str]],
@@ -423,7 +423,7 @@ class SpeechToTextConvertRequest(PackModel):
                 "A list of keyterms to bias the transcription towards.           The "
                 "keyterms are words or phrases you want the model to recognise more "
                 "accurately.           The number of keyterms cannot exceed 1000."
-                "           The length of each keyterm must be less than 50 characters."
+                "           The length of each keyterm must be at most 50 characters."
                 "           Keyterms can contain at most 5 words (after normalisation)."
                 '           For example ["hello", "world", "technical term"].'
                 "           The following characters are not supported: `<`, `>`, `{`, "
@@ -434,7 +434,7 @@ class SpeechToTextConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `[]` when omitted."),
+        ServerDefault([]),
     ]
 
     @model_validator(mode="after")

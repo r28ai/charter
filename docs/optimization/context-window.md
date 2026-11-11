@@ -142,7 +142,7 @@ edit_text = gdocs.documents_batch_update.derived(
 ```
 
 ```
-gdocs.documents_batch_update    7,302 tokens  ->  1,553    (79% smaller)
+gdocs.documents_batch_update    7,590 tokens  ->  1,652    (78% smaller)
 ```
 
 Both tools still work. `search_issues` keeps its other seven arguments, including

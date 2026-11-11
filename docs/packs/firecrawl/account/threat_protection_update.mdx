@@ -28,10 +28,10 @@ result = asyncio.run(firecrawl.threat_protection_update.ainvoke({"mode": ...}))
 | --- | --- | --- |
 | `mode` <span className="required" title="required">*</span> | [ThreatProtectionMode](/packs/firecrawl/account/objects#threatprotectionmode) | Threat protection mode. |
 | `riskScoreThreshold` | `integer` | Normalized score (0-100) at or above which a classifier verdict is blocked. <span className="field-constraints">≥ 0; ≤ 100</span> |
-| `blacklist` | `string`[] | Exact domains or globs always blocked, without a classifier call. |
+| `blacklist` | `string`[] | Exact domains or globs (e.g. `*.example.com`) always blocked, without a classifier call. |
 | `whitelist` | `string`[] | Exact domains or globs always allowed. Wins over every other rule. |
 | `blockedTlds` | `string`[] | Top-level domains to block outright, lowercase without a leading dot. |
-| `failurePolicy` | [ThreatProtectionFailurePolicy](/packs/firecrawl/account/objects#threatprotectionfailurepolicy) | Behavior when the classifier is unreachable. The server applies 'closed' when this is absent. |
+| `failurePolicy` | [ThreatProtectionFailurePolicy](/packs/firecrawl/account/objects#threatprotectionfailurepolicy) | Behavior when the classifier is unreachable: `closed` blocks (default), `open` allows. Defaults to `closed` when omitted. |
 | `allowRequestOverrides` | `boolean` | Whether individual requests may pass a threatProtection object. |
 
 </div>

@@ -25,7 +25,7 @@ from charter.packs.elevenlabs.types.common import (
     BodyEditServiceAccountApiKeyV1ServiceAccountsServiceAccountUserIdApiKeysApiKeyIdPatchThirdPartyDisableAllowed,
     BodyEditServiceAccountApiKeyV1ServiceAccountsServiceAccountUserIdApiKeysApiKeyIdPatchTtsConcurrencyLimit,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -50,8 +50,9 @@ class ApiKeysListRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The service account's user ID, as `service_accounts_list` or `service_accounts_create` returns it."
+        Undocumented(
+            "The service account's user ID, as `service_accounts_list` or "
+            "`service_accounts_create` returns it."
         ),
     ]
 
@@ -68,15 +69,16 @@ class ApiKeysCreateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The service account's user ID, as `service_accounts_list` or `service_accounts_create` returns it."
+        Undocumented(
+            "The service account's user ID, as `service_accounts_list` or "
+            "`service_accounts_create` returns it."
         ),
     ]
     name: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss("The name of the XI API key to use (used for identification purposes only)."),
+        Undocumented("The name of the XI API key to use (used for identification purposes only)."),
     ]
     permissions: Annotated[
         BodyCreateServiceAccountApiKeyV1ServiceAccountsServiceAccountUserIdApiKeysPostPermissions,
@@ -186,15 +188,16 @@ class ApiKeysDeleteRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The service account's user ID, as `service_accounts_list` or `service_accounts_create` returns it."
+        Undocumented(
+            "The service account's user ID, as `service_accounts_list` or "
+            "`service_accounts_create` returns it."
         ),
     ]
     api_key_id: Annotated[
         str,
         Field(...),
         Path(),
-        Gloss("The API key's ID, as `api_keys_list` returns it."),
+        Undocumented("The API key's ID, as `api_keys_list` returns it."),
     ]
 
 
@@ -210,15 +213,16 @@ class ApiKeysUpdateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The service account's user ID, as `service_accounts_list` or `service_accounts_create` returns it."
+        Undocumented(
+            "The service account's user ID, as `service_accounts_list` or "
+            "`service_accounts_create` returns it."
         ),
     ]
     api_key_id: Annotated[
         str,
         Field(...),
         Path(),
-        Gloss("The API key's ID, as `api_keys_list` returns it."),
+        Undocumented("The API key's ID, as `api_keys_list` returns it."),
     ]
     is_enabled: Annotated[
         Optional[
@@ -226,7 +230,7 @@ class ApiKeysUpdateRequest(PackModel):
         ],
         Field(None, description="Whether to enable or disable the API key."),
         Body(),
-        Gloss("Defaults to `no_update` when omitted."),
+        ServerDefault("no_update"),
     ]
     name: Annotated[
         Optional[str],
@@ -244,7 +248,7 @@ class ApiKeysUpdateRequest(PackModel):
         ],
         Field(None, description="The permissions of the XI API."),
         Body(),
-        Gloss("Defaults to `no_update` when omitted."),
+        ServerDefault("no_update"),
     ]
     character_limit: Annotated[
         Optional[
@@ -260,7 +264,7 @@ class ApiKeysUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `no_update` when omitted."),
+        ServerDefault("no_update"),
     ]
     allowed_ips: Annotated[
         Optional[
@@ -277,7 +281,7 @@ class ApiKeysUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `no_update` when omitted."),
+        ServerDefault("no_update"),
     ]
     third_party_disable_allowed: Annotated[
         Optional[
@@ -308,7 +312,7 @@ class ApiKeysUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `no_update` when omitted."),
+        ServerDefault("no_update"),
     ]
     dubbing_concurrency_limit: Annotated[
         Optional[
@@ -322,7 +326,7 @@ class ApiKeysUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `no_update` when omitted."),
+        ServerDefault("no_update"),
     ]
     music_concurrency_limit: Annotated[
         Optional[
@@ -336,7 +340,7 @@ class ApiKeysUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `no_update` when omitted."),
+        ServerDefault("no_update"),
     ]
     expires_at_unix: Annotated[
         Optional[
@@ -353,7 +357,7 @@ class ApiKeysUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `no_update` when omitted."),
+        ServerDefault("no_update"),
     ]
 
 
@@ -371,15 +375,16 @@ class ApiKeysDisableRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The service account's user ID, as `service_accounts_list` or `service_accounts_create` returns it."
+        Undocumented(
+            "The service account's user ID, as `service_accounts_list` or "
+            "`service_accounts_create` returns it."
         ),
     ]
     api_key_id: Annotated[
         str,
         Field(...),
         Path(),
-        Gloss("The API key's ID, as `api_keys_list` returns it."),
+        Undocumented("The API key's ID, as `api_keys_list` returns it."),
     ]
 
 

@@ -39,10 +39,10 @@ result = asyncio.run(github.pulls_list.ainvoke({"owner": ..., "repo": ...}))
 | --- | --- | --- |
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
-| `state` | [IssueState](/packs/github/issues/objects#issuestate) | Either `open`, `closed`, or `all` to filter by state. Defaults to `open`. <span className="field-constraints">defaults to `"open"`</span> |
+| `state` | [IssueState](/packs/github/issues/objects#issuestate) | Either `open`, `closed`, or `all` to filter by state. Defaults to `open` when omitted. <span className="field-constraints">defaults to `"open"`</span> |
 | `head` | `string` | Filter pulls by head user or head organization and branch name in the format of `user:ref-name` or `organization:ref-name`. |
 | `base` | `string` | Filter pulls by base branch name. Example: `gh-pages`. |
-| `sort` | [PullSort](/packs/github/pulls/objects#pullsort) | What to sort results by. Defaults to `created`. <span className="field-constraints">defaults to `"created"`</span> |
-| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction of the sort. Default: `desc` when sort is `created` or not specified, otherwise `asc`. |
+| `sort` | [PullSort](/packs/github/pulls/objects#pullsort) | What to sort results by. `popularity` will sort by the number of comments. Defaults to `created` when omitted. <span className="field-constraints">defaults to `"created"`</span> |
+| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction of the sort. Default: `desc` when sort is `created` or sort is not specified, otherwise `asc`. |
 
 </div>

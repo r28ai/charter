@@ -60,9 +60,9 @@ class FormsResponsesListRequest(PackModel):
             None,
             description=(
                 "Which form responses to return. Currently, the only supported filters "
-                "are: `timestamp > N` which means to get all form responses submitted "
-                "after (but not at) timestamp N, and `timestamp >= N` which means to get "
-                "all form responses submitted at and after timestamp N. For both "
+                "are: * timestamp > *N* which means to get all form responses submitted"
+                " after (but not at) timestamp *N*. * timestamp >= *N* which means to "
+                "get all form responses submitted at and after timestamp *N*. For both "
                 'supported filters, timestamp must be formatted in RFC3339 UTC "Zulu" '
                 'format. Examples: "2014-10-02T15:01:23Z" and '
                 '"2014-10-02T15:01:23.045123456Z".'

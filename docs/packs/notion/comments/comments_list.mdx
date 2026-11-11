@@ -28,6 +28,6 @@ result = asyncio.run(notion.comments_list.ainvoke({"blockId": ...}))
 | --- | --- | --- |
 | `startCursor` | `string` | A `next_cursor` value returned in a previous response. Returns the results immediately after this cursor; omit it to start from the beginning. |
 | `pageSize` | `integer` | The number of items from the full list desired in the response. Maximum 100, and 100 is also what the server returns when this is absent. <span className="field-constraints">≥ 1; ≤ 100</span> |
-| `blockId` <span className="required" title="required">*</span> | `string` | The ID of the page or block whose comments to list. |
+| `blockId` <span className="required" title="required">*</span> | `string` | Identifier for a Notion block or page. |
 
 </div>

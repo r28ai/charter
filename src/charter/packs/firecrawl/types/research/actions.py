@@ -12,7 +12,7 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import Field
 
-from charter.types import Path, Query, WireName
+from charter.types import Path, Query, ServerDefault, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -39,9 +39,10 @@ class ResearchPapersSearchRequest(PackModel):
             None,
             ge=1,
             le=500,
-            description="Maximum number of ranked papers to return. The server applies 40 when this is absent.",
+            description="Maximum number of ranked papers to return.",
         ),
         Query(),
+        ServerDefault(40),
     ]
     authors: Annotated[
         Optional[str],
@@ -98,7 +99,10 @@ class ResearchPaperGetRequest(PackModel):
         Field(
             None,
             min_length=1,
-            description="When present, returns top matching full-text passages for this question.",
+            description=(
+                "When present, returns the top matching full-text passages for this "
+                "question. Omit it to inspect metadata only."
+            ),
         ),
         Query(),
     ]
@@ -108,9 +112,10 @@ class ResearchPaperGetRequest(PackModel):
             None,
             ge=1,
             le=50,
-            description="Passage count for read mode. Only valid when query is present. The server applies 4 when this is absent.",
+            description="Passage count for read mode. Only valid when query is present.",
         ),
         Query(),
+        ServerDefault(4),
     ]
 
 
@@ -134,9 +139,10 @@ class ResearchSimilarPapersRequest(PackModel):
         Optional[ResearchSimilarMode],
         Field(
             None,
-            description="Structural expansion mode. The server applies 'similar' when this is absent.",
+            description="Structural expansion mode.",
         ),
         Query(),
+        ServerDefault("similar"),
     ]
     k: Annotated[
         Optional[int],
@@ -144,9 +150,10 @@ class ResearchSimilarPapersRequest(PackModel):
             None,
             ge=1,
             le=500,
-            description="Maximum number of related papers to return. The server applies 40 when this is absent.",
+            description="Maximum number of related papers to return.",
         ),
         Query(),
+        ServerDefault(40),
     ]
     rerank: Annotated[
         Optional[bool],

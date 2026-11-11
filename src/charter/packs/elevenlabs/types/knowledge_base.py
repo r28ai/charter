@@ -19,7 +19,7 @@ from charter.packs.elevenlabs.types.common import (
     KnowledgeBaseSortBy,
     SortDirection,
 )
-from charter.types import Body, Gloss, Mode, Path, Query
+from charter.types import Body, Mode, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -73,7 +73,7 @@ class KnowledgeBaseListRequest(PackModel):
         ),
         Mode("disabled"),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     created_by_user_id: Annotated[
         Optional[str],
@@ -124,7 +124,7 @@ class KnowledgeBaseListRequest(PackModel):
             None, description="Whether folders should be returned first in the list of documents."
         ),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     sort_direction: Annotated[
         Optional[SortDirection],
@@ -211,5 +211,5 @@ class KnowledgeBaseSizeRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The id of an agent. This is returned on agent creation."),
+        Undocumented("The id of an agent. This is returned on agent creation."),
     ]

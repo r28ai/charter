@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field, model_validator
 
 from charter.execution.schema import partial_of
-from charter.types import Body, Mode, Path, Query
+from charter.types import Body, Mode, Path, Query, Undocumented
 from charter.types.model import PackModel
 
 from .._shared import (
@@ -64,8 +64,9 @@ class PermissionsCreateRequest(PackModel):
     file_id: Annotated[str, Field(..., description=FILE_OR_DRIVE_ID), Path()]
     permission: Annotated[
         Permission,
-        Field(..., description="The permission to create."),
+        Field(...),
         Body(),
+        Undocumented("The permission to create."),
     ]
     email_message: Annotated[Optional[str], Field(None, description=EMAIL_MESSAGE), Query()] = None
     send_notification_email: Annotated[
@@ -161,12 +162,12 @@ class PermissionsUpdateRequest(PackModel):
         PatchPermission,  # type: ignore[valid-type]
         Field(
             ...,
-            description=(
-                "The permission resource. Only populate fields you want to modify; "
-                "the rest keep their stored values."
-            ),
         ),
         Body(),
+        Undocumented(
+            "The permission resource. Only populate fields you want to modify; the "
+            "rest keep their stored values."
+        ),
     ]
     remove_expiration: Annotated[
         Optional[bool], Field(None, description=REMOVE_EXPIRATION), Query()

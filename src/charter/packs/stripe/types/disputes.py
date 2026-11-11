@@ -33,7 +33,7 @@ from pydantic import Field
 
 from charter.packs.stripe.types.common import StripeListRequest
 from charter.packs.stripe.types.payments import CreatedFilter
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query
 from charter.types.model import PackModel
 
 __all__ = [
@@ -116,15 +116,15 @@ class DisputeEvidence(PackModel):
     service_date: Optional[str] = Field(
         None,
         description=(
-            "When the customer received or began receiving the service, written for a "
-            "human to read rather than as a timestamp."
+            "When the customer received or began receiving the service, written for"
+            " a human to read rather than as a timestamp."
         ),
     )
     shipping_date: Optional[str] = Field(
         None,
         description=(
-            "When the product began its route to the shipping address, written for a "
-            "human to read rather than as a timestamp."
+            "When the product began its route to the shipping address, written for "
+            "a human to read rather than as a timestamp."
         ),
     )
     shipping_carrier: Optional[str] = Field(
@@ -135,7 +135,7 @@ class DisputeEvidence(PackModel):
     )
     shipping_tracking_number: Optional[str] = Field(
         None,
-        description="The tracking number from the delivery service. Several, comma separated.",
+        description=("The tracking number from the delivery service. Several, comma separated."),
     )
     shipping_address: Optional[str] = Field(
         None, description="The address the product was shipped to, as complete as possible."
@@ -172,17 +172,31 @@ class DisputesListRequest(StripeListRequest):
 
     charge: Annotated[
         Optional[str],
-        Field(None, description="Only return disputes for this charge ID."),
+        Field(
+            None,
+            description=(
+                "Only return disputes associated to the charge specified by this charge ID."
+            ),
+        ),
         Query(),
     ]
     payment_intent: Annotated[
         Optional[str],
-        Field(None, description="Only return disputes for this PaymentIntent ID."),
+        Field(
+            None,
+            description=(
+                "Only return disputes associated to the PaymentIntent specified by this"
+                " PaymentIntent ID."
+            ),
+        ),
         Query(),
     ]
     created: Annotated[
         Optional[CreatedFilter],
-        Field(None, description="Only return disputes created in this window."),
+        Field(
+            None,
+            description="Only return disputes that were created during the given date interval.",
+        ),
         Query(),
     ]
 
@@ -209,7 +223,14 @@ class DisputesUpdateRequest(_DisputeId):
 
     evidence: Annotated[
         Optional[DisputeEvidence],
-        Field(None, description="Evidence supporting the charge."),
+        Field(
+            None,
+            description=(
+                "Evidence to upload, to respond to a dispute. Updating any field in the"
+                " hash will submit all fields in the hash for review. The combined "
+                "character count of all fields is limited to 150,000."
+            ),
+        ),
         Body(),
     ]
     submit: Annotated[
@@ -217,16 +238,27 @@ class DisputesUpdateRequest(_DisputeId):
         Field(
             None,
             description=(
-                "Whether to send the evidence to the bank now. False stages it on the "
-                "dispute instead, where it can be read and changed. Stripe submits if "
-                "this is not set, and submitting cannot be undone."
+                "Whether to immediately submit evidence to the bank. If `false`, "
+                "evidence is staged on the dispute."
             ),
         ),
         Body(),
+        Gloss(
+            "Whether to send the evidence to the bank now. False stages it on the "
+            "dispute instead, where it can be read and changed. Stripe submits if "
+            "this is not set, and submitting cannot be undone."
+        ),
     ]
     metadata: Annotated[
         Optional[Dict[str, str]],
-        Field(None, description="Set of key-value pairs attached to the dispute."),
+        Field(
+            None,
+            description=(
+                "Set of [key-value pairs](https://docs.stripe.com/api/metadata) that "
+                "you can attach to an object. This can be useful for storing additional"
+                " information about the object in a structured format."
+            ),
+        ),
         Body(),
     ]
 

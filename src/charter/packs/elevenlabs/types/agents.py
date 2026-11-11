@@ -23,7 +23,7 @@ from charter.packs.elevenlabs.types.common import (
     SingleTestRunRequestModel,
     SortDirection,
 )
-from charter.types import Body, Gloss, Mode, Path, Query
+from charter.types import Body, Mode, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -50,7 +50,7 @@ class AgentsCreateRequest(PackModel):
         Field(None, description="Deprecated: all agents are versioned. This parameter is ignored."),
         Mode("disabled"),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     conversation_config: Annotated[
         ConversationalConfigAPIModelInput,
@@ -125,7 +125,7 @@ class AgentsGetRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
 
 
@@ -147,7 +147,7 @@ class AgentsUpdateRequest(PackModel):
         Field(None, description="Deprecated: all agents are versioned. This parameter is ignored."),
         Mode("disabled"),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     branch_id: Annotated[
         Optional[str],
@@ -165,7 +165,7 @@ class AgentsUpdateRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     conversation_config: Annotated[
         Optional[ConversationalConfigAPIModelInput],
@@ -254,7 +254,7 @@ class AgentsDeleteRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -287,7 +287,7 @@ class AgentsListRequest(PackModel):
         Optional[bool],
         Field(None, description="Filter agents by archived status"),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     show_only_owned_agents: Annotated[
         Optional[bool],
@@ -301,7 +301,7 @@ class AgentsListRequest(PackModel):
         ),
         Mode("disabled"),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     created_by_user_id: Annotated[
         Optional[str],
@@ -427,5 +427,5 @@ class AgentsRunTestsRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `1` when omitted."),
+        ServerDefault(1),
     ]

@@ -26,14 +26,14 @@ result = asyncio.run(stripe.checkout_sessions_list.ainvoke({}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `limit` | `integer` | A limit on the number of objects to be returned, between 1 and 100. Defaults to 10. <span className="field-constraints">≥ 1; ≤ 100; defaults to `10`</span> |
+| `limit` | `integer` | Defaults to 10. A limit on the number of objects to be returned, between 1 and 100. <span className="field-constraints">≥ 1; ≤ 100; defaults to `10`</span> |
 | `startingAfter` | `string` | A cursor for use in pagination: an object ID that defines your place in the list. To get the next page, pass the id of the last object in the current page. |
 | `endingBefore` | `string` | A cursor for use in pagination: an object ID that defines your place in the list. Returns the page before the named object. Mutually exclusive with starting_after. |
-| `customer` | `string` | Only return sessions for this customer. |
-| `subscription` | `string` | Return the session that created this subscription. |
-| `paymentIntent` | `string` | Return the session for this PaymentIntent. |
-| `paymentLink` | `string` | Only return sessions created by this payment link. |
-| `status` | [CheckoutSessionStatus](/packs/stripe/catalog_writes/objects#checkoutsessionstatus) | Only return sessions in this state. 'complete' means finished, not necessarily paid. |
-| `created` | [CreatedFilter](/packs/stripe/payments/objects#createdfilter) | Only return sessions created in this window. |
+| `customer` | `string` | Only return the Checkout Sessions for the Customer specified. |
+| `subscription` | `string` | Only return the Checkout Session for the subscription specified. |
+| `paymentIntent` | `string` | Only return the Checkout Session for the PaymentIntent specified. |
+| `paymentLink` | `string` | Only return the Checkout Sessions for the Payment Link specified. |
+| `status` | [CheckoutSessionStatus](/packs/stripe/catalog_writes/objects#checkoutsessionstatus) | Only return the Checkout Sessions matching the given status. 'complete' means finished, not necessarily paid. |
+| `created` | [CreatedFilter](/packs/stripe/payments/objects#createdfilter) | Only return Checkout Sessions that were created during the given date interval. |
 
 </div>

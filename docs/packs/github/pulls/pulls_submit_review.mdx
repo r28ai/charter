@@ -39,7 +39,7 @@ result = asyncio.run(github.pulls_submit_review.ainvoke({"owner": ..., "repo": .
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `event` <span className="required" title="required">*</span> | [ReviewEvent](/packs/github/pulls/objects#reviewevent) | The review action to perform. GitHub: leaving this blank returns 422 and leaves the review PENDING. |
+| `event` <span className="required" title="required">*</span> | [ReviewEvent](/packs/github/pulls/objects#reviewevent) | The review action you want to perform. The review actions include: `APPROVE`, `REQUEST_CHANGES`, or `COMMENT`. |
 | `body` | `string` | The body text of the pull request review. |
 
 </div>

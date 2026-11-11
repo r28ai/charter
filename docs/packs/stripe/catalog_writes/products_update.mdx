@@ -42,6 +42,6 @@ result = asyncio.run(stripe.products_update.ainvoke({"id": ...}))
 | `url` | `string` | A public webpage for the product. |
 | `metadata` | map of `string` | Set of key-value pairs attached to the product. |
 | `name` | `string` | The product's name. |
-| `defaultPrice` | `string` | The ID of an existing price to make this product's default. |
+| `defaultPrice` | `string` | The ID of the [Price](https://docs.stripe.com/api/prices) object that is the default price for this product. |
 
 </div>

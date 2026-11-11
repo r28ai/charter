@@ -6,7 +6,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field
 
 from charter.packs.firecrawl.types.common import AuditMetadata, ThreatProtectionOverride
-from charter.types import Body, Gloss
+from charter.types import Body, Gloss, ServerDefault
 from charter.types.model import PackModel
 
 
@@ -16,11 +16,15 @@ class MapLocation(PackModel):
     API Reference: https://docs.firecrawl.dev/api-reference/endpoint/map
     """
 
-    country: Optional[str] = Field(
-        None,
-        pattern=r"^[A-Z]{2}$",
-        description="ISO 3166-1 alpha-2 country code (e.g., 'US', 'AU', 'DE', 'JP'). The server applies 'US' when this is absent.",
-    )
+    country: Annotated[
+        Optional[str],
+        Field(
+            None,
+            pattern=r"^[A-Z]{2}$",
+            description="ISO 3166-1 alpha-2 country code (e.g., 'US', 'AU', 'DE', 'JP')",
+        ),
+        ServerDefault("US"),
+    ] = None
     languages: Optional[List[str]] = Field(
         None,
         description="Preferred languages and locales for the request in order of priority.",
@@ -55,29 +59,32 @@ class MapRequest(PackModel):
         Field(
             None,
             description=(
-                "Sitemap mode when mapping. If you set it to `skip`, the sitemap "
-                "won't be used to find URLs. If you set it to `only`, only URLs "
-                "that are in the sitemap will be returned. The server applies `include` "
-                "when this is absent."
+                "Sitemap mode when mapping. If you set it to `skip`, the sitemap won't "
+                "be used to find URLs. If you set it to `only`, only URLs that are in "
+                "the sitemap will be returned. By default (`include`), the sitemap and "
+                "other methods will be used together to find URLs."
             ),
         ),
         Body(),
+        ServerDefault("include"),
     ]
     include_subdomains: Annotated[
         Optional[bool],
         Field(
             None,
-            description="Include subdomains of the website. The server applies true when this is absent.",
+            description="Include subdomains of the website",
         ),
         Body(),
+        ServerDefault(True),
     ]
     ignore_query_parameters: Annotated[
         Optional[bool],
         Field(
             None,
-            description="Do not return URLs with query parameters. The server applies true when this is absent.",
+            description="Do not return URLs with query parameters",
         ),
         Body(),
+        ServerDefault(True),
     ]
     ignore_cache: Annotated[
         Optional[bool],
@@ -96,9 +103,10 @@ class MapRequest(PackModel):
         Field(
             None,
             le=100000,
-            description="Maximum number of links to return. The server applies 5000 when this is absent.",
+            description="Maximum number of links to return",
         ),
         Body(),
+        ServerDefault(5000),
     ]
     timeout: Annotated[
         Optional[int],
@@ -115,7 +123,10 @@ class MapRequest(PackModel):
         Optional[AuditMetadata],
         Field(
             None,
-            description="User attribution included with SIEM logging events when SIEM is enabled.",
+            description=(
+                "User attribution included with SIEM logging events when SIEM Logging "
+                "is enabled for the organization."
+            ),
         ),
         Body(),
     ]

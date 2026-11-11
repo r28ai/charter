@@ -19,7 +19,7 @@ from pydantic import Field
 
 from charter.packs.gforms.types.forms.models import Info, PublishSettings
 from charter.packs.gforms.types.forms.requests import Request, WriteControl
-from charter.types import Body, FieldMask, Format, Path, Query
+from charter.types import Body, FieldMask, Format, Gloss, Path, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -47,13 +47,14 @@ class FormsCreateBody(PackModel):
     API Reference: https://developers.google.com/workspace/forms/api/reference/rest/v1/forms/create
     """
 
-    info: Info = Field(
-        ...,
-        description=(
-            "Required. The title and description of the form. Only the title and the "
-            "document title are copied to the new form."
+    info: Annotated[
+        Info,
+        Field(
+            ...,
+            description="Required. The title and description of the form.",
         ),
-    )
+        Gloss("Only the title and the document title are copied to the new form."),
+    ]
 
 
 class FormsCreateRequest(PackModel):
@@ -77,8 +78,9 @@ class FormsCreateRequest(PackModel):
     ]
     body: Annotated[
         FormsCreateBody,
-        Field(..., description="The form to create."),
+        Field(...),
         Body(),
+        Undocumented("The form to create."),
     ]
 
 
@@ -92,12 +94,10 @@ class FormsGetRequest(PackModel):
         str,
         Field(
             ...,
-            description=(
-                "Required. The form ID. This is the long string in the form's edit URL, "
-                "between `/d/` and `/edit`."
-            ),
+            description="Required. The form ID.",
         ),
         Path(),
+        Gloss("This is the long string in the form's edit URL, between `/d/` and `/edit`."),
     ]
 
 
@@ -111,16 +111,19 @@ class BatchUpdateFormBody(PackModel):
         default=None,
         description="Whether to return an updated version of the model in the response.",
     )
-    requests: List[Request] = Field(
-        ...,
-        description=(
-            "Required. The update requests of this batch. Each entry sets exactly one "
-            "kind of request, and they apply in order against a form that shifts as "
-            "they do: a create_item at index 2 moves every later item down, so order "
-            "several insertions back-to-front, or state each location against the form "
-            "as it will be by then."
+    requests: Annotated[
+        List[Request],
+        Field(
+            ...,
+            description="Required. The update requests of this batch.",
         ),
-    )
+        Gloss(
+            "Each entry sets exactly one kind of request, and they apply in order "
+            "against a form that shifts as they do: a create_item at index 2 moves "
+            "every later item down, so order several insertions back-to-front, or "
+            "state each location against the form as it will be by then."
+        ),
+    ]
     write_control: Optional[WriteControl] = Field(
         default=None,
         description="Provides control over how write requests are executed.",
@@ -140,8 +143,9 @@ class FormsBatchUpdateRequest(PackModel):
     ]
     body: Annotated[
         BatchUpdateFormBody,
-        Field(..., description="The updates to apply."),
+        Field(...),
         Body(),
+        Undocumented("The updates to apply."),
     ]
 
 
@@ -161,10 +165,10 @@ class SetPublishSettingsBody(PackModel):
         Field(
             default=None,
             description=(
-                "Optional. The `publishSettings` fields to update. This field mask "
-                "accepts the following values: `publishState`, which updates or replaces "
-                'all `publishState` settings, and `"*"`, which updates or replaces all '
-                "`publishSettings` fields."
+                "Optional. The `publish_settings` fields to update. This field mask "
+                "accepts the following values: * `publish_state`: Updates or replaces "
+                'all `publish_state` settings. * `"*"`: Updates or replaces all '
+                "`publish_settings` fields."
             ),
         ),
     ] = None
@@ -184,14 +188,14 @@ class FormsSetPublishSettingsRequest(PackModel):
         Field(
             ...,
             description=(
-                "Required. The ID of the form. You can get the id from the `formId` "
-                "field of the Form."
+                "Required. The ID of the form. You can get the id from Form.form_id field."
             ),
         ),
         Path(),
     ]
     body: Annotated[
         SetPublishSettingsBody,
-        Field(..., description="The publish settings to apply."),
+        Field(...),
         Body(),
+        Undocumented("The publish settings to apply."),
     ]

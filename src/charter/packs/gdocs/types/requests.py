@@ -23,10 +23,11 @@ API Reference: https://developers.google.com/workspace/docs/api/reference/rest/v
 
 from __future__ import annotations
 
-from typing import List, Literal, Optional
+from typing import Annotated, List, Literal, Optional
 
 from pydantic import ConfigDict, Field, model_validator
 
+from charter.types import Gloss
 from charter.types.model import PackModel
 
 # =========================
@@ -105,7 +106,10 @@ class Location(PackModel):
     )
     index: Optional[int] = Field(
         default=None,
-        description="The zero-based index, in UTF-16 code units relative to the beginning of the segment.",
+        description=(
+            "The zero-based index, in UTF-16 code units. The index is relative to "
+            "the beginning of the segment specified by segment_id."
+        ),
     )
     tab_id: Optional[str] = Field(
         default=None,
@@ -138,14 +142,25 @@ class Range(PackModel):
     """
 
     start_index: Optional[int] = Field(
-        default=None, description="The start index of the range, in UTF-16 code units."
+        default=None,
+        description=(
+            "The zero-based start index of this range, in UTF-16 code units. In all"
+            " current uses, a start index must be provided."
+        ),
     )
     end_index: Optional[int] = Field(
-        default=None, description="The end index of the range, in UTF-16 code units."
+        default=None,
+        description=(
+            "The zero-based end index of this range, exclusive, in UTF-16 code "
+            "units. In all current uses, an end index must be provided."
+        ),
     )
     segment_id: Optional[str] = Field(
         default=None,
-        description="The ID of the header, footer or footnote the range is in. An empty segment ID signifies the document's body.",
+        description=(
+            "The ID of the header, footer, or footnote that this range is contained"
+            " in. An empty segment ID signifies the document's body."
+        ),
     )
 
 
@@ -163,9 +178,15 @@ class TextStyle(PackModel):
     API Reference: https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/request#TextStyle
     """
 
-    bold: Optional[bool] = Field(default=None, description="Whether the text is bold.")
-    italic: Optional[bool] = Field(default=None, description="Whether the text is italic.")
-    underline: Optional[bool] = Field(default=None, description="Whether the text is underlined.")
+    bold: Optional[bool] = Field(
+        default=None, description="Whether or not the text is rendered as bold."
+    )
+    italic: Optional[bool] = Field(
+        default=None, description="Whether or not the text is italicized."
+    )
+    underline: Optional[bool] = Field(
+        default=None, description="Whether or not the text is underlined."
+    )
 
     model_config = {"extra": "allow"}
 
@@ -183,8 +204,16 @@ class ParagraphStyle(PackModel):
 class Size(PackModel):
     """Represents the width & height of an object."""
 
-    width: Optional[float] = Field(default=None, description="Width in points.")
-    height: Optional[float] = Field(default=None, description="Height in points.")
+    width: Annotated[
+        Optional[float],
+        Field(default=None, description="The width of the object."),
+        Gloss("Width in points."),
+    ] = None
+    height: Annotated[
+        Optional[float],
+        Field(default=None, description="The height of the object."),
+        Gloss("Height in points."),
+    ] = None
 
 
 class TableCellLocation(PackModel):
@@ -210,7 +239,10 @@ class TableRange(PackModel):
 class TableColumnProperties(PackModel):
     """Properties of a column in a table (partial)."""
 
-    width: Optional[float] = Field(default=None, description="Column width in points.")
+    width: Optional[float] = Field(
+        default=None,
+        description=("The width of the column. Set when the column's `width_type` is FIXED_WIDTH."),
+    )
 
     model_config = {"extra": "allow"}
 
@@ -219,7 +251,7 @@ class TableCellStyle(PackModel):
     """Styling for a table cell (partial)."""
 
     background_color: Optional[str] = Field(
-        default=None, description="Background color as a hex string."
+        default=None, description="The background color of the cell."
     )
 
     model_config = {"extra": "allow"}
@@ -229,7 +261,12 @@ class TableRowStyle(PackModel):
     """Styling for a table row (partial)."""
 
     min_row_height: Optional[float] = Field(
-        default=None, description="Minimum row height in points."
+        default=None,
+        description=(
+            "The minimum height of the row. The row will be rendered in the Docs "
+            "editor at a height equal to or greater than this value in order to "
+            "show all the content in the row's cells."
+        ),
     )
 
     model_config = {"extra": "allow"}
@@ -238,7 +275,12 @@ class TableRowStyle(PackModel):
 class DocumentStyle(PackModel):
     """Overall document styling (partial)."""
 
-    background: Optional[str] = Field(default=None, description="Background color as a hex string.")
+    background: Optional[str] = Field(
+        default=None,
+        description=(
+            "The background of the document. Documents cannot have a transparent background color."
+        ),
+    )
 
     model_config = {"extra": "allow"}
 
@@ -246,7 +288,14 @@ class DocumentStyle(PackModel):
 class SectionStyle(PackModel):
     """Styling for a section (partial)."""
 
-    margin_left: Optional[float] = Field(default=None, description="Left margin in points.")
+    margin_left: Optional[float] = Field(
+        default=None,
+        description=(
+            "The left page margin of the section. If unset, the value defaults to "
+            "margin_left from DocumentStyle. Updating the left margin causes "
+            "columns in this section to resize."
+        ),
+    )
 
     model_config = {"extra": "allow"}
 
@@ -263,7 +312,7 @@ class ReplaceAllTextRequest(PackModel):
         description="Optional. The criteria used to specify in which tabs the replacement occurs.",
     )
     contains_text: SubstringMatchCriteria = Field(
-        ..., description="Finds text in the document matching this substring criteria."
+        ..., description="Finds text in the document matching this substring."
     )
 
 
@@ -343,7 +392,10 @@ class InsertInlineImageRequest(PackModel):
     )
     end_of_segment_location: Optional[EndOfSegmentLocation] = Field(
         None,
-        description="Inserts the image at the end of a header, footer, footnote or the document body.",
+        description=(
+            "Inserts the text at the end of a header, footer or the document body. "
+            "Inline images cannot be inserted inside a footnote."
+        ),
     )
 
     @model_validator(mode="after")
@@ -359,11 +411,20 @@ class InsertTableRequest(PackModel):
     rows: int = Field(..., description="The number of rows in the table.")
     columns: int = Field(..., description="The number of columns in the table.")
     location: Optional[Location] = Field(
-        None, description="Inserts the table at a specific index in the document."
+        None,
+        description=(
+            "Inserts the table at a specific model index. A newline character will "
+            "be inserted before the inserted table, therefore the table start index"
+            " will be at the specified location index + 1."
+        ),
     )
     end_of_segment_location: Optional[EndOfSegmentLocation] = Field(
         None,
-        description="Inserts the table at the end of a header, footer, footnote or the document body.",
+        description=(
+            "Inserts the table at the end of the given header, footer or document "
+            "body. A newline character will be inserted before the inserted table. "
+            "Tables cannot be inserted inside a footnote."
+        ),
     )
 
     @model_validator(mode="after")

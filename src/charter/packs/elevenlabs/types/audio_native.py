@@ -16,7 +16,7 @@ from pydantic import Field
 from charter.packs.elevenlabs.types.common import (
     V1AudioNativePostRequestBodyContentMultipartFormDataSchemaApplyTextNormalization,
 )
-from charter.types import Body, FromContext, Gloss, Path, Upload, WireName
+from charter.types import Body, FromContext, Path, ServerDefault, Upload, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -165,7 +165,7 @@ class AudioNativeCreateRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to auto convert the project to audio or not."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     apply_text_normalization: Annotated[
         Optional[V1AudioNativePostRequestBodyContentMultipartFormDataSchemaApplyTextNormalization],
@@ -300,7 +300,7 @@ class AudioNativeUpdateRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to auto convert the project to audio or not."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     auto_publish: Annotated[
         Optional[bool],
@@ -309,5 +309,5 @@ class AudioNativeUpdateRequest(PackModel):
             description="Whether to auto publish the new project snapshot after it's converted.",
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]

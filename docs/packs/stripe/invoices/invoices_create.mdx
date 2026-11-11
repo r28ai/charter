@@ -34,12 +34,12 @@ result = asyncio.run(stripe.invoices_create.ainvoke({"customer": ...}))
 | `dueDate` | `integer` | Unix timestamp when payment is due. Valid only when `collection_method` is 'send_invoice'. Seconds, not milliseconds: 1700000000, not 1700000000000. |
 | `defaultPaymentMethod` | `string` | The payment method to charge. It must belong to the invoice's customer. |
 | `footer` | `string` | Footer text displayed on the invoice. |
-| `statementDescriptor` | `string` | What the customer sees on their card statement. Must contain at least one letter. |
+| `statementDescriptor` | `string` | Must contain at least one letter. What the customer sees on their card statement. |
 | `onBehalfOf` | `string` | The connected account the funds are intended for. Its branding and support information appear on the invoice. |
 | `customer` <span className="required" title="required">*</span> | `string` | The ID of the customer to bill. |
-| `currency` | `string` | Three-letter lowercase ISO currency code. Absent, the customer's currency. |
-| `subscription` | `string` | Bill this subscription. The invoice then includes only that subscription's pending items, and its billing cycle is untouched. |
-| `pendingInvoiceItemsBehavior` | [PendingInvoiceItemsBehavior](/packs/stripe/invoices/objects#pendinginvoiceitemsbehavior) | Whether to pull the customer's pending invoice items onto this invoice. Absent, Stripe excludes them and the draft is empty. |
-| `discounts` | [SubscriptionDiscount](/packs/stripe/subscriptions/objects#subscriptiondiscount)[] | Coupons and promotion codes to apply. Absent, the invoice inherits the customer's discount. |
+| `currency` | `string` | The currency to create this invoice in. Defaults to that of `customer` if not specified. Three-letter lowercase ISO currency code. |
+| `subscription` | `string` | The ID of the subscription to invoice, if any. If set, the created invoice will only include pending invoice items for that subscription. |
+| `pendingInvoiceItemsBehavior` | [PendingInvoiceItemsBehavior](/packs/stripe/invoices/objects#pendinginvoiceitemsbehavior) | How to handle pending invoice items on invoice creation. Defaults to `exclude` if the parameter is omitted. Whether to pull the customer's pending invoice items onto this invoice. Absent, Stripe excludes them and the draft is empty. |
+| `discounts` | [SubscriptionDiscount](/packs/stripe/subscriptions/objects#subscriptiondiscount)[] | The coupons and promotion codes to redeem into discounts for the invoice. If not specified, inherits the discount from the invoice's customer. Pass an empty string to avoid inheriting any discounts. |
 
 </div>

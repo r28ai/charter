@@ -326,7 +326,7 @@ An option for a Choice question.
 | `value` <span className="required" title="required">*</span> | `string` | Required. The choice as presented to the user. |
 | `image` | [Image](#image) | Display image as an option. |
 | `isOther` | `boolean` | Whether the option is "other". Currently only applies to `RADIO` and `CHECKBOX` choice types, but is not allowed in a `QuestionGroupItem`. |
-| `goToAction` | [GoToAction](#gotoaction) | Section navigation type. Which section to go to if this option is selected. Currently only applies to `RADIO` and `SELECT` choice type, but is not allowed in a `QuestionGroupItem`. |
+| `goToAction` | [GoToAction](#gotoaction) | Section navigation type. `GO_TO_ACTION_UNSPECIFIED`: Default value. Unused. `NEXT_SECTION`: Go to the next section. `RESTART_FORM`: Go back to the beginning of the form. `SUBMIT_FORM`: Submit form immediately. Currently only applies to `RADIO` and `SELECT` choice type, but is not allowed in a `QuestionGroupItem`. |
 | `goToSectionId` | `string` | Item ID of section header to go to. |
 
 </div>
@@ -600,7 +600,7 @@ The body of a set-publish-settings request.
 | Field | Type | Description |
 | --- | --- | --- |
 | `publishSettings` <span className="required" title="required">*</span> | [PublishSettings](#publishsettings) | Required. The desired publish settings to apply to the form. |
-| `updateMask` | [FieldMask](#fieldmask)<br /><span className="markers"><span className="marker" data-marker="transform">field_mask</span></span> | Optional. The `publishSettings` fields to update. This field mask accepts the following values: `publishState`, which updates or replaces all `publishState` settings, and `"*"`, which updates or replaces all `publishSettings` fields. |
+| `updateMask` | [FieldMask](#fieldmask)<br /><span className="markers"><span className="marker" data-marker="transform">field_mask</span></span> | Optional. The `publish_settings` fields to update. This field mask accepts the following values: * `publish_state`: Updates or replaces all `publish_state` settings. * `"*"`: Updates or replaces all `publish_settings` fields. |
 
 </div>
 

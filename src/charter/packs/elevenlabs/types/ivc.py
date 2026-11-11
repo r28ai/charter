@@ -16,7 +16,7 @@ from pydantic import Field
 from charter.packs.elevenlabs.types.common import (
     V1VoicesAddPostRequestBodyContentMultipartFormDataSchemaLabels,
 )
-from charter.types import Body, FromContext, Gloss, Upload
+from charter.types import Body, FromContext, ServerDefault, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -63,7 +63,7 @@ class IvcCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     description: Annotated[
         Optional[str],

@@ -37,7 +37,7 @@ result = asyncio.run(github.git_refs_create.ainvoke({"owner": ..., "repo": ..., 
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `ref` <span className="required" title="required">*</span> | `string` | The fully qualified reference, such as 'refs/heads/my-branch'. A bare branch name is rejected. |
-| `sha` <span className="required" title="required">*</span> | `string` | The commit SHA the new reference points at. |
+| `ref` <span className="required" title="required">*</span> | `string` | The name of the fully qualified reference (ie: `refs/heads/master`). If it doesn't start with 'refs' and have at least two slashes, it will be rejected. A bare branch name is rejected. |
+| `sha` <span className="required" title="required">*</span> | `string` | The SHA1 value for this reference. |
 
 </div>

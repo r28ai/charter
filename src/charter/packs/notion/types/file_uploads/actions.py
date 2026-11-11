@@ -24,7 +24,7 @@ from typing import Annotated, Literal, Optional
 from pydantic import Field, model_validator
 
 from charter.packs.notion.types.common import PaginatedQuery
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query
 from charter.types.model import PackModel
 
 __all__ = [
@@ -52,41 +52,47 @@ class FileUploadCreateBody(PackModel):
     API Reference: https://developers.notion.com/reference/create-a-file-upload
     """
 
-    mode: Optional[Literal["single_part", "multi_part", "external_url"]] = Field(
-        default=None,
-        description=(
-            "How the file arrives. `single_part` when absent: the bytes are sent in "
-            "one follow-up request. `multi_part` for files over 20 MiB. "
-            "`external_url` imports from a public HTTPS URL with no upload step."
+    mode: Annotated[
+        Optional[Literal["single_part", "multi_part", "external_url"]],
+        Field(
+            default=None,
+            description=(
+                "How the file is sent. Defaults to single_part. Use multi_part for "
+                "files larger than 20 MiB or external_url for a temporary public HTTPS "
+                "URL."
+            ),
         ),
-    )
+        Gloss(
+            "How the file arrives. `single_part` when absent: the bytes are sent in"
+            " one follow-up request. `external_url` imports from a public HTTPS URL"
+            " with no upload step."
+        ),
+    ] = None
     filename: Optional[str] = Field(
         default=None,
         description=(
-            "The name of the file. Required for `multi_part` and `external_url`. "
-            "Include an extension, or give `content_type` so one can be inferred."
+            "The filename. Required for multi_part and external_url uploads. "
+            "Include an extension or provide content_type so one can be inferred. "
+            "The name of the file."
         ),
     )
     content_type: Optional[str] = Field(
         default=None,
-        description=(
-            "The MIME type of the file. It must match the bytes and any extension on `filename`."
-        ),
+        description=("The MIME type. It must match the uploaded file and any filename extension."),
     )
     number_of_parts: Optional[int] = Field(
         default=None,
         ge=1,
         le=10000,
         description=(
-            "How many parts a `multi_part` upload is split into. It must match the "
-            "number of parts actually sent."
+            "The number of parts in a multi_part upload. Required only for "
+            "multi_part uploads. This must match the number of uploaded parts and "
+            "the final part_number sent."
         ),
     )
     external_url: Optional[str] = Field(
         default=None,
-        description=(
-            "A public HTTPS URL for Notion to import. Required for an `external_url` upload."
-        ),
+        description="A public HTTPS URL to import. Required only for external_url uploads.",
     )
 
     @model_validator(mode="after")
@@ -157,10 +163,13 @@ class FileUploadsListRequest(PaginatedQuery):
         Field(
             None,
             description=(
-                "Return only uploads in this state. `pending` is awaiting bytes, "
-                "`uploaded` is ready to attach, `expired` was never completed in "
-                "time, and `failed` is an import that did not work."
+                "If supplied, the endpoint will return file uploads with the specified status."
             ),
         ),
         Query(),
+        Gloss(
+            "`pending` is awaiting bytes, `uploaded` is ready to attach, `expired` "
+            "was never completed in time, and `failed` is an import that did not "
+            "work."
+        ),
     ]

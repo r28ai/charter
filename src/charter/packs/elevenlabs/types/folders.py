@@ -13,7 +13,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -103,5 +103,5 @@ class FoldersDeleteRequest(PackModel):
         Optional[bool],
         Field(None, description="Force delete. Required for deleting non-empty folders."),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]

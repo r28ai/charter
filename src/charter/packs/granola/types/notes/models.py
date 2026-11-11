@@ -22,7 +22,7 @@ from charter.packs.granola.types.common import (
     TranscriptItem,
     User,
 )
-from charter.types import Mode
+from charter.types import Gloss, Mode, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -68,9 +68,10 @@ class CalendarEvent(PackModel):
     ]
     invitees: Annotated[
         Optional[List[CalendarInvitee]],
-        Field(None, description="The people the calendar event was sent to"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The people the calendar event was sent to"),
+    ] = None
     organiser: Annotated[
         Optional[str],
         Field(None, description="The email of the organiser"),
@@ -120,9 +121,10 @@ class NoteSummary(PackModel):
     ]
     owner: Annotated[
         Optional[User],
-        Field(None, description="The user who owns the note"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The user who owns the note"),
+    ] = None
     created_at: Annotated[
         Optional[str],
         Field(None, description="The creation time of the note"),
@@ -163,9 +165,10 @@ class Note(PackModel):
     ]
     owner: Annotated[
         Optional[User],
-        Field(None, description="The user who owns the note"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The user who owns the note"),
+    ] = None
     created_at: Annotated[
         Optional[str],
         Field(None, description="The creation time of the note"),
@@ -183,9 +186,10 @@ class Note(PackModel):
     ]
     calendar_event: Annotated[
         Optional[CalendarEvent],
-        Field(None, description="The calendar event this note was taken against"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The calendar event this note was taken against"),
+    ] = None
     attendees: Annotated[
         Optional[List[User]],
         Field(None, description="The attendees of the meeting"),
@@ -195,13 +199,14 @@ class Note(PackModel):
         Optional[List[Folder]],
         Field(
             None,
-            description=(
-                "The folder membership of the note, including the ancestors of each "
-                "folder that directly contains it"
-            ),
+            description="The folder membership of the note",
         ),
         Mode("response_only"),
-    ]
+        Gloss(
+            "The folder membership of the note, including the ancestors of each "
+            "folder that directly contains it"
+        ),
+    ] = None
     summary_text: Annotated[
         Optional[str],
         Field(None, description="The summary text of the note"),
@@ -249,10 +254,9 @@ class Note(PackModel):
         Field(
             None,
             description=(
-                "The inline transcript of the note, present only when `include` "
-                "asked for it. If it is too large to return inline, Get Note "
-                "returns `TRANSCRIPT_TOO_LARGE`; retrieve it in pages from "
-                "`/v1/notes/{note_id}/transcript`."
+                "The inline transcript of the note. It is null unless you pass "
+                "`include=transcript`, or when a workspace admin has turned off "
+                "transcript access over the API."
             ),
         ),
         Mode("response_only"),
@@ -267,9 +271,10 @@ class ListNotesOutput(CursorPage):
 
     notes: Annotated[
         Optional[List[NoteSummary]],
-        Field(None, description="The notes on this page"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The notes on this page"),
+    ] = None
 
 
 class GetTranscriptOutput(CursorPage):

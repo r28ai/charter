@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     BodyGetWorkspaceUsageV1WorkspaceAnalyticsQueryUsageByProductOverTimePostGroupByItems,
     ColumnFilter,
 )
-from charter.types import Body, Gloss
+from charter.types import Body, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -79,7 +79,7 @@ class UsageGetUsageByProductOverTimeRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `60` when omitted."),
+        ServerDefault(60),
     ]
     group_by: Annotated[
         Optional[
@@ -89,13 +89,13 @@ class UsageGetUsageByProductOverTimeRequest(PackModel):
         ],
         Field(None),
         Body(),
-        Gloss("The columns to break the usage down by, beside time."),
+        Undocumented("The columns to break the usage down by, beside time."),
     ]
     filters: Annotated[
         Optional[List[ColumnFilter]],
         Field(None),
         Body(),
-        Gloss("Column filters, each a column, an operation and its values."),
+        Undocumented("Column filters, each a column, an operation and its values."),
     ]
     time_zone: Annotated[
         Optional[str],

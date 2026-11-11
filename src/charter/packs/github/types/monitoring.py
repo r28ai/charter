@@ -36,7 +36,7 @@ from charter.packs.github.types.common import (
     RepoRequest,
     SortDirection,
 )
-from charter.types import Body, ConflictsWith, Gloss, Path, Query
+from charter.types import Body, ConflictsWith, Gloss, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -85,11 +85,10 @@ class NotificationsListRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description=(
-                "If `true`, show notifications marked as read. Absent, only unread ones come back."
-            ),
+            description="If `true`, show notifications marked as read.",
         ),
         Query(),
+        Gloss("Absent, only unread ones come back."),
     ]
     participating: Annotated[
         Optional[bool],
@@ -97,19 +96,24 @@ class NotificationsListRequest(PackModel):
             None,
             description=(
                 "If `true`, only shows notifications in which the user is directly "
-                "participating or mentioned — the ones that are about you rather than "
-                "about a repository you watch."
+                "participating or mentioned."
             ),
         ),
         Query(),
+        Gloss(
+            "If `true`, only shows notifications in which the user is directly "
+            "participating or mentioned — the ones that are about you rather than "
+            "about a repository you watch."
+        ),
     ]
     since: Annotated[
         Optional[datetime],
         Field(
             None,
             description=(
-                "Only show results that were last updated after the given time, in ISO "
-                "8601 format: `YYYY-MM-DDTHH:MM:SSZ`."
+                "Only show results that were last updated after the given time. This is"
+                " a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) "
+                "format: `YYYY-MM-DDTHH:MM:SSZ`."
             ),
         ),
         Query(),
@@ -119,7 +123,8 @@ class NotificationsListRequest(PackModel):
         Field(
             None,
             description=(
-                "Only show notifications updated before the given time, in ISO 8601 "
+                "Only show notifications updated before the given time. This is a "
+                "timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) "
                 "format: `YYYY-MM-DDTHH:MM:SSZ`."
             ),
         ),
@@ -132,11 +137,17 @@ class NotificationsListRequest(PackModel):
             ge=1,
             le=NOTIFICATIONS_PER_PAGE_MAX,
             description=(
-                "The number of results per page. This endpoint's maximum is 50, not "
-                "the 100 the rest of the REST API allows. Defaults to 50."
+                "The number of results per page (max 50). For more information, see "
+                '"[Using pagination in the REST '
+                "API](https://docs.github.com/rest/using-the-rest-api/using-pagination-"
+                'in-the-rest-api)."'
             ),
         ),
         Query(),
+        Gloss(
+            "This endpoint's maximum is 50, not the 100 the rest of the REST API "
+            "allows. Defaults to 50."
+        ),
     ]
     page: Annotated[
         Optional[int],
@@ -276,7 +287,10 @@ class DependabotListAlertsRequest(RepoRequest):
         Optional[str],
         Field(
             None,
-            description="A comma-separated list of package names to restrict the results to.",
+            description=(
+                "A comma-separated list of package names. If specified, only alerts for"
+                " these packages will be returned."
+            ),
         ),
         Query(),
     ]
@@ -300,11 +314,7 @@ class DependabotListAlertsRequest(RepoRequest):
         Optional[str],
         Field(
             None,
-            description=(
-                "Filter by EPSS percentage — the estimated probability of exploitation. "
-                "An exact number, a comparator such as `>0.5`, or a range `0.1..0.4`, "
-                "with values from 0.0 to 1.0."
-            ),
+            description="CVE Exploit Prediction Scoring System (EPSS) percentage.",
         ),
         Query(),
     ]
@@ -313,21 +323,26 @@ class DependabotListAlertsRequest(RepoRequest):
         Field(
             None,
             description=(
-                "Only alerts with the given property. Currently only `patch` is "
-                "supported, which restricts results to alerts that have a fix "
-                "available."
+                "Filters the list of alerts based on whether the alert has the given "
+                "value. If specified, only alerts meeting this criterion will be "
+                "returned."
             ),
         ),
         Query(),
+        Gloss(
+            "Only alerts with the given property. Currently only `patch` is "
+            "supported, which restricts results to alerts that have a fix "
+            "available."
+        ),
     ]
     assignee: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "Filter alerts by assignees, as a comma-separated list of user handles. "
-                "Use `*` for alerts with at least one assignee or `none` for alerts "
-                "with no assignees."
+                "Filter alerts by assignees. Provide a comma-separated list of user "
+                "handles (e.g., `octocat` or `octocat,hubot`) to return alerts assigned"
+                " to any of the specified users."
             ),
         ),
         Query(),
@@ -337,11 +352,12 @@ class DependabotListAlertsRequest(RepoRequest):
         Field(
             None,
             description=(
-                "The scope of the vulnerable dependency. `runtime` is what ships; "
-                "`development` is what only the build sees."
+                "The scope of the vulnerable dependency. If specified, only alerts with"
+                " this scope will be returned."
             ),
         ),
         Query(),
+        Gloss("`runtime` is what ships; `development` is what only the build sees."),
     ]
     relationship: Annotated[
         Optional[str],
@@ -362,19 +378,24 @@ class DependabotListAlertsRequest(RepoRequest):
             description=(
                 "The property by which to sort the results. `created` means when the "
                 "alert was created. `updated` means when the alert's state last "
-                "changed. `epss_percentage` sorts by estimated exploitation "
-                "probability. GitHub uses `created` when this is absent."
+                "changed. `epss_percentage` sorts alerts by the Exploit Prediction "
+                "Scoring System (EPSS) percentage."
             ),
         ),
         Query(),
+        Gloss(
+            "`epss_percentage` sorts by estimated exploitation probability. GitHub "
+            "uses `created` when this is absent."
+        ),
     ]
     direction: Annotated[
         Optional[SortDirection],
         Field(
             None,
-            description="The direction to sort the results by. GitHub uses `desc` when this is absent.",
+            description="The direction to sort the results by.",
         ),
         Query(),
+        ServerDefault("desc"),
     ]
     per_page: Annotated[
         Optional[int],
@@ -382,7 +403,7 @@ class DependabotListAlertsRequest(RepoRequest):
             None,
             ge=1,
             le=100,
-            description="The number of results to return (max 100). Defaults to 30.",
+            description="The number of results per page (max 100).",
         ),
         Query(),
     ]
@@ -547,21 +568,22 @@ class CodeScanningListAlertsRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "The GUID of a code scanning tool. Note that some code scanning tools "
-                "may not include a GUID in their analysis data. Cannot be combined with "
-                "`tool_name`."
+                "The GUID of a code scanning tool. Only results by this tool will be "
+                "listed. Note that some code scanning tools may not include a GUID in "
+                "their analysis data."
             ),
         ),
         Query(),
+        Gloss("Cannot be combined with `tool_name`."),
     ]
     ref: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "The Git reference for the results you want to list. A branch can be "
-                "`refs/heads/BRANCH` or simply `BRANCH`. To reference a pull request "
-                "use `refs/pull/NUMBER/merge`."
+                "The Git reference for the results you want to list. The `ref` for a "
+                "branch can be formatted either as `refs/heads/<branch name>` or simply"
+                " `<branch name>`."
             ),
         ),
         Query(),
@@ -592,8 +614,8 @@ class CodeScanningListAlertsRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "Filter alerts by assignees, as a comma-separated list of user handles. "
-                "Use `*` for at least one assignee or `none` for unassigned."
+                "Filter alerts by assignees. Provide a comma-separated list of user "
+                "handles (e.g., `octocat` or `octocat,hubot`)."
             ),
         ),
         Query(),
@@ -602,17 +624,19 @@ class CodeScanningListAlertsRequest(RepoRequest, GitHubListRequest):
         Optional[CodeScanningSort],
         Field(
             None,
-            description="The property by which to sort the results. GitHub uses `created` when this is absent.",
+            description="The property by which to sort the results.",
         ),
         Query(),
+        ServerDefault("created"),
     ]
     direction: Annotated[
         Optional[SortDirection],
         Field(
             None,
-            description="The direction to sort the results by. GitHub uses `desc` when this is absent.",
+            description="The direction to sort the results by.",
         ),
         Query(),
+        ServerDefault("desc"),
     ]
 
     @model_validator(mode="after")
@@ -656,7 +680,10 @@ class SecretScanningListAlertsRequest(RepoRequest, GitHubListRequest):
         Optional[SecretScanningState],
         Field(
             None,
-            description="Set to `open` or `resolved` to only list alerts in a specific state.",
+            description=(
+                "Set to `open` or `resolved` to only list secret scanning alerts in a "
+                "specific state."
+            ),
         ),
         Query(),
     ]
@@ -666,11 +693,12 @@ class SecretScanningListAlertsRequest(RepoRequest, GitHubListRequest):
             None,
             description=(
                 "A comma-separated list of secret types to return. All default secret "
-                "patterns are returned when absent. Cannot be combined with "
-                "`exclude_secret_types`."
+                "patterns are returned. To return generic patterns, pass the token "
+                "name(s) in the parameter."
             ),
         ),
         Query(),
+        Gloss("Cannot be combined with `exclude_secret_types`."),
     ]
     exclude_secret_types: Annotated[
         Optional[str],
@@ -678,7 +706,8 @@ class SecretScanningListAlertsRequest(RepoRequest, GitHubListRequest):
             None,
             description=(
                 "A comma-separated list of secret types to exclude from the results. "
-                "Cannot be combined with `secret_type`."
+                "All default secret patterns are returned except those matching the "
+                "specified types."
             ),
         ),
         Query(),
@@ -700,8 +729,9 @@ class SecretScanningListAlertsRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "Filters alerts by assignee. Use `*` for all assigned alerts, `none` "
-                "for unassigned, or a GitHub username."
+                "Filters alerts by assignee. Use `*` to get all assigned alerts, `none`"
+                " to get all unassigned alerts, or a GitHub username to get alerts "
+                "assigned to a specific user."
             ),
         ),
         Query(),
@@ -711,8 +741,9 @@ class SecretScanningListAlertsRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "A comma-separated list of validities — whether GitHub could confirm "
-                "the secret still works. Can be: `active`, `inactive`, `unknown`."
+                "A comma-separated list of validities that, when present, will return "
+                "alerts that match the validities in this list. Valid options are "
+                "`active`, `inactive`, and `unknown`."
             ),
         ),
         Query(),
@@ -722,21 +753,37 @@ class SecretScanningListAlertsRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "Leave the detected secret value out of the response. Set this when the "
-                "result is going into a model's context: triage needs the type, the "
-                "location and the state, not the credential."
+                "A boolean value representing whether or not to hide literal secrets in"
+                " the results."
+            ),
+        ),
+        Query(),
+        Gloss(
+            "Leave the detected secret value out of the response. Set this when the"
+            " result is going into a model's context: triage needs the type, the "
+            "location and the state, not the credential."
+        ),
+    ]
+    is_publicly_leaked: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "A boolean value representing whether or not to filter alerts by the "
+                "publicly-leaked tag being present."
             ),
         ),
         Query(),
     ]
-    is_publicly_leaked: Annotated[
-        Optional[bool],
-        Field(None, description="Only alerts for secrets that were leaked publicly."),
-        Query(),
-    ]
     is_multi_repo: Annotated[
         Optional[bool],
-        Field(None, description="Only alerts for secrets detected in more than one repository."),
+        Field(
+            None,
+            description=(
+                "A boolean value representing whether or not to filter alerts by the "
+                "multi-repo tag being present."
+            ),
+        ),
         Query(),
     ]
     providers: Annotated[
@@ -816,19 +863,20 @@ class SecretScanningListAlertsRequest(RepoRequest, GitHubListRequest):
             None,
             description=(
                 "The property to sort the results by. `created` means when the alert "
-                "was created; `updated` means when it was updated or resolved. GitHub "
-                "uses `created` when this is absent."
+                "was created. `updated` means when the alert was updated or resolved."
             ),
         ),
         Query(),
+        ServerDefault("created"),
     ]
     direction: Annotated[
         Optional[SortDirection],
         Field(
             None,
-            description="The direction to sort the results by. GitHub uses `desc` when this is absent.",
+            description="The direction to sort the results by.",
         ),
         Query(),
+        ServerDefault("desc"),
     ]
 
     @model_validator(mode="after")

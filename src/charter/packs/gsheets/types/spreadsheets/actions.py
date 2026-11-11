@@ -19,7 +19,7 @@ from typing import Annotated, List, Literal, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query, Undocumented
 from charter.types.model import PackModel
 
 from .models import CommentsViewMode, DataFilter, Spreadsheet
@@ -40,14 +40,13 @@ class SpreadsheetsCreateRequest(PackModel):
         Spreadsheet,
         Field(
             default_factory=Spreadsheet,
-            description=(
-                "The spreadsheet to create. Contains properties (e.g., title), "
-                "sheets, named ranges, and so on. Only the title and sheet "
-                "structure are typically honoured on create; the spreadsheet is "
-                "otherwise empty."
-            ),
         ),
         Body(),
+        Undocumented(
+            "The spreadsheet to create. Contains properties (e.g., title), sheets, "
+            "named ranges, and so on. Only the title and sheet structure are "
+            "typically honoured on create; the spreadsheet is otherwise empty."
+        ),
     ]
 
 
@@ -151,12 +150,12 @@ class SpreadsheetsBatchUpdateRequest(PackModel):
             ...,
             description=(
                 "A list of updates to apply to the spreadsheet. Requests will be "
-                "applied in the order they are specified. Each Request sets exactly "
-                "one kind of update. If any request is not valid, no requests will "
-                "be applied."
+                "applied in the order they are specified. If any request is not valid, "
+                "no requests will be applied."
             ),
         ),
         Body(envelop=True),
+        Gloss("Each Request sets exactly one kind of update."),
     ]
     include_spreadsheet_in_response: Annotated[
         Optional[bool],
@@ -195,13 +194,14 @@ class SpreadsheetsBatchUpdateRequest(PackModel):
             None,
             description=(
                 "The comments view mode to apply to the spreadsheet. This allows "
-                "viewing the spreadsheet with comments omitted or included. If one "
-                "is not specified, COMMENTS_VIEW_MODE_OMITTED is used. Meaningful "
-                "only if includeSpreadsheetInResponse is 'true'. Developer Preview."
+                "viewing the spreadsheet with comments omitted or included. If one is "
+                "not specified, COMMENTS_VIEW_MODE_OMITTED is used. Meaningful only if "
+                "include_spreadsheet_in_response is 'true'."
             ),
         ),
         Body(),
-    ]
+        Gloss("Developer Preview."),
+    ] = None
 
 
 class CopySheetToAnotherSpreadsheetRequest(PackModel):
@@ -239,8 +239,9 @@ class SpreadsheetsSheetsCopyToRequest(PackModel):
     ]
     body: Annotated[
         CopySheetToAnotherSpreadsheetRequest,
-        Field(..., description="The destination spreadsheet."),
+        Field(...),
         Body(),
+        Undocumented("The destination spreadsheet."),
     ]
 
 
@@ -307,9 +308,10 @@ class SpreadsheetsGetByDataFilterRequest(PackModel):
             None,
             description=(
                 "The comments view mode to apply to the spreadsheet. This allows "
-                "viewing the spreadsheet with comments omitted or included. If one "
-                "is not specified, COMMENTS_VIEW_MODE_OMITTED is used. Developer Preview."
+                "viewing the spreadsheet with comments omitted or included. If one is "
+                "not specified, COMMENTS_VIEW_MODE_OMITTED is used."
             ),
         ),
         Body(),
-    ]
+        Gloss("Developer Preview."),
+    ] = None

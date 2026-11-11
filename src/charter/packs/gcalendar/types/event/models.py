@@ -211,13 +211,11 @@ class Attendee(PackModel):
     response_status: Optional[Literal["needsAction", "declined", "tentative", "accepted"]] = Field(
         None,
         description=(
-            "The attendee's response status. Possible values are: "
-            '"needsAction" - The attendee has not responded to the invitation (recommended for new events). '
-            '"declined" - The attendee has declined the invitation. '
-            '"tentative" - The attendee has tentatively accepted the invitation. '
-            '"accepted" - The attendee has accepted the invitation. '
-            "Warning: If you add an event using the values declined, tentative, or accepted, attendees with certain settings "
-            "might have their response reset to needsAction. Furthermore, if more than 200 guests are invited, response status is not propagated."
+            'The attendee\'s response status. Possible values are:  \n- "needsAction"'
+            " - The attendee has not responded to the invitation (recommended for "
+            'new events). - "declined" - The attendee has declined the invitation. '
+            '- "tentative" - The attendee has tentatively accepted the invitation. '
+            '- "accepted" - The attendee has accepted the invitation.'
         ),
     )
     self_: Annotated[
@@ -301,12 +299,16 @@ class ConferenceSolutionKey(PackModel):
     type: Optional[Literal["eventHangout", "eventNamedHangout", "hangoutsMeet", "addOn"]] = Field(
         None,
         description=(
-            "The conference solution type. If a client encounters an unfamiliar or empty type, it should still be able to display the entry points. "
-            "However, it should disallow modifications. The possible values are: "
-            '"eventHangout" - Hangouts for consumers (deprecated; existing events may show this conference solution type but new conferences cannot be created). '
-            '"eventNamedHangout" - Classic Hangouts for Google Workspace users (deprecated; existing events may show this conference solution type but new conferences cannot be created). '
-            '"hangoutsMeet" - Google Meet (http://meet.google.com). '
-            '"addOn" - 3P conference providers.'
+            "The conference solution type. If a client encounters an unfamiliar or "
+            "empty type, it should still be able to display the entry points. "
+            "However, it should disallow modifications. The possible values are:  \n"
+            '- "eventHangout" for Hangouts for consumers (deprecated; existing '
+            "events may show this conference solution type but new conferences "
+            'cannot be created)\n- "eventNamedHangout" for classic Hangouts for '
+            "Google Workspace users (deprecated; existing events may show this "
+            "conference solution type but new conferences cannot be created)\n- "
+            '"hangoutsMeet" for Google Meet (http://meet.google.com)\n- "addOn" for '
+            "3P conference providers"
         ),
     )
 
@@ -549,10 +551,13 @@ class FocusTimeProperties(PackModel):
     ] = Field(
         None,
         description=(
-            "Whether to decline meeting invitations which overlap Focus Time events. Valid values are: "
-            '"declineNone" - no meeting invitations are declined. '
-            '"declineAllConflictingInvitations" - all conflicting meeting invitations that conflict with the event are declined. '
-            '"declineOnlyNewConflictingInvitations" - only new conflicting meeting invitations which arrive while the Focus Time event is present are to be declined.'
+            "Whether to decline meeting invitations which overlap Focus Time "
+            "events. Valid values are declineNone, meaning that no meeting "
+            "invitations are declined; declineAllConflictingInvitations, meaning "
+            "that all conflicting meeting invitations that conflict with the event "
+            "are declined; and declineOnlyNewConflictingInvitations, meaning that "
+            "only new conflicting meeting invitations which arrive while the Focus "
+            "Time event is present are to be declined."
         ),
     )
     chat_status: Optional[Literal["available", "doNotDisturb"]] = Field(
@@ -577,10 +582,13 @@ class OutOfOfficeProperties(PackModel):
     ] = Field(
         None,
         description=(
-            "Whether to decline meeting invitations which overlap Out of office events. Valid values are: "
-            '"declineNone" - no meeting invitations are declined. '
-            '"declineAllConflictingInvitations" - all conflicting meeting invitations that conflict with the event are declined. '
-            '"declineOnlyNewConflictingInvitations" - only new conflicting meeting invitations which arrive while the Out of office event is present are to be declined.'
+            "Whether to decline meeting invitations which overlap Out of office "
+            "events. Valid values are declineNone, meaning that no meeting "
+            "invitations are declined; declineAllConflictingInvitations, meaning "
+            "that all conflicting meeting invitations that conflict with the event "
+            "are declined; and declineOnlyNewConflictingInvitations, meaning that "
+            "only new conflicting meeting invitations which arrive while the Out of"
+            " office event is present are to be declined."
         ),
     )
     decline_message: Optional[str] = Field(
@@ -996,8 +1004,11 @@ class Event(PackModel):
         Field(
             None,
             description=(
-                "Event unique identifier as defined in RFC5545. It is used to uniquely identify events across calendaring systems and must be supplied when importing events via the import method. "
-                "Note that the iCalUID and the id are not identical and only one of them should be supplied at event creation time."
+                "Event unique identifier as defined in RFC5545. It is used to uniquely "
+                "identify events accross calendaring systems and must be supplied when "
+                "importing events via the import method. Note that the iCalUID and the "
+                "id are not identical and only one of them should be supplied at event "
+                "creation time."
             ),
         ),
         # snake_to_camel would send `iCalUid`, which Google ignores.

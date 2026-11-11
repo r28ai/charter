@@ -74,7 +74,12 @@ class PaymentIntentsListRequest(StripeListRequest):
 
     customer: Annotated[
         Optional[str],
-        Field(None, description="Only return PaymentIntents for the customer with this ID."),
+        Field(
+            None,
+            description=(
+                "Only return PaymentIntents for the customer that this customer ID specifies."
+            ),
+        ),
         Query(),
     ]
 
@@ -100,12 +105,20 @@ class ChargesListRequest(StripeListRequest):
 
     customer: Annotated[
         Optional[str],
-        Field(None, description="Only return charges for the customer with this ID."),
+        Field(
+            None, description="Only return charges for the customer specified by this customer ID."
+        ),
         Query(),
     ]
     payment_intent: Annotated[
         Optional[str],
-        Field(None, description="Only return charges for this PaymentIntent."),
+        Field(
+            None,
+            description=(
+                "Only return charges that were created by the PaymentIntent specified "
+                "by this PaymentIntent ID."
+            ),
+        ),
         Query(),
     ]
 
@@ -135,8 +148,8 @@ class RefundsCreateRequest(PackModel):
             None,
             ge=1,
             description=(
-                "A positive integer in the smallest currency unit representing how much "
-                "to refund. Defaults to the entire charge."
+                "A positive integer in the smallest currency unit representing how much"
+                " to refund. Defaults to the entire charge."
             ),
         ),
         Body(),
@@ -150,15 +163,23 @@ class RefundsCreateRequest(PackModel):
         Field(
             None,
             description=(
-                "The reason for the refund. If set to 'fraudulent', the associated "
-                "payment is marked as fraudulent."
+                "String indicating the reason for the refund. If set, possible values "
+                "are `duplicate`, `fraudulent`, and `requested_by_customer`."
             ),
         ),
         Body(),
+        Gloss("If set to 'fraudulent', the associated payment is marked as fraudulent."),
     ]
     metadata: Annotated[
         Optional[Dict[str, str]],
-        Field(None, description="Set of key-value pairs attached to the refund."),
+        Field(
+            None,
+            description=(
+                "Set of [key-value pairs](https://docs.stripe.com/api/metadata) that "
+                "you can attach to an object. This can be useful for storing additional"
+                " information about the object in a structured format."
+            ),
+        ),
         Body(),
     ]
 
@@ -201,17 +222,20 @@ class RefundsListRequest(StripeListRequest):
 
     charge: Annotated[
         Optional[str],
-        Field(None, description="Only return refunds for this charge ID."),
+        Field(None, description="Only return refunds for the charge specified by this charge ID."),
         Query(),
     ]
     payment_intent: Annotated[
         Optional[str],
-        Field(None, description="Only return refunds for this PaymentIntent ID."),
+        Field(None, description="Only return refunds for the PaymentIntent specified by this ID."),
         Query(),
     ]
     created: Annotated[
         Optional[CreatedFilter],
-        Field(None, description="Only return refunds created in this window."),
+        Field(
+            None,
+            description="Only return refunds that were created during the given date interval.",
+        ),
         Query(),
     ]
 
@@ -224,8 +248,4 @@ class RefundsRetrieveRequest(PackModel):
     API Reference: https://docs.stripe.com/api/refunds/retrieve
     """
 
-    refund: Annotated[
-        str,
-        Field(..., description="The ID of the refund to retrieve."),
-        Path(),
-    ]
+    refund: Annotated[str, Field(..., description="The ID of the refund to retrieve."), Path()]

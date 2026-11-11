@@ -40,17 +40,17 @@ result = asyncio.run(github.dependabot_list_alerts.ainvoke({"owner": ..., "repo"
 | `state` | `string` | A comma-separated list of states. If specified, only alerts with these states will be returned. Can be: `auto_dismissed`, `dismissed`, `fixed`, `open`. |
 | `severity` | `string` | A comma-separated list of severities. Can be: `low`, `medium`, `high`, `critical`. |
 | `ecosystem` | `string` | A comma-separated list of ecosystems. Can be: `composer`, `go`, `maven`, `npm`, `nuget`, `pip`, `pub`, `rubygems`, `rust`. |
-| `package` | `string` | A comma-separated list of package names to restrict the results to. |
+| `package` | `string` | A comma-separated list of package names. If specified, only alerts for these packages will be returned. |
 | `manifest` | `string` | A comma-separated list of full manifest paths. |
 | `classification` | `string` | A comma-separated list of vulnerability classifications. Can be: `malware`, `general`. |
-| `epssPercentage` | `string` | Filter by EPSS percentage — the estimated probability of exploitation. An exact number, a comparator such as `&gt;0.5`, or a range `0.1..0.4`, with values from 0.0 to 1.0. |
-| `has` | `string` | Only alerts with the given property. Currently only `patch` is supported, which restricts results to alerts that have a fix available. |
-| `assignee` | `string` | Filter alerts by assignees, as a comma-separated list of user handles. Use `*` for alerts with at least one assignee or `none` for alerts with no assignees. |
-| `scope` | [DependabotScope](/packs/github/monitoring/objects#dependabotscope) | The scope of the vulnerable dependency. `runtime` is what ships; `development` is what only the build sees. |
+| `epssPercentage` | `string` | CVE Exploit Prediction Scoring System (EPSS) percentage. |
+| `has` | `string` | Filters the list of alerts based on whether the alert has the given value. If specified, only alerts meeting this criterion will be returned. Only alerts with the given property. Currently only `patch` is supported, which restricts results to alerts that have a fix available. |
+| `assignee` | `string` | Filter alerts by assignees. Provide a comma-separated list of user handles (e.g., `octocat` or `octocat,hubot`) to return alerts assigned to any of the specified users. |
+| `scope` | [DependabotScope](/packs/github/monitoring/objects#dependabotscope) | The scope of the vulnerable dependency. If specified, only alerts with this scope will be returned. `runtime` is what ships; `development` is what only the build sees. |
 | `relationship` | `string` | A comma-separated list of relationships of the vulnerable dependency to your project. Can be: `unknown`, `direct`, `transitive`, `inconclusive`. |
-| `sort` | [DependabotSort](/packs/github/monitoring/objects#dependabotsort) | The property by which to sort the results. `created` means when the alert was created. `updated` means when the alert's state last changed. `epss_percentage` sorts by estimated exploitation probability. GitHub uses `created` when this is absent. |
-| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction to sort the results by. GitHub uses `desc` when this is absent. |
-| `perPage` | `integer` | The number of results to return (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100</span> |
+| `sort` | [DependabotSort](/packs/github/monitoring/objects#dependabotsort) | The property by which to sort the results. `created` means when the alert was created. `updated` means when the alert's state last changed. `epss_percentage` sorts alerts by the Exploit Prediction Scoring System (EPSS) percentage. `epss_percentage` sorts by estimated exploitation probability. GitHub uses `created` when this is absent. |
+| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction to sort the results by. Defaults to `desc` when omitted. |
+| `perPage` | `integer` | The number of results per page (max 100). <span className="field-constraints">≥ 1; ≤ 100</span> |
 | `after` | `string` | A cursor, as given in the Link header. If specified, the query only searches for results after this cursor. Pass the `next_cursor` of the previous page. |
 
 </div>

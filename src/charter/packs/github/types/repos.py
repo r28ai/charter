@@ -14,7 +14,7 @@ from typing import Annotated, Literal, Optional
 from pydantic import Field, model_validator
 
 from charter.packs.github.types.common import GitHubListRequest, RepoRequest, SortDirection
-from charter.types import Body, Format, Path, Query
+from charter.types import Body, Format, Gloss, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -70,45 +70,53 @@ class ReposListForAuthenticatedUserRequest(GitHubListRequest):
         Optional[RepoVisibility],
         Field(
             None,
-            description=(
-                "Limit results to repositories with the specified visibility. GitHub "
-                "uses `all` when this is omitted. Cannot be combined with `type`."
-            ),
+            description="Limit results to repositories with the specified visibility.",
         ),
         Query(),
+        Gloss("GitHub uses `all` when this is omitted. Cannot be combined with `type`."),
     ]
     affiliation: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "Comma-separated list of values. Must be one or more of: `owner`, "
-                "`collaborator`, `organization_member`. GitHub uses "
-                "`owner,collaborator,organization_member` when this is omitted. Cannot "
-                "be combined with `type`."
+                "Comma-separated list of values. Can include:  \n * `owner`: "
+                "Repositories that are owned by the authenticated user. * "
+                "`collaborator`: Repositories that the user has been added to as a "
+                "collaborator."
             ),
         ),
         Query(),
+        Gloss(
+            "GitHub uses `owner,collaborator,organization_member` when this is "
+            "omitted. Cannot be combined with `type`."
+        ),
     ]
     type: Annotated[
         Optional[RepoType],
         Field(
             None,
             description=(
-                "Limit results to repositories of the specified type. GitHub uses `all` "
-                "when this is omitted. Cannot be combined with `visibility` or "
-                "`affiliation` — GitHub answers 422 to a request carrying both."
+                "Limit results to repositories of the specified type. Will cause a "
+                "`422` error if used in the same request as **visibility** or "
+                "**affiliation**."
             ),
         ),
         Query(),
+        Gloss(
+            "GitHub uses `all` when this is omitted. Cannot be combined with "
+            "`visibility` or `affiliation` — GitHub answers 422 to a request "
+            "carrying both."
+        ),
     ]
     sort: Annotated[
         Optional[RepoSort],
         Field(
             "full_name",
-            description="The property to sort the results by. Defaults to `full_name`.",
+            description="The property to sort the results by.",
         ),
         Query(),
+        ServerDefault("full_name"),
     ]
     direction: Annotated[
         Optional[SortDirection],
@@ -125,7 +133,8 @@ class ReposListForAuthenticatedUserRequest(GitHubListRequest):
         Field(
             None,
             description=(
-                "Only show repositories updated after the given time, in ISO 8601 "
+                "Only show repositories updated after the given time. This is a "
+                "timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) "
                 "format: `YYYY-MM-DDTHH:MM:SSZ`."
             ),
         ),
@@ -136,7 +145,8 @@ class ReposListForAuthenticatedUserRequest(GitHubListRequest):
         Field(
             None,
             description=(
-                "Only show repositories updated before the given time, in ISO 8601 "
+                "Only show repositories updated before the given time. This is a "
+                "timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) "
                 "format: `YYYY-MM-DDTHH:MM:SSZ`."
             ),
         ),
@@ -177,21 +187,22 @@ class ReposGetContentRequest(RepoRequest):
         str,
         Field(
             ...,
-            description=(
-                "The path of the file or directory, relative to the repository root. "
-                "Use an empty string for the root directory."
-            ),
+            description="path parameter",
         ),
         # Genuinely multi-segment: "src/charter/tool.py" is one value, not three.
         # And empty is the root, `contents/`, which GitHub lists (checked live).
         Path(allow_slash=True, allow_empty=True),
+        Gloss(
+            "The path of the file or directory, relative to the repository root. "
+            "Use an empty string for the root directory."
+        ),
     ]
     ref: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "The name of the commit/branch/tag. Defaults to the repository's default branch."
+                "The name of the commit/branch/tag. Default: the repository’s default branch."
             ),
         ),
         Query(),
@@ -209,8 +220,8 @@ class ReposListCommitsRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "SHA or branch to start listing commits from. Defaults to the "
-                "repository's default branch."
+                "SHA or branch to start listing commits from. Default: the repository’s"
+                " default branch (usually `main`)."
             ),
         ),
         Query(),
@@ -224,7 +235,7 @@ class ReposListCommitsRequest(RepoRequest, GitHubListRequest):
         Optional[str],
         Field(
             None,
-            description="GitHub username or email address to filter commits by author.",
+            description="GitHub username or email address to use to filter by commit author.",
         ),
         Query(),
     ]
@@ -241,8 +252,9 @@ class ReposListCommitsRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "Only commits after this date will be returned, in ISO 8601 format: "
-                "`YYYY-MM-DDTHH:MM:SSZ`."
+                "Only show results that were last updated after the given time. This is"
+                " a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) "
+                "format: `YYYY-MM-DDTHH:MM:SSZ`."
             ),
         ),
         Query(),
@@ -252,8 +264,9 @@ class ReposListCommitsRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "Only commits before this date will be returned, in ISO 8601 format: "
-                "`YYYY-MM-DDTHH:MM:SSZ`."
+                "Only commits before this date will be returned. This is a timestamp in"
+                " [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-"
+                "DDTHH:MM:SSZ`."
             ),
         ),
         Query(),
@@ -268,8 +281,8 @@ class CommitIdentity(PackModel):
     — so both are required inside even where the object itself is optional.
     """
 
-    name: str = Field(..., description="The person's name.")
-    email: str = Field(..., description="The person's email address.")
+    name: str = Field(..., description="The name of the author (or committer) of the commit")
+    email: str = Field(..., description="The email of the author (or committer) of the commit")
 
 
 class GitAuthor(CommitIdentity):
@@ -306,40 +319,49 @@ class ReposCreateOrUpdateFileRequest(RepoRequest):
 
     path: Annotated[
         str,
-        Field(..., description="Path to the file, relative to the repository root."),
+        Field(..., description="path parameter"),
         Path(allow_slash=True),
+        Gloss("Path to the file, relative to the repository root."),
     ]
     message: Annotated[str, Field(..., description="The commit message."), Body()]
     content: Annotated[
         str,
-        Field(..., description="The file's contents, as plain text."),
+        Field(..., description="The new file content, using Base64 encoding."),
         Format("base64"),
         Body(),
+        Gloss("The file's contents, as plain text."),
     ]
     sha: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "The blob SHA of the file being replaced. Required when updating an "
-                "existing file, omitted when creating a new one."
+                "**Required if you are updating a file**. The blob SHA of the file being replaced."
             ),
         ),
         Body(),
     ]
     branch: Annotated[
         Optional[str],
-        Field(None, description="The branch to commit to. Absent, the default branch."),
+        Field(None, description="The branch name. Default: the repository’s default branch."),
         Body(),
     ]
     committer: Annotated[
         Optional[GitAuthor],
-        Field(None, description="Who made the commit. Absent, the authenticated user."),
+        Field(
+            None, description="The person that committed the file. Default: the authenticated user."
+        ),
         Body(),
     ]
     author: Annotated[
         Optional[GitAuthor],
-        Field(None, description="Who wrote the change, if not the committer."),
+        Field(
+            None,
+            description=(
+                "The author of the file. Default: The `committer` or the authenticated "
+                "user if you omit `committer`."
+            ),
+        ),
         Body(),
     ]
 
@@ -358,8 +380,9 @@ class BranchesListRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "Limit to protected branches when true, unprotected when false. "
-                "Absent, every branch is returned."
+                "Setting to `true` returns only branches protected by branch "
+                "protections or rulesets. When set to `false`, only unprotected "
+                "branches are returned. Omitting this parameter returns all branches."
             ),
         ),
         Query(),
@@ -377,17 +400,15 @@ class GitRefsCreateRequest(RepoRequest):
         Field(
             ...,
             description=(
-                "The fully qualified reference, such as 'refs/heads/my-branch'. A "
-                "bare branch name is rejected."
+                "The name of the fully qualified reference (ie: `refs/heads/master`). "
+                "If it doesn't start with 'refs' and have at least two slashes, it will"
+                " be rejected."
             ),
         ),
         Body(),
+        Gloss("A bare branch name is rejected."),
     ]
-    sha: Annotated[
-        str,
-        Field(..., description="The commit SHA the new reference points at."),
-        Body(),
-    ]
+    sha: Annotated[str, Field(..., description="The SHA1 value for this reference."), Body()]
 
     @model_validator(mode="after")
     def _ref_is_fully_qualified(self) -> GitRefsCreateRequest:
@@ -428,8 +449,8 @@ class ReposGetCommitRequest(RepoRequest, GitHubListRequest):
         Field(
             ...,
             description=(
-                "The commit reference: a commit SHA, a branch name "
-                "(`heads/BRANCH_NAME`), or a tag (`tags/TAG_NAME`)."
+                "The commit reference. Can be a commit SHA, branch name "
+                "(`heads/BRANCH_NAME`), or tag name (`tags/TAG_NAME`)."
             ),
         ),
         Path(allow_slash=True),
@@ -455,12 +476,16 @@ class ReposCompareCommitsRequest(RepoRequest, GitHubListRequest):
         Field(
             ...,
             description=(
-                "The base and head to compare, as `BASE...HEAD` — for example "
-                "`main...my-feature`. Across repositories in the same network, prefix "
-                "each side with its owner: `octocat:main...contributor:fix`."
+                "The base branch and head branch to compare. This parameter expects the"
+                " format `BASE...HEAD`. Both must be branch names in `repo`."
             ),
         ),
         Path(allow_slash=True),
+        Gloss(
+            "The base and head to compare, as `BASE...HEAD` — for example "
+            "`main...my-feature`. Across repositories in the same network, prefix "
+            "each side with its owner: `octocat:main...contributor:fix`."
+        ),
     ]
 
     @model_validator(mode="after")
@@ -497,8 +522,9 @@ class ReposDeleteFileRequest(RepoRequest):
 
     path: Annotated[
         str,
-        Field(..., description="Path to the file, relative to the repository root."),
+        Field(..., description="path parameter"),
         Path(allow_slash=True),
+        Gloss("Path to the file, relative to the repository root."),
     ]
     message: Annotated[str, Field(..., description="The commit message."), Body()]
     sha: Annotated[
@@ -508,17 +534,18 @@ class ReposDeleteFileRequest(RepoRequest):
     ]
     branch: Annotated[
         Optional[str],
-        Field(None, description="The branch name. Absent, the repository's default branch."),
+        Field(None, description="The branch name. Default: the repository’s default branch"),
         Body(),
     ]
     committer: Annotated[
         Optional[CommitIdentity],
-        Field(None, description="Who made the commit. Absent, the authenticated user."),
+        Field(None, description="object containing information about the committer."),
         Body(),
+        Gloss("Who made the commit. Absent, the authenticated user."),
     ]
     author: Annotated[
         Optional[CommitIdentity],
-        Field(None, description="Who wrote the change, if not the committer."),
+        Field(None, description="object containing information about the author."),
         Body(),
     ]
 
@@ -558,12 +585,10 @@ class _Branch(RepoRequest):
         str,
         Field(
             ...,
-            description=(
-                "The name of the branch. Cannot contain wildcard characters. A plain "
-                "name — `main`, not `refs/heads/main`."
-            ),
+            description="The name of the branch. Cannot contain wildcard characters.",
         ),
         Path(allow_slash=True),
+        Gloss("A plain name — `main`, not `refs/heads/main`."),
     ]
 
 
@@ -634,7 +659,7 @@ class ReposGetReadmeRequest(RepoRequest):
         Field(
             None,
             description=(
-                "The name of the commit/branch/tag. Absent, the repository's default branch."
+                "The name of the commit/branch/tag. Default: the repository’s default branch."
             ),
         ),
         Query(),
@@ -663,11 +688,12 @@ class ReposCreateForkRequest(RepoRequest):
         Field(
             None,
             description=(
-                "Optional parameter to specify the organization name if forking into "
-                "an organization. Absent, the fork goes to the authenticated user."
+                "Optional parameter to specify the organization name if forking into an"
+                " organization."
             ),
         ),
         Body(),
+        Gloss("Absent, the fork goes to the authenticated user."),
     ]
     name: Annotated[
         Optional[str],
@@ -702,27 +728,28 @@ class ReposListForOrgRequest(GitHubListRequest):
         Field(
             None,
             description=(
-                "Limit results to repositories of the specified type. GitHub uses `all` "
-                "when this is absent."
+                "Specifies the types of repositories you want returned. Limit results "
+                "to repositories of the specified type."
             ),
         ),
         Query(),
+        ServerDefault("all"),
     ]
     sort: Annotated[
         Optional[RepoSort],
         Field(
             None,
-            description="The property to sort the results by. GitHub uses `created` when this is absent.",
+            description="The property to sort the results by.",
         ),
         Query(),
+        ServerDefault("created"),
     ]
     direction: Annotated[
         Optional[SortDirection],
         Field(
             None,
             description=(
-                "The order to sort by. GitHub's default depends on `sort`: `asc` when "
-                "sorting by `full_name`, `desc` otherwise."
+                "The order to sort by. Default: `asc` when using `full_name`, otherwise `desc`."
             ),
         ),
         Query(),

@@ -14,7 +14,7 @@ from typing import Annotated, List, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import KnowledgeBaseDependentType
-from charter.types import Body, FromContext, Gloss, Path, Query, Upload
+from charter.types import Body, FromContext, Path, Query, ServerDefault, Undocumented, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -66,7 +66,7 @@ class DocumentsDeleteRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -93,7 +93,7 @@ class DocumentsGetRequest(PackModel):
         Optional[str],
         Field(None),
         Query(),
-        Gloss("The id of an agent. This is returned on agent creation."),
+        Undocumented("The id of an agent. This is returned on agent creation."),
     ]
 
 
@@ -185,7 +185,7 @@ class DocumentsUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -215,7 +215,7 @@ class DocumentsBulkDeleteRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -257,7 +257,7 @@ class DocumentsCreateFromUrlRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to enable auto-sync for this URL document."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     auto_remove: Annotated[
         Optional[bool],
@@ -269,7 +269,7 @@ class DocumentsCreateFromUrlRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     minimum_frequency_days: Annotated[
         Optional[int],
@@ -388,7 +388,7 @@ class DocumentsCreateFolderRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to enable auto-sync for this URL document."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     auto_remove: Annotated[
         Optional[bool],
@@ -400,7 +400,7 @@ class DocumentsCreateFolderRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     minimum_frequency_days: Annotated[
         Optional[int],

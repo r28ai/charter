@@ -229,7 +229,7 @@ property that keeps it true.
   </Accordion>
 
   <Accordion title="documents_batch_update is expensive in context">
-    Its JSON schema is roughly 29KB — about 7,300 tokens — before the model has
+    Its JSON schema is roughly 30KB — about 7,600 tokens — before the model has
     read a word of the actual task. That is what complete coverage of a union
     this wide costs. `Mode` markers plus a tool-level `mode` narrow the union to
     the edits one agent needs without giving up the schema; see

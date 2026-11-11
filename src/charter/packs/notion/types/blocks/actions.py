@@ -41,7 +41,7 @@ from charter.packs.notion.types.common import (
     RichText,
     exactly_one_of,
 )
-from charter.types import Body, Path
+from charter.types import Body, Path, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -87,15 +87,21 @@ class MediaUpdate(PackModel):
     API Reference: https://developers.notion.com/reference/update-a-block
     """
 
-    external: Optional[ExternalFileData] = Field(
-        None, description="A file hosted elsewhere, referenced by URL."
-    )
-    file_upload: Optional[FileUploadRef] = Field(
-        None, description="A completed file upload to attach, referenced by its ID."
-    )
-    caption: Optional[List[RichText]] = Field(
-        None, max_length=100, description="The caption shown beneath the media."
-    )
+    external: Annotated[
+        Optional[ExternalFileData],
+        Field(None),
+        Undocumented("A file hosted elsewhere, referenced by URL."),
+    ] = None
+    file_upload: Annotated[
+        Optional[FileUploadRef],
+        Field(None),
+        Undocumented("A completed file upload to attach, referenced by its ID."),
+    ] = None
+    caption: Annotated[
+        Optional[List[RichText]],
+        Field(None, max_length=100),
+        Undocumented("The caption shown beneath the media."),
+    ] = None
 
     @model_validator(mode="after")
     def _one_source(self):
@@ -110,9 +116,11 @@ class FileUpdate(MediaUpdate):
     API Reference: https://developers.notion.com/reference/update-a-block
     """
 
-    name: Optional[str] = Field(
-        None, max_length=100, description="The name of the file, as shown in Notion."
-    )
+    name: Annotated[
+        Optional[str],
+        Field(None, max_length=100),
+        Undocumented("The name of the file, as shown in Notion."),
+    ] = None
 
 
 class EmbedUpdate(PackModel):
@@ -121,16 +129,25 @@ class EmbedUpdate(PackModel):
     API Reference: https://developers.notion.com/reference/update-a-block
     """
 
-    url: Optional[str] = Field(None, description="The link to the embedded content.")
-    file_upload: Optional[FileUploadRef] = Field(
-        None,
-        description=(
+    url: Annotated[
+        Optional[str],
+        Field(None),
+        Undocumented("The link to the embedded content."),
+    ] = None
+    file_upload: Annotated[
+        Optional[FileUploadRef],
+        Field(
+            None,
+        ),
+        Undocumented(
             "A completed file upload to embed. An uploaded `.html` file becomes an HTML embed."
         ),
-    )
-    caption: Optional[List[RichText]] = Field(
-        None, max_length=100, description="The caption shown with the embed."
-    )
+    ] = None
+    caption: Annotated[
+        Optional[List[RichText]],
+        Field(None, max_length=100),
+        Undocumented("The caption shown with the embed."),
+    ] = None
 
     @model_validator(mode="after")
     def _one_source(self):
@@ -145,12 +162,16 @@ class TableUpdate(PackModel):
     API Reference: https://developers.notion.com/reference/update-a-block
     """
 
-    has_column_header: Optional[bool] = Field(
-        None, description="Whether the first row is styled as a header."
-    )
-    has_row_header: Optional[bool] = Field(
-        None, description="Whether the first column is styled as a header."
-    )
+    has_column_header: Annotated[
+        Optional[bool],
+        Field(None),
+        Undocumented("Whether the first row is styled as a header."),
+    ] = None
+    has_row_header: Annotated[
+        Optional[bool],
+        Field(None),
+        Undocumented("Whether the first column is styled as a header."),
+    ] = None
 
 
 _UPDATABLE = (
@@ -199,73 +220,177 @@ class BlockUpdateBody(PackModel):
     API Reference: https://developers.notion.com/reference/update-a-block
     """
 
-    type: Optional[Literal[_UPDATABLE]] = Field(  # type: ignore[valid-type]
-        None, description="The block's type. Notion infers it from the content field sent."
-    )
+    type: Annotated[
+        Optional[Literal[_UPDATABLE]],  # type: ignore[valid-type]
+        Field(  # type: ignore[valid-type]
+            None
+        ),
+        Undocumented("The block's type. Notion infers it from the content field sent."),
+    ] = None
     in_trash: Optional[bool] = Field(
         None,
         description="Whether the block is in the trash. False restores it.",
     )
-    paragraph: Optional[ParagraphUpdate] = Field(  # type: ignore[valid-type]
-        None, description="A paragraph of text."
-    )
-    heading_1: Optional[HeadingContent] = Field(None, description="A top-level heading.")
-    heading_2: Optional[HeadingContent] = Field(None, description="A second-level heading.")
-    heading_3: Optional[HeadingContent] = Field(None, description="A third-level heading.")
-    heading_4: Optional[HeadingContent] = Field(None, description="A fourth-level heading.")
-    bulleted_list_item: Optional[TextBlockContent] = Field(
-        None, description="A bulleted list item."
-    )
-    numbered_list_item: Optional[TextBlockContent] = Field(
-        None, description="A numbered list item."
-    )
-    quote: Optional[TextBlockContent] = Field(None, description="A quotation.")
-    toggle: Optional[TextBlockContent] = Field(
-        None, description="A toggle, which collapses the blocks beneath it."
-    )
-    to_do: Optional[ToDoUpdate] = Field(  # type: ignore[valid-type]
-        None, description="A checklist item."
-    )
-    callout: Optional[CalloutUpdate] = Field(  # type: ignore[valid-type]
-        None, description="A callout — text in a tinted box with an icon."
-    )
-    code: Optional[CodeUpdate] = Field(  # type: ignore[valid-type]
-        None, description="A block of code."
-    )
-    template: Optional[TemplateContent] = Field(
-        None, description="A template button. Deprecated by Notion."
-    )
-    synced_block: Optional[SyncedBlockContent] = Field(
-        None, description="Content mirrored between two places."
-    )
-    equation: Optional[EquationBlockContent] = Field(
-        None, description="A standalone LaTeX equation."
-    )
-    bookmark: Optional[BookmarkUpdate] = Field(  # type: ignore[valid-type]
-        None, description="A link rendered as a bookmark card."
-    )
-    embed: Optional[EmbedUpdate] = Field(None, description="Third-party content rendered inline.")
-    image: Optional[MediaUpdate] = Field(None, description="An image.")
-    video: Optional[MediaUpdate] = Field(None, description="A video.")
-    audio: Optional[MediaUpdate] = Field(None, description="An audio clip.")
-    pdf: Optional[MediaUpdate] = Field(None, description="A PDF.")
-    file: Optional[FileUpdate] = Field(None, description="A file attachment.")
-    divider: Optional[EmptyContent] = Field(
-        None, description="A horizontal rule. Send an empty object."
-    )
-    breadcrumb: Optional[EmptyContent] = Field(
-        None, description="The page's ancestry. Send an empty object."
-    )
-    tab: Optional[EmptyContent] = Field(None, description="A set of tabs. Send an empty object.")
-    table_of_contents: Optional[TableOfContentsContent] = Field(
-        None, description="A table of contents built from the page's headings."
-    )
-    table: Optional[TableUpdate] = Field(None, description="A table's header settings.")
-    table_row: Optional[TableRowContent] = Field(None, description="One row of a table.")
-    column: Optional[ColumnContent] = Field(None, description="One column of a column list.")
-    link_to_page: Optional[LinkToPageContent] = Field(
-        None, description="A link to another page, database or comment."
-    )
+    paragraph: Annotated[
+        Optional[ParagraphUpdate],  # type: ignore[valid-type]
+        Field(  # type: ignore[valid-type]
+            None
+        ),
+        Undocumented("A paragraph of text."),
+    ] = None
+    heading_1: Annotated[
+        Optional[HeadingContent],
+        Field(None),
+        Undocumented("A top-level heading."),
+    ] = None
+    heading_2: Annotated[
+        Optional[HeadingContent],
+        Field(None),
+        Undocumented("A second-level heading."),
+    ] = None
+    heading_3: Annotated[
+        Optional[HeadingContent],
+        Field(None),
+        Undocumented("A third-level heading."),
+    ] = None
+    heading_4: Annotated[
+        Optional[HeadingContent],
+        Field(None),
+        Undocumented("A fourth-level heading."),
+    ] = None
+    bulleted_list_item: Annotated[
+        Optional[TextBlockContent],
+        Field(None),
+        Undocumented("A bulleted list item."),
+    ] = None
+    numbered_list_item: Annotated[
+        Optional[TextBlockContent],
+        Field(None),
+        Undocumented("A numbered list item."),
+    ] = None
+    quote: Annotated[
+        Optional[TextBlockContent],
+        Field(None),
+        Undocumented("A quotation."),
+    ] = None
+    toggle: Annotated[
+        Optional[TextBlockContent],
+        Field(None),
+        Undocumented("A toggle, which collapses the blocks beneath it."),
+    ] = None
+    to_do: Annotated[
+        Optional[ToDoUpdate],  # type: ignore[valid-type]
+        Field(  # type: ignore[valid-type]
+            None
+        ),
+        Undocumented("A checklist item."),
+    ] = None
+    callout: Annotated[
+        Optional[CalloutUpdate],  # type: ignore[valid-type]
+        Field(  # type: ignore[valid-type]
+            None
+        ),
+        Undocumented("A callout — text in a tinted box with an icon."),
+    ] = None
+    code: Annotated[
+        Optional[CodeUpdate],  # type: ignore[valid-type]
+        Field(  # type: ignore[valid-type]
+            None
+        ),
+        Undocumented("A block of code."),
+    ] = None
+    template: Annotated[
+        Optional[TemplateContent],
+        Field(None),
+        Undocumented("A template button. Deprecated by Notion."),
+    ] = None
+    synced_block: Annotated[
+        Optional[SyncedBlockContent],
+        Field(None),
+        Undocumented("Content mirrored between two places."),
+    ] = None
+    equation: Annotated[
+        Optional[EquationBlockContent],
+        Field(None),
+        Undocumented("A standalone LaTeX equation."),
+    ] = None
+    bookmark: Annotated[
+        Optional[BookmarkUpdate],  # type: ignore[valid-type]
+        Field(  # type: ignore[valid-type]
+            None
+        ),
+        Undocumented("A link rendered as a bookmark card."),
+    ] = None
+    embed: Annotated[
+        Optional[EmbedUpdate],
+        Field(None),
+        Undocumented("Third-party content rendered inline."),
+    ] = None
+    image: Annotated[
+        Optional[MediaUpdate],
+        Field(None),
+        Undocumented("An image."),
+    ] = None
+    video: Annotated[
+        Optional[MediaUpdate],
+        Field(None),
+        Undocumented("A video."),
+    ] = None
+    audio: Annotated[
+        Optional[MediaUpdate],
+        Field(None),
+        Undocumented("An audio clip."),
+    ] = None
+    pdf: Annotated[
+        Optional[MediaUpdate],
+        Field(None),
+        Undocumented("A PDF."),
+    ] = None
+    file: Annotated[
+        Optional[FileUpdate],
+        Field(None),
+        Undocumented("A file attachment."),
+    ] = None
+    divider: Annotated[
+        Optional[EmptyContent],
+        Field(None),
+        Undocumented("A horizontal rule. Send an empty object."),
+    ] = None
+    breadcrumb: Annotated[
+        Optional[EmptyContent],
+        Field(None),
+        Undocumented("The page's ancestry. Send an empty object."),
+    ] = None
+    tab: Annotated[
+        Optional[EmptyContent],
+        Field(None),
+        Undocumented("A set of tabs. Send an empty object."),
+    ] = None
+    table_of_contents: Annotated[
+        Optional[TableOfContentsContent],
+        Field(None),
+        Undocumented("A table of contents built from the page's headings."),
+    ] = None
+    table: Annotated[
+        Optional[TableUpdate],
+        Field(None),
+        Undocumented("A table's header settings."),
+    ] = None
+    table_row: Annotated[
+        Optional[TableRowContent],
+        Field(None),
+        Undocumented("One row of a table."),
+    ] = None
+    column: Annotated[
+        Optional[ColumnContent],
+        Field(None),
+        Undocumented("One column of a column list."),
+    ] = None
+    link_to_page: Annotated[
+        Optional[LinkToPageContent],
+        Field(None),
+        Undocumented("A link to another page, database or comment."),
+    ] = None
 
     @model_validator(mode="after")
     def _one_kind(self):
@@ -315,13 +440,18 @@ class AppendPosition(PackModel):
     API Reference: https://developers.notion.com/reference/patch-block-children
     """
 
-    type: Literal["start", "end", "after_block"] = Field(
-        ..., description="Where to insert the new blocks."
-    )
-    after_block: Optional[AfterBlockRef] = Field(
-        None,
-        description="The existing block to insert after, when `type` is `after_block`.",
-    )
+    type: Annotated[
+        Literal["start", "end", "after_block"],
+        Field(...),
+        Undocumented("Where to insert the new blocks."),
+    ]
+    after_block: Annotated[
+        Optional[AfterBlockRef],
+        Field(
+            None,
+        ),
+        Undocumented("The existing block to insert after, when `type` is `after_block`."),
+    ] = None
 
     @model_validator(mode="after")
     def _placed(self):

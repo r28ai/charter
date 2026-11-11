@@ -35,7 +35,7 @@ from pydantic import Field
 
 from charter.packs.stripe.types.common import StripeListRequest
 from charter.packs.stripe.types.payments import CreatedFilter
-from charter.types import Path, Query
+from charter.types import Gloss, Path, Query
 from charter.types.model import PackModel
 
 __all__ = [
@@ -112,8 +112,6 @@ BalanceTransactionType = Literal[
     "transfer_refund",
 ]
 
-_CREATED = "Only return records created in this window."
-
 
 class AccountsListRequest(StripeListRequest):
     """Input schema for Stripe `GET /v1/accounts`.
@@ -124,7 +122,16 @@ class AccountsListRequest(StripeListRequest):
     API Reference: https://docs.stripe.com/api/accounts/list
     """
 
-    created: Annotated[Optional[CreatedFilter], Field(None, description=_CREATED), Query()]
+    created: Annotated[
+        Optional[CreatedFilter],
+        Field(
+            None,
+            description=(
+                "Only return connected accounts that were created during the given date interval."
+            ),
+        ),
+        Query(),
+    ]
 
 
 class AccountsRetrieveRequest(PackModel):
@@ -134,9 +141,7 @@ class AccountsRetrieveRequest(PackModel):
     """
 
     account: Annotated[
-        str,
-        Field(..., description="The ID of the connected account, beginning 'acct_'."),
-        Path(),
+        str, Field(..., description="The ID of the connected account, beginning 'acct_'."), Path()
     ]
 
 
@@ -150,18 +155,24 @@ class TransfersListRequest(StripeListRequest):
         Optional[str],
         Field(
             None,
-            description=(
-                "Only return transfers sent to this connected account ID, beginning 'acct_'."
-            ),
+            description=("Only return transfers for the destination specified by this account ID."),
         ),
         Query(),
+        Gloss("Only return transfers sent to this connected account ID, beginning 'acct_'."),
     ]
     transfer_group: Annotated[
         Optional[str],
-        Field(None, description="Only return transfers in this transfer group."),
+        Field(None, description="Only return transfers with the specified transfer group."),
         Query(),
     ]
-    created: Annotated[Optional[CreatedFilter], Field(None, description=_CREATED), Query()]
+    created: Annotated[
+        Optional[CreatedFilter],
+        Field(
+            None,
+            description=("Only return transfers that were created during the given date interval."),
+        ),
+        Query(),
+    ]
 
 
 class TransfersRetrieveRequest(PackModel):
@@ -170,11 +181,7 @@ class TransfersRetrieveRequest(PackModel):
     API Reference: https://docs.stripe.com/api/transfers/retrieve
     """
 
-    transfer: Annotated[
-        str,
-        Field(..., description="The ID of the transfer."),
-        Path(),
-    ]
+    transfer: Annotated[str, Field(..., description="The ID of the transfer."), Path()]
 
 
 class PayoutsListRequest(StripeListRequest):
@@ -188,30 +195,41 @@ class PayoutsListRequest(StripeListRequest):
         Field(
             None,
             description=(
-                "Only return payouts with this status. A payout Stripe has sent to the "
-                "bank but not settled reports 'in_transit' on the object, which this "
-                "filter does not document."
+                "Only return payouts that have the given status: `pending`, `paid`, "
+                "`failed`, or `canceled`."
             ),
         ),
         Query(),
+        Gloss(
+            "A payout Stripe has sent to the bank but not settled reports "
+            "'in_transit' on the object, which this filter does not document."
+        ),
     ]
     destination: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "Only return payouts sent to this external account: a bank account or "
-                "card, not a connected account."
+                "The ID of an external account - only return payouts sent to this external account."
             ),
         ),
         Query(),
     ]
-    created: Annotated[Optional[CreatedFilter], Field(None, description=_CREATED), Query()]
+    created: Annotated[
+        Optional[CreatedFilter],
+        Field(
+            None,
+            description="Only return payouts that were created during the given date interval.",
+        ),
+        Query(),
+    ]
     arrival_date: Annotated[
         Optional[CreatedFilter],
         Field(
             None,
-            description="Only return payouts expected to arrive in this window.",
+            description=(
+                "Only return payouts that are expected to arrive during the given date interval."
+            ),
         ),
         Query(),
     ]
@@ -238,10 +256,24 @@ class ApplicationFeesListRequest(StripeListRequest):
 
     charge: Annotated[
         Optional[str],
-        Field(None, description="Only return application fees for this charge ID."),
+        Field(
+            None,
+            description=(
+                "Only return application fees for the charge specified by this charge ID."
+            ),
+        ),
         Query(),
     ]
-    created: Annotated[Optional[CreatedFilter], Field(None, description=_CREATED), Query()]
+    created: Annotated[
+        Optional[CreatedFilter],
+        Field(
+            None,
+            description=(
+                "Only return applications fees that were created during the given date interval."
+            ),
+        ),
+        Query(),
+    ]
 
 
 class BalanceTransactionsListRequest(StripeListRequest):
@@ -255,7 +287,10 @@ class BalanceTransactionsListRequest(StripeListRequest):
 
     type: Annotated[
         Optional[BalanceTransactionType],
-        Field(None, description="Only return transactions of this type."),
+        Field(
+            None,
+            description="Only returns transactions of the given type.",
+        ),
         Query(),
     ]
     payout: Annotated[
@@ -263,19 +298,36 @@ class BalanceTransactionsListRequest(StripeListRequest):
         Field(
             None,
             description=(
-                "Only return transactions paid out in this payout. Automatic payouts only."
+                "For automatic Stripe payouts only, only returns transactions that were"
+                " paid out on the specified payout ID."
             ),
         ),
         Query(),
     ]
     source: Annotated[
         Optional[str],
-        Field(None, description="Only return transactions for this object ID."),
+        Field(None, description="Only returns transactions associated with the given object."),
         Query(),
     ]
     currency: Annotated[
         Optional[str],
-        Field(None, description="Three-letter lowercase ISO currency code."),
+        Field(
+            None,
+            description=(
+                "Only return transactions in a certain currency. Three-letter [ISO "
+                "currency code](https://www.iso.org/iso-4217-currency-codes.html), in "
+                "lowercase."
+            ),
+        ),
         Query(),
     ]
-    created: Annotated[Optional[CreatedFilter], Field(None, description=_CREATED), Query()]
+    created: Annotated[
+        Optional[CreatedFilter],
+        Field(
+            None,
+            description=(
+                "Only return transactions that were created during the given date interval."
+            ),
+        ),
+        Query(),
+    ]

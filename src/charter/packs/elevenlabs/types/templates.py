@@ -13,7 +13,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Gloss, Path, Query
+from charter.types import Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -60,7 +60,7 @@ class TemplatesListRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `10` when omitted."),
+        ServerDefault(10),
     ]
     versions_per_template: Annotated[
         Optional[int],
@@ -74,7 +74,7 @@ class TemplatesListRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `3` when omitted."),
+        ServerDefault(3),
     ]
     search: Annotated[
         Optional[str],
@@ -121,5 +121,5 @@ class TemplatesGetRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `10` when omitted."),
+        ServerDefault(10),
     ]

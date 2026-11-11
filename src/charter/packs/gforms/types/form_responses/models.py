@@ -79,7 +79,7 @@ class TextAnswers(PackModel):
             default=None,
             description=(
                 "Output only. Answers to a question. For multiple-value "
-                "`ChoiceQuestion`s, each answer is a separate value."
+                "ChoiceQuestions, each answer is a separate value."
             ),
         ),
     ] = None

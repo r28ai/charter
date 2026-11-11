@@ -65,7 +65,6 @@ PendingInvoiceItemsBehavior = Literal["exclude", "include"]
 # Shared with invoice items, which bill under the same tax rules.
 _InvoiceTaxBehavior = Literal["exclusive", "inclusive", "unspecified"]
 
-_MEMO = "An arbitrary string attached to the invoice. Shown as the memo in the Dashboard."
 _SEND_INVOICE_ONLY = "Valid only when `collection_method` is 'send_invoice'."
 
 
@@ -87,27 +86,51 @@ class InvoicesListRequest(StripeListRequest):
 
     customer: Annotated[
         Optional[str],
-        Field(None, description="Only return invoices for this customer ID."),
+        Field(
+            None, description="Only return invoices for the customer specified by this customer ID."
+        ),
         Query(),
     ]
     subscription: Annotated[
         Optional[str],
-        Field(None, description="Only return invoices for this subscription ID."),
+        Field(
+            None,
+            description=(
+                "Only return invoices for the subscription specified by this subscription ID."
+            ),
+        ),
         Query(),
     ]
     status: Annotated[
         Optional[InvoiceStatus],
-        Field(None, description="Only return invoices with this status."),
+        Field(
+            None,
+            description=(
+                "The status of the invoice, one of `draft`, `open`, `paid`, "
+                "`uncollectible`, or `void`. [Learn "
+                "more](https://docs.stripe.com/billing/invoices/workflow#workflow-"
+                "overview)"
+            ),
+        ),
         Query(),
     ]
     collection_method: Annotated[
         Optional[CollectionMethod],
-        Field(None, description="Only return invoices collected this way."),
+        Field(
+            None,
+            description=(
+                "The collection method of the invoice to retrieve. Either "
+                "`charge_automatically` or `send_invoice`."
+            ),
+        ),
         Query(),
     ]
     created: Annotated[
         Optional[CreatedFilter],
-        Field(None, description="Only return invoices created in this window."),
+        Field(
+            None,
+            description="Only return invoices that were created during the given date interval.",
+        ),
         Query(),
     ]
 
@@ -124,7 +147,16 @@ class InvoicesRetrieveRequest(_InvoiceId):
 class _InvoiceWriteCommon(PackModel):
     """Fields create and update spell identically."""
 
-    description: Annotated[Optional[str], Field(None, description=_MEMO), Body()]
+    description: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "An arbitrary string attached to the invoice. Shown as the memo in the Dashboard."
+            ),
+        ),
+        Body(),
+    ]
     metadata: Annotated[
         Optional[Dict[str, str]],
         Field(None, description="Set of key-value pairs attached to the invoice."),
@@ -154,7 +186,11 @@ class _InvoiceWriteCommon(PackModel):
     ]
     days_until_due: Annotated[
         Optional[int],
-        Field(None, ge=0, description=f"Days until the invoice is due. {_SEND_INVOICE_ONLY}"),
+        Field(
+            None,
+            ge=0,
+            description=f"Days until the invoice is due. {_SEND_INVOICE_ONLY}",
+        ),
         Body(),
     ]
     due_date: Annotated[
@@ -175,19 +211,16 @@ class _InvoiceWriteCommon(PackModel):
         Body(),
     ]
     footer: Annotated[
-        Optional[str],
-        Field(None, description="Footer text displayed on the invoice."),
-        Body(),
+        Optional[str], Field(None, description="Footer text displayed on the invoice."), Body()
     ]
     statement_descriptor: Annotated[
         Optional[str],
         Field(
             None,
-            description=(
-                "What the customer sees on their card statement. Must contain at least one letter."
-            ),
+            description="Must contain at least one letter.",
         ),
         Body(),
+        Gloss("What the customer sees on their card statement."),
     ]
     on_behalf_of: Annotated[
         Optional[str],
@@ -247,18 +280,20 @@ class InvoicesCreateRequest(_InvoiceWriteCommon):
         Field(
             None,
             description=(
-                "Three-letter lowercase ISO currency code. Absent, the customer's currency."
+                "The currency to create this invoice in. Defaults to that of `customer`"
+                " if not specified."
             ),
         ),
         Body(),
+        Gloss("Three-letter lowercase ISO currency code."),
     ]
     subscription: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "Bill this subscription. The invoice then includes only that "
-                "subscription's pending items, and its billing cycle is untouched."
+                "The ID of the subscription to invoice, if any. If set, the created "
+                "invoice will only include pending invoice items for that subscription."
             ),
         ),
         Body(),
@@ -268,19 +303,24 @@ class InvoicesCreateRequest(_InvoiceWriteCommon):
         Field(
             None,
             description=(
-                "Whether to pull the customer's pending invoice items onto this "
-                "invoice. Absent, Stripe excludes them and the draft is empty."
+                "How to handle pending invoice items on invoice creation. Defaults to "
+                "`exclude` if the parameter is omitted."
             ),
         ),
         Body(),
+        Gloss(
+            "Whether to pull the customer's pending invoice items onto this "
+            "invoice. Absent, Stripe excludes them and the draft is empty."
+        ),
     ]
     discounts: Annotated[
         Optional[List[SubscriptionDiscount]],
         Field(
             None,
             description=(
-                "Coupons and promotion codes to apply. Absent, the invoice inherits "
-                "the customer's discount."
+                "The coupons and promotion codes to redeem into discounts for the "
+                "invoice. If not specified, inherits the discount from the invoice's "
+                "customer. Pass an empty string to avoid inheriting any discounts."
             ),
         ),
         Body(),
@@ -305,11 +345,15 @@ class InvoicesUpdateRequest(_InvoiceWriteCommon, _InvoiceId):
         Field(
             None,
             description=(
-                "Coupons and promotion codes. A populated array replaces the "
-                "invoice's existing discounts. Absent, they are left alone."
+                "The discounts that will apply to the invoice. Pass an empty string to "
+                "remove previously-defined discounts. Coupons and promotion codes."
             ),
         ),
         Body(),
+        Gloss(
+            "A populated array replaces the invoice's existing discounts. Absent, "
+            "they are left alone."
+        ),
     ]
 
 
@@ -327,11 +371,16 @@ class InvoicesFinalizeRequest(_InvoiceId):
         Field(
             None,
             description=(
-                "Whether Stripe collects the invoice automatically after finalising. "
-                "False leaves it open until you act on it."
+                "Controls whether Stripe performs [automatic "
+                "collection](https://docs.stripe.com/invoicing/integration/automatic-"
+                "advancement-collection) of the invoice."
             ),
         ),
         Body(),
+        Gloss(
+            "Whether Stripe collects the invoice automatically after finalising. "
+            "False leaves it open until you act on it."
+        ),
     ]
 
 

@@ -22,14 +22,14 @@ result = asyncio.run(tavily.extract.ainvoke({"urls": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `urls` <span className="required" title="required">*</span> | `string` \| `string`[] | Single URL or list of URLs to extract (max 20). |
-| `query` | `string` | User intent for reranking chunks. When provided, chunks are reranked and joined in `raw_content`. |
-| `chunksPerSource` | `integer` | Maximum chunks per source in `raw_content`. The server applies 3 when this is absent. Available only when `query` is provided. <span className="field-constraints">≥ 1; ≤ 5</span> |
-| `extractDepth` | [ExtractDepth](/packs/tavily/search/objects#extractdepth) | Extraction depth. The server applies `basic` when this is absent. `basic` costs 1 credit per 5 successful extractions; `advanced` costs 2 per 5. |
-| `includeImages` | `boolean` | Include image URL list per result. |
-| `includeFavicon` | `boolean` | Include favicon URL per result. |
-| `format` | [ContentFormat](/packs/tavily/search/objects#contentformat) | Output format for extracted content. The server applies `markdown` when this is absent. |
-| `timeout` | `number` | Maximum wait in seconds. The server applies 10 for `basic` and 30 for `advanced` when this is absent. <span className="field-constraints">≥ 1.0; ≤ 60.0</span> |
-| `includeUsage` | `boolean` | Include credit usage in the response. |
+| `urls` <span className="required" title="required">*</span> | `string` \| `string`[] | The URL to extract content from. A list of 1–20 URLs to extract in one request. |
+| `query` | `string` | User intent for reranking extracted content chunks. When provided, chunks are reranked based on relevance to this query. |
+| `chunksPerSource` | `integer` | Chunks are short content snippets (about 800 characters each) pulled directly from the source. Defaults to `3` when omitted. <span className="field-constraints">≥ 1; ≤ 5</span> |
+| `extractDepth` | [ExtractDepth](/packs/tavily/search/objects#extractdepth) | The depth of the extraction process. Defaults to `basic` when omitted. |
+| `includeImages` | `boolean` | Include a list of images extracted from the URLs in the response. Default is false. |
+| `includeFavicon` | `boolean` | Whether to include the favicon URL for each result. |
+| `format` | [ContentFormat](/packs/tavily/search/objects#contentformat) | The format of the extracted web page content. `markdown` returns content in markdown format. `text` returns plain text and may increase latency. Output format for extracted content. Defaults to `markdown` when omitted. |
+| `timeout` | `number` | Maximum time in seconds to wait for the URL extraction before timing out. Must be between 1.0 and 60.0 seconds. <span className="field-constraints">≥ 1.0; ≤ 60.0</span> |
+| `includeUsage` | `boolean` | Whether to include credit usage information in the response. `NOTE:`The value may be 0 if the total successful URL extractions has not yet reached 5 calls. |
 
 </div>

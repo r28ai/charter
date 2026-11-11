@@ -44,7 +44,7 @@ result = asyncio.run(github.actions_list_runs_for_workflow.ainvoke({"owner": ...
 | `branch` | `string` | Returns workflow runs associated with a branch. Use the name of the branch of the `push`. |
 | `event` | `string` | Returns workflow run triggered by the event you specify. For example, `push`, `pull_request` or `issue`. |
 | `status` | [WorkflowRunStatusFilter](/packs/github/actions/objects#workflowrunstatusfilter) | Returns workflow runs with the check run `status` or `conclusion` that you specify. For example, a conclusion can be `success` or a status can be `in_progress`. Only GitHub Actions can set a status of `waiting`, `pending`, or `requested`. |
-| `created` | `string` | Returns workflow runs created within the given date-time range, in GitHub's search syntax: '&gt;=2026-01-01' or '2026-01-01..2026-02-01'. |
+| `created` | `string` | Returns workflow runs created within the given date-time range. |
 | `excludePullRequests` | `boolean` | If `true` pull requests are omitted from the response (empty array). |
 | `checkSuiteId` | `integer` | Returns workflow runs with the `check_suite_id` that you specify. |
 | `headSha` | `string` | Only returns workflow runs that are associated with the specified `head_sha`. |

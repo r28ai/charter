@@ -18,7 +18,7 @@ from charter.packs.elevenlabs.types.common import (
     OutboundCallRecipient,
     TelephonyCallConfigInput,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -44,70 +44,75 @@ class BatchCallsCreateRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss('A descriptive name for the batch, such as "Delivery notice".'),
+        Undocumented('A descriptive name for the batch, such as "Delivery notice".'),
     ]
     agent_id: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss("The id of an agent. This is returned on agent creation."),
+        Undocumented("The id of an agent. This is returned on agent creation."),
     ]
     recipients: Annotated[
         List[OutboundCallRecipient],
         Field(...),
         Body(),
-        Gloss(
-            "Who to call, each with a phone number (or WhatsApp user ID) and optional dynamic variables to personalise the call."
+        Undocumented(
+            "Who to call, each with a phone number (or WhatsApp user ID) and "
+            "optional dynamic variables to personalise the call."
         ),
     ]
     scheduled_time_unix: Annotated[
         Optional[int],
         Field(None),
         Body(),
-        Gloss(
-            "When to start, as a Unix timestamp. Omitted, the batch starts as soon as it is submitted."
+        Undocumented(
+            "When to start, as a Unix timestamp. Omitted, the batch starts as soon "
+            "as it is submitted."
         ),
     ]
     agent_phone_number_id: Annotated[
         Optional[str],
         Field(None),
         Body(),
-        Gloss("The phone number to call from, by the ID `phone_numbers_list` returns."),
+        Undocumented("The phone number to call from, by the ID `phone_numbers_list` returns."),
     ]
     whatsapp_params: Annotated[
         Optional[BatchCallWhatsAppParams],
         Field(None),
         Body(),
-        Gloss(
-            "The WhatsApp number to call from and the call permission request template, for a batch of WhatsApp calls."
+        Undocumented(
+            "The WhatsApp number to call from and the call permission request "
+            "template, for a batch of WhatsApp calls."
         ),
     ]
     timezone: Annotated[
         Optional[str],
         Field(None),
         Body(),
-        Gloss("The timezone the schedule is in."),
+        Undocumented("The timezone the schedule is in."),
     ]
     branch_id: Annotated[
         Optional[str],
         Field(None),
         Body(),
-        Gloss("The agent branch to run the calls on."),
+        Undocumented("The agent branch to run the calls on."),
     ]
     environment: Annotated[
         Optional[str],
         Field(None),
         Body(),
-        Gloss(
-            "The environment to use for resolving environment variables (e.g. 'production', 'staging'). Defaults to 'production'."
+        Undocumented(
+            "The environment to use for resolving environment variables (e.g. "
+            "'production', 'staging'). Defaults to 'production'."
         ),
     ]
     telephony_call_config: Annotated[
         Optional[TelephonyCallConfigInput],
         Field(None),
         Body(),
-        Gloss(
-            "How the call is placed: how long it rings, call recording, answering machine detection."
+        Undocumented(
+            "How the call is placed: how long it rings, call recording, answering "
+            "machine detection."
         ),
     ]
     target_concurrency_limit: Annotated[
@@ -137,13 +142,13 @@ class BatchCallsListRequest(PackModel):
         Optional[int],
         Field(None),
         Query(),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     last_doc: Annotated[
         Optional[str],
         Field(None),
         Query(),
-        Gloss("The `next_doc` from the previous page, to fetch the page after it."),
+        Undocumented("The `next_doc` from the previous page, to fetch the page after it."),
     ]
     agent_id: Annotated[
         Optional[str],
@@ -164,7 +169,9 @@ class BatchCallsGetRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The batch call's ID, as `batch_calls_list` or `batch_calls_create` returns it."),
+        Undocumented(
+            "The batch call's ID, as `batch_calls_list` or `batch_calls_create` returns it."
+        ),
     ]
 
 
@@ -181,7 +188,9 @@ class BatchCallsDeleteRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The batch call's ID, as `batch_calls_list` or `batch_calls_create` returns it."),
+        Undocumented(
+            "The batch call's ID, as `batch_calls_list` or `batch_calls_create` returns it."
+        ),
     ]
 
 
@@ -197,7 +206,9 @@ class BatchCallsExportRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The batch call's ID, as `batch_calls_list` or `batch_calls_create` returns it."),
+        Undocumented(
+            "The batch call's ID, as `batch_calls_list` or `batch_calls_create` returns it."
+        ),
     ]
     limit: Annotated[
         Optional[int],
@@ -225,7 +236,9 @@ class BatchCallsCancelRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The batch call's ID, as `batch_calls_list` or `batch_calls_create` returns it."),
+        Undocumented(
+            "The batch call's ID, as `batch_calls_list` or `batch_calls_create` returns it."
+        ),
     ]
 
 
@@ -241,5 +254,7 @@ class BatchCallsRetryRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The batch call's ID, as `batch_calls_list` or `batch_calls_create` returns it."),
+        Undocumented(
+            "The batch call's ID, as `batch_calls_list` or `batch_calls_create` returns it."
+        ),
     ]

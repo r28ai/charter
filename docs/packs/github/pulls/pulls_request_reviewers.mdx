@@ -38,7 +38,7 @@ result = asyncio.run(github.pulls_request_reviewers.ainvoke({"owner": ..., "repo
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `reviewers` | `string`[] | Usernames to request a review from. |
-| `teamReviewers` | `string`[] | Team slugs to request a review from. A slug, not a team name. |
+| `reviewers` | `string`[] | An array of user `login`s that will be requested. |
+| `teamReviewers` | `string`[] | An array of team `slug`s that will be requested. |
 
 </div>

@@ -14,7 +14,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field, model_validator
 
 from charter.packs.github.types.common import GitHubListRequest, RepoRequest, SortDirection
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -69,11 +69,10 @@ class PullsListRequest(RepoRequest, GitHubListRequest):
         Optional[PullState],
         Field(
             "open",
-            description=(
-                "Either `open`, `closed`, or `all` to filter by state. Defaults to `open`."
-            ),
+            description="Either `open`, `closed`, or `all` to filter by state.",
         ),
         Query(),
+        ServerDefault("open"),
     ]
     head: Annotated[
         Optional[str],
@@ -93,8 +92,14 @@ class PullsListRequest(RepoRequest, GitHubListRequest):
     ]
     sort: Annotated[
         Optional[PullSort],
-        Field("created", description="What to sort results by. Defaults to `created`."),
+        Field(
+            "created",
+            description=(
+                "What to sort results by. `popularity` will sort by the number of comments."
+            ),
+        ),
         Query(),
+        ServerDefault("created"),
     ]
     direction: Annotated[
         Optional[SortDirection],
@@ -102,7 +107,7 @@ class PullsListRequest(RepoRequest, GitHubListRequest):
             None,
             description=(
                 "The direction of the sort. Default: `desc` when sort is `created` or "
-                "not specified, otherwise `asc`."
+                "sort is not specified, otherwise `asc`."
             ),
         ),
         Query(),
@@ -158,21 +163,22 @@ class PullCreateBody(PackModel):
 
     title: Optional[str] = Field(
         None,
-        description="The title of the new pull request. Required unless `issue` is given.",
+        description=("The title of the new pull request. Required unless `issue` is specified."),
     )
     head: str = Field(
         ...,
         description=(
-            "The name of the branch where your changes are implemented. For "
-            "cross-repository pull requests, prefix with a username, e.g. "
-            "`username:branch`."
+            "The name of the branch where your changes are implemented. For cross-"
+            "repository pull requests in the same network, namespace `head` with a "
+            "user like this: `username:branch`."
         ),
     )
     head_repo: Optional[str] = Field(
         None,
         description=(
             "The name of the repository where the changes in the pull request were "
-            "made. Used for cross-repository pull requests from forks."
+            "made. This field is required for cross-repository pull requests if "
+            "both repositories are owned by the same organization."
         ),
     )
     base: str = Field(
@@ -191,13 +197,18 @@ class PullCreateBody(PackModel):
         None,
         description="Indicates whether the pull request is a draft.",
     )
-    issue: Optional[int] = Field(
-        None,
-        description=(
-            "An issue number to convert into a pull request. Required unless `title` "
-            "is given. The issue's title, body and comments carry over."
+    issue: Annotated[
+        Optional[int],
+        Field(
+            None,
+            description=(
+                "An issue in the repository to convert to a pull request. The issue "
+                "title, body, and comments will become the title, body, and comments on"
+                " the new pull request. Required unless `title` is specified."
+            ),
         ),
-    )
+        Gloss("The issue's title, body and comments carry over."),
+    ] = None
 
     @model_validator(mode="after")
     def _title_or_issue(self) -> PullCreateBody:
@@ -215,11 +226,7 @@ class PullsCreateRequest(RepoRequest):
     API Reference: https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request
     """
 
-    body: Annotated[
-        PullCreateBody,
-        Field(..., description="The pull request to open."),
-        Body(),
-    ]
+    body: Annotated[PullCreateBody, Field(..., description="The pull request to open."), Body()]
 
 
 class PullsListFilesRequest(RepoRequest, GitHubListRequest):
@@ -260,11 +267,15 @@ class PullsUpdateRequest(_PullNumber):
     API Reference: https://docs.github.com/en/rest/pulls/pulls#update-a-pull-request
     """
 
-    title: Annotated[Optional[str], Field(None, description="The new title."), Body()]
-    body: Annotated[Optional[str], Field(None, description="The new description."), Body()]
+    title: Annotated[
+        Optional[str], Field(None, description="The title of the pull request."), Body()
+    ]
+    body: Annotated[
+        Optional[str], Field(None, description="The contents of the pull request."), Body()
+    ]
     state: Annotated[
         Optional[PullUpdateState],
-        Field(None, description="Whether the pull request is open or closed."),
+        Field(None, description="State of this Pull Request. Either `open` or `closed`."),
         Body(),
     ]
     base: Annotated[
@@ -272,15 +283,22 @@ class PullsUpdateRequest(_PullNumber):
         Field(
             None,
             description=(
-                "The branch to merge into. It must already exist on this repository; "
-                "a pull request cannot be repointed at another repository."
+                "The name of the branch you want your changes pulled into. This should "
+                "be an existing branch on the current repository."
             ),
         ),
         Body(),
     ]
     maintainer_can_modify: Annotated[
         Optional[bool],
-        Field(None, description="Whether maintainers can commit to the head branch."),
+        Field(
+            None,
+            description=(
+                "Indicates whether [maintainers can "
+                "modify](https://docs.github.com/articles/allowing-changes-to-a-pull-"
+                "request-branch-created-from-a-fork/) the pull request."
+            ),
+        ),
         Body(),
     ]
 
@@ -298,29 +316,33 @@ class PullsMergeRequest(_PullNumber):
         Optional[MergeMethod],
         Field(
             None,
-            description=(
-                "How to merge. Absent, GitHub creates a merge commit. 'squash' "
-                "collapses the branch into one commit, 'rebase' replays it."
-            ),
+            description="The merge method to use.",
         ),
         Body(),
+        Gloss(
+            "Absent, GitHub creates a merge commit. 'squash' collapses the branch "
+            "into one commit, 'rebase' replays it."
+        ),
     ]
     commit_title: Annotated[
         Optional[str], Field(None, description="Title for the merge commit."), Body()
     ]
     commit_message: Annotated[
-        Optional[str], Field(None, description="Extra detail for the merge commit."), Body()
+        Optional[str],
+        Field(None, description="Extra detail to append to automatic commit message."),
+        Body(),
     ]
     sha: Annotated[
         Optional[str],
         Field(
             None,
-            description=(
-                "The head SHA this merge expects. If the branch has moved since, the "
-                "merge is refused rather than merging work you have not seen."
-            ),
+            description="SHA that pull request head must match to allow merge.",
         ),
         Body(),
+        Gloss(
+            "If the branch has moved since, the merge is refused rather than "
+            "merging work you have not seen."
+        ),
     ]
 
 
@@ -330,14 +352,13 @@ class ReviewComment(PackModel):
     `position` is not offered: GitHub deprecated it in 2022 in favour of `line`.
     """
 
-    path: str = Field(..., description="The file the comment is on, relative to the repo root.")
+    path: str = Field(
+        ..., description="The relative path to the file that necessitates a review comment."
+    )
     body: str = Field(..., description="The comment text.")
     line: Optional[int] = Field(
         None,
-        description=(
-            "The line in the diff the comment applies to. For a multi-line comment, "
-            "the last line of the range."
-        ),
+        description="For a multi-line comment, the last line of the range.",
     )
     side: Optional[ReviewSide] = Field(
         None, description="Which side of the diff: 'LEFT' is the old file, 'RIGHT' the new."
@@ -360,7 +381,13 @@ class PullsCreateReviewRequest(_PullNumber):
 
     event: Annotated[
         ReviewEvent,
-        Field(..., description="Whether to approve, request changes, or just comment."),
+        Field(
+            ...,
+            description=(
+                "The review action you want to perform. The review actions include: "
+                "`APPROVE`, `REQUEST_CHANGES`, or `COMMENT`."
+            ),
+        ),
         Body(),
     ]
     body: Annotated[
@@ -368,20 +395,34 @@ class PullsCreateReviewRequest(_PullNumber):
         Field(
             None,
             description=(
-                "The review text. Required when requesting changes or commenting, "
-                "optional when approving."
+                "**Required** when using `REQUEST_CHANGES` or `COMMENT` for the `event`"
+                " parameter. The body text of the pull request review."
             ),
         ),
         Body(),
     ]
     commit_id: Annotated[
         Optional[str],
-        Field(None, description="The commit to review. Absent, the most recent one."),
+        Field(
+            None,
+            description=(
+                "The SHA of the commit that needs a review. Not using the latest commit"
+                " SHA may render your review comment outdated if a subsequent commit "
+                "modifies the line you specify as the `position`."
+            ),
+        ),
         Body(),
+        Gloss("Absent, the most recent one."),
     ]
     comments: Annotated[
         Optional[List[ReviewComment]],
-        Field(None, description="Inline comments to leave on specific lines."),
+        Field(
+            None,
+            description=(
+                "Use the following table to specify the location, destination, and "
+                "contents of the draft review comment."
+            ),
+        ),
         Body(),
     ]
 
@@ -414,14 +455,14 @@ class PullsRequestReviewersRequest(_PullNumber):
 
     reviewers: Annotated[
         Optional[List[str]],
-        Field(None, description="Usernames to request a review from."),
+        Field(None, description="An array of user `login`s that will be requested."),
         Body(),
     ]
     team_reviewers: Annotated[
         Optional[List[str]],
         Field(
             None,
-            description="Team slugs to request a review from. A slug, not a team name.",
+            description="An array of team `slug`s that will be requested.",
         ),
         Body(),
     ]
@@ -491,12 +532,16 @@ class PullsCreateReviewCommentRequest(_PullNumber):
         Field(
             ...,
             description=(
-                "The SHA of the commit needing a comment. Use the pull request's "
-                "current head SHA — an older one may leave the comment attached to a "
-                "line a later commit has already changed."
+                "The SHA of the commit needing a comment. Not using the latest commit "
+                "SHA may render your comment outdated if a subsequent commit modifies "
+                "the line you specify as the `position`."
             ),
         ),
         Body(),
+        Gloss(
+            "Use the pull request's current head SHA — an older one may leave the "
+            "comment attached to a line a later commit has already changed."
+        ),
     ]
     path: Annotated[
         str,
@@ -557,24 +602,30 @@ class PullsCreateReviewCommentRequest(_PullNumber):
         Optional[SubjectType],
         Field(
             None,
-            description=(
-                "The level at which the comment is targeted. `file` comments on the "
-                "whole file and needs no `line`; absent, GitHub targets a line."
-            ),
+            description="The level at which the comment is targeted.",
         ),
         Body(),
+        Gloss(
+            "`file` comments on the whole file and needs no `line`; absent, GitHub targets a line."
+        ),
     ]
     in_reply_to: Annotated[
         Optional[int],
         Field(
             None,
             description=(
-                "The ID of an existing top-level review comment to reply to, from "
-                "`pulls_list_review_comments`. When set, no other field here may be "
-                "given: GitHub ignores them all except `body`."
+                "The ID of the review comment to reply to. To find the ID of a review "
+                'comment with ["List review comments on a pull '
+                'request"](https://docs.github.com/en/rest/pulls/comments#list-review-'
+                "comments-on-a-pull-request)."
             ),
         ),
         Body(),
+        Gloss(
+            "The ID of an existing top-level review comment to reply to, from "
+            "`pulls_list_review_comments`. When set, no other field here may be "
+            "given: GitHub ignores them all except `body`."
+        ),
     ]
 
     @model_validator(mode="after")
@@ -630,9 +681,10 @@ class PullsListReviewCommentsRequest(_PullNumber, GitHubListRequest):
         Optional[ReviewCommentSort],
         Field(
             None,
-            description="The property to sort the results by. GitHub uses `created` when this is absent.",
+            description="The property to sort the results by.",
         ),
         Query(),
+        ServerDefault("created"),
     ]
     direction: Annotated[
         Optional[SortDirection],
@@ -644,8 +696,9 @@ class PullsListReviewCommentsRequest(_PullNumber, GitHubListRequest):
         Field(
             None,
             description=(
-                "Only show results that were last updated after the given time, in ISO "
-                "8601 format: `YYYY-MM-DDTHH:MM:SSZ`."
+                "Only show results that were last updated after the given time. This is"
+                " a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) "
+                "format: `YYYY-MM-DDTHH:MM:SSZ`."
             ),
         ),
         Query(),
@@ -673,8 +726,9 @@ class PullsListReviewCommentsForRepoRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "Only show results that were last updated after the given time, in ISO "
-                "8601 format: `YYYY-MM-DDTHH:MM:SSZ`."
+                "Only show results that were last updated after the given time. This is"
+                " a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) "
+                "format: `YYYY-MM-DDTHH:MM:SSZ`."
             ),
         ),
         Query(),
@@ -683,9 +737,7 @@ class PullsListReviewCommentsForRepoRequest(RepoRequest, GitHubListRequest):
 
 class _CommentId(RepoRequest):
     comment_id: Annotated[
-        int,
-        Field(..., description="The unique identifier of the review comment."),
-        Path(),
+        int, Field(..., description="The unique identifier of the review comment."), Path()
     ]
 
 
@@ -702,12 +754,13 @@ class PullsReplyToReviewCommentRequest(_PullNumber):
         int,
         Field(
             ...,
-            description=(
-                "The unique identifier of the top-level review comment being replied "
-                "to. A reply's own id is not accepted here."
-            ),
+            description="The unique identifier of the comment.",
         ),
         Path(),
+        Gloss(
+            "The unique identifier of the top-level review comment being replied "
+            "to. A reply's own id is not accepted here."
+        ),
     ]
     body: Annotated[str, Field(..., description="The text of the review comment."), Body()]
 
@@ -766,8 +819,8 @@ class PullsSubmitReviewRequest(_ReviewId):
         Field(
             ...,
             description=(
-                "The review action to perform. GitHub: leaving this blank returns 422 "
-                "and leaves the review PENDING."
+                "The review action you want to perform. The review actions include: "
+                "`APPROVE`, `REQUEST_CHANGES`, or `COMMENT`."
             ),
         ),
         Body(),
@@ -861,12 +914,15 @@ class PullsUpdateBranchRequest(_PullNumber):
         Field(
             None,
             description=(
-                "The expected SHA of the pull request's HEAD ref — its most recent "
-                "commit. If it does not match, GitHub answers 422 rather than updating "
-                "a branch that has moved since you looked."
+                "The expected SHA of the pull request's HEAD ref. This is the most "
+                "recent commit on the pull request's branch."
             ),
         ),
         Body(),
+        Gloss(
+            "If it does not match, GitHub answers 422 rather than updating a branch"
+            " that has moved since you looked."
+        ),
     ]
 
 
@@ -910,12 +966,12 @@ class PullsRemoveRequestedReviewersRequest(_PullNumber):
         List[str],
         Field(
             ...,
-            description=(
-                "An array of user `login`s that will be removed. Required by GitHub "
-                "even when removing teams only — pass an empty list for that case."
-            ),
+            description="An array of user `login`s that will be removed.",
         ),
         Body(),
+        Gloss(
+            "Required by GitHub even when removing teams only — pass an empty list for that case."
+        ),
     ]
     team_reviewers: Annotated[
         Optional[List[str]],

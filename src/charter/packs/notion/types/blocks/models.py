@@ -50,7 +50,7 @@ from charter.packs.notion.types.common import (
     RichText,
     exactly_one_of,
 )
-from charter.types import Mode
+from charter.types import Gloss, Mode, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -351,15 +351,19 @@ class ColumnContent(PackModel):
     API Reference: https://developers.notion.com/reference/block#column-list-and-column
     """
 
-    width_ratio: Optional[float] = Field(
-        None,
-        ge=0,
-        le=1,
-        description=(
-            "This column's share of the row's width, between 0 and 1. The ratios "
-            "across one column list should sum to 1; absent, the columns are equal."
+    width_ratio: Annotated[
+        Optional[float],
+        Field(
+            None,
+            ge=0,
+            le=1,
+            description=(
+                "Ratio between 0 and 1 of the width of this column relative to all "
+                "columns in the list. If not provided, uses an equal width."
+            ),
         ),
-    )
+        Gloss("The ratios across one column list should sum to 1; absent, the columns are equal."),
+    ] = None
 
 
 class ColumnListContent(PackModel):
@@ -408,10 +412,13 @@ class MediaContent(PackModel):
     API Reference: https://developers.notion.com/reference/block#image
     """
 
-    type: Optional[Literal["external", "file_upload"]] = Field(
-        None,
-        description="Where the file comes from. A read can also say `file`, Notion's own copy.",
-    )
+    type: Annotated[
+        Optional[Literal["external", "file_upload"]],
+        Field(
+            None,
+        ),
+        Undocumented("Where the file comes from. A read can also say `file`, Notion's own copy."),
+    ] = None
     external: Optional[ExternalFileData] = Field(
         None, description="A file hosted elsewhere, referenced by URL."
     )
@@ -487,9 +494,11 @@ class EmbedContent(PackModel):
     API Reference: https://developers.notion.com/reference/block#embed
     """
 
-    type: Optional[Literal["file_upload"]] = Field(
-        None, description="`file_upload` when the embed is an uploaded file."
-    )
+    type: Annotated[
+        Optional[Literal["file_upload"]],
+        Field(None),
+        Undocumented("`file_upload` when the embed is an uploaded file."),
+    ] = None
     url: Optional[str] = Field(None, description="The link to the embedded content.")
     file_upload: Optional[FileUploadRef] = Field(
         None,
@@ -735,43 +744,46 @@ class LeafBlock(_BlockCommon):
     API Reference: https://developers.notion.com/reference/patch-block-children
     """
 
-    type: Optional[
-        Literal[
-            "embed",
-            "bookmark",
-            "image",
-            "video",
-            "pdf",
-            "file",
-            "audio",
-            "code",
-            "equation",
-            "divider",
-            "breadcrumb",
-            "tab",
-            "table_of_contents",
-            "link_to_page",
-            "table_row",
-            "heading_1",
-            "heading_2",
-            "heading_3",
-            "heading_4",
-            "paragraph",
-            "bulleted_list_item",
-            "numbered_list_item",
-            "quote",
-            "to_do",
-            "toggle",
-            "template",
-            "callout",
-            "synced_block",
-        ]
-    ] = Field(
-        None,
-        description=(
+    type: Annotated[
+        Optional[
+            Literal[
+                "embed",
+                "bookmark",
+                "image",
+                "video",
+                "pdf",
+                "file",
+                "audio",
+                "code",
+                "equation",
+                "divider",
+                "breadcrumb",
+                "tab",
+                "table_of_contents",
+                "link_to_page",
+                "table_row",
+                "heading_1",
+                "heading_2",
+                "heading_3",
+                "heading_4",
+                "paragraph",
+                "bulleted_list_item",
+                "numbered_list_item",
+                "quote",
+                "to_do",
+                "toggle",
+                "template",
+                "callout",
+                "synced_block",
+            ]
+        ],
+        Field(
+            None,
+        ),
+        Undocumented(
             "Which kind of block this is. Notion infers it from whichever content field is set."
         ),
-    )
+    ] = None
 
     paragraph: Optional[ParagraphContent] = Field(None, description="A paragraph of text.")
     heading_1: Optional[HeadingContent] = Field(None, description="A top-level heading.")
@@ -818,8 +830,16 @@ class TableRowBlock(PackModel):
     """
 
     object: Optional[Literal["block"]] = Field(None, description="Always `block`.")
-    type: Optional[Literal["table_row"]] = Field(None, description="Always `table_row`.")
-    table_row: TableRowContent = Field(..., description="One row of a table.")
+    type: Annotated[
+        Optional[Literal["table_row"]],
+        Field(None),
+        Undocumented("Always `table_row`."),
+    ] = None
+    table_row: Annotated[
+        TableRowContent,
+        Field(...),
+        Undocumented("One row of a table."),
+    ]
 
 
 class LeafTabParagraph(PackModel):
@@ -832,10 +852,16 @@ class LeafTabParagraph(PackModel):
     """
 
     object: Optional[Literal["block"]] = Field(None, description="Always `block`.")
-    type: Optional[Literal["paragraph"]] = Field(None, description="Always `paragraph`.")
-    paragraph: ParagraphContent = Field(
-        ..., description="The tab: its rich text is the label and its icon the tab's icon."
-    )
+    type: Annotated[
+        Optional[Literal["paragraph"]],
+        Field(None),
+        Undocumented("Always `paragraph`."),
+    ] = None
+    paragraph: Annotated[
+        ParagraphContent,
+        Field(...),
+        Undocumented("The tab: its rich text is the label and its icon the tab's icon."),
+    ]
 
 
 # -----------------------------------------------------
@@ -931,11 +957,14 @@ class NestedTabContent(TabContent):
     API Reference: https://developers.notion.com/reference/block#tab
     """
 
-    children: List[LeafTabParagraph] = Field(
-        ...,
-        max_length=100,
-        description="The tabs, each a `paragraph` block labelling one tab.",
-    )
+    children: Annotated[
+        List[LeafTabParagraph],
+        Field(
+            ...,
+            max_length=100,
+        ),
+        Undocumented("The tabs, each a `paragraph` block labelling one tab."),
+    ]
 
 
 class NestedTableContent(TableContent):
@@ -963,44 +992,47 @@ class NestedBlock(_BlockCommon):
     API Reference: https://developers.notion.com/reference/patch-block-children
     """
 
-    type: Optional[
-        Literal[
-            "embed",
-            "bookmark",
-            "image",
-            "video",
-            "pdf",
-            "file",
-            "audio",
-            "code",
-            "equation",
-            "divider",
-            "breadcrumb",
-            "tab",
-            "table_of_contents",
-            "link_to_page",
-            "table_row",
-            "table",
-            "heading_1",
-            "heading_2",
-            "heading_3",
-            "heading_4",
-            "paragraph",
-            "bulleted_list_item",
-            "numbered_list_item",
-            "quote",
-            "to_do",
-            "toggle",
-            "template",
-            "callout",
-            "synced_block",
-        ]
-    ] = Field(
-        None,
-        description=(
+    type: Annotated[
+        Optional[
+            Literal[
+                "embed",
+                "bookmark",
+                "image",
+                "video",
+                "pdf",
+                "file",
+                "audio",
+                "code",
+                "equation",
+                "divider",
+                "breadcrumb",
+                "tab",
+                "table_of_contents",
+                "link_to_page",
+                "table_row",
+                "table",
+                "heading_1",
+                "heading_2",
+                "heading_3",
+                "heading_4",
+                "paragraph",
+                "bulleted_list_item",
+                "numbered_list_item",
+                "quote",
+                "to_do",
+                "toggle",
+                "template",
+                "callout",
+                "synced_block",
+            ]
+        ],
+        Field(
+            None,
+        ),
+        Undocumented(
             "Which kind of block this is. Notion infers it from whichever content field is set."
         ),
-    )
+    ] = None
 
     paragraph: Optional[NestedParagraphContent] = Field(None, description="A paragraph of text.")
     heading_1: Optional[NestedHeadingContent] = Field(None, description="A top-level heading.")
@@ -1038,14 +1070,21 @@ class NestedTabParagraph(PackModel):
     """
 
     object: Optional[Literal["block"]] = Field(None, description="Always `block`.")
-    type: Optional[Literal["paragraph"]] = Field(None, description="Always `paragraph`.")
-    paragraph: NestedParagraphContent = Field(
-        ...,
-        description=(
+    type: Annotated[
+        Optional[Literal["paragraph"]],
+        Field(None),
+        Undocumented("Always `paragraph`."),
+    ] = None
+    paragraph: Annotated[
+        NestedParagraphContent,
+        Field(
+            ...,
+        ),
+        Undocumented(
             "The tab: its rich text is the label, its icon the tab's icon, and its "
             "children the tab's content."
         ),
-    )
+    ]
 
 
 class NestedColumnContent(ColumnContent):
@@ -1057,12 +1096,15 @@ class NestedColumnContent(ColumnContent):
     API Reference: https://developers.notion.com/reference/block#column-list-and-column
     """
 
-    children: List[NestedBlock] = Field(
-        ...,
-        min_length=1,
-        max_length=100,
-        description="The blocks stacked in this column. Notion needs at least one.",
-    )
+    children: Annotated[
+        List[NestedBlock],
+        Field(
+            ...,
+            min_length=1,
+            max_length=100,
+        ),
+        Undocumented("The blocks stacked in this column. Notion needs at least one."),
+    ]
 
 
 class NestedColumnBlock(PackModel):
@@ -1072,8 +1114,16 @@ class NestedColumnBlock(PackModel):
     """
 
     object: Optional[Literal["block"]] = Field(None, description="Always `block`.")
-    type: Optional[Literal["column"]] = Field(None, description="Always `column`.")
-    column: NestedColumnContent = Field(..., description="One column of the list.")
+    type: Annotated[
+        Optional[Literal["column"]],
+        Field(None),
+        Undocumented("Always `column`."),
+    ] = None
+    column: Annotated[
+        NestedColumnContent,
+        Field(...),
+        Undocumented("One column of the list."),
+    ]
 
 
 # -----------------------------------------------------
@@ -1226,46 +1276,49 @@ class Block(_BlockCommon):
     API Reference: https://developers.notion.com/reference/block
     """
 
-    type: Optional[
-        Literal[
-            "embed",
-            "bookmark",
-            "image",
-            "video",
-            "pdf",
-            "file",
-            "audio",
-            "code",
-            "equation",
-            "divider",
-            "breadcrumb",
-            "tab",
-            "table_of_contents",
-            "link_to_page",
-            "table_row",
-            "table",
-            "column_list",
-            "column",
-            "heading_1",
-            "heading_2",
-            "heading_3",
-            "heading_4",
-            "paragraph",
-            "bulleted_list_item",
-            "numbered_list_item",
-            "quote",
-            "to_do",
-            "toggle",
-            "template",
-            "callout",
-            "synced_block",
-        ]
-    ] = Field(
-        None,
-        description=(
+    type: Annotated[
+        Optional[
+            Literal[
+                "embed",
+                "bookmark",
+                "image",
+                "video",
+                "pdf",
+                "file",
+                "audio",
+                "code",
+                "equation",
+                "divider",
+                "breadcrumb",
+                "tab",
+                "table_of_contents",
+                "link_to_page",
+                "table_row",
+                "table",
+                "column_list",
+                "column",
+                "heading_1",
+                "heading_2",
+                "heading_3",
+                "heading_4",
+                "paragraph",
+                "bulleted_list_item",
+                "numbered_list_item",
+                "quote",
+                "to_do",
+                "toggle",
+                "template",
+                "callout",
+                "synced_block",
+            ]
+        ],
+        Field(
+            None,
+        ),
+        Undocumented(
             "Which kind of block this is. Notion infers it from whichever content field is set."
         ),
-    )
+    ] = None
 
     paragraph: Optional[BlockParagraphContent] = Field(None, description="A paragraph of text.")
     heading_1: Optional[BlockHeadingContent] = Field(None, description="A top-level heading.")

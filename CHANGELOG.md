@@ -11,6 +11,16 @@ here, with the migration in the same entry.
 
 ### Changed
 
+- **A field's `description` is the API's own text again, and the packs' own
+  sentences are `Gloss`es.** About 1,450 descriptions, across twelve packs, were
+  the pack's words rather than the vendor's: 148 written in this release, the rest
+  since 0.1.0. Where the vendor's spec describes the field, its text is back,
+  cut to its leading sentences so a schema stays near its old size, and a pack
+  sentence that adds something (a default, a limit, how to find an ID) is a gloss
+  beside it. A field the spec does not describe keeps its text unless the same
+  sentence is the pack's elsewhere, since an older version of the vendor's own
+  wording looks the same. Schemas grew 2% across the packs, most in Tavily (+23%)
+  and Shopify (+17%); Google Docs' write tool is 7,590 tokens, from 7,302.
 - **Breaking: Notion's requests take what Notion's spec accepts, and no more.** The
   pack reused its response models for requests, so a model following the schema
   could build calls Notion refuses; the drift comparison found 166 such places.

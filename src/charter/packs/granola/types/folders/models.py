@@ -17,7 +17,7 @@ from typing import Annotated, List, Optional
 from pydantic import Field
 
 from charter.packs.granola.types.common import CursorPage, Folder
-from charter.types import Mode
+from charter.types import Mode, Undocumented
 
 __all__ = ["ListFoldersOutput"]
 
@@ -30,6 +30,7 @@ class ListFoldersOutput(CursorPage):
 
     folders: Annotated[
         Optional[List[Folder]],
-        Field(None, description="The folders on this page"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The folders on this page"),
+    ] = None

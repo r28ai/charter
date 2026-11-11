@@ -29,6 +29,12 @@ class CustomEmojisListRequest(PaginatedQuery):
 
     name: Annotated[
         Optional[str],
-        Field(None, description="Return only emoji whose name matches this."),
+        Field(
+            None,
+            description=(
+                "If supplied, filters custom emojis by exact name match. Useful for "
+                "resolving a custom emoji name to its ID."
+            ),
+        ),
         Query(),
     ]

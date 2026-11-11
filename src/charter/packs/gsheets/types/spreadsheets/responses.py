@@ -39,7 +39,7 @@ from charter.packs.gsheets.types.spreadsheets.models import (
     Spreadsheet,
     Table,
 )
-from charter.types import Mode
+from charter.types import Gloss, Mode
 from charter.types.model import PackModel
 
 
@@ -610,14 +610,22 @@ class Response(PackModel):
         default=None,
         description="A reply from adding a table.",
     )
-    insert_comment: Optional[InsertCommentResponse] = Field(
-        default=None,
-        description="The result of creating a comment. Developer Preview.",
-    )
-    add_comment_reply: Optional[AddCommentReplyResponse] = Field(
-        default=None,
-        description="The result of creating a reply. Developer Preview.",
-    )
+    insert_comment: Annotated[
+        Optional[InsertCommentResponse],
+        Field(
+            default=None,
+            description="The result of creating a comment.",
+        ),
+        Gloss("Developer Preview."),
+    ] = None
+    add_comment_reply: Annotated[
+        Optional[AddCommentReplyResponse],
+        Field(
+            default=None,
+            description="The result of creating a reply.",
+        ),
+        Gloss("Developer Preview."),
+    ] = None
     model_config = ConfigDict(extra="forbid")
 
 
@@ -642,9 +650,11 @@ class BatchUpdateSpreadsheetResponse(PackModel):
         default=None,
         description="The spreadsheet the updates were applied to.",
     )
-    comment_update_state: Optional[CommentUpdateState] = Field(
-        default=None,
-        description=(
-            "Whether comment updates were applied in the batch request. Developer Preview."
+    comment_update_state: Annotated[
+        Optional[CommentUpdateState],
+        Field(
+            default=None,
+            description="Whether comment updates were applied in the batch request.",
         ),
-    )
+        Gloss("Developer Preview."),
+    ] = None

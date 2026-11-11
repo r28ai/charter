@@ -29,7 +29,7 @@ from typing import Annotated, Literal, Optional
 from pydantic import Field
 
 from charter.packs.github.types.common import GitHubListRequest, RepoRequest
-from charter.types import Path, Query
+from charter.types import Gloss, Path, Query, ServerDefault
 
 __all__ = [
     "CheckRunStatusFilter",
@@ -90,24 +90,25 @@ class ChecksListForRefRequest(_Ref, GitHubListRequest):
         Optional[CheckRunStatusFilter],
         Field(
             None,
-            description=(
-                "Returns check runs with the specified `status`. This filter takes a "
-                "status only — a failed run is `status: completed` with a `conclusion` "
-                "of `failure` on the way back."
-            ),
+            description="Returns check runs with the specified `status`.",
         ),
         Query(),
+        Gloss(
+            "This filter takes a status only — a failed run is `status: completed` "
+            "with a `conclusion` of `failure` on the way back."
+        ),
     ]
     filter: Annotated[
         Optional[CheckRunFilter],
         Field(
             None,
             description=(
-                "Filters check runs by their `completed_at` timestamp. `latest` returns "
-                "the most recent check runs. GitHub uses `latest` when this is absent."
+                "Filters check runs by their `completed_at` timestamp. `latest` returns"
+                " the most recent check runs."
             ),
         ),
         Query(),
+        ServerDefault("latest"),
     ]
     app_id: Annotated[
         Optional[int],

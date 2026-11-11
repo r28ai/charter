@@ -78,10 +78,7 @@ class CustomerFields(PackModel):
         Field(
             None,
             max_length=512,
-            description=(
-                "Customer's email address. Displayed alongside the customer in the "
-                "dashboard and useful for searching and tracking."
-            ),
+            description="Customer's email address.",
         ),
         Body(),
     ]
@@ -94,10 +91,7 @@ class CustomerFields(PackModel):
         Optional[str],
         Field(
             None,
-            description=(
-                "An arbitrary string attached to the customer. Displayed alongside the "
-                "customer in the dashboard."
-            ),
+            description="Displayed alongside the customer in the dashboard.",
         ),
         Body(),
     ]
@@ -183,7 +177,5 @@ class CustomersUpdateRequest(CustomerFields):
     """
 
     customer: Annotated[
-        str,
-        Field(..., description="The identifier of the customer to update."),
-        Path(),
+        str, Field(..., description="The identifier of the customer to update."), Path()
     ]

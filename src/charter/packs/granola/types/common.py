@@ -23,7 +23,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Mode
+from charter.types import Mode, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -91,9 +91,10 @@ class Folder(PackModel):
     ]
     object: Annotated[
         Optional[str],
-        Field(None, description="The object type of the folder"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The object type of the folder"),
+    ] = None
     name: Annotated[
         Optional[str],
         Field(None, description="The name of the folder"),
@@ -200,9 +201,10 @@ class TranscriptItem(PackModel):
 
     speaker: Annotated[
         Optional[Speaker],
-        Field(None, description="Who said this line, to whatever resolution is known"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("Who said this line, to whatever resolution is known"),
+    ] = None
     text: Annotated[
         Optional[str],
         Field(None, description="The text of the transcript"),
@@ -234,13 +236,13 @@ class CursorPage(PackModel):
         Optional[bool],
         Field(
             None,
-            description=(
-                "Whether there is another page to fetch. Spelled `hasMore` on the "
-                "wire — the one camelCase key in an otherwise snake_case API."
-            ),
         ),
         Mode("response_only"),
-    ]
+        Undocumented(
+            "Whether there is another page to fetch. Spelled `hasMore` on the wire "
+            "— the one camelCase key in an otherwise snake_case API."
+        ),
+    ] = None
     cursor: Annotated[
         Optional[str],
         Field(None, description=CURSOR_DESCRIPTION),

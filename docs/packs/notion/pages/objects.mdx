@@ -21,10 +21,10 @@ The body of a create-page request.
 | `properties` | map of [PagePropertyValue](#pagepropertyvalue) | The values of the page's properties, keyed by property name or ID. A page whose parent is a data source must use that data source's schema; a page whose parent is another page has only `title`. |
 | `icon` | [Icon](#icon) | The page's icon. |
 | `cover` | [Cover](#cover) | The page's cover image. |
-| `markdown` | `string` | The content of the new page as Notion-flavored Markdown, which Notion parses into blocks. Newlines must be `\n`. |
+| `markdown` | `string` | Page content as Markdown, in the syntax set by `markdown_version`: Notion-flavored Markdown (`v2`, recommended) or enhanced markdown (`v1`, deprecated, the default on current Notion-Versions). The content of the new page as Notion-flavored Markdown, which Notion parses into blocks. Newlines must be `\n`. |
 | `template` | [Template](#template) | A template to build the page from. Applying one is incompatible with supplying content directly. |
 | `position` | [Position](#position) | Where the content is placed within the page. |
-| `allowAsync` | `boolean` | Whether a large `markdown` body may be parsed in the background. When true the call answers 202 with an async task to poll rather than the finished page. |
+| `allowAsync` | `boolean` | Set to true to receive an async_task response for markdown page creation. Only supported when markdown is provided. Whether a large `markdown` body may be parsed in the background. When true the call answers 202 with an async task to poll rather than the finished page. |
 | `markdownVersion` | `"v1" \| "v2"` | The Markdown syntax to use. `v2` is Notion-flavored Markdown and is recommended. `v1` is enhanced markdown. It's deprecated. It's the default on current Notion-Versions. The next Notion-Version rejects `v1` with a `400` `validation_error`. |
 | `notifications` | [PageWriteNotifications](#pagewritenotifications) | Controls the notifications Notion sends people about this change. Set mode to "silent" to skip page update notifications, @mention notifications, and notifications to people added to a Person property, or "default" to use the standard behavior. Database automations, reminders, and connection webhooks still work as usual. Page history, page activity, and workspace audit logs still record the change. |
 
@@ -83,10 +83,10 @@ One run of styled text.
 | Field | Type | Description |
 | --- | --- | --- |
 | `type` | `"text" \| "mention" \| "equation"` | The type of this rich text object. |
-| `text` | [TextContent](#textcontent) | The literal text, present when `type` is `text`. |
-| `mention` | [Mention](#mention) | An inline mention of a user, page, database, date or link preview, present when `type` is `mention`. |
-| `equation` | [EquationContent](#equationcontent) | An inline LaTeX equation, present when `type` is `equation`. |
-| `annotations` | [Annotations](#annotations) | The styling applied to this run of text. |
+| `text` | [TextContent](#textcontent) | If a rich text object's type value is `text`, then the corresponding text field contains an object including the text content and any inline link. |
+| `mention` | [Mention](#mention) | Mention objects represent an inline mention of a database, date, link preview mention, page, template mention, or user. |
+| `equation` | [EquationContent](#equationcontent) | Notion supports inline LaTeX equations as rich text objects with a type value of `equation`. |
+| `annotations` | [Annotations](#annotations) | All rich text objects contain an annotations object that sets the styling for the rich text. |
 
 </div>
 
@@ -99,7 +99,7 @@ A literal run of text.
 | Field | Type | Description |
 | --- | --- | --- |
 | `content` <span className="required" title="required">*</span> | `string` | The actual text content of the text. Maximum 2000 characters; longer text must be split across several rich text objects. <span className="field-constraints">max length 2000</span> |
-| `link` | [TextLink](#textlink) | An object with information about any inline link in this text, if included. Null when the text is not a link. |
+| `link` | [TextLink](#textlink) | An object with information about any inline link in this text, if included. |
 
 </div>
 
@@ -111,7 +111,7 @@ The link on a text run.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `url` <span className="required" title="required">*</span> | `string` | The URL this text links to. Maximum 2000 characters. <span className="field-constraints">max length 2000</span> |
+| `url` <span className="required" title="required">*</span> | `string` | The URL of the link. Maximum 2000 characters. <span className="field-constraints">max length 2000</span> |
 
 </div>
 
@@ -127,9 +127,9 @@ An inline reference to something else in the workspace.
 | `user` | [PartialUser](#partialuser) | The mentioned user. |
 | `page` | [PageRef](#pageref) | The mentioned page. |
 | `database` | [DatabaseRef](#databaseref) | The mentioned database. |
-| `date` | [DateValue](#datevalue) | The mentioned date. |
-| `customEmoji` | [CustomEmojiData](#customemojidata) | The mentioned custom emoji. |
-| `templateMention` | [TemplateMention](#templatemention) | The template placeholder being mentioned. |
+| `date` | [DateValue](#datevalue) | Details of the date mention. |
+| `customEmoji` | [CustomEmojiData](#customemojidata) | Details of the custom emoji mention. |
+| `templateMention` | [TemplateMention](#templatemention) | Details of the template mention. |
 
 </div>
 
@@ -178,9 +178,9 @@ A date, or a date range, with an optional time zone.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `start` <span className="required" title="required">*</span> | `string` | An ISO 8601 format date, with optional time. A date without a time (`2024-05-01`) and a datetime (`2024-05-01T10:00:00-04:00`) are both accepted. |
-| `end` | `string` | An ISO 8601 formatted date, with optional time. Null if this is not a range. |
-| `timeZone` | `string` | Time zone information for `start` and `end`, as an IANA database name such as `America/New_York`. When set, `start` and `end` must not carry their own UTC offset. Null when the dates carry their own offsets. |
+| `start` <span className="required" title="required">*</span> | `string` | The start date of the date object. An ISO 8601 format date, with optional time. A date without a time (`2024-05-01`) and a datetime (`2024-05-01T10:00:00-04:00`) are both accepted. |
+| `end` | `string` | The end date of the date object, if any. An ISO 8601 formatted date, with optional time. Null if this is not a range. |
+| `timeZone` | `string` | The time zone of the date object, if any. E.g. America/Los_Angeles, Europe/London, etc. Time zone information for `start` and `end`, as an IANA database name such as `America/New_York`. When set, `start` and `end` must not carry their own UTC offset. Null when the dates carry their own offsets. |
 
 </div>
 
@@ -205,8 +205,8 @@ A placeholder that resolves when a template is instantiated.
 | Field | Type | Description |
 | --- | --- | --- |
 | `type` | `"template_mention_date" \| "template_mention_user"` | The type of the template mention. |
-| `templateMentionDate` | `"today" \| "now"` | Resolves to the date the template is used. |
-| `templateMentionUser` | `string` | Resolves to the user who uses the template. |
+| `templateMentionDate` | `"today" \| "now"` | The date of the template mention. |
+| `templateMentionUser` | `string` | The user of the template mention. Resolves to the user who uses the template. |
 
 </div>
 
@@ -218,7 +218,7 @@ An inline LaTeX equation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `expression` <span className="required" title="required">*</span> | `string` | The LaTeX string representing the inline equation. Maximum 1000 characters. <span className="field-constraints">max length 1000</span> |
+| `expression` <span className="required" title="required">*</span> | `string` | A KaTeX compatible string. The LaTeX string representing the inline equation. Maximum 1000 characters. <span className="field-constraints">max length 1000</span> |
 
 </div>
 
@@ -235,7 +235,7 @@ The styling applied to one run of rich text.
 | `strikethrough` | `boolean` | Whether the text is struck through. |
 | `underline` | `boolean` | Whether the text is underlined. |
 | `code` | `boolean` | Whether the text is code style. |
-| `color` | [NotionColor](#notioncolor) | Color of the text. Possible values include the ten hues as text colors and again as `_background` highlights, plus `default`. |
+| `color` | [NotionColor](#notioncolor) | The color of the text. Possible values include the ten hues as text colors and again as `_background` highlights, plus `default`. |
 
 </div>
 
@@ -302,7 +302,7 @@ A file Notion links to but does not host.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `url` <span className="required" title="required">*</span> | `string` | A link to the externally hosted content. Maximum 2000 characters. Notion does not copy the file, so the link must stay reachable. <span className="field-constraints">max length 2000</span> |
+| `url` <span className="required" title="required">*</span> | `string` | The URL of the external file. A link to the externally hosted content. Maximum 2000 characters. Notion does not copy the file, so the link must stay reachable. <span className="field-constraints">max length 2000</span> |
 
 </div>
 
@@ -314,7 +314,7 @@ A completed file upload, by ID.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The ID of a completed File Upload object. |
+| `id` <span className="required" title="required">*</span> | `string` | ID of a FileUpload object that has the status `uploaded`. |
 
 </div>
 
@@ -369,11 +369,11 @@ A page, database or callout icon.
 | Field | Type | Description |
 | --- | --- | --- |
 | `type` | `string` | The type of this icon. One of `emoji`, `external`, `file_upload`, `custom_emoji`, `icon`. |
-| `emoji` | `string` | A standard emoji character, for example `🥬`. |
+| `emoji` | `string` | An emoji character. |
 | `external` | [ExternalFileData](#externalfiledata) | An externally hosted image, referenced by URL. |
 | `fileUpload` | [FileUploadRef](#fileuploadref) | A completed file upload to use as the icon. |
 | `customEmoji` | [CustomEmojiData](#customemojidata) | One of the workspace's own uploaded emoji. |
-| `icon` | [NotionIconData](#notionicondata) | One of Notion's own built-in icons. |
+| `icon` | [NotionIconData](#notionicondata) | A Notion native icon, specified by name and optional color. |
 
 </div>
 
@@ -385,8 +385,8 @@ One of Notion's own built-in icons.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` <span className="required" title="required">*</span> | `string` | The name of the built-in Notion icon. |
-| `color` | `string` | The color applied to the icon. One of `gray`, `lightgray`, `brown`, `yellow`, `orange`, `green`, `blue`, `purple`, `pink`, `red`. |
+| `name` <span className="required" title="required">*</span> | `string` | The name of the Notion icon (e.g. pizza, meeting, home). See the Notion icon picker for valid names. |
+| `color` | `string` | The color variant of the icon. Defaults to gray if not specified. Valid values: gray, lightgray, brown, yellow, orange, green, blue, purple, pink, red. One of `gray`, `lightgray`, `brown`, `yellow`, `orange`, `green`, `blue`, `purple`, `pink`, `red`. |
 
 </div>
 
@@ -399,8 +399,8 @@ A page or database cover image.
 | Field | Type | Description |
 | --- | --- | --- |
 | `type` | `"external" \| "file_upload"` | The type of this cover. |
-| `external` | [ExternalFileData](#externalfiledata) | An externally hosted image, referenced by URL. |
-| `fileUpload` | [FileUploadRef](#fileuploadref) | A completed file upload to use as the cover. |
+| `external` | [ExternalFileData](#externalfiledata) | External URL for the cover. |
+| `fileUpload` | [FileUploadRef](#fileuploadref) | The file upload for the cover. |
 
 </div>
 
@@ -414,7 +414,7 @@ The template a new or updated page is built from.
 | --- | --- | --- |
 | `type` <span className="required" title="required">*</span> | `"none" \| "default" \| "template_id"` | Which template to apply: `none` for an empty page, `default` for the parent database's default template, or `template_id` for a specific one. |
 | `templateId` | `string` | The ID of the template page to apply, when `type` is `template_id`. |
-| `timezone` | `string` | An IANA time zone name, for example `America/New_York`, used to resolve date placeholders in the template. |
+| `timezone` | `string` | IANA timezone to use when resolving template variables like @now and @today (e.g. 'America/New_York'). |
 
 </div>
 
@@ -468,9 +468,9 @@ The body of an update-page request.
 | `cover` | [Cover](#cover) | The page's cover image. Null removes it. |
 | `inTrash` | `boolean` | Whether the page is in the trash. False restores it. |
 | `isArchived` | `boolean` | Whether the page is archived. `in_trash` is the field to reach for; this is the older spelling and the API still accepts it. |
-| `isLocked` | `boolean` | Whether the page is locked against editing in the Notion app. It does not block writes through the API. |
+| `isLocked` | `boolean` | Whether the page should be locked from editing in the Notion app UI. If not provided, the locked state will not be updated. It does not block writes through the API. |
 | `template` | [UpdateTemplate](#updatetemplate) | A template to apply to the page. |
-| `eraseContent` | `boolean` | Whether to delete every block on the page. |
+| `eraseContent` | `boolean` | Whether to erase all existing content from the page. When used with a template, the template content replaces the existing content. When used without a template, simply clears the page content. |
 | `notifications` | [PageWriteNotifications](#pagewritenotifications) | Controls the notifications Notion sends people about this change. Set mode to "silent" to skip page update notifications, @mention notifications, and notifications to people added to a Person property, or "default" to use the standard behavior. Database automations, reminders, and connection webhooks still work as usual. Page history, page activity, and workspace audit logs still record the change. |
 
 </div>
@@ -485,7 +485,7 @@ The template applied to an existing page.
 | --- | --- | --- |
 | `type` <span className="required" title="required">*</span> | `"default" \| "template_id"` | Which template to apply: `default` for the parent database's default template, or `template_id` for a specific one. |
 | `templateId` | `string` | The ID of the template page to apply, when `type` is `template_id`. |
-| `timezone` | `string` | An IANA time zone name, for example `America/New_York`, used to resolve date placeholders in the template. |
+| `timezone` | `string` | IANA timezone to use when resolving template variables like @now and @today (e.g. 'America/New_York'). |
 
 </div>
 
@@ -497,7 +497,7 @@ The body of a move-page request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `parent` <span className="required" title="required">*</span> | [MoveParent](#moveparent) | Where to move the page to. |
+| `parent` <span className="required" title="required">*</span> | [MoveParent](#moveparent) | The new parent of the page. |
 
 </div>
 
@@ -510,8 +510,8 @@ Where a page is moved to: another page, or a data source.
 | Field | Type | Description |
 | --- | --- | --- |
 | `type` | `"page_id" \| "data_source_id"` | The type of the parent. |
-| `pageId` | `string` | The ID of the page to move it under. It must be a regular page, not a database or any other kind of block. |
-| `dataSourceId` | `string` | The ID of the data source to move it into, as a row. |
+| `pageId` | `string` | The ID of the parent page (with or without dashes), for example, 195de9221179449fab8075a27c979105 The ID of the page to move it under. It must be a regular page, not a database or any other kind of block. |
+| `dataSourceId` | `string` | The ID of the parent data source (collection), with or without dashes. For example, f336d0bc-b841-465b-8045-024475c079dd The ID of the data source to move it into, as a row. |
 
 </div>
 
@@ -525,9 +525,9 @@ The body of an update-page-markdown request.
 | --- | --- | --- |
 | `type` <span className="required" title="required">*</span> | `"update_content" \| "replace_content" \| "insert_content" \| "replace_content_range"` | Which operation to perform, named again by its field. |
 | `markdownVersion` | `"v1" \| "v2"` | The Markdown syntax to use. `v2` is Notion-flavored Markdown and is recommended. `v1` is enhanced markdown. It's deprecated. It's the default on current Notion-Versions. The next Notion-Version rejects `v1` with a `400` `validation_error`. |
-| `updateContent` | [UpdateContentOp](#updatecontentop) | Edit parts of the page by search and replace. |
-| `replaceContent` | [ReplaceContentOp](#replacecontentop) | Replace the whole of the page's content. |
-| `allowAsync` | `boolean` | Whether a large edit may run in the background, answering 202 with an async task to poll rather than the finished page. |
+| `updateContent` | [UpdateContentOp](#updatecontentop) | Update specific content using search-and-replace operations. |
+| `replaceContent` | [ReplaceContentOp](#replacecontentop) | Replace the entire page content with new markdown. |
+| `allowAsync` | `boolean` | Set to true to opt into receiving an async_task result when this update operation is accepted for background execution. If omitted or false, the endpoint keeps the existing synchronous response shape. Whether a large edit may run in the background, answering 202 with an async task to poll rather than the finished page. |
 
 </div>
 
@@ -539,8 +539,8 @@ Edit parts of a page, leaving the rest alone.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `contentUpdates` <span className="required" title="required">*</span> | [ContentUpdate](#contentupdate)[] | The search-and-replace operations to apply, in order. |
-| `allowDeletingContent` | `boolean` | Whether an edit may delete child pages or databases. Refused when absent, so a replacement that would remove one fails rather than doing it quietly. |
+| `contentUpdates` <span className="required" title="required">*</span> | [ContentUpdate](#contentupdate)[] | An array of search-and-replace operations, each with old_str (content to find) and new_str (replacement content). |
+| `allowDeletingContent` | `boolean` | Set to true to allow the operation to delete child pages or databases. Defaults to false. Refused when absent, so a replacement that would remove one fails rather than doing it quietly. |
 
 </div>
 
@@ -552,8 +552,8 @@ One search-and-replace over a page's Markdown.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `oldStr` <span className="required" title="required">*</span> | `string` | The existing content to find. It must match a unique stretch of the page, or the operation cannot tell which one you meant. |
-| `newStr` <span className="required" title="required">*</span> | `string` | What to put in its place. |
+| `oldStr` <span className="required" title="required">*</span> | `string` | The existing content string to find and replace. Must exactly match the page content. It must match a unique stretch of the page, or the operation cannot tell which one you meant. |
+| `newStr` <span className="required" title="required">*</span> | `string` | The new content string to replace old_str with. |
 | `replaceAllMatches` | `boolean` | If true, replaces all occurrences of old_str. If false (default), the operation fails if there are multiple matches. |
 
 </div>
@@ -566,8 +566,8 @@ Replace a page's entire content.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `newStr` <span className="required" title="required">*</span> | `string` | The Markdown that becomes the whole of the page's content. |
-| `allowDeletingContent` | `boolean` | Whether the replacement may delete child pages or databases. Refused when absent. |
+| `newStr` <span className="required" title="required">*</span> | `string` | The new Markdown content to replace the entire page content, in the syntax set by `markdown_version`: Notion-flavored Markdown (`v2`, recommended) or enhanced markdown (`v1`, deprecated, the default on current Notion-Versions). |
+| `allowDeletingContent` | `boolean` | Set to true to allow the operation to delete child pages or databases. Defaults to false. Refused when absent. |
 
 </div>
 

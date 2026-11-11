@@ -14,7 +14,7 @@ from typing import Annotated
 from pydantic import Field, model_validator
 
 from charter.execution.schema import partial_of
-from charter.types import Body, Path
+from charter.types import Body, Path, Undocumented
 from charter.types.model import PackModel
 
 from .._shared import FILE_ID
@@ -35,8 +35,9 @@ class RepliesCreateRequest(PackModel):
     comment_id: Annotated[str, Field(..., description=COMMENT_ID), Path()]
     reply: Annotated[
         Reply,
-        Field(..., description="The reply to create."),
+        Field(...),
         Body(),
+        Undocumented("The reply to create."),
     ]
 
     @model_validator(mode="after")
@@ -77,11 +78,11 @@ class RepliesUpdateRequest(PackModel):
         PatchReply,  # type: ignore[valid-type]
         Field(
             ...,
-            description=(
-                "The reply resource. Only populate fields you want to modify; typically `content`."
-            ),
         ),
         Body(),
+        Undocumented(
+            "The reply resource. Only populate fields you want to modify; typically `content`."
+        ),
     ]
 
 

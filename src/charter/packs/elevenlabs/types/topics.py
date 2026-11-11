@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import SortDirection, TopicSortBy
-from charter.types import Gloss, Path, Query
+from charter.types import Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -89,7 +89,7 @@ class TopicsGetRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     cursor: Annotated[
         Optional[str],

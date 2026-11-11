@@ -18,7 +18,7 @@ from charter.packs.elevenlabs.types.common import (
     UpdateEnvironmentVariableRequestValues,
     V1ConvaiEnvironmentVariablesGetParametersTypeSchema,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -47,7 +47,7 @@ class EnvironmentVariablesListRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=100, description="Number of items to return (1-100)"),
         Query(),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     label: Annotated[
         Optional[str],
@@ -85,8 +85,9 @@ class EnvironmentVariablesCreateRequest(PackModel):
         Optional[EnvironmentVariablesCreateRequestModel],
         Field(None),
         Body(),
-        Gloss(
-            "The variable, chosen by `type` — `string`, `secret` or `auth_connection` — with its label and its values."
+        Undocumented(
+            "The variable, chosen by `type` — `string`, `secret` or "
+            "`auth_connection` — with its label and its values."
         ),
     ]
 
@@ -103,8 +104,9 @@ class EnvironmentVariablesGetRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The environment variable's ID, as `environment_variables_list` or `environment_variables_create` returns it."
+        Undocumented(
+            "The environment variable's ID, as `environment_variables_list` or "
+            "`environment_variables_create` returns it."
         ),
     ]
 
@@ -123,8 +125,9 @@ class EnvironmentVariablesUpdateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The environment variable's ID, as `environment_variables_list` or `environment_variables_create` returns it."
+        Undocumented(
+            "The environment variable's ID, as `environment_variables_list` or "
+            "`environment_variables_create` returns it."
         ),
     ]
     values: Annotated[
@@ -156,7 +159,8 @@ class EnvironmentVariablesDeleteRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The environment variable's ID, as `environment_variables_list` or `environment_variables_create` returns it."
+        Undocumented(
+            "The environment variable's ID, as `environment_variables_list` or "
+            "`environment_variables_create` returns it."
         ),
     ]

@@ -39,7 +39,9 @@ class UsersRetrieveRequest(PackModel):
     API Reference: https://developers.notion.com/reference/get-user
     """
 
-    user_id: Annotated[str, Field(..., description="The ID of the user to retrieve."), Path()]
+    user_id: Annotated[
+        str, Field(..., description="The ID of the user or bot to retrieve."), Path()
+    ]
 
 
 class UsersRetrieveMeRequest(PackModel):

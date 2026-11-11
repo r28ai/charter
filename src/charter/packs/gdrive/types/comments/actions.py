@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.execution.schema import partial_of
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query, Undocumented
 from charter.types.model import PackModel
 
 from .._shared import FILE_ID, PageToken
@@ -32,11 +32,6 @@ INCLUDE_DELETED = (
 START_MODIFIED_TIME = (
     "The minimum value of 'modifiedTime' for the result comments (RFC 3339 date-time)."
 )
-COMMENT_FIELDS = (
-    "Required. The `fields` parameter must be set. To return the exact fields "
-    "you need, see Return specific fields. Example: "
-    "`comments(id,content,author,createdTime,modifiedTime,resolved,replies(id,content,author,createdTime,action))`."
-)
 
 
 class CommentsListRequest(PackModel):
@@ -47,7 +42,21 @@ class CommentsListRequest(PackModel):
     """
 
     file_id: Annotated[str, Field(..., description=FILE_ID), Path()]
-    fields: Annotated[str, Field(..., description=COMMENT_FIELDS), Query()]
+    fields: Annotated[
+        str,
+        Field(
+            ...,
+            description=(
+                "Required. The `fields` parameter must be set. To return the exact "
+                "fields you need, see Return specific fields."
+            ),
+        ),
+        Query(),
+        Gloss(
+            "Example: `comments(id,content,author,createdTime,modifiedTime,resolved"
+            ",replies(id,content,author,createdTime,action))`."
+        ),
+    ]
     include_deleted: Annotated[
         Optional[bool], Field(None, description=INCLUDE_DELETED), Query()
     ] = None
@@ -70,10 +79,25 @@ class CommentsCreateRequest(PackModel):
     file_id: Annotated[str, Field(..., description=FILE_ID), Path()]
     comment: Annotated[
         Comment,
-        Field(..., description="The comment to create."),
+        Field(...),
         Body(),
+        Undocumented("The comment to create."),
     ]
-    fields: Annotated[str, Field(..., description=COMMENT_FIELDS), Query()]
+    fields: Annotated[
+        str,
+        Field(
+            ...,
+            description=(
+                "Required. The `fields` parameter must be set. To return the exact "
+                "fields you need, see Return specific fields."
+            ),
+        ),
+        Query(),
+        Gloss(
+            "Example: `comments(id,content,author,createdTime,modifiedTime,resolved"
+            ",replies(id,content,author,createdTime,action))`."
+        ),
+    ]
 
 
 PatchComment = partial_of(
@@ -104,14 +128,27 @@ class CommentsUpdateRequest(PackModel):
         PatchComment,  # type: ignore[valid-type]
         Field(
             ...,
-            description=(
-                "The comment resource. Only populate fields you want to modify; "
-                "typically `content`."
-            ),
         ),
         Body(),
+        Undocumented(
+            "The comment resource. Only populate fields you want to modify; typically `content`."
+        ),
     ]
-    fields: Annotated[str, Field(..., description=COMMENT_FIELDS), Query()]
+    fields: Annotated[
+        str,
+        Field(
+            ...,
+            description=(
+                "Required. The `fields` parameter must be set. To return the exact "
+                "fields you need, see Return specific fields."
+            ),
+        ),
+        Query(),
+        Gloss(
+            "Example: `comments(id,content,author,createdTime,modifiedTime,resolved"
+            ",replies(id,content,author,createdTime,action))`."
+        ),
+    ]
 
 
 class CommentsDeleteRequest(PackModel):

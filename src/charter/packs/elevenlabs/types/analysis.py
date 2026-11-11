@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import AnalysisScope
-from charter.types import Body, Gloss, Path
+from charter.types import Body, Path, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -61,5 +61,5 @@ class AnalysisRunEvaluationRequest(PackModel):
         Optional[AnalysisScope],
         Field(None),
         Body(),
-        Gloss("Defaults to `conversation` when omitted."),
+        ServerDefault("conversation"),
     ]

@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import LLMServiceTier
-from charter.types import Body, Gloss, Path
+from charter.types import Body, Path, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -35,7 +35,7 @@ class LlmUsageCalculateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The id of an agent. This is returned on agent creation."),
+        Undocumented("The id of an agent. This is returned on agent creation."),
     ]
     prompt_length: Annotated[
         Optional[int],

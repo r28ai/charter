@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     AllowedOutputFormats,
     VoiceDesignRequestModelModelId,
 )
-from charter.types import Body, Gloss, Path, Query, WireName
+from charter.types import Body, Path, Query, ServerDefault, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -75,7 +75,7 @@ class TextToVoiceDesignRequest(PackModel):
         ),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `eleven_multilingual_ttv_v2` when omitted."),
+        ServerDefault("eleven_multilingual_ttv_v2"),
     ]
     text: Annotated[
         Optional[str],
@@ -96,7 +96,7 @@ class TextToVoiceDesignRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     loudness: Annotated[
         Optional[float],
@@ -110,7 +110,7 @@ class TextToVoiceDesignRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `0.5` when omitted."),
+        ServerDefault(0.5),
     ]
     seed: Annotated[
         Optional[int],
@@ -140,7 +140,7 @@ class TextToVoiceDesignRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `5` when omitted."),
+        ServerDefault(5),
     ]
     stream_previews: Annotated[
         Optional[bool],
@@ -154,7 +154,7 @@ class TextToVoiceDesignRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     should_enhance: Annotated[
         Optional[bool],
@@ -347,7 +347,7 @@ class TextToVoiceRemixRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     loudness: Annotated[
         Optional[float],
@@ -361,7 +361,7 @@ class TextToVoiceRemixRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `0.5` when omitted."),
+        ServerDefault(0.5),
     ]
     seed: Annotated[
         Optional[int],
@@ -391,7 +391,7 @@ class TextToVoiceRemixRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `2` when omitted."),
+        ServerDefault(2),
     ]
     stream_previews: Annotated[
         Optional[bool],
@@ -405,7 +405,7 @@ class TextToVoiceRemixRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     remixing_session_id: Annotated[
         Optional[str],

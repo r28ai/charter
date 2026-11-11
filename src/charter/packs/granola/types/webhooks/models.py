@@ -18,7 +18,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field
 
 from charter.packs.granola.types.common import User
-from charter.types import Mode
+from charter.types import Mode, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -54,9 +54,10 @@ class WebhookEndpoint(PackModel):
     ]
     object: Annotated[
         Optional[str],
-        Field(None, description="The object type of the webhook endpoint"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The object type of the webhook endpoint"),
+    ] = None
     url: Annotated[
         Optional[str],
         Field(
@@ -173,9 +174,10 @@ class ListWebhookEndpointsOutput(PackModel):
 
     webhook_endpoints: Annotated[
         Optional[List[WebhookEndpoint]],
-        Field(None, description="The webhook endpoints this API key can manage"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The webhook endpoints this API key can manage"),
+    ] = None
 
 
 class DeleteWebhookEndpointOutput(PackModel):
@@ -191,11 +193,13 @@ class DeleteWebhookEndpointOutput(PackModel):
     ]
     object: Annotated[
         Optional[str],
-        Field(None, description="The object type of the webhook endpoint"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The object type of the webhook endpoint"),
+    ] = None
     deleted: Annotated[
         Optional[bool],
-        Field(None, description="Always true — the endpoint no longer exists"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("Always true — the endpoint no longer exists"),
+    ] = None

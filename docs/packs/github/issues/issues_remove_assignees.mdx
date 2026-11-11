@@ -38,6 +38,6 @@ result = asyncio.run(github.issues_remove_assignees.ainvoke({"owner": ..., "repo
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `assignees` <span className="required" title="required">*</span> | `string`[] | Usernames of the people to unassign from this issue. <span className="field-constraints">min 1 items</span> |
+| `assignees` <span className="required" title="required">*</span> | `string`[] | Usernames of assignees to remove from an issue. _NOTE: Only users with push access can remove assignees from an issue. Assignees are silently ignored otherwise._ <span className="field-constraints">min 1 items</span> |
 
 </div>

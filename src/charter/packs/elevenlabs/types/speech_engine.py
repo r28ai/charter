@@ -28,7 +28,7 @@ from charter.packs.elevenlabs.types.common import (
     TTSConversationalConfigInput,
     VADConfig,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -53,7 +53,7 @@ class SpeechEngineCreateRequest(PackModel):
         Optional[str],
         Field(None, description="Name of the speech engine"),
         Body(),
-        Gloss("Defaults to `Speech Engine` when omitted."),
+        ServerDefault("Speech Engine"),
     ]
     speech_engine: Annotated[
         SpeechEngineConfig,
@@ -104,7 +104,7 @@ class SpeechEngineCreateRequest(PackModel):
         Optional[str],
         Field(None, description="Language for the speech engine"),
         Body(),
-        Gloss("Defaults to `en` when omitted."),
+        ServerDefault("en"),
     ]
     cascade_timeout_seconds: Annotated[
         Optional[float],
@@ -119,7 +119,7 @@ class SpeechEngineCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `4` when omitted."),
+        ServerDefault(4),
     ]
     tags: Annotated[
         Optional[List[str]],
@@ -208,55 +208,55 @@ class SpeechEngineUpdateRequest(PackModel):
         Optional[str],
         Field(None),
         Body(),
-        Gloss("Name of the speech engine"),
+        Undocumented("Name of the speech engine"),
     ]
     speech_engine: Annotated[
         Optional[SpeechEngineConfig],
         Field(None),
         Body(),
-        Gloss("Speech engine WebSocket configuration"),
+        Undocumented("Speech engine WebSocket configuration"),
     ]
     asr: Annotated[
         Optional[ASRConversationalConfig],
         Field(None),
         Body(),
-        Gloss("ASR configuration"),
+        Undocumented("ASR configuration"),
     ]
     tts: Annotated[
         Optional[TTSConversationalConfigInput],
         Field(None),
         Body(),
-        Gloss("TTS configuration"),
+        Undocumented("TTS configuration"),
     ]
     turn: Annotated[
         Optional[BaseTurnConfig],
         Field(None),
         Body(),
-        Gloss("Turn detection configuration"),
+        Undocumented("Turn detection configuration"),
     ]
     vad: Annotated[
         Optional[VADConfig],
         Field(None),
         Body(),
-        Gloss("Configuration for voice activity detection"),
+        Undocumented("Configuration for voice activity detection"),
     ]
     conversation: Annotated[
         Optional[ConversationConfigInput],
         Field(None),
         Body(),
-        Gloss("Conversation configuration (client events, etc.)"),
+        Undocumented("Conversation configuration (client events, etc.)"),
     ]
     privacy: Annotated[
         Optional[PrivacyConfigInput],
         Field(None),
         Body(),
-        Gloss("Privacy settings (recording, retention, zero retention mode)"),
+        Undocumented("Privacy settings (recording, retention, zero retention mode)"),
     ]
     call_limits: Annotated[
         Optional[AgentCallLimits],
         Field(None),
         Body(),
-        Gloss("Concurrency and daily conversation limits for this speech engine"),
+        Undocumented("Concurrency and daily conversation limits for this speech engine"),
     ]
     auth: Annotated[
         Optional[SpeechEngineAuthConfig],
@@ -267,7 +267,7 @@ class SpeechEngineUpdateRequest(PackModel):
         Optional[str],
         Field(None),
         Body(),
-        Gloss("Language for the speech engine"),
+        Undocumented("Language for the speech engine"),
     ]
     cascade_timeout_seconds: Annotated[
         Optional[float],
@@ -287,13 +287,13 @@ class SpeechEngineUpdateRequest(PackModel):
         Optional[List[str]],
         Field(None),
         Body(),
-        Gloss("Tags for categorization"),
+        Undocumented("Tags for categorization"),
     ]
     overrides: Annotated[
         Optional[SpeechEngineConversationInitiationClientDataConfig],
         Field(None),
         Body(),
-        Gloss("Override settings the client may set during conversation initiation"),
+        Undocumented("Override settings the client may set during conversation initiation"),
     ]
 
 
@@ -329,5 +329,5 @@ class SpeechEngineDuplicateRequest(PackModel):
         Optional[DuplicateSpeechEngineRequest],
         Field(None),
         Body(),
-        Gloss("Optionally, a name for the copy."),
+        Undocumented("Optionally, a name for the copy."),
     ]

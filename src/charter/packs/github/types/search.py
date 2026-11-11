@@ -23,7 +23,7 @@ from typing import Annotated, Literal, Optional
 from pydantic import Field, model_validator
 
 from charter.packs.github.types.common import GitHubListRequest
-from charter.types import Query
+from charter.types import Gloss, Query
 
 __all__ = [
     "SearchRequest",
@@ -76,8 +76,8 @@ class SearchRequest(GitHubListRequest):
             None,
             description=(
                 "Determines whether the first search result returned is the highest "
-                "number of matches (`desc`) or lowest (`asc`). Ignored unless `sort` is "
-                "provided. GitHub uses `desc` when this is absent."
+                "number of matches (`desc`) or lowest (`asc`). Ignored unless `sort` is"
+                " provided. GitHub uses `desc` when this is absent."
             ),
         ),
         Query(),
@@ -116,20 +116,28 @@ class SearchIssuesRequest(SearchRequest):
         Field(
             ...,
             description=(
-                "The query containing one or more search keywords and qualifiers, e.g. "
-                "`repo:octocat/hello-world is:issue is:open label:bug`. Qualifiers "
-                "narrow the search: `repo:`, `org:`, `author:`, `assignee:`, `is:open`, "
-                "`is:closed`, `is:pr`, `is:issue`, `label:`, `created:>2024-01-01`."
+                "The query contains one or more search keywords and qualifiers. "
+                "Qualifiers allow you to limit your search to specific areas of GitHub."
+                " The REST API supports the same qualifiers as the web interface for "
+                "GitHub."
             ),
         ),
         Query(),
+        Gloss(
+            "`repo:octocat/hello-world is:issue is:open label:bug`. Qualifiers "
+            "narrow the search: `repo:`, `org:`, `author:`, `assignee:`, `is:open`,"
+            " `is:closed`, `is:pr`, `is:issue`, `label:`, `created:>2024-01-01`."
+        ),
     ]
     sort: Annotated[
         Optional[IssueSearchSort],
         Field(
             None,
             description=(
-                "Sorts the results by the given field. Default: results are sorted by best match."
+                "Sorts the results of your query by the number of `comments`, "
+                "`reactions`, `reactions-+1`, `reactions--1`, `reactions-smile`, "
+                "`reactions-thinking_face`, `reactions-heart`, `reactions-tada`, or "
+                "`interactions`."
             ),
         ),
         Query(),
@@ -139,23 +147,28 @@ class SearchIssuesRequest(SearchRequest):
         Field(
             None,
             description=(
-                "Set to true to use advanced search, which adds `AND`/`OR` keywords and "
-                "nested parenthesised queries to the qualifier syntax."
+                "Set to `true` to use advanced search. Example: "
+                "`http://api.github.com/search/issues?q={query}&advanced_search=true`"
             ),
         ),
         Query(),
+        Gloss(
+            "Set to true to use advanced search, which adds `AND`/`OR` keywords and"
+            " nested parenthesised queries to the qualifier syntax."
+        ),
     ]
     search_type: Annotated[
         Optional[Literal["semantic", "hybrid"]],
         Field(
             None,
             description=(
-                "Which search algorithm to apply. `semantic` matches on meaning rather "
-                "than keywords, `hybrid` combines both. Omit for a lexical search, "
-                "which is the default."
+                "The type of search to perform on issues. When not specified, the "
+                "default is lexical search. - `semantic` — performs a pure semantic "
+                "(vector) search using embedding-based understanding."
             ),
         ),
         Query(),
+        Gloss("`semantic` matches on meaning rather than keywords, `hybrid` combines both."),
     ]
 
 
@@ -170,20 +183,25 @@ class SearchRepositoriesRequest(SearchRequest):
         Field(
             ...,
             description=(
-                "The query containing one or more search keywords and qualifiers, e.g. "
-                "`tetris language:assembly stars:>100`. Qualifiers include `language:`, "
-                "`stars:`, `forks:`, `topic:`, `org:`, `user:`, `license:`."
+                "The query contains one or more search keywords and qualifiers. "
+                "Qualifiers allow you to limit your search to specific areas of GitHub."
+                " The REST API supports the same qualifiers as the web interface for "
+                "GitHub."
             ),
         ),
         Query(),
+        Gloss(
+            "`tetris language:assembly stars:>100`. Qualifiers include `language:`,"
+            " `stars:`, `forks:`, `topic:`, `org:`, `user:`, `license:`."
+        ),
     ]
     sort: Annotated[
         Optional[RepoSearchSort],
         Field(
             None,
             description=(
-                "Sorts the results by number of stars, forks, help-wanted issues, or "
-                "how recently the items were updated. Default: best match."
+                "Sorts the results of your query by number of `stars`, `forks`, or "
+                "`help-wanted-issues` or how recently the items were `updated`."
             ),
         ),
         Query(),
@@ -213,13 +231,18 @@ class SearchCodeRequest(GitHubListRequest):
         Field(
             ...,
             description=(
-                "The search query. Combine a term with qualifiers: "
-                "'retry in:file language:python repo:owner/name'. Useful qualifiers "
-                "are in:file, in:path, language:, repo:, org:, user:, path:, "
-                "filename:, extension:, size:."
+                "The query contains one or more search keywords and qualifiers. "
+                "Qualifiers allow you to limit your search to specific areas of GitHub."
+                " The REST API supports the same qualifiers as the web interface for "
+                "GitHub."
             ),
         ),
         Query(),
+        Gloss(
+            "Combine a term with qualifiers: 'retry in:file language:python "
+            "repo:owner/name'. Useful qualifiers are in:file, in:path, language:, "
+            "repo:, org:, user:, path:, filename:, extension:, size:."
+        ),
     ]
 
 
@@ -245,23 +268,30 @@ class SearchCommitsRequest(SearchRequest):
         Field(
             ...,
             description=(
-                "The search query, with commit qualifiers: `repo:owner/name`, "
-                "`author:LOGIN`, `committer-date:>2026-01-01`, `merge:false`. A bare "
-                "term searches commit messages."
+                "The query contains one or more search keywords and qualifiers. "
+                "Qualifiers allow you to limit your search to specific areas of GitHub."
             ),
         ),
         Query(),
+        Gloss(
+            "The search query, with commit qualifiers: `repo:owner/name`, "
+            "`author:LOGIN`, `committer-date:>2026-01-01`, `merge:false`. A bare "
+            "term searches commit messages."
+        ),
     ]
     sort: Annotated[
         Optional[CommitSearchSort],
         Field(
             None,
             description=(
-                "Sorts the results by author or committer date. Absent, results come "
-                "back by best match."
+                "Sorts the results of your query by `author-date` or `committer-date`. "
+                "Default: [best "
+                "match](https://docs.github.com/rest/search/search#ranking-search-"
+                "results)"
             ),
         ),
         Query(),
+        Gloss("Absent, results come back by best match."),
     ]
 
 
@@ -280,20 +310,27 @@ class SearchUsersRequest(SearchRequest):
         Field(
             ...,
             description=(
-                "The search query, with user qualifiers: `type:org`, `location:berlin`, "
-                "`language:rust`, `followers:>100`."
+                "The query contains one or more search keywords and qualifiers. "
+                "Qualifiers allow you to limit your search to specific areas of GitHub."
             ),
         ),
         Query(),
+        Gloss(
+            "The search query, with user qualifiers: `type:org`, `location:berlin`,"
+            " `language:rust`, `followers:>100`."
+        ),
     ]
     sort: Annotated[
         Optional[UserSearchSort],
         Field(
             None,
             description=(
-                "Sorts the results by number of followers or repositories, or by when "
-                "the account joined. Absent, results come back by best match."
+                "Sorts the results of your query by number of `followers` or "
+                "`repositories`, or when the person `joined` GitHub. Default: [best "
+                "match](https://docs.github.com/rest/search/search#ranking-search-"
+                "results)"
             ),
         ),
         Query(),
+        Gloss("Absent, results come back by best match."),
     ]

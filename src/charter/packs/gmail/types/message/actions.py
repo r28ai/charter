@@ -7,7 +7,7 @@ from typing import Annotated, List, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 from .._common import PAGE_TOKEN_DESCRIPTION, USER_ID_DESCRIPTION
@@ -117,28 +117,30 @@ class MessagesGetRequest(PackModel):
         Field(
             None,
             description=(
-                "The format to return the message in. Gmail applies 'full' when this is absent. "
-                "'minimal' returns only email message ID and labels; does not return the email headers, body, or payload. "
-                "'full' returns the full email message data with body content parsed in the payload field; the raw field is not used. "
-                "'raw' returns the full email message data with body content in the raw field as a base64url encoded string; "
-                "the payload field is not used. "
-                "'metadata' returns only email message ID, labels, and email headers. "
-                "'full' and 'raw' cannot be used when accessing the api using the gmail.metadata scope."
+                "The format to return the message in. `minimal`: Returns only email "
+                "message ID and labels; does not return the email headers, body, or "
+                "payload. `full`: Returns the full email message data with body content"
+                " parsed in the `payload` field; the `raw` field is not used. Format "
+                "cannot be used when accessing the api using the gmail.metadata scope. "
+                "`raw`: Returns the full email message data with body content in the "
+                "`raw` field as a base64url encoded string; the `payload` field is not "
+                "used. Format cannot be used when accessing the api using the "
+                "gmail.metadata scope. `metadata`: Returns only email message ID, "
+                "labels, and email headers."
             ),
         ),
         Query(),
-    ]
+        ServerDefault("full"),
+    ] = None
     metadataHeaders: Annotated[
         Optional[List[str]],
         Field(
             None,
-            description=(
-                "When given and format is METADATA, only include headers specified. "
-                "Gmail ignores it under any other format."
-            ),
+            description="When given and format is `METADATA`, only include headers specified.",
         ),
         Query(),
-    ]
+        Gloss("Gmail ignores it under any other format."),
+    ] = None
 
 
 class MessagesAttachmentsGetRequest(PackModel):
@@ -239,7 +241,10 @@ class ModifyMessageRequest(PackModel):
     remove_label_ids: Optional[List[str]] = Field(
         None,
         max_length=100,
-        description="A list of IDs of labels to remove from this message. You can remove up to 100 labels with each update.",
+        description=(
+            "A list IDs of labels to remove from this message. You can remove up to"
+            " 100 labels with each update."
+        ),
     )
     add_classification_labels: Optional[List[ClassificationLabelValue]] = Field(
         None, max_length=20, description=ADD_CLASSIFICATION_LABELS
@@ -304,8 +309,9 @@ class MessagesModifyRequest(PackModel):
     # Request body
     body: Annotated[
         ModifyMessageRequest,
-        Field(..., description="The modify request body."),
+        Field(...),
         Body(),
+        Undocumented("The modify request body."),
     ]
 
     model_config = {
@@ -335,8 +341,9 @@ class MessagesBatchModifyRequest(PackModel):
     # Request body
     body: Annotated[
         BatchModifyMessagesRequest,
-        Field(..., description="The batch modify request body."),
+        Field(...),
         Body(),
+        Undocumented("The batch modify request body."),
     ]
 
     model_config = {
@@ -368,8 +375,9 @@ class MessagesSendRequest(PackModel):
     # Request body (single Body field)
     body: Annotated[
         Message,
-        Field(..., description="The email message data."),
+        Field(...),
         Body(),
+        Undocumented("The email message data."),
     ]
 
     model_config = {

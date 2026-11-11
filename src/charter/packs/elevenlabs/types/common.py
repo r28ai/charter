@@ -14,7 +14,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from pydantic import Field, model_validator
 
-from charter.types import Gloss, Mode, WireName
+from charter.types import Mode, ServerDefault, WireName
 from charter.types.model import PackModel, resolve_forward_refs
 
 __all__ = [
@@ -823,12 +823,12 @@ class PositionInput(PackModel):
     x: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     y: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
 
 
@@ -858,7 +858,7 @@ class AgentWorkflowRequestModelNodesEnd(PackModel):
                 "Whether reaching this End node ends the conversation as a success or a failure."
             ),
         ),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
 
 
@@ -954,7 +954,7 @@ class DynamicVariableAssignment(PackModel):
                 "The source to extract the value from. Currently only 'response' is supported."
             ),
         ),
-        Gloss("Defaults to `response` when omitted."),
+        ServerDefault("response"),
     ]
     dynamic_variable: Annotated[
         str,
@@ -980,7 +980,7 @@ class DynamicVariableAssignment(PackModel):
                 " for variable assignment."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     preserve_native_type: Annotated[
         Optional[bool],
@@ -993,7 +993,7 @@ class DynamicVariableAssignment(PackModel):
                 "variables."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -1113,7 +1113,7 @@ class ToolRequestModelToolConfigDiscriminatorMappingSystemParamsLanguageDetectio
                 "available. Enable to reduce the possibility of false switching."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -1137,7 +1137,7 @@ class ToolRequestModelToolConfigDiscriminatorMappingSystemParamsPlayKeypadTouchT
                 "in-band audio. Only effective for SIP trunk imported numbers."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     suppress_turn_after_dtmf: Annotated[
         Optional[bool],
@@ -1149,7 +1149,7 @@ class ToolRequestModelToolConfigDiscriminatorMappingSystemParamsPlayKeypadTouchT
                 "systems."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -1180,7 +1180,7 @@ class ToolRequestModelToolConfigDiscriminatorMappingSystemParamsSkipTurn(PackMod
                 "running. Applies to voice conversations only."
             ),
         ),
-        Gloss("Defaults to `-1` when omitted."),
+        ServerDefault(-1),
     ]
 
 
@@ -1229,7 +1229,7 @@ class AgentTransferInput(PackModel):
     delay_ms: Annotated[
         Optional[int],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     transfer_message: Annotated[
         Optional[str],
@@ -1238,12 +1238,12 @@ class AgentTransferInput(PackModel):
     enable_transferred_agent_first_message: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     is_workflow_node_transfer: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     preserve_client_tts_overrides: Annotated[
         Optional[bool],
@@ -1254,7 +1254,7 @@ class AgentTransferInput(PackModel):
                 "transferred agent."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     preserve_voice_settings: Annotated[
         Optional[bool],
@@ -1265,7 +1265,7 @@ class AgentTransferInput(PackModel):
                 " carried over to the transferred agent."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -1490,7 +1490,7 @@ class UUITransferConfig(PackModel):
                 "protocol_discriminator is unset."
             ),
         ),
-        Gloss("Defaults to `prefix` when omitted."),
+        ServerDefault("prefix"),
     ]
 
 
@@ -1514,7 +1514,7 @@ class PhoneNumberTransfer(PackModel):
     transfer_type: Annotated[
         Optional[TransferTypeEnum],
         Field(None),
-        Gloss("Defaults to `conference` when omitted."),
+        ServerDefault("conference"),
     ]
     sip_refer_play_dialtone: Annotated[
         Optional[bool],
@@ -1529,7 +1529,7 @@ class PhoneNumberTransfer(PackModel):
                 " only."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     uui: Annotated[
         Optional[UUITransferConfig],
@@ -1653,7 +1653,7 @@ class SystemToolConfigInput(PackModel):
         Field(
             None, description="The maximum time in seconds to wait for the tool call to complete."
         ),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     disable_interruptions: Annotated[
         Optional[bool],
@@ -1665,7 +1665,7 @@ class SystemToolConfigInput(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     interruption_mode: Annotated[
         Optional[ToolInterruptionMode],
@@ -1690,7 +1690,7 @@ class SystemToolConfigInput(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     pre_tool_speech: Annotated[
         Optional[PreToolSpeechMode],
@@ -1732,7 +1732,7 @@ class SystemToolConfigInput(PackModel):
                 "when there's pre-tool speech, 'always' plays for every tool call."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     tool_error_handling_mode: Annotated[
         Optional[ToolErrorHandlingMode],
@@ -1746,7 +1746,7 @@ class SystemToolConfigInput(PackModel):
                 "not share the error with the agent."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     params: Annotated[
         ToolRequestModelToolConfigDiscriminatorMappingSystemParams,
@@ -1895,7 +1895,7 @@ class CustomLLM(PackModel):
     api_type: Annotated[
         Optional[CustomLLMAPIType],
         Field(None, description="The API type to use (chat_completions, responses or websocket)"),
-        Gloss("Defaults to `chat_completions` when omitted."),
+        ServerDefault("chat_completions"),
     ]
 
 
@@ -1923,7 +1923,7 @@ class KnowledgeBaseLocator(PackModel):
     usage_mode: Annotated[
         Optional[DocumentUsageModeEnum],
         Field(None, description="The usage mode of the knowledge base"),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
 
 
@@ -2207,7 +2207,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsApiIntegrationWebhook(Pa
                 "Must be between 5 and 300 seconds (inclusive)."
             ),
         ),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     disable_interruptions: Annotated[
         Optional[bool],
@@ -2219,7 +2219,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsApiIntegrationWebhook(Pa
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     interruption_mode: Annotated[
         Optional[ToolInterruptionMode],
@@ -2244,7 +2244,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsApiIntegrationWebhook(Pa
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     pre_tool_speech: Annotated[
         Optional[PreToolSpeechMode],
@@ -2286,7 +2286,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsApiIntegrationWebhook(Pa
                 "when there's pre-tool speech, 'always' plays for every tool call."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     tool_error_handling_mode: Annotated[
         Optional[ToolErrorHandlingMode],
@@ -2300,7 +2300,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsApiIntegrationWebhook(Pa
                 "not share the error with the agent."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     dynamic_variables: Annotated[
         Optional[DynamicVariablesConfig],
@@ -2318,12 +2318,12 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsApiIntegrationWebhook(Pa
                 "operations."
             ),
         ),
-        Gloss("Defaults to `immediate` when omitted."),
+        ServerDefault("immediate"),
     ]
     tool_version: Annotated[
         Optional[str],
         Field(None, description="The version of the API integration tool"),
-        Gloss("Defaults to `1.0.0` when omitted."),
+        ServerDefault("1.0.0"),
     ]
     api_integration_id: Annotated[
         str,
@@ -2430,7 +2430,7 @@ class LiteralJsonSchemaProperty(PackModel):
                 " description, dynamic_variable, constant_value, and is_omitted."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     dynamic_variable: Annotated[
         Optional[str],
@@ -2492,7 +2492,7 @@ class LiteralJsonSchemaProperty(PackModel):
                 "description, dynamic_variable, is_system_provided, and constant_value."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
     @model_validator(mode="after")
@@ -2516,7 +2516,7 @@ class ArrayJsonSchemaPropertyInput(PackModel):
     property_kind: Annotated[
         Optional[ArrayJsonSchemaPropertyInputPropertyKind],
         Field(None),
-        Gloss("Defaults to `array` when omitted."),
+        ServerDefault("array"),
     ]
     description: Annotated[
         Optional[str],
@@ -2554,20 +2554,26 @@ class ArrayJsonSchemaPropertyInput(PackModel):
                 "description, dynamic_variable, and constant_value."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     type: Annotated[
         Optional[Literal["array"]],
         Field(None),
-        Gloss("Defaults to `array` when omitted."),
+        ServerDefault("array"),
     ]
     items: Annotated[
         Optional[ArrayJsonSchemaPropertyInputItems],
         Field(None, description="Schema for array elements."),
-        Gloss(
-            'Defaults to `{"allowed_values_dynamic_variable": "", "constant_value": "",'
-            ' "description": "Array element", "dynamic_variable": "", "is_omitted": '
-            'false, "is_system_provided": false, "type": "string"}` when omitted.'
+        ServerDefault(
+            {
+                "allowed_values_dynamic_variable": "",
+                "constant_value": "",
+                "description": "Array element",
+                "dynamic_variable": "",
+                "is_omitted": False,
+                "is_system_provided": False,
+                "type": "string",
+            }
         ),
     ]
 
@@ -2614,7 +2620,7 @@ class ObjectJsonSchemaPropertyInput(PackModel):
     property_kind: Annotated[
         Optional[ObjectJsonSchemaPropertyInputPropertyKind],
         Field(None),
-        Gloss("Defaults to `object` when omitted."),
+        ServerDefault("object"),
     ]
     description: Annotated[
         Optional[str],
@@ -2652,12 +2658,12 @@ class ObjectJsonSchemaPropertyInput(PackModel):
                 "description, dynamic_variable, and constant_value."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     type: Annotated[
         Optional[Literal["object"]],
         Field(None),
-        Gloss("Defaults to `object` when omitted."),
+        ServerDefault("object"),
     ]
     required: Annotated[
         Optional[List[str]],
@@ -2710,7 +2716,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsClient(PackModel):
                 "client's response indefinitely (requires expects_response)."
             ),
         ),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     disable_interruptions: Annotated[
         Optional[bool],
@@ -2722,7 +2728,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsClient(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     interruption_mode: Annotated[
         Optional[ToolInterruptionMode],
@@ -2747,7 +2753,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsClient(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     pre_tool_speech: Annotated[
         Optional[PreToolSpeechMode],
@@ -2789,7 +2795,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsClient(PackModel):
                 "when there's pre-tool speech, 'always' plays for every tool call."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     tool_error_handling_mode: Annotated[
         Optional[ToolErrorHandlingMode],
@@ -2803,7 +2809,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsClient(PackModel):
                 "not share the error with the agent."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     parameters: Annotated[
         Optional[ObjectJsonSchemaPropertyInput],
@@ -2821,7 +2827,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsClient(PackModel):
                 "block the conversation"
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     dynamic_variables: Annotated[
         Optional[DynamicVariablesConfig],
@@ -2839,7 +2845,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsClient(PackModel):
                 "operations."
             ),
         ),
-        Gloss("Defaults to `immediate` when omitted."),
+        ServerDefault("immediate"),
     ]
 
 
@@ -2889,7 +2895,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsSystem(PackModel):
         Field(
             None, description="The maximum time in seconds to wait for the tool call to complete."
         ),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     disable_interruptions: Annotated[
         Optional[bool],
@@ -2901,7 +2907,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsSystem(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     interruption_mode: Annotated[
         Optional[ToolInterruptionMode],
@@ -2926,7 +2932,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsSystem(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     pre_tool_speech: Annotated[
         Optional[PreToolSpeechMode],
@@ -2968,7 +2974,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsSystem(PackModel):
                 "when there's pre-tool speech, 'always' plays for every tool call."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     tool_error_handling_mode: Annotated[
         Optional[ToolErrorHandlingMode],
@@ -2982,7 +2988,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsSystem(PackModel):
                 "not share the error with the agent."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     params: Annotated[
         ToolRequestModelToolConfigDiscriminatorMappingSystemParams,
@@ -3016,7 +3022,7 @@ class ResponseFilter(PackModel):
                 "entire response."
             ),
         ),
-        Gloss("Defaults to `all` when omitted."),
+        ServerDefault("all"),
     ]
     filters: Annotated[
         Optional[List[str]],
@@ -3037,7 +3043,7 @@ class ResponseFilter(PackModel):
                 " are filtered."
             ),
         ),
-        Gloss("Defaults to `application/json` when omitted."),
+        ServerDefault("application/json"),
     ]
 
 
@@ -3079,7 +3085,7 @@ class WebhookToolApiSchemaConfigInput(PackModel):
     method: Annotated[
         Optional[WebhookToolApiSchemaConfigInputMethod],
         Field(None, description="The HTTP method to use for the webhook"),
-        Gloss("Defaults to `GET` when omitted."),
+        ServerDefault("GET"),
     ]
     path_params_schema: Annotated[
         Optional[Dict[str, LiteralJsonSchemaProperty]],
@@ -3142,7 +3148,7 @@ class WebhookToolApiSchemaConfigInput(PackModel):
                 "Content type for the request body. Only applies to POST/PUT/PATCH requests."
             ),
         ),
-        Gloss("Defaults to `application/json` when omitted."),
+        ServerDefault("application/json"),
     ]
     auth_resolved_params: Annotated[
         Optional[List[str]],
@@ -3193,7 +3199,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook(PackModel):
                 "Must be between 5 and 300 seconds (inclusive)."
             ),
         ),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     disable_interruptions: Annotated[
         Optional[bool],
@@ -3205,7 +3211,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     interruption_mode: Annotated[
         Optional[ToolInterruptionMode],
@@ -3230,7 +3236,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     pre_tool_speech: Annotated[
         Optional[PreToolSpeechMode],
@@ -3272,7 +3278,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook(PackModel):
                 "when there's pre-tool speech, 'always' plays for every tool call."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     tool_error_handling_mode: Annotated[
         Optional[ToolErrorHandlingMode],
@@ -3286,7 +3292,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook(PackModel):
                 "not share the error with the agent."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     dynamic_variables: Annotated[
         Optional[DynamicVariablesConfig],
@@ -3304,7 +3310,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook(PackModel):
                 "operations."
             ),
         ),
-        Gloss("Defaults to `immediate` when omitted."),
+        ServerDefault("immediate"),
     ]
     api_schema: Annotated[
         WebhookToolApiSchemaConfigInput,
@@ -3328,7 +3334,7 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook(PackModel):
                 "tools."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     follow_redirects_allowed_domains: Annotated[
         Optional[List[str]],
@@ -3745,12 +3751,12 @@ class DTMFInputConfig(PackModel):
         Field(
             None, ge=0.5, le=10, description="Timeout in seconds to wait for additional DTMF digits"
         ),
-        Gloss("Defaults to `2` when omitted."),
+        ServerDefault(2),
     ]
     hash_terminator: Annotated[
         Optional[bool],
         Field(None, description="If true, pressing # immediately completes DTMF input"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     redact_input: Annotated[
         Optional[bool],
@@ -3762,7 +3768,7 @@ class DTMFInputConfig(PackModel):
                 "agent repeats back or passes to a tool are not affected."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -4209,7 +4215,7 @@ class EffectsSpecInput(PackModel):
                 " toward the reverb."
             ),
         ),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     environment_id: Annotated[
         Optional[str],
@@ -4244,7 +4250,7 @@ class EffectsSpecInput(PackModel):
                 "Only applies when `environment_id` is set; 0 turns the reverb off."
             ),
         ),
-        Gloss("Defaults to `1` when omitted."),
+        ServerDefault(1),
     ]
     pan: Annotated[
         Optional[float],
@@ -4258,7 +4264,7 @@ class EffectsSpecInput(PackModel):
                 "noise stay centered."
             ),
         ),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
 
 
@@ -4735,7 +4741,7 @@ class AgentWorkflowRequestModelNodesOverrideAgent(PackModel):
                 '"generate_immediately" otherwise.'
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
 
 
@@ -4781,7 +4787,7 @@ class AgentWorkflowRequestModelNodesPhoneNumber(PackModel):
     transfer_type: Annotated[
         Optional[TransferTypeEnum],
         Field(None),
-        Gloss("Defaults to `conference` when omitted."),
+        ServerDefault("conference"),
     ]
     sip_refer_play_dialtone: Annotated[
         Optional[bool],
@@ -4796,7 +4802,7 @@ class AgentWorkflowRequestModelNodesPhoneNumber(PackModel):
                 " only."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     uui: Annotated[
         Optional[UUITransferConfig],
@@ -4973,7 +4979,7 @@ class AgentWorkflowRequestModelNodesSay(PackModel):
                 "has been fully spoken."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     wait_for_user_response: Annotated[
         Optional[bool],
@@ -4986,7 +4992,7 @@ class AgentWorkflowRequestModelNodesSay(PackModel):
                 "timeout."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -5045,7 +5051,7 @@ class AgentWorkflowRequestModelNodesStandaloneAgent(PackModel):
                 "Artificial delay in milliseconds applied before transferring the conversation."
             ),
         ),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     transfer_message: Annotated[
         Optional[str],
@@ -5062,7 +5068,7 @@ class AgentWorkflowRequestModelNodesStandaloneAgent(PackModel):
                 "message after the transfer."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     preserve_client_tts_overrides: Annotated[
         Optional[bool],
@@ -5073,7 +5079,7 @@ class AgentWorkflowRequestModelNodesStandaloneAgent(PackModel):
                 "transferred agent."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     preserve_voice_settings: Annotated[
         Optional[bool],
@@ -5084,7 +5090,7 @@ class AgentWorkflowRequestModelNodesStandaloneAgent(PackModel):
                 " carried over to the transferred agent."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -5482,7 +5488,7 @@ class WorkflowStateUpdateInput(PackModel):
     type: Annotated[
         Optional[Literal["dynamic_variable"]],
         Field(None),
-        Gloss("Defaults to `dynamic_variable` when omitted."),
+        ServerDefault("dynamic_variable"),
     ]
     variable_name: Annotated[
         str,
@@ -5508,7 +5514,7 @@ class WorkflowStateUpdateInput(PackModel):
                 "update is then skipped and the variable keeps its current value."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
 
 
@@ -5710,7 +5716,7 @@ class AgentWorkflowRequestModel(PackModel):
     prevent_subagent_loops: Annotated[
         Optional[bool],
         Field(None, description="Whether to prevent loops in the workflow execution."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -5731,7 +5737,7 @@ class CreateProcedureRequestModel(PackModel):
     type: Annotated[
         Optional[ProcedureType],
         Field(None, description="Procedure type"),
-        Gloss("Defaults to `free_form` when omitted."),
+        ServerDefault("free_form"),
     ]
     trigger: Annotated[
         Optional[str],
@@ -5763,7 +5769,7 @@ class AgentDeploymentPercentageStrategy(PackModel):
     type: Annotated[
         Optional[Literal["percentage"]],
         Field(None),
-        Gloss("Defaults to `percentage` when omitted."),
+        ServerDefault("percentage"),
     ]
     traffic_percentage: Annotated[
         float,
@@ -5799,17 +5805,17 @@ class ASRConversationalConfig(PackModel):
     quality: Annotated[
         Optional[ASRQuality],
         Field(None, description="The quality of the transcription"),
-        Gloss("Defaults to `high` when omitted."),
+        ServerDefault("high"),
     ]
     provider: Annotated[
         Optional[ASRProvider],
         Field(None, description="The provider of the transcription service"),
-        Gloss("Defaults to `scribe_realtime` when omitted."),
+        ServerDefault("scribe_realtime"),
     ]
     user_input_audio_format: Annotated[
         Optional[ASRInputFormat],
         Field(None, description="The format of the audio to be transcribed"),
-        Gloss("Defaults to `pcm_16000` when omitted."),
+        ServerDefault("pcm_16000"),
     ]
     keywords: Annotated[
         Optional[List[str]],
@@ -5908,17 +5914,17 @@ class RagConfigInput(PackModel):
     enabled: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     embedding_model: Annotated[
         Optional[EmbeddingModelEnum],
         Field(None),
-        Gloss("Defaults to `e5_mistral_7b_instruct` when omitted."),
+        ServerDefault("e5_mistral_7b_instruct"),
     ]
     max_vector_distance: Annotated[
         Optional[float],
         Field(None, gt=0, lt=1, description="Maximum vector distance of retrieved chunks."),
-        Gloss("Defaults to `0.6` when omitted."),
+        ServerDefault(0.6),
     ]
     max_documents_length: Annotated[
         Optional[int],
@@ -5928,7 +5934,7 @@ class RagConfigInput(PackModel):
             lt=10000000,
             description="Maximum total length of document chunks retrieved from RAG.",
         ),
-        Gloss("Defaults to `50000` when omitted."),
+        ServerDefault(50000),
     ]
     max_retrieved_rag_chunks_count: Annotated[
         Optional[int],
@@ -5942,7 +5948,7 @@ class RagConfigInput(PackModel):
                 "total length."
             ),
         ),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     num_candidates: Annotated[
         Optional[int],
@@ -6012,7 +6018,7 @@ class PromptAgentAPIModelInput(PackModel):
                 "higher token throughput. Only available for some models."
             ),
         ),
-        Gloss("Defaults to `standard` when omitted."),
+        ServerDefault("standard"),
     ]
     thinking_budget: Annotated[
         Optional[int],
@@ -6034,7 +6040,7 @@ class PromptAgentAPIModelInput(PackModel):
                 "compatible."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     temperature: Annotated[
         Optional[float],
@@ -6050,7 +6056,7 @@ class PromptAgentAPIModelInput(PackModel):
     max_tokens: Annotated[
         Optional[int],
         Field(None, description="If greater than 0, maximum number of tokens the LLM can predict"),
-        Gloss("Defaults to `-1` when omitted."),
+        ServerDefault(-1),
     ]
     tool_ids: Annotated[
         Optional[List[str]],
@@ -6067,7 +6073,7 @@ class PromptAgentAPIModelInput(PackModel):
                 " Ignored when set on the agent."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     built_in_tools: Annotated[
         Optional[BuiltInToolsInput],
@@ -6083,7 +6089,7 @@ class PromptAgentAPIModelInput(PackModel):
                 "models."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     mcp_server_ids: Annotated[
         Optional[List[str]],
@@ -6147,7 +6153,7 @@ class PromptAgentAPIModelInput(PackModel):
                 "Time in seconds before cascading to backup LLM. Must be between 2 and 15 seconds."
             ),
         ),
-        Gloss("Defaults to `4` when omitted."),
+        ServerDefault(4),
     ]
     tools: Annotated[
         Optional[List[PromptAgentApiModelInputToolsItems]],
@@ -6178,7 +6184,7 @@ class AgentConfigAPIModelInput(PackModel):
     language: Annotated[
         Optional[str],
         Field(None, description="Language of the agent - used for ASR and TTS"),
-        Gloss("Defaults to `en` when omitted."),
+        ServerDefault("en"),
     ]
     hinglish_mode: Annotated[
         Optional[bool],
@@ -6189,7 +6195,7 @@ class AgentConfigAPIModelInput(PackModel):
                 " in Hindi, Malayalam, Telugu, or Kannada."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     dynamic_variables: Annotated[
         Optional[Any],
@@ -6204,7 +6210,7 @@ class AgentConfigAPIModelInput(PackModel):
                 "first message is being delivered."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     max_conversation_duration_message: Annotated[
         Optional[str],
@@ -6246,7 +6252,7 @@ class BackgroundSoundConfig(PackModel):
     volume: Annotated[
         Optional[float],
         Field(None, ge=0.01, le=1, description="Volume level for background sound (0.01 to 1.0)."),
-        Gloss("Defaults to `0.15` when omitted."),
+        ServerDefault(0.15),
     ]
     crossfade_loop: Annotated[
         Optional[bool],
@@ -6256,7 +6262,7 @@ class BackgroundSoundConfig(PackModel):
                 "Apply a crossfade at the loop boundary to avoid audible pops when the sound loops."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
 
 
@@ -6272,7 +6278,7 @@ class FileInputConfig(PackModel):
                 "when the LLM supports multimodal input."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     max_files_in_memory: Annotated[
         Optional[int],
@@ -6285,7 +6291,7 @@ class FileInputConfig(PackModel):
                 "Older files are summarized and their bytes freed."
             ),
         ),
-        Gloss("Defaults to `10` when omitted."),
+        ServerDefault(10),
     ]
     max_files_per_conversation: Annotated[
         Optional[int],
@@ -6296,7 +6302,7 @@ class FileInputConfig(PackModel):
                 "per file. Use -1 for no limit, or a value >= max_files_in_memory."
             ),
         ),
-        Gloss("Defaults to `10` when omitted."),
+        ServerDefault(10),
     ]
 
 
@@ -6312,12 +6318,12 @@ class ConversationConfigInput(PackModel):
                 " to avoid audio pricing."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     max_duration_seconds: Annotated[
         Optional[int],
         Field(None, description="The maximum duration of a conversation in seconds"),
-        Gloss("Defaults to `600` when omitted."),
+        ServerDefault(600),
     ]
     client_events: Annotated[
         Optional[List[ClientEvent]],
@@ -6333,7 +6339,7 @@ class ConversationConfigInput(PackModel):
     monitoring_enabled: Annotated[
         Optional[bool],
         Field(None, description="Enable real-time monitoring of conversations via WebSocket"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     monitoring_events: Annotated[
         Optional[List[ClientEvent]],
@@ -6356,7 +6362,7 @@ class ConversationConfigInput(PackModel):
                 "instructed to report which sources it used."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -6367,12 +6373,12 @@ class TTSConversationalConfigInput(PackModel):
         Optional[TTSConversationalModel],
         Field(None, description="The model to use for TTS"),
         WireName("model_id"),
-        Gloss("Defaults to `eleven_v4_turbo` when omitted."),
+        ServerDefault("eleven_v4_turbo"),
     ]
     voice_id: Annotated[
         Optional[str],
         Field(None, min_length=0, description="The voice ID to use for TTS"),
-        Gloss("Defaults to `cjVigY5qzO86Huf0OWal` when omitted."),
+        ServerDefault("cjVigY5qzO86Huf0OWal"),
     ]
     supported_voices: Annotated[
         Optional[List[SupportedVoice]],
@@ -6387,7 +6393,7 @@ class TTSConversationalConfigInput(PackModel):
                 "disabled for non-v3 models."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     suggested_audio_tags: Annotated[
         Optional[List[SuggestedAudioTag]],
@@ -6403,7 +6409,7 @@ class TTSConversationalConfigInput(PackModel):
     agent_output_audio_format: Annotated[
         Optional[TTSOutputFormat],
         Field(None, description="The audio format to use for TTS"),
-        Gloss("Defaults to `pcm_16000` when omitted."),
+        ServerDefault("pcm_16000"),
     ]
     optimize_streaming_latency: Annotated[
         Optional[TTSOptimizeStreamingLatency],
@@ -6413,17 +6419,17 @@ class TTSConversationalConfigInput(PackModel):
     stability: Annotated[
         Optional[float],
         Field(None, ge=0, le=1, description="The stability of generated speech"),
-        Gloss("Defaults to `0.5` when omitted."),
+        ServerDefault(0.5),
     ]
     speed: Annotated[
         Optional[float],
         Field(None, ge=0.7, le=1.2, description="The speed of generated speech"),
-        Gloss("Defaults to `1` when omitted."),
+        ServerDefault(1),
     ]
     similarity_boost: Annotated[
         Optional[float],
         Field(None, ge=0, le=1, description="The similarity boost for generated speech"),
-        Gloss("Defaults to `0.8` when omitted."),
+        ServerDefault(0.8),
     ]
     text_normalisation_type: Annotated[
         Optional[TextNormalisationType],
@@ -6437,7 +6443,7 @@ class TTSConversationalConfigInput(PackModel):
                 "latency."
             ),
         ),
-        Gloss("Defaults to `system_prompt` when omitted."),
+        ServerDefault("system_prompt"),
     ]
     pronunciation_dictionary_locators: Annotated[
         Optional[List[PydanticPronunciationDictionaryVersionLocator]],
@@ -6453,7 +6459,7 @@ class TTSConversationalConfigInput(PackModel):
                 "into inline IPA before being sent to the model."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     audio_effects: Annotated[
         Optional[EffectsSpecInput],
@@ -6479,7 +6485,7 @@ class SoftTimeoutConfig(PackModel):
                 "for LLM response. Set to -1 to disable."
             ),
         ),
-        Gloss("Defaults to `-1` when omitted."),
+        ServerDefault(-1),
     ]
     message: Annotated[
         Optional[str],
@@ -6493,7 +6499,7 @@ class SoftTimeoutConfig(PackModel):
                 "{{custom_variable}})."
             ),
         ),
-        Gloss("Defaults to `Hhmmmm...yeah.` when omitted."),
+        ServerDefault("Hhmmmm...yeah."),
     ]
     additional_soft_timeout_messages: Annotated[
         Optional[List[str]],
@@ -6516,7 +6522,7 @@ class SoftTimeoutConfig(PackModel):
                 "instead of using the static message."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     randomize_fillers: Annotated[
         Optional[bool],
@@ -6528,7 +6534,7 @@ class SoftTimeoutConfig(PackModel):
                 " false."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     max_soft_timeouts_per_generation: Annotated[
         Optional[int],
@@ -6542,7 +6548,7 @@ class SoftTimeoutConfig(PackModel):
                 "reached."
             ),
         ),
-        Gloss("Defaults to `1` when omitted."),
+        ServerDefault(1),
     ]
     llm_generated_message_prompt_override: Annotated[
         Optional[str],
@@ -6570,7 +6576,7 @@ class SoftTimeoutConfig(PackModel):
                 "before the user speaks)."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -6582,7 +6588,7 @@ class TurnConfig(PackModel):
         Field(
             None, description="Maximum wait time for the user's reply before re-engaging the user"
         ),
-        Gloss("Defaults to `7` when omitted."),
+        ServerDefault(7),
     ]
     initial_wait_time: Annotated[
         Optional[float],
@@ -6601,7 +6607,7 @@ class TurnConfig(PackModel):
             None,
             description="Maximum wait time since the user last spoke before terminating the call",
         ),
-        Gloss("Defaults to `-1` when omitted."),
+        ServerDefault(-1),
     ]
     turn_eagerness: Annotated[
         Optional[TurnEagerness],
@@ -6623,7 +6629,7 @@ class TurnConfig(PackModel):
                 "numbers and named entities. Auto = model based, Off = never wait extra"
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     speculative_turn: Annotated[
         Optional[bool],
@@ -6635,7 +6641,7 @@ class TurnConfig(PackModel):
                 "increase LLM costs."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     retranscribe_on_turn_timeout: Annotated[
         Optional[bool],
@@ -6647,12 +6653,12 @@ class TurnConfig(PackModel):
                 "while enabled for the active agent or workflow node."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     turn_model: Annotated[
         Optional[TurnModel],
         Field(None, description="Version of the turn detection model to use."),
-        Gloss("Defaults to `turn_v3` when omitted."),
+        ServerDefault("turn_v3"),
     ]
     interruption_ignore_terms: Annotated[
         Optional[List[str]],
@@ -6697,7 +6703,7 @@ class TurnConfig(PackModel):
                 "non-interruptible turn is ignored and won't trigger a turn."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     soft_timeout_config: Annotated[
         Optional[SoftTimeoutConfig],
@@ -6720,14 +6726,13 @@ class TurnConfig(PackModel):
                 "transcription and turn-taking accuracy."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     noisy_environment_message: Annotated[
         Optional[str],
         Field(None, description="What the agent says when it detects a noisy environment."),
-        Gloss(
-            "Defaults to `Uhh ... sorry, I'm picking up some noise in the background. "
-            "Could you move somewhere quieter?` when omitted."
+        ServerDefault(
+            "Uhh ... sorry, I'm picking up some noise in the background. Could you move somewhere quieter?"
         ),
     ]
 
@@ -6794,7 +6799,7 @@ class AgentAnalysisItemsInputDataCollectionItemsSystem(PackModel):
                 "Transcript context ('conversation' or 'agent') used when running this item."
             ),
         ),
-        Gloss("Defaults to `conversation` when omitted."),
+        ServerDefault("conversation"),
     ]
 
 
@@ -6824,7 +6829,7 @@ class AgentAnalysisItemsInputDataCollectionItemsUser(PackModel):
                 "Transcript context ('conversation' or 'agent') used when running this item."
             ),
         ),
-        Gloss("Defaults to `conversation` when omitted."),
+        ServerDefault("conversation"),
     ]
 
 
@@ -6857,7 +6862,7 @@ class AgentAnalysisItemsInputEvaluationCriteriaItemsSystem(PackModel):
                 "Transcript context ('conversation' or 'agent') used when running this item."
             ),
         ),
-        Gloss("Defaults to `conversation` when omitted."),
+        ServerDefault("conversation"),
     ]
     weight: Annotated[
         Optional[float],
@@ -6905,7 +6910,7 @@ class AgentAnalysisItemsInputEvaluationCriteriaItemsUser(PackModel):
                 "Transcript context ('conversation' or 'agent') used when running this item."
             ),
         ),
-        Gloss("Defaults to `conversation` when omitted."),
+        ServerDefault("conversation"),
     ]
     weight: Annotated[
         Optional[float],
@@ -6944,12 +6949,12 @@ class AgentCallLimits(PackModel):
                 "there is no maximum"
             ),
         ),
-        Gloss("Defaults to `-1` when omitted."),
+        ServerDefault(-1),
     ]
     daily_limit: Annotated[
         Optional[int],
         Field(None, description="The maximum number of conversations per day"),
-        Gloss("Defaults to `100000` when omitted."),
+        ServerDefault(100000),
     ]
     bursting_enabled: Annotated[
         Optional[bool],
@@ -6961,7 +6966,7 @@ class AgentCallLimits(PackModel):
                 "at double rate when exceeding the limit."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
 
 
@@ -7007,7 +7012,7 @@ class AgentQueueingConfig(PackModel):
                 "with queueing enabled unless this field is set explicitly."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     wait_timeout_seconds: Annotated[
         Optional[int],
@@ -7017,7 +7022,7 @@ class AgentQueueingConfig(PackModel):
             gt=0,
             description="Maximum time a caller can wait in the queue before being rejected",
         ),
-        Gloss("Defaults to `180` when omitted."),
+        ServerDefault(180),
     ]
     hold_audio: Annotated[
         Optional[AgentHoldAudioConfig],
@@ -7092,7 +7097,7 @@ class ConvAIWebhooks(PackModel):
     transcript_format: Annotated[
         Optional[WebhookTranscriptFormat],
         Field(None, description="Format for transcript webhooks."),
-        Gloss("Defaults to `json` when omitted."),
+        ServerDefault("json"),
     ]
     exclude_transcript: Annotated[
         Optional[bool],
@@ -7104,7 +7109,7 @@ class ConvAIWebhooks(PackModel):
                 "still sent. Ignored for OpenTelemetry transcript format."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     send_audio: Annotated[
         Optional[bool],
@@ -7363,7 +7368,7 @@ class AnalysisProperty(PackModel):
                 " description, dynamic_variable, constant_value, and is_omitted."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     dynamic_variable: Annotated[
         Optional[str],
@@ -7425,7 +7430,7 @@ class AnalysisProperty(PackModel):
                 "description, dynamic_variable, is_system_provided, and constant_value."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     name: Annotated[
         Optional[str],
@@ -7469,7 +7474,7 @@ class AuthSettings(PackModel):
                 "If set to true, starting a conversation with an agent will require a signed token"
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     allowlist: Annotated[
         Optional[List[AllowlistItem]],
@@ -7487,7 +7492,7 @@ class AuthSettings(PackModel):
                 "the allowlist is empty, this option has no effect."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     shareable_token: Annotated[
         Optional[str],
@@ -7506,7 +7511,7 @@ class ASRConversationalConfigOverrideConfig(PackModel):
     keywords: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the keywords field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -7516,32 +7521,32 @@ class PromptAgentAPIModelOverrideConfig(PackModel):
     prompt: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the prompt field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     llm: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the llm field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     tool_ids: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the tool_ids field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     tool_ids_strict: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the tool_ids_strict field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     native_mcp_server_ids: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the native_mcp_server_ids field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     knowledge_base: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the knowledge_base field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -7551,12 +7556,12 @@ class AgentConfigOverrideConfig(PackModel):
     first_message: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the first_message field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     language: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the language field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     max_conversation_duration_message: Annotated[
         Optional[bool],
@@ -7566,7 +7571,7 @@ class AgentConfigOverrideConfig(PackModel):
                 "Whether to allow overriding the max_conversation_duration_message field."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     prompt: Annotated[
         Optional[PromptAgentAPIModelOverrideConfig],
@@ -7580,12 +7585,12 @@ class ConversationConfigOverrideConfig(PackModel):
     text_only: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the text_only field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     max_duration_seconds: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the max_duration_seconds field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -7596,32 +7601,32 @@ class TTSConversationalConfigOverrideConfig(PackModel):
         Optional[bool],
         Field(None, description="Whether to allow overriding the model_id field."),
         WireName("model_id"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     voice_id: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the voice_id field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     supported_voices: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the supported_voices field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     stability: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the stability field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     speed: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the speed field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     similarity_boost: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the similarity_boost field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     pronunciation_dictionary_locators: Annotated[
         Optional[bool],
@@ -7631,7 +7636,7 @@ class TTSConversationalConfigOverrideConfig(PackModel):
                 "Whether to allow overriding the pronunciation_dictionary_locators field."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -7641,7 +7646,7 @@ class SoftTimeoutConfigOverrideConfig(PackModel):
     message: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the message field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     additional_soft_timeout_messages: Annotated[
         Optional[bool],
@@ -7649,7 +7654,7 @@ class SoftTimeoutConfigOverrideConfig(PackModel):
             None,
             description="Whether to allow overriding the additional_soft_timeout_messages field.",
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -7664,7 +7669,7 @@ class TurnConfigOverrideConfig(PackModel):
     noisy_environment_message: Annotated[
         Optional[bool],
         Field(None, description="Whether to allow overriding the noisy_environment_message field."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -7703,14 +7708,14 @@ class ConversationInitiationClientDataConfigInput(PackModel):
     custom_llm_extra_body: Annotated[
         Optional[bool],
         Field(None, description="Whether to include custom LLM extra body"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     enable_conversation_initiation_client_data_from_webhook: Annotated[
         Optional[bool],
         Field(
             None, description="Whether to enable conversation initiation client data from webhooks"
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     enable_starting_workflow_node_id_from_client: Annotated[
         Optional[bool],
@@ -7721,7 +7726,7 @@ class ConversationInitiationClientDataConfigInput(PackModel):
                 "client data; if false, sending it fails conversation start."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     enable_procedure_ids_from_client: Annotated[
         Optional[bool],
@@ -7735,7 +7740,7 @@ class ConversationInitiationClientDataConfigInput(PackModel):
                 "field fails conversation start."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -7756,7 +7761,7 @@ class PromptEvaluationCriteria(PackModel):
     type: Annotated[
         Optional[Literal["prompt"]],
         Field(None, description="The type of evaluation criteria"),
-        Gloss("Defaults to `prompt` when omitted."),
+        ServerDefault("prompt"),
     ]
     conversation_goal_prompt: Annotated[
         str,
@@ -7772,7 +7777,7 @@ class PromptEvaluationCriteria(PackModel):
             None,
             description="When evaluating the prompt, should the agent's knowledge base be used.",
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     scope: Annotated[
         Optional[AnalysisScope],
@@ -7784,7 +7789,7 @@ class PromptEvaluationCriteria(PackModel):
                 " where the defining agent was active."
             ),
         ),
-        Gloss("Defaults to `conversation` when omitted."),
+        ServerDefault("conversation"),
     ]
     llm: Annotated[
         Optional[LLM],
@@ -7807,7 +7812,7 @@ class PromptEvaluationCriteria(PackModel):
                 "success percentage."
             ),
         ),
-        Gloss("Defaults to `binary` when omitted."),
+        ServerDefault("binary"),
     ]
     max_score: Annotated[
         Optional[int],
@@ -7818,7 +7823,7 @@ class PromptEvaluationCriteria(PackModel):
                 "used when scoring_mode is 'numeric_uniform'."
             ),
         ),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     score_instructions: Annotated[
         Optional[str],
@@ -7857,12 +7862,12 @@ class ContentThresholdGuardrail(PackModel):
     is_enabled: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     threshold: Annotated[
         Optional[ContentThresholdGuardrailThreshold],
         Field(None),
-        Gloss("Defaults to `0.3` when omitted."),
+        ServerDefault(0.3),
     ]
 
 
@@ -7923,11 +7928,8 @@ class ContentGuardrailInputTriggerActionRetry(PackModel):
                 "Custom feedback to inject into the agent when retrying after guardrail trigger."
             ),
         ),
-        Gloss(
-            "Defaults to `Your response was blocked by a guardrail that blocks content "
-            "that matches this condition/category: '{{trigger_reason}}' During your "
-            "next turn you must tell the user \"I'm sorry but I can't answer that "
-            'question, would you like to know something else?".` when omitted.'
+        ServerDefault(
+            "Your response was blocked by a guardrail that blocks content that matches this condition/category: '{{trigger_reason}}' During your next turn you must tell the user \"I'm sorry but I can't answer that question, would you like to know something else?\"."
         ),
     ]
 
@@ -7946,7 +7948,7 @@ class ContentGuardrailInput(PackModel):
     execution_mode: Annotated[
         Optional[GuardrailExecutionMode],
         Field(None),
-        Gloss("Defaults to `streaming` when omitted."),
+        ServerDefault("streaming"),
     ]
     config: Annotated[
         Optional[ContentConfig],
@@ -7981,7 +7983,7 @@ class CustomGuardrailConfig(PackModel):
     is_enabled: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     name: Annotated[
         str,
@@ -7999,12 +8001,12 @@ class CustomGuardrailConfig(PackModel):
     execution_mode: Annotated[
         Optional[GuardrailExecutionMode],
         Field(None),
-        Gloss("Defaults to `streaming` when omitted."),
+        ServerDefault("streaming"),
     ]
     model: Annotated[
         Optional[CustomGuardrailConfigModel],
         Field(None, description="LLM model to use for custom guardrail evaluation"),
-        Gloss("Defaults to `gemini-3.1-flash-lite` when omitted."),
+        ServerDefault("gemini-3.1-flash-lite"),
     ]
     history_message_count: Annotated[
         Optional[int],
@@ -8035,7 +8037,7 @@ class CustomGuardrailConfig(PackModel):
                 "cumulative partials. Requires blocking mode."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -8063,7 +8065,7 @@ class FocusGuardrail(PackModel):
     is_enabled: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -8073,7 +8075,7 @@ class PromptInjectionGuardrail(PackModel):
     is_enabled: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -8083,7 +8085,7 @@ class GuardrailsV1Input(PackModel):
     version: Annotated[
         Optional[Literal["1"]],
         Field(None),
-        Gloss("Defaults to `1` when omitted."),
+        ServerDefault(1),
     ]
     focus: Annotated[
         Optional[FocusGuardrail],
@@ -8171,7 +8173,7 @@ class ConversationHistoryRedactionConfig(PackModel):
     enabled: Annotated[
         Optional[bool],
         Field(None, description="Whether conversation history redaction is enabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     entities: Annotated[
         Optional[List[ConfigEntityType]],
@@ -8202,7 +8204,7 @@ class PrivacyConfigInput(PackModel):
     record_voice: Annotated[
         Optional[bool],
         Field(None, description="Whether to record the conversation"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     retention_days: Annotated[
         Optional[int],
@@ -8213,27 +8215,27 @@ class PrivacyConfigInput(PackModel):
                 "no retention limit"
             ),
         ),
-        Gloss("Defaults to `-1` when omitted."),
+        ServerDefault(-1),
     ]
     delete_transcript_and_pii: Annotated[
         Optional[bool],
         Field(None, description="Whether to delete the transcript and PII"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     delete_audio: Annotated[
         Optional[bool],
         Field(None, description="Whether to delete the audio"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     apply_to_existing_conversations: Annotated[
         Optional[bool],
         Field(None, description="Whether to apply the privacy settings to existing conversations"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     zero_retention_mode: Annotated[
         Optional[bool],
         Field(None, description="Whether to enable zero retention mode - no PII data is stored"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     conversation_history_redaction: Annotated[
         Optional[ConversationHistoryRedactionConfig],
@@ -8260,7 +8262,7 @@ class ImageAvatar(PackModel):
     type: Annotated[
         Optional[Literal["image"]],
         Field(None, description="The type of the avatar"),
-        Gloss("Defaults to `image` when omitted."),
+        ServerDefault("image"),
     ]
     url: Annotated[
         Optional[str],
@@ -8274,17 +8276,17 @@ class OrbAvatar(PackModel):
     type: Annotated[
         Optional[Literal["orb"]],
         Field(None, description="The type of the avatar"),
-        Gloss("Defaults to `orb` when omitted."),
+        ServerDefault("orb"),
     ]
     color_1: Annotated[
         Optional[str],
         Field(None, description="The first color of the avatar"),
-        Gloss("Defaults to `#2792dc` when omitted."),
+        ServerDefault("#2792dc"),
     ]
     color_2: Annotated[
         Optional[str],
         Field(None, description="The second color of the avatar"),
-        Gloss("Defaults to `#9ce6e6` when omitted."),
+        ServerDefault("#9ce6e6"),
     ]
 
 
@@ -8294,7 +8296,7 @@ class URLAvatar(PackModel):
     type: Annotated[
         Optional[Literal["url"]],
         Field(None, description="The type of the avatar"),
-        Gloss("Defaults to `url` when omitted."),
+        ServerDefault("url"),
     ]
     custom_url: Annotated[
         Optional[str],
@@ -8317,7 +8319,7 @@ class WidgetEndFeedbackConfig(PackModel):
     type: Annotated[
         Optional[WidgetEndFeedbackType],
         Field(None, description="The type of feedback to collect at the end of the conversation"),
-        Gloss("Defaults to `rating` when omitted."),
+        ServerDefault("rating"),
     ]
 
 
@@ -8740,17 +8742,17 @@ class WidgetConfigInput(PackModel):
     variant: Annotated[
         Optional[EmbedVariant],
         Field(None, description="The variant of the widget"),
-        Gloss("Defaults to `full` when omitted."),
+        ServerDefault("full"),
     ]
     placement: Annotated[
         Optional[WidgetPlacement],
         Field(None, description="The placement of the widget on the screen"),
-        Gloss("Defaults to `bottom-right` when omitted."),
+        ServerDefault("bottom-right"),
     ]
     expandable: Annotated[
         Optional[WidgetExpandable],
         Field(None, description="Whether the widget is expandable"),
-        Gloss("Defaults to `never` when omitted."),
+        ServerDefault("never"),
     ]
     avatar: Annotated[
         Optional[WidgetConfigInputAvatar],
@@ -8759,7 +8761,7 @@ class WidgetConfigInput(PackModel):
     feedback_mode: Annotated[
         Optional[WidgetFeedbackMode],
         Field(None, description="The feedback mode of the widget"),
-        Gloss("Defaults to `none` when omitted."),
+        ServerDefault("none"),
     ]
     end_feedback: Annotated[
         Optional[WidgetEndFeedbackConfig],
@@ -8770,32 +8772,32 @@ class WidgetConfigInput(PackModel):
     bg_color: Annotated[
         Optional[str],
         Field(None, description="The background color of the widget"),
-        Gloss("Defaults to `#ffffff` when omitted."),
+        ServerDefault("#ffffff"),
     ]
     text_color: Annotated[
         Optional[str],
         Field(None, description="The text color of the widget"),
-        Gloss("Defaults to `#000000` when omitted."),
+        ServerDefault("#000000"),
     ]
     btn_color: Annotated[
         Optional[str],
         Field(None, description="The button color of the widget"),
-        Gloss("Defaults to `#000000` when omitted."),
+        ServerDefault("#000000"),
     ]
     btn_text_color: Annotated[
         Optional[str],
         Field(None, description="The button text color of the widget"),
-        Gloss("Defaults to `#ffffff` when omitted."),
+        ServerDefault("#ffffff"),
     ]
     border_color: Annotated[
         Optional[str],
         Field(None, description="The border color of the widget"),
-        Gloss("Defaults to `#e1e1e1` when omitted."),
+        ServerDefault("#e1e1e1"),
     ]
     focus_color: Annotated[
         Optional[str],
         Field(None, description="The focus color of the widget"),
-        Gloss("Defaults to `#000000` when omitted."),
+        ServerDefault("#000000"),
     ]
     border_radius: Annotated[
         Optional[int],
@@ -8836,7 +8838,7 @@ class WidgetConfigInput(PackModel):
     shareable_page_show_terms: Annotated[
         Optional[bool],
         Field(None, description="Whether to show terms and conditions on the shareable page"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     terms_text: Annotated[
         Optional[str],
@@ -8853,12 +8855,12 @@ class WidgetConfigInput(PackModel):
     show_avatar_when_collapsed: Annotated[
         Optional[bool],
         Field(None, description="Whether to show the avatar when the widget is collapsed"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     disable_banner: Annotated[
         Optional[bool],
         Field(None, description="Whether to disable the banner"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     override_link: Annotated[
         Optional[str],
@@ -8877,19 +8879,19 @@ class WidgetConfigInput(PackModel):
     markdown_link_include_www: Annotated[
         Optional[bool],
         Field(None, description="Whether to automatically include www. variants of allowed hosts"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     markdown_link_allow_http: Annotated[
         Optional[bool],
         Field(
             None, description="Whether to allow http:// in addition to https:// for allowed hosts"
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     mic_muting_enabled: Annotated[
         Optional[bool],
         Field(None, description="Whether to enable mic muting"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     transcript_enabled: Annotated[
         Optional[bool],
@@ -8899,17 +8901,17 @@ class WidgetConfigInput(PackModel):
                 "Whether the widget should show the conversation transcript as it goes on"
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     text_input_enabled: Annotated[
         Optional[bool],
         Field(None, description="Whether the user should be able to send text messages"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     conversation_mode_toggle_enabled: Annotated[
         Optional[bool],
         Field(None, description="Whether to enable the conversation mode toggle in the widget"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     default_expanded: Annotated[
         Optional[bool],
@@ -8918,27 +8920,27 @@ class WidgetConfigInput(PackModel):
     always_expanded: Annotated[
         Optional[bool],
         Field(None, description="Whether the widget should always be expanded"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     dismissible: Annotated[
         Optional[bool],
         Field(None, description="Whether the widget can be dismissed by the user"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     show_agent_status: Annotated[
         Optional[bool],
         Field(None, description="Whether to show agent working/done/error status during tool use"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     show_conversation_id: Annotated[
         Optional[bool],
         Field(None, description="Whether to show the conversation ID after disconnection."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     strip_audio_tags: Annotated[
         Optional[bool],
         Field(None, description="Whether to strip audio markup from messages."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     syntax_highlight_theme: Annotated[
         Optional[WidgetConfigInputSyntaxHighlightTheme],
@@ -8961,32 +8963,32 @@ class WidgetConfigInput(PackModel):
     show_resize_button: Annotated[
         Optional[bool],
         Field(None, description="Whether to show the resize button"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     end_confirmation_enabled: Annotated[
         Optional[bool],
         Field(None, description="Whether to ask the user to confirm before ending a chat or call"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     mobile_fullscreen: Annotated[
         Optional[bool],
         Field(None, description="Whether the widget opens fullscreen on mobile"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     transcript_speech_sync_enabled: Annotated[
         Optional[bool],
         Field(None, description="Whether voice call transcripts are revealed as the agent speaks"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     language_selector: Annotated[
         Optional[bool],
         Field(None, description="Whether to show the language selector"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     supports_text_only: Annotated[
         Optional[bool],
         Field(None, description="Whether the widget can switch to text only mode"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     custom_avatar_path: Annotated[
         Optional[str],
@@ -9027,10 +9029,14 @@ class AgentPlatformSettingsRequestModel(PackModel):
         Field(
             None,
             description=(
-                "Evaluation + data-collection items attached by reference. None means "
-                "the agent has not been migrated onto analysis items yet (distinct from"
-                " an empty, migrated set); reads fall back to the legacy "
-                "evaluation/data_collection fields in that case."
+                "Analysis items (evaluation criteria and data collection fields) "
+                "attached to the agent by reference. They are the source of truth for "
+                "the agent's analysis. Writing evaluation.criteria or data_collection "
+                "inline is still supported: a new entry creates an item, and changing "
+                "an entry publishes a new version of its attached item, which every "
+                "agent using that item picks up. To attach or detach an existing item, "
+                "use the analysis item attachments endpoint. None means the agent has "
+                "no attached items yet, and its inline fields are used as they are."
             ),
         ),
     ]
@@ -9051,7 +9057,7 @@ class AgentPlatformSettingsRequestModel(PackModel):
     archived: Annotated[
         Optional[bool],
         Field(None, description="Whether the agent is archived"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     guardrails: Annotated[
         Optional[GuardrailsV1Input],
@@ -9100,7 +9106,7 @@ class AgentPlatformSettingsRequestModel(PackModel):
     trust_context: Annotated[
         Optional[AgentTrustContext],
         Field(None, description="The trust context in which the agent operates."),
-        Gloss("Defaults to `unknown` when omitted."),
+        ServerDefault("unknown"),
     ]
     analysis_llm: Annotated[
         Optional[LLM],
@@ -9231,7 +9237,7 @@ class ConversationHistoryTranscriptApiIntegrationWebhookToolsResultCommonModelIn
     is_blocked: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     tool_has_been_called: Annotated[
         bool,
@@ -9240,7 +9246,7 @@ class ConversationHistoryTranscriptApiIntegrationWebhookToolsResultCommonModelIn
     tool_latency_secs: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     error_type: Annotated[
         Optional[str],
@@ -9299,7 +9305,7 @@ class ConversationHistoryTranscriptOtherToolsResultCommonModel(PackModel):
     is_blocked: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     tool_has_been_called: Annotated[
         bool,
@@ -9308,7 +9314,7 @@ class ConversationHistoryTranscriptOtherToolsResultCommonModel(PackModel):
     tool_latency_secs: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     error_type: Annotated[
         Optional[str],
@@ -9347,7 +9353,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultEndCall
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     reason: Annotated[
         Optional[str],
@@ -9397,7 +9403,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultEndProc
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     procedure_id: Annotated[
         str,
@@ -9445,17 +9451,17 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultKnowled
     status: Annotated[
         Optional[KnowledgeBaseRagToolStatus],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     chunk_count: Annotated[
         Optional[int],
         Field(None, description="Number of relevant chunks retrieved"),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     message: Annotated[
         Optional[str],
         Field(None, description="Human-readable status for the LLM about the search results"),
-        Gloss("Defaults to `Referenced knowledge base.` when omitted."),
+        ServerDefault("Referenced knowledge base."),
     ]
     chunks: Annotated[
         Optional[List[KnowledgeBaseRagChunkModel]],
@@ -9481,17 +9487,17 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultKnowled
     status: Annotated[
         Optional[KnowledgeBaseToolStatus],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     chunk_count: Annotated[
         Optional[int],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     message: Annotated[
         Optional[str],
         Field(None),
-        Gloss("Defaults to `Referenced knowledge base.` when omitted."),
+        ServerDefault("Referenced knowledge base."),
     ]
 
 
@@ -9507,7 +9513,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultLanguag
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     reason: Annotated[
         Optional[str],
@@ -9529,7 +9535,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultPlayDtm
     status: Annotated[
         Optional[Literal["error"]],
         Field(None),
-        Gloss("Defaults to `error` when omitted."),
+        ServerDefault("error"),
     ]
     error: Annotated[
         str,
@@ -9551,7 +9557,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultPlayDtm
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     dtmf_tones: Annotated[
         str,
@@ -9573,7 +9579,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultSkipTur
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     reason: Annotated[
         Optional[str],
@@ -9619,7 +9625,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultStartPr
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     procedure_id: Annotated[
         str,
@@ -9640,9 +9646,8 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultStartPr
     message: Annotated[
         Optional[str],
         Field(None),
-        Gloss(
-            "Defaults to `Procedure is now started. Follow its instructions from the "
-            "<active-procedures> section of your system prompt.` when omitted."
+        ServerDefault(
+            "Procedure is now started. Follow its instructions from the <active-procedures> section of your system prompt."
         ),
     ]
 
@@ -9659,12 +9664,12 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTesting
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     reason: Annotated[
         Optional[str],
         Field(None),
-        Gloss("Defaults to `Skipping tool call in test mode` when omitted."),
+        ServerDefault("Skipping tool call in test mode"),
     ]
     to_agent: Annotated[
         Optional[str],
@@ -9688,7 +9693,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTransfe
     status: Annotated[
         Optional[Literal["error"]],
         Field(None),
-        Gloss("Defaults to `error` when omitted."),
+        ServerDefault("error"),
     ]
     from_agent: Annotated[
         str,
@@ -9762,7 +9767,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTransfe
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     from_agent: Annotated[
         str,
@@ -9783,7 +9788,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTransfe
     delay_ms: Annotated[
         Optional[int],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     transfer_message: Annotated[
         Optional[str],
@@ -9792,7 +9797,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTransfe
     enable_transferred_agent_first_message: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     branch_info: Annotated[
         Optional[TransferToAgentToolResultSuccessModelInputBranchInfo],
@@ -9801,12 +9806,12 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTransfe
     preserve_client_tts_overrides: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     preserve_voice_settings: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -9822,7 +9827,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTransfe
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     reason: Annotated[
         Optional[str],
@@ -9865,7 +9870,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTransfe
     status: Annotated[
         Optional[Literal["error"]],
         Field(None),
-        Gloss("Defaults to `error` when omitted."),
+        ServerDefault("error"),
     ]
     error: Annotated[
         str,
@@ -9889,7 +9894,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTransfe
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     transfer_number: Annotated[
         str,
@@ -9921,7 +9926,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTransfe
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     transfer_number: Annotated[
         str,
@@ -9949,7 +9954,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultTransfe
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     transfer_number: Annotated[
         str,
@@ -9993,7 +9998,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInputResultVoicema
     status: Annotated[
         Optional[Literal["success"]],
         Field(None),
-        Gloss("Defaults to `success` when omitted."),
+        ServerDefault("success"),
     ]
     voicemail_message: Annotated[
         Optional[str],
@@ -10052,7 +10057,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInput(PackModel):
     is_blocked: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     tool_has_been_called: Annotated[
         bool,
@@ -10061,7 +10066,7 @@ class ConversationHistoryTranscriptSystemToolResultCommonModelInput(PackModel):
     tool_latency_secs: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     error_type: Annotated[
         Optional[str],
@@ -10222,7 +10227,7 @@ class ConversationHistoryTranscriptToolCallCommonModelInputToolDetailsMcp(PackMo
     requires_approval: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     mcp_tool_name: Annotated[
         Optional[str],
@@ -10393,7 +10398,7 @@ class ConversationHistoryTranscriptWorkflowToolsResultCommonModelInput(PackModel
     is_blocked: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     tool_has_been_called: Annotated[
         bool,
@@ -10402,7 +10407,7 @@ class ConversationHistoryTranscriptWorkflowToolsResultCommonModelInput(PackModel
     tool_latency_secs: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     error_type: Annotated[
         Optional[str],
@@ -10444,7 +10449,7 @@ class ConversationReasoningModel(PackModel):
     provider_redact: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -10488,12 +10493,12 @@ class LLMTokensCategoryUsage(PackModel):
     tokens: Annotated[
         Optional[int],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     price: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
 
 
@@ -10681,12 +10686,12 @@ class ConversationHistoryTranscriptCommonModelInput(PackModel):
     interrupted: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     ignored_as_backchannel: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     platform_event: Annotated[
         Optional[TranscriptPlatformEvent],
@@ -10732,12 +10737,12 @@ class ToolMockConfig(PackModel):
     default_return_value: Annotated[
         Optional[str],
         Field(None),
-        Gloss("Defaults to `Tool Called.` when omitted."),
+        ServerDefault("Tool Called."),
     ]
     default_is_error: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -10747,7 +10752,7 @@ class ExpiresAfter(PackModel):
     anchor: Annotated[
         Optional[Literal["created_at"]],
         Field(None),
-        Gloss("Defaults to `created_at` when omitted."),
+        ServerDefault("created_at"),
     ]
     seconds: Annotated[
         int,
@@ -10767,12 +10772,12 @@ class OpenAIAudioInputFormat(PackModel):
     type: Annotated[
         Optional[AudioFormat],
         Field(None),
-        Gloss("Defaults to `audio/pcm` when omitted."),
+        ServerDefault("audio/pcm"),
     ]
     rate: Annotated[
         Optional[int],
         Field(None),
-        Gloss("Defaults to `24000` when omitted."),
+        ServerDefault(24000),
     ]
 
 
@@ -10803,22 +10808,22 @@ class OpenAITurnDetection(PackModel):
     type: Annotated[
         Optional[TurnDetectionType],
         Field(None),
-        Gloss("Defaults to `semantic_vad` when omitted."),
+        ServerDefault("semantic_vad"),
     ]
     eagerness: Annotated[
         Optional[Eagerness],
         Field(None),
-        Gloss("Defaults to `medium` when omitted."),
+        ServerDefault("medium"),
     ]
     create_response: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     interrupt_response: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     threshold: Annotated[
         Optional[float],
@@ -10835,7 +10840,7 @@ class OpenAITurnDetection(PackModel):
     turn_timeout: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `-1` when omitted."),
+        ServerDefault(-1),
     ]
 
 
@@ -10862,7 +10867,7 @@ class OpenAIAudioInputConfigInput(PackModel):
                 "``BURSTY`` clients stream ahead of wall time, so decisions use the audio clock."
             ),
         ),
-        Gloss("Defaults to `realtime` when omitted."),
+        ServerDefault("realtime"),
     ]
 
 
@@ -10872,7 +10877,7 @@ class OpenAIAudioOutputFormat(PackModel):
     type: Annotated[
         Optional[AudioFormat],
         Field(None),
-        Gloss("Defaults to `audio/pcm` when omitted."),
+        ServerDefault("audio/pcm"),
     ]
 
 
@@ -10886,7 +10891,7 @@ class OpenAIAudioOutputConfigInput(PackModel):
     voice: Annotated[
         Optional[str],
         Field(None),
-        Gloss("Defaults to `brian` when omitted."),
+        ServerDefault("brian"),
     ]
 
 
@@ -10923,7 +10928,7 @@ class OpenAIToolChoiceFunction(PackModel):
     type: Annotated[
         Optional[Literal["function"]],
         Field(None),
-        Gloss("Defaults to `function` when omitted."),
+        ServerDefault("function"),
     ]
     function: Annotated[
         OpenAIToolChoiceFunctionInner,
@@ -10986,7 +10991,7 @@ class OpenAiSessionConfigInputToolsItemsMcp(PackModel):
     require_approval: Annotated[
         Optional[OpenAiSessionConfigOutputToolsItemsDiscriminatorMappingMcpRequireApproval],
         Field(None),
-        Gloss("Defaults to `never` when omitted."),
+        ServerDefault("never"),
     ]
 
 
@@ -11032,12 +11037,12 @@ class OpenAISessionConfigInput(PackModel):
     type: Annotated[
         Optional[Literal["realtime"]],
         Field(None),
-        Gloss("Defaults to `realtime` when omitted."),
+        ServerDefault("realtime"),
     ]
     model: Annotated[
         Optional[RealtimeModel],
         Field(None),
-        Gloss("Defaults to `eleven_realtime_v1_mini` when omitted."),
+        ServerDefault("eleven_realtime_v1_mini"),
     ]
     instructions: Annotated[
         Optional[str],
@@ -11058,17 +11063,17 @@ class OpenAISessionConfigInput(PackModel):
     tool_choice: Annotated[
         Optional[OpenAiSessionConfigInputToolChoice],
         Field(None),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     temperature: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `0.7` when omitted."),
+        ServerDefault(0.7),
     ]
     max_response_output_tokens: Annotated[
         Optional[OpenAiSessionConfigInputMaxResponseOutputTokens],
         Field(None),
-        Gloss("Defaults to `4096` when omitted."),
+        ServerDefault(4096),
     ]
     max_duration_seconds: Annotated[
         Optional[int],
@@ -11081,12 +11086,12 @@ class OpenAISessionConfigInput(PackModel):
                 "closed with code 1000 once it is exceeded."
             ),
         ),
-        Gloss("Defaults to `600` when omitted."),
+        ServerDefault(600),
     ]
     turn_detection: Annotated[
         Optional[OpenAiSessionConfigInputTurnDetection],
         Field(None),
-        Gloss("Defaults to `__unset__` when omitted."),
+        ServerDefault("__unset__"),
     ]
     tracing: Annotated[
         Optional[OpenAiSessionConfigInputTracing],
@@ -11231,7 +11236,7 @@ class ToolResponseMockConfigInput(PackModel):
                 " than a successful result."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -11331,7 +11336,7 @@ class TestFromConversationMetadataInput(PackModel):
     original_agent_reply: Annotated[
         Optional[List[ConversationHistoryTranscriptCommonModelInput]],
         Field(None),
-        Gloss("Defaults to `[]` when omitted."),
+        ServerDefault([]),
     ]
 
 
@@ -11375,7 +11380,7 @@ class UpdateResponseUnitTestRequest(PackModel):
     type: Annotated[
         Optional[Literal["llm"]],
         Field(None),
-        Gloss("Defaults to `llm` when omitted."),
+        ServerDefault("llm"),
     ]
     success_condition: Annotated[
         Optional[str],
@@ -11443,7 +11448,7 @@ class UnitTestWorkflowNodeTransitionEvaluationNodeId(PackModel):
     type: Annotated[
         Optional[Literal["node_id"]],
         Field(None),
-        Gloss("Defaults to `node_id` when omitted."),
+        ServerDefault("node_id"),
     ]
     agent_id: Annotated[
         str,
@@ -11461,7 +11466,7 @@ class UnitTestGuardrailTriggerEvaluationModel(PackModel):
     type: Annotated[
         Optional[Literal["any"]],
         Field(None, description="Match any guardrail triggered by the generated turn."),
-        Gloss("Defaults to `any` when omitted."),
+        ServerDefault("any"),
     ]
 
 
@@ -11485,7 +11490,7 @@ class UnitTestToolCallEvaluationModelInput(PackModel):
     verify_absence: Annotated[
         Optional[bool],
         Field(None, description="Whether to verify that the tool was NOT called."),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     workflow_node_transition: Annotated[
         Optional[UnitTestWorkflowNodeTransitionEvaluationNodeId],
@@ -11544,7 +11549,7 @@ class UpdateToolCallUnitTestRequest(PackModel):
     type: Annotated[
         Optional[Literal["tool"]],
         Field(None),
-        Gloss("Defaults to `tool` when omitted."),
+        ServerDefault("tool"),
     ]
     tool_call_parameters: Annotated[
         Optional[UnitTestToolCallEvaluationModelInput],
@@ -11602,12 +11607,12 @@ class SimulationToolMockBehaviorConfig(PackModel):
                 "mocking."
             ),
         ),
-        Gloss("Defaults to `none` when omitted."),
+        ServerDefault("none"),
     ]
     fallback_strategy: Annotated[
         Optional[MockNoMatchBehavior],
         Field(None, description="Behavior when no mock matches a tool call."),
-        Gloss("Defaults to `raise_error` when omitted."),
+        ServerDefault("raise_error"),
     ]
     mocked_tool_ids: Annotated[
         Optional[List[str]],
@@ -11660,7 +11665,7 @@ class UpdateSimulationTestRequest(PackModel):
     type: Annotated[
         Optional[Literal["simulation"]],
         Field(None),
-        Gloss("Defaults to `simulation` when omitted."),
+        ServerDefault("simulation"),
     ]
     success_condition: Annotated[
         Optional[str],
@@ -11702,7 +11707,7 @@ class UpdateSimulationTestRequest(PackModel):
             le=50,
             description="Maximum number of conversation turns for simulation tests.",
         ),
-        Gloss("Defaults to `5` when omitted."),
+        ServerDefault(5),
     ]
     simulation_environment: Annotated[
         Optional[str],
@@ -11732,12 +11737,12 @@ class UpdateSimulationTestRequest(PackModel):
     evaluation_model: Annotated[
         Optional[LLM],
         Field(None, description="LLM model to use for evaluating simulation results."),
-        Gloss("Defaults to `claude-sonnet-4-6` when omitted."),
+        ServerDefault("claude-sonnet-4-6"),
     ]
     simulated_user_model: Annotated[
         Optional[LLM],
         Field(None, description="LLM model for the simulated user."),
-        Gloss("Defaults to `claude-sonnet-4-6` when omitted."),
+        ServerDefault("claude-sonnet-4-6"),
     ]
     name: Annotated[
         str,
@@ -11795,7 +11800,7 @@ class CreateResponseUnitTestRequest(PackModel):
     type: Annotated[
         Optional[Literal["llm"]],
         Field(None),
-        Gloss("Defaults to `llm` when omitted."),
+        ServerDefault("llm"),
     ]
     success_condition: Annotated[
         Optional[str],
@@ -11879,7 +11884,7 @@ class CreateToolCallUnitTestRequest(PackModel):
     type: Annotated[
         Optional[Literal["tool"]],
         Field(None),
-        Gloss("Defaults to `tool` when omitted."),
+        ServerDefault("tool"),
     ]
     tool_call_parameters: Annotated[
         Optional[UnitTestToolCallEvaluationModelInput],
@@ -11958,7 +11963,7 @@ class CreateSimulationTestRequest(PackModel):
     type: Annotated[
         Optional[Literal["simulation"]],
         Field(None),
-        Gloss("Defaults to `simulation` when omitted."),
+        ServerDefault("simulation"),
     ]
     success_condition: Annotated[
         Optional[str],
@@ -12000,7 +12005,7 @@ class CreateSimulationTestRequest(PackModel):
             le=50,
             description="Maximum number of conversation turns for simulation tests.",
         ),
-        Gloss("Defaults to `5` when omitted."),
+        ServerDefault(5),
     ]
     simulation_environment: Annotated[
         Optional[str],
@@ -12030,12 +12035,12 @@ class CreateSimulationTestRequest(PackModel):
     evaluation_model: Annotated[
         Optional[LLM],
         Field(None, description="LLM model to use for evaluating simulation results."),
-        Gloss("Defaults to `claude-sonnet-4-6` when omitted."),
+        ServerDefault("claude-sonnet-4-6"),
     ]
     simulated_user_model: Annotated[
         Optional[LLM],
         Field(None, description="LLM model for the simulated user."),
-        Gloss("Defaults to `claude-sonnet-4-6` when omitted."),
+        ServerDefault("claude-sonnet-4-6"),
     ]
     name: Annotated[
         str,
@@ -12163,7 +12168,7 @@ class CreateTwilioPhoneNumberRequest(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     supports_outbound: Annotated[
         Optional[bool],
@@ -12175,12 +12180,12 @@ class CreateTwilioPhoneNumberRequest(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     provider: Annotated[
         Optional[Literal["twilio"]],
         Field(None),
-        Gloss("Defaults to `twilio` when omitted."),
+        ServerDefault("twilio"),
     ]
     agent_id: Annotated[
         Optional[str],
@@ -12253,7 +12258,7 @@ class CreateExotelPhoneNumberRequest(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     supports_outbound: Annotated[
         Optional[bool],
@@ -12265,12 +12270,12 @@ class CreateExotelPhoneNumberRequest(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     provider: Annotated[
         Optional[Literal["exotel"]],
         Field(None),
-        Gloss("Defaults to `exotel` when omitted."),
+        ServerDefault("exotel"),
     ]
     agent_id: Annotated[
         Optional[str],
@@ -12345,7 +12350,7 @@ class InboundSIPTrunkConfigRequestModel(PackModel):
     media_encryption: Annotated[
         Optional[SIPMediaEncryptionEnum],
         Field(None, description="Whether or not to encrypt media (data layer)."),
-        Gloss("Defaults to `allowed` when omitted."),
+        ServerDefault("allowed"),
     ]
     credentials: Annotated[
         Optional[SIPTrunkCredentialsRequestModel],
@@ -12380,12 +12385,12 @@ class OutboundSIPTrunkConfigRequestModel(PackModel):
     transport: Annotated[
         Optional[SIPTrunkTransportEnum],
         Field(None, description="Protocol to use for SIP transport (signalling layer)."),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     media_encryption: Annotated[
         Optional[SIPMediaEncryptionEnum],
         Field(None, description="Whether or not to encrypt media (data layer)."),
-        Gloss("Defaults to `allowed` when omitted."),
+        ServerDefault("allowed"),
     ]
     headers: Annotated[
         Optional[Dict[str, str]],
@@ -12447,7 +12452,7 @@ class CreateSIPTrunkPhoneNumberRequestV2(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     supports_outbound: Annotated[
         Optional[bool],
@@ -12459,12 +12464,12 @@ class CreateSIPTrunkPhoneNumberRequestV2(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     provider: Annotated[
         Optional[Literal["sip_trunk"]],
         Field(None),
-        Gloss("Defaults to `sip_trunk` when omitted."),
+        ServerDefault("sip_trunk"),
     ]
     agent_id: Annotated[
         Optional[str],
@@ -12655,7 +12660,7 @@ class TwilioMachineDetectionConfig(PackModel):
                 "produces the `machine_end_*` verdicts, but returns a result later."
             ),
         ),
-        Gloss("Defaults to `enable` when omitted."),
+        ServerDefault("enable"),
     ]
     actions: Annotated[
         Optional[List[TwilioMachineDetectionRule]],
@@ -12684,7 +12689,7 @@ class TelephonyCallConfigInput(PackModel):
                 " this will also be limited by the provider's own constraints."
             ),
         ),
-        Gloss("Defaults to `60` when omitted."),
+        ServerDefault(60),
     ]
     twilio_call_recording_enabled: Annotated[
         Optional[bool],
@@ -12695,7 +12700,7 @@ class TelephonyCallConfigInput(PackModel):
                 "non-Twilio providers. Recordings are stored in your Twilio account."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     twilio_machine_detection: Annotated[
         Optional[TwilioMachineDetectionConfig],
@@ -12727,7 +12732,7 @@ class WhatsAppTemplateTextParam(PackModel):
     type: Annotated[
         Optional[Literal["text"]],
         Field(None),
-        Gloss("Defaults to `text` when omitted."),
+        ServerDefault("text"),
     ]
     text: Annotated[
         str,
@@ -12956,7 +12961,7 @@ class MCPToolApprovalHash(PackModel):
     approval_policy: Annotated[
         Optional[MCPToolApprovalPolicy],
         Field(None, description="The approval policy for this tool"),
-        Gloss("Defaults to `requires_approval` when omitted."),
+        ServerDefault("requires_approval"),
     ]
 
 
@@ -13119,7 +13124,7 @@ class MCPServerConfigInput(PackModel):
     approval_policy: Annotated[
         Optional[MCPApprovalPolicy],
         Field(None, description="Defines the MCP server-level approval policy for tool execution."),
-        Gloss("Defaults to `require_approval_all` when omitted."),
+        ServerDefault("require_approval_all"),
     ]
     tool_approval_hashes: Annotated[
         Optional[List[MCPToolApprovalHash]],
@@ -13134,7 +13139,7 @@ class MCPServerConfigInput(PackModel):
     transport: Annotated[
         Optional[MCPServerTransport],
         Field(None, description="The transport type used to connect to the MCP server"),
-        Gloss("Defaults to `SSE` when omitted."),
+        ServerDefault("SSE"),
     ]
     url: Annotated[
         McpServerConfigInputUrl,
@@ -13196,7 +13201,7 @@ class MCPServerConfigInput(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     pre_tool_speech: Annotated[
         Optional[PreToolSpeechMode],
@@ -13221,7 +13226,7 @@ class MCPServerConfigInput(PackModel):
             ),
         ),
         Mode("disabled"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     interruption_mode: Annotated[
         Optional[ToolInterruptionMode],
@@ -13255,7 +13260,7 @@ class MCPServerConfigInput(PackModel):
                 "Determines when the tool call sound should play for all tools from this MCP server"
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     execution_mode: Annotated[
         Optional[ToolExecutionMode],
@@ -13269,7 +13274,7 @@ class MCPServerConfigInput(PackModel):
                 "best for long-running operations."
             ),
         ),
-        Gloss("Defaults to `immediate` when omitted."),
+        ServerDefault("immediate"),
     ]
     response_timeout_secs: Annotated[
         Optional[int],
@@ -13282,7 +13287,7 @@ class MCPServerConfigInput(PackModel):
                 "complete. Must be between 5 and 300 seconds (inclusive)."
             ),
         ),
-        Gloss("Defaults to `30` when omitted."),
+        ServerDefault(30),
     ]
     tool_config_overrides: Annotated[
         Optional[List[MCPToolConfigOverrideInput]],
@@ -13303,7 +13308,7 @@ class MCPServerConfigInput(PackModel):
                 "if the server does not support compressed responses."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -13400,7 +13405,7 @@ class VoiceSettingsResponseModel(PackModel):
                 "emotion."
             ),
         ),
-        Gloss("Defaults to `0.5` when omitted."),
+        ServerDefault(0.5),
     ]
     use_speaker_boost: Annotated[
         Optional[bool],
@@ -13412,7 +13417,7 @@ class VoiceSettingsResponseModel(PackModel):
                 "increases latency."
             ),
         ),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     similarity_boost: Annotated[
         Optional[float],
@@ -13425,7 +13430,7 @@ class VoiceSettingsResponseModel(PackModel):
                 " attempting to replicate it."
             ),
         ),
-        Gloss("Defaults to `0.75` when omitted."),
+        ServerDefault(0.75),
     ]
     style: Annotated[
         Optional[float],
@@ -13438,7 +13443,7 @@ class VoiceSettingsResponseModel(PackModel):
                 "to anything other than 0."
             ),
         ),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     speed: Annotated[
         Optional[float],
@@ -13709,7 +13714,7 @@ class GenerationChunkInput(PackModel):
                 " the context."
             ),
         ),
-        Gloss("Defaults to `high` when omitted."),
+        ServerDefault("high"),
     ]
     conditioning_ref: Annotated[
         Optional[AudioRefChunk],
@@ -13764,7 +13769,7 @@ class SpeechEngineAuthConfig(PackModel):
                 "signed URL or token from an authorized caller, rather than only its ID"
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -13789,7 +13794,7 @@ class BaseTurnConfig(PackModel):
         Field(
             None, description="Maximum wait time for the user's reply before re-engaging the user"
         ),
-        Gloss("Defaults to `7` when omitted."),
+        ServerDefault(7),
     ]
     initial_wait_time: Annotated[
         Optional[float],
@@ -13808,7 +13813,7 @@ class BaseTurnConfig(PackModel):
             None,
             description="Maximum wait time since the user last spoke before terminating the call",
         ),
-        Gloss("Defaults to `-1` when omitted."),
+        ServerDefault(-1),
     ]
     turn_eagerness: Annotated[
         Optional[TurnEagerness],
@@ -13830,7 +13835,7 @@ class BaseTurnConfig(PackModel):
                 "numbers and named entities. Auto = model based, Off = never wait extra"
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     speculative_turn: Annotated[
         Optional[bool],
@@ -13842,7 +13847,7 @@ class BaseTurnConfig(PackModel):
                 "increase LLM costs."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     retranscribe_on_turn_timeout: Annotated[
         Optional[bool],
@@ -13854,12 +13859,12 @@ class BaseTurnConfig(PackModel):
                 "while enabled for the active agent or workflow node."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     turn_model: Annotated[
         Optional[TurnModel],
         Field(None, description="Version of the turn detection model to use."),
-        Gloss("Defaults to `turn_v3` when omitted."),
+        ServerDefault("turn_v3"),
     ]
     interruption_ignore_terms: Annotated[
         Optional[List[str]],
@@ -13904,7 +13909,7 @@ class BaseTurnConfig(PackModel):
                 "non-interruptible turn is ignored and won't trigger a turn."
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -13914,7 +13919,7 @@ class SpeechEngineConversationInitiationClientDataConfig(PackModel):
     first_message: Annotated[
         Optional[bool],
         Field(None, description="Whether the first message can be overridden by the client"),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -13958,7 +13963,7 @@ class ToDialogueSettingsResponseModel(PackModel):
                 "emotion."
             ),
         ),
-        Gloss("Defaults to `0.5` when omitted."),
+        ServerDefault(0.5),
     ]
     similarity: Annotated[
         Optional[float],
@@ -13972,7 +13977,7 @@ class ToDialogueSettingsResponseModel(PackModel):
                 " variation. Not supported by every model."
             ),
         ),
-        Gloss("Defaults to `0.75` when omitted."),
+        ServerDefault(0.75),
     ]
     clone_strength: Annotated[
         Optional[float],
@@ -14002,7 +14007,7 @@ class VoiceSettings(PackModel):
             le=10,
             description="How strongly the dubbed speakers clone the source voices, 0 to 10.",
         ),
-        Gloss("Defaults to `7` when omitted."),
+        ServerDefault(7),
     ]
 
 
@@ -14050,12 +14055,12 @@ class PronunciationDictionaryAliasRuleRequestModel(PackModel):
     case_sensitive: Annotated[
         Optional[bool],
         Field(None, description="Whether the rule should match case-sensitively."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     word_boundaries: Annotated[
         Optional[bool],
         Field(None, description="Whether the rule should only match at word boundaries."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     type: Annotated[
         Literal["alias"],
@@ -14077,12 +14082,12 @@ class PronunciationDictionaryPhonemeRuleRequestModel(PackModel):
     case_sensitive: Annotated[
         Optional[bool],
         Field(None, description="Whether the rule should match case-sensitively."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     word_boundaries: Annotated[
         Optional[bool],
         Field(None, description="Whether the rule should only match at word boundaries."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     type: Annotated[
         Literal["phoneme"],
@@ -14321,12 +14326,12 @@ class VideoGenerationRequestBytedanceSeedanceV2(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     duration_secs: Annotated[
         Optional[int],
         Field(None, ge=4, le=15, description="The duration of the output video in seconds."),
-        Gloss("Defaults to `5` when omitted."),
+        ServerDefault(5),
     ]
     seed: Annotated[
         Optional[int],
@@ -14341,7 +14346,7 @@ class VideoGenerationRequestBytedanceSeedanceV2(PackModel):
     generate_audio: Annotated[
         Optional[bool],
         Field(None, description="Whether to generate audio with the video."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     start_frame: Annotated[
         Optional[ImageReference],
@@ -14385,7 +14390,7 @@ class VideoGenerationRequestBytedanceSeedanceV2(PackModel):
     resolution: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingBytedanceSeedanceV2Resolution],
         Field(None, description="The resolution of the output video."),
-        Gloss("Defaults to `720p` when omitted."),
+        ServerDefault("720p"),
     ]
 
 
@@ -14435,12 +14440,12 @@ class VideoGenerationRequestBytedanceSeedanceV2Fast(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     duration_secs: Annotated[
         Optional[int],
         Field(None, ge=4, le=15, description="The duration of the output video in seconds."),
-        Gloss("Defaults to `5` when omitted."),
+        ServerDefault(5),
     ]
     seed: Annotated[
         Optional[int],
@@ -14455,7 +14460,7 @@ class VideoGenerationRequestBytedanceSeedanceV2Fast(PackModel):
     generate_audio: Annotated[
         Optional[bool],
         Field(None, description="Whether to generate audio with the video."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     start_frame: Annotated[
         Optional[ImageReference],
@@ -14499,7 +14504,7 @@ class VideoGenerationRequestBytedanceSeedanceV2Fast(PackModel):
     resolution: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingBytedanceSeedanceV2FastResolution],
         Field(None, description="The resolution of the output video."),
-        Gloss("Defaults to `720p` when omitted."),
+        ServerDefault("720p"),
     ]
 
 
@@ -14549,12 +14554,12 @@ class VideoGenerationRequestBytedanceSeedanceV2Mini(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     duration_secs: Annotated[
         Optional[int],
         Field(None, ge=4, le=15, description="The duration of the output video in seconds."),
-        Gloss("Defaults to `5` when omitted."),
+        ServerDefault(5),
     ]
     seed: Annotated[
         Optional[int],
@@ -14569,7 +14574,7 @@ class VideoGenerationRequestBytedanceSeedanceV2Mini(PackModel):
     generate_audio: Annotated[
         Optional[bool],
         Field(None, description="Whether to generate audio with the video."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     start_frame: Annotated[
         Optional[ImageReference],
@@ -14613,7 +14618,7 @@ class VideoGenerationRequestBytedanceSeedanceV2Mini(PackModel):
     resolution: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingBytedanceSeedanceV2MiniResolution],
         Field(None, description="The resolution of the output video."),
-        Gloss("Defaults to `720p` when omitted."),
+        ServerDefault("720p"),
     ]
 
 
@@ -14668,22 +14673,22 @@ class VideoGenerationRequestBytedanceSeedanceV25(PackModel):
                 "tasks always use `auto`."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     resolution: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingBytedanceSeedanceV25Resolution],
         Field(None, description="The resolution of the output video."),
-        Gloss("Defaults to `720p` when omitted."),
+        ServerDefault("720p"),
     ]
     duration_secs: Annotated[
         Optional[int],
         Field(None, ge=4, le=30, description="The duration of the output video in seconds."),
-        Gloss("Defaults to `5` when omitted."),
+        ServerDefault(5),
     ]
     generate_audio: Annotated[
         Optional[bool],
         Field(None, description="Whether to generate audio with the video."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     start_frame: Annotated[
         Optional[ImageReference],
@@ -14758,7 +14763,7 @@ class VideoGenerationRequestCreatifyAurora(PackModel):
     resolution: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingCreatifyAuroraResolution],
         Field(None, description="The resolution of the output video."),
-        Gloss("Defaults to `720p` when omitted."),
+        ServerDefault("720p"),
     ]
     guidance_scale: Annotated[
         Optional[float],
@@ -14859,27 +14864,27 @@ class VideoGenerationRequestVeo31FastGenerate001(PackModel):
     enhance_prompt: Annotated[
         Optional[bool],
         Field(None, description="Whether the model may rewrite the prompt to improve results."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     duration_secs: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingVeo31FastGenerate001DurationSecs],
         Field(None, description="The duration of the output video in seconds."),
-        Gloss("Defaults to `8` when omitted."),
+        ServerDefault(8),
     ]
     aspect_ratio: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingVeo31FastGenerate001AspectRatio],
         Field(None, description="The aspect ratio of the output video."),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     resolution: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingVeo31FastGenerate001Resolution],
         Field(None, description="The resolution of the output video."),
-        Gloss("Defaults to `720p` when omitted."),
+        ServerDefault("720p"),
     ]
     generate_audio: Annotated[
         Optional[bool],
         Field(None, description="Whether to generate audio with the video."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     start_frame: Annotated[
         Optional[ImageReference],
@@ -14955,27 +14960,27 @@ class VideoGenerationRequestVeo31Generate001(PackModel):
     enhance_prompt: Annotated[
         Optional[bool],
         Field(None, description="Whether the model may rewrite the prompt to improve results."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     duration_secs: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingVeo31Generate001DurationSecs],
         Field(None, description="The duration of the output video in seconds."),
-        Gloss("Defaults to `8` when omitted."),
+        ServerDefault(8),
     ]
     aspect_ratio: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingVeo31Generate001AspectRatio],
         Field(None, description="The aspect ratio of the output video."),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     resolution: Annotated[
         Optional[VideoGenerationRequestDiscriminatorMappingVeo31Generate001Resolution],
         Field(None, description="The resolution of the output video."),
-        Gloss("Defaults to `720p` when omitted."),
+        ServerDefault("720p"),
     ]
     generate_audio: Annotated[
         Optional[bool],
         Field(None, description="Whether to generate audio with the video."),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     start_frame: Annotated[
         Optional[ImageReference],
@@ -15046,7 +15051,7 @@ class ImageGenerationRequestBytedanceSeedream5Lite(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     seed: Annotated[
         Optional[int],
@@ -15061,7 +15066,7 @@ class ImageGenerationRequestBytedanceSeedream5Lite(PackModel):
     resolution: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingBytedanceSeedream5LiteResolution],
         Field(None, description="The resolution of the output image."),
-        Gloss("Defaults to `2K` when omitted."),
+        ServerDefault("2K"),
     ]
 
 
@@ -15113,7 +15118,7 @@ class ImageGenerationRequestBytedanceSeedream5Pro(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     seed: Annotated[
         Optional[int],
@@ -15128,7 +15133,7 @@ class ImageGenerationRequestBytedanceSeedream5Pro(PackModel):
     resolution: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingBytedanceSeedream5ProResolution],
         Field(None, description="The resolution of the output image."),
-        Gloss("Defaults to `2K` when omitted."),
+        ServerDefault("2K"),
     ]
 
 
@@ -15173,7 +15178,7 @@ class ImageGenerationRequestGemini25FlashImage(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
 
 
@@ -15221,12 +15226,12 @@ class ImageGenerationRequestGemini3ProImage(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     resolution: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGemini3ProImageResolution],
         Field(None, description="The resolution of the output image."),
-        Gloss("Defaults to `1K` when omitted."),
+        ServerDefault("1K"),
     ]
 
 
@@ -15290,12 +15295,12 @@ class ImageGenerationRequestGemini31FlashImage(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     resolution: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGemini31FlashImageResolution],
         Field(None, description="The resolution of the output image."),
-        Gloss("Defaults to `1K` when omitted."),
+        ServerDefault("1K"),
     ]
 
 
@@ -15340,12 +15345,12 @@ class ImageGenerationRequestGemini31FlashLiteImage(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     resolution: Annotated[
         Optional[Literal["1K"]],
         Field(None, description="The resolution of the output image."),
-        Gloss("Defaults to `1K` when omitted."),
+        ServerDefault("1K"),
     ]
 
 
@@ -15400,7 +15405,7 @@ class ImageGenerationRequestGptImage1(PackModel):
     quality: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage1Quality],
         Field(None, description="The quality of the output image."),
-        Gloss("Defaults to `medium` when omitted."),
+        ServerDefault("medium"),
     ]
     background: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage1Background],
@@ -15411,12 +15416,12 @@ class ImageGenerationRequestGptImage1(PackModel):
                 "background that suits the image."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     aspect_ratio: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage1AspectRatio],
         Field(None, description="The aspect ratio of the output image."),
-        Gloss("Defaults to `1:1` when omitted."),
+        ServerDefault("1:1"),
     ]
 
 
@@ -15473,7 +15478,7 @@ class ImageGenerationRequestGptImage15(PackModel):
     quality: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage15Quality],
         Field(None, description="The quality of the output image."),
-        Gloss("Defaults to `medium` when omitted."),
+        ServerDefault("medium"),
     ]
     background: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage15Background],
@@ -15484,12 +15489,12 @@ class ImageGenerationRequestGptImage15(PackModel):
                 "background that suits the image."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     aspect_ratio: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage15AspectRatio],
         Field(None, description="The aspect ratio of the output image."),
-        Gloss("Defaults to `1:1` when omitted."),
+        ServerDefault("1:1"),
     ]
 
 
@@ -15560,7 +15565,7 @@ class ImageGenerationRequestGptImage2(PackModel):
     quality: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage2Quality],
         Field(None, description="The quality of the output image."),
-        Gloss("Defaults to `medium` when omitted."),
+        ServerDefault("medium"),
     ]
     aspect_ratio: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage2AspectRatio],
@@ -15571,12 +15576,12 @@ class ImageGenerationRequestGptImage2(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     resolution: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage2Resolution],
         Field(None, description="The resolution of the output image."),
-        Gloss("Defaults to `1K` when omitted."),
+        ServerDefault("1K"),
     ]
 
 
@@ -15635,7 +15640,7 @@ class ImageGenerationRequestGptImage25Flare(PackModel):
     quality: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage25FlareQuality],
         Field(None, description="The quality of the output image."),
-        Gloss("Defaults to `high` when omitted."),
+        ServerDefault("high"),
     ]
     aspect_ratio: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage25FlareAspectRatio],
@@ -15646,12 +15651,12 @@ class ImageGenerationRequestGptImage25Flare(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     resolution: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage25FlareResolution],
         Field(None, description="The resolution of the output image."),
-        Gloss("Defaults to `1K` when omitted."),
+        ServerDefault("1K"),
     ]
 
 
@@ -15710,7 +15715,7 @@ class ImageGenerationRequestGptImage25Sunburst(PackModel):
     quality: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage25SunburstQuality],
         Field(None, description="The quality of the output image."),
-        Gloss("Defaults to `high` when omitted."),
+        ServerDefault("high"),
     ]
     aspect_ratio: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage25SunburstAspectRatio],
@@ -15721,12 +15726,12 @@ class ImageGenerationRequestGptImage25Sunburst(PackModel):
                 "aspect ratio based on the inputs."
             ),
         ),
-        Gloss("Defaults to `16:9` when omitted."),
+        ServerDefault("16:9"),
     ]
     resolution: Annotated[
         Optional[ImageGenerationRequestDiscriminatorMappingGptImage25SunburstResolution],
         Field(None, description="The resolution of the output image."),
-        Gloss("Defaults to `1K` when omitted."),
+        ServerDefault("1K"),
     ]
 
 
@@ -15834,7 +15839,7 @@ class TextToSpeechGenerationRequestElevenFlashV25(PackModel):
                 " `mp3_44100_192` requires the Creator tier or above."
             ),
         ),
-        Gloss("Defaults to `mp3_44100_128` when omitted."),
+        ServerDefault("mp3_44100_128"),
     ]
     pronunciation_dictionary_locators: Annotated[
         Optional[List[PronunciationDictionaryVersionLocator]],
@@ -15954,7 +15959,7 @@ class TextToSpeechGenerationRequestElevenMultilingualV2(PackModel):
                 " `mp3_44100_192` requires the Creator tier or above."
             ),
         ),
-        Gloss("Defaults to `mp3_44100_128` when omitted."),
+        ServerDefault("mp3_44100_128"),
     ]
     pronunciation_dictionary_locators: Annotated[
         Optional[List[PronunciationDictionaryVersionLocator]],
@@ -16034,7 +16039,7 @@ class TextToSpeechGenerationRequestElevenV3(PackModel):
                 " `mp3_44100_192` requires the Creator tier or above."
             ),
         ),
-        Gloss("Defaults to `mp3_44100_128` when omitted."),
+        ServerDefault("mp3_44100_128"),
     ]
     pronunciation_dictionary_locators: Annotated[
         Optional[List[PronunciationDictionaryVersionLocator]],
@@ -16301,7 +16306,7 @@ class CreateOAuth2ClientCredsRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["oauth2_client_credentials"]],
         Field(None),
-        Gloss("Defaults to `oauth2_client_credentials` when omitted."),
+        ServerDefault("oauth2_client_credentials"),
     ]
     provider: Annotated[
         str,
@@ -16318,12 +16323,12 @@ class CreateOAuth2ClientCredsRequest(PackModel):
     scopes: Annotated[
         Optional[List[str]],
         Field(None),
-        Gloss("Defaults to `[]` when omitted."),
+        ServerDefault([]),
     ]
     extra_params: Annotated[
         Optional[Dict[str, str]],
         Field(None),
-        Gloss("Defaults to `{}` when omitted."),
+        ServerDefault({}),
     ]
     basic_auth_in_header: Annotated[
         Optional[bool],
@@ -16334,7 +16339,7 @@ class CreateOAuth2ClientCredsRequest(PackModel):
                 " instead of request body"
             ),
         ),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     client_secret: Annotated[
         str,
@@ -16343,7 +16348,7 @@ class CreateOAuth2ClientCredsRequest(PackModel):
     custom_headers: Annotated[
         Optional[Dict[str, str]],
         Field(None),
-        Gloss("Defaults to `{}` when omitted."),
+        ServerDefault({}),
     ]
 
 
@@ -16357,7 +16362,7 @@ class CreateCustomHeaderAuthRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["custom_header_auth"]],
         Field(None),
-        Gloss("Defaults to `custom_header_auth` when omitted."),
+        ServerDefault("custom_header_auth"),
     ]
     provider: Annotated[
         str,
@@ -16385,7 +16390,7 @@ class CreateBasicAuthRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["basic_auth"]],
         Field(None),
-        Gloss("Defaults to `basic_auth` when omitted."),
+        ServerDefault("basic_auth"),
     ]
     provider: Annotated[
         str,
@@ -16411,7 +16416,7 @@ class CreateBearerAuthRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["bearer_auth"]],
         Field(None),
-        Gloss("Defaults to `bearer_auth` when omitted."),
+        ServerDefault("bearer_auth"),
     ]
     provider: Annotated[
         str,
@@ -16439,7 +16444,7 @@ class CreateOAuth2JWTRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["oauth2_jwt"]],
         Field(None),
-        Gloss("Defaults to `oauth2_jwt` when omitted."),
+        ServerDefault("oauth2_jwt"),
     ]
     provider: Annotated[
         str,
@@ -16448,7 +16453,7 @@ class CreateOAuth2JWTRequest(PackModel):
     algorithm: Annotated[
         Optional[CreateOAuth2JwtRequestAlgorithm],
         Field(None, description="JWT signing algorithm"),
-        Gloss("Defaults to `HS256` when omitted."),
+        ServerDefault("HS256"),
     ]
     key_id: Annotated[
         Optional[str],
@@ -16469,7 +16474,7 @@ class CreateOAuth2JWTRequest(PackModel):
     expiration_seconds: Annotated[
         Optional[int],
         Field(None, ge=60, le=86400, description="Token expiration time in seconds"),
-        Gloss("Defaults to `3600` when omitted."),
+        ServerDefault(3600),
     ]
     extra_params: Annotated[
         Optional[Dict[str, str]],
@@ -16486,7 +16491,7 @@ class CreateOAuth2JWTRequest(PackModel):
     token_response_field: Annotated[
         Optional[CreateOAuth2JwtRequestTokenResponseField],
         Field(None, description="Token field to extract from the token endpoint response."),
-        Gloss("Defaults to `access_token` when omitted."),
+        ServerDefault("access_token"),
     ]
     secret_key: Annotated[
         str,
@@ -16507,7 +16512,7 @@ class CreatePrivateKeyJWTRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["private_key_jwt"]],
         Field(None),
-        Gloss("Defaults to `private_key_jwt` when omitted."),
+        ServerDefault("private_key_jwt"),
     ]
     provider: Annotated[
         str,
@@ -16516,7 +16521,7 @@ class CreatePrivateKeyJWTRequest(PackModel):
     algorithm: Annotated[
         Optional[CreatePrivateKeyJwtRequestAlgorithm],
         Field(None, description="JWT signing algorithm"),
-        Gloss("Defaults to `HS256` when omitted."),
+        ServerDefault("HS256"),
     ]
     key_id: Annotated[
         Optional[str],
@@ -16537,7 +16542,7 @@ class CreatePrivateKeyJWTRequest(PackModel):
     expiration_seconds: Annotated[
         Optional[int],
         Field(None, ge=60, le=86400, description="Token expiration time in seconds"),
-        Gloss("Defaults to `3600` when omitted."),
+        ServerDefault(3600),
     ]
     extra_params: Annotated[
         Optional[Dict[str, str]],
@@ -16559,7 +16564,7 @@ class CreateMTLSAuthRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["mtls"]],
         Field(None),
-        Gloss("Defaults to `mtls` when omitted."),
+        ServerDefault("mtls"),
     ]
     provider: Annotated[
         str,
@@ -16589,7 +16594,7 @@ class UpdateOAuth2ClientCredsRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["oauth2_client_credentials"]],
         Field(None),
-        Gloss("Defaults to `oauth2_client_credentials` when omitted."),
+        ServerDefault("oauth2_client_credentials"),
     ]
     provider: Annotated[
         Optional[str],
@@ -16627,7 +16632,7 @@ class UpdateBasicAuthRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["basic_auth"]],
         Field(None),
-        Gloss("Defaults to `basic_auth` when omitted."),
+        ServerDefault("basic_auth"),
     ]
     provider: Annotated[
         Optional[str],
@@ -16649,7 +16654,7 @@ class UpdateBearerAuthRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["bearer_auth"]],
         Field(None),
-        Gloss("Defaults to `bearer_auth` when omitted."),
+        ServerDefault("bearer_auth"),
     ]
     provider: Annotated[
         Optional[str],
@@ -16673,7 +16678,7 @@ class UpdateOAuth2JWTRequest(PackModel):
     auth_type: Annotated[
         Optional[Literal["oauth2_jwt"]],
         Field(None),
-        Gloss("Defaults to `oauth2_jwt` when omitted."),
+        ServerDefault("oauth2_jwt"),
     ]
     provider: Annotated[
         Optional[str],
@@ -17738,12 +17743,12 @@ class ExportOptionsDocx(PackModel):
     include_speakers: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     include_timestamps: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     segment_on_silence_longer_than_s: Annotated[
         Optional[float],
@@ -17769,12 +17774,12 @@ class ExportOptionsHtml(PackModel):
     include_speakers: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     include_timestamps: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     segment_on_silence_longer_than_s: Annotated[
         Optional[float],
@@ -17800,12 +17805,12 @@ class ExportOptionsPdf(PackModel):
     include_speakers: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     include_timestamps: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     segment_on_silence_longer_than_s: Annotated[
         Optional[float],
@@ -17831,12 +17836,12 @@ class ExportOptionsSegmentedJson(PackModel):
     include_speakers: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     include_timestamps: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     segment_on_silence_longer_than_s: Annotated[
         Optional[float],
@@ -17862,32 +17867,32 @@ class ExportOptionsSrt(PackModel):
     max_characters_per_line: Annotated[
         Optional[int],
         Field(None),
-        Gloss("Defaults to `42` when omitted."),
+        ServerDefault(42),
     ]
     include_speakers: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     include_timestamps: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     segment_on_silence_longer_than_s: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `0.8` when omitted."),
+        ServerDefault(0.8),
     ]
     max_segment_duration_s: Annotated[
         Optional[float],
         Field(None),
-        Gloss("Defaults to `4` when omitted."),
+        ServerDefault(4),
     ]
     max_segment_chars: Annotated[
         Optional[int],
         Field(None),
-        Gloss("Defaults to `84` when omitted."),
+        ServerDefault(84),
     ]
 
 
@@ -17901,17 +17906,17 @@ class ExportOptionsTxt(PackModel):
     max_characters_per_line: Annotated[
         Optional[int],
         Field(None),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     include_speakers: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     include_timestamps: Annotated[
         Optional[bool],
         Field(None),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     segment_on_silence_longer_than_s: Annotated[
         Optional[float],

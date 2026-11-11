@@ -36,8 +36,8 @@ result = asyncio.run(stripe.subscriptions_cancel.ainvoke({"subscription": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `invoiceNow` | `boolean` | Whether to invoice now for un-invoiced metered usage and pending proration items. Absent, Stripe does not. |
-| `prorate` | `boolean` | Whether to credit the unused time remaining in the period. Absent, Stripe does not. |
-| `cancellationDetails` | [CancellationDetails](/packs/stripe/subscriptions/objects#cancellationdetails) | Why the subscription was cancelled. |
+| `invoiceNow` | `boolean` | Will generate a final invoice that invoices for any un-invoiced metered usage and new/pending proration invoice items. Defaults to `false`. Defaults to `false` when omitted. |
+| `prorate` | `boolean` | Will generate a proration invoice item that credits remaining unused time until the subscription period end. Defaults to `false`. Defaults to `false` when omitted. |
+| `cancellationDetails` | [CancellationDetails](/packs/stripe/subscriptions/objects#cancellationdetails) | Details about why this subscription was cancelled |
 
 </div>

@@ -17,7 +17,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field, model_validator
 
 from charter.packs.gdocs.types.requests import Request
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -68,22 +68,32 @@ class WriteControl(PackModel):
     API Reference: https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/batchUpdate#WriteControl
     """
 
-    required_revision_id: Optional[str] = Field(
-        default=None,
-        description=(
-            "The revision ID the write is applied to. If this is not the latest "
-            "revision of the document, the request is not processed and returns a "
-            "400. Obtain it from `revisionId` on a document you fetched."
+    required_revision_id: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description=(
+                "The optional revision ID of the document the write request is applied "
+                "to. If this is not the latest revision of the document, the request is"
+                " not processed and returns a 400 bad request error."
+            ),
         ),
-    )
-    target_revision_id: Optional[str] = Field(
-        default=None,
-        description=(
-            "The target revision ID. The request is applied to the latest revision, "
-            "with any changes made since the target revision transformed onto it "
-            "rather than rejected. Mutually exclusive with requiredRevisionId."
+        Gloss("Obtain it from `revisionId` on a document you fetched."),
+    ] = None
+    target_revision_id: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description=(
+                "The optional target revision ID of the document the write request is applied to."
+            ),
         ),
-    )
+        Gloss(
+            "The request is applied to the latest revision, with any changes made "
+            "since the target revision transformed onto it rather than rejected. "
+            "Mutually exclusive with requiredRevisionId."
+        ),
+    ] = None
 
 
 class DocumentsGetRequest(PackModel):
@@ -96,21 +106,19 @@ class DocumentsGetRequest(PackModel):
         str,
         Field(
             ...,
-            description=(
-                "The ID of the document to retrieve. This is the long string in the "
-                "document's URL, between `/d/` and `/edit`."
-            ),
+            description="The ID of the document to retrieve.",
         ),
         Path(),
+        Gloss("This is the long string in the document's URL, between `/d/` and `/edit`."),
     ]
     suggestions_view_mode: Annotated[
         Optional[SuggestionsViewMode],
         Field(
             None,
             description=(
-                "How to render suggested edits. Defaults to "
-                "DEFAULT_FOR_CURRENT_ACCESS, which shows suggestions inline if the "
-                "caller may see them."
+                "The suggestions view mode to apply to the document. This allows "
+                "viewing the document with all suggestions inline, accepted or "
+                "rejected. If one is not specified, DEFAULT_FOR_CURRENT_ACCESS is used."
             ),
         ),
         Query(),
@@ -120,13 +128,17 @@ class DocumentsGetRequest(PackModel):
         Field(
             None,
             description=(
-                "When true, content is returned in the `tabs` field, covering every "
-                "tab in the document. When false or omitted, only the first tab's "
-                "content is returned, in the legacy top-level `body` field."
+                "Whether to populate the `Document.tabs` field instead of the text "
+                "content fields like `body` and `documentStyle` on `Document`."
             ),
         ),
         Query(),
-    ]
+        Gloss(
+            "When true, content is returned in the `tabs` field, covering every tab"
+            " in the document. When false or omitted, only the first tab's content "
+            "is returned, in the legacy top-level `body` field."
+        ),
+    ] = None
     comments_view_mode: Annotated[
         Optional[CommentsViewMode],
         Field(
@@ -193,13 +205,14 @@ class DocumentsCreateBody(PackModel):
     API Reference: https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/create
     """
 
-    title: Optional[str] = Field(
-        default=None,
-        description=(
-            "The title of the new document. This is the only field documents.create "
-            "honours; the document is created empty."
+    title: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="The title of the document.",
         ),
-    )
+        Gloss("This is the only field documents.create honours; the document is created empty."),
+    ] = None
 
 
 class DocumentsCreateRequest(PackModel):
@@ -212,9 +225,9 @@ class DocumentsCreateRequest(PackModel):
         DocumentsCreateBody,
         Field(
             default_factory=DocumentsCreateBody,
-            description="The document to create. Only the title is honoured.",
         ),
         Body(),
+        Undocumented("The document to create. Only the title is honoured."),
     ]
 
 
@@ -224,23 +237,31 @@ class BatchUpdateBody(PackModel):
     API Reference: https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/batchUpdate
     """
 
-    requests: List[Request] = Field(
-        ...,
-        description=(
+    requests: Annotated[
+        List[Request],
+        Field(
+            ...,
+            description="A list of updates to apply to the document.",
+        ),
+        Gloss(
             "The edits to apply, in order. Each entry sets exactly one kind of "
-            "request. Note that edits are applied sequentially and indices shift as "
-            "they are: when inserting several pieces of text by index, order the "
+            "request. Note that edits are applied sequentially and indices shift as"
+            " they are: when inserting several pieces of text by index, order the "
             "requests back-to-front so that earlier insertions do not move the "
             "positions later ones refer to."
         ),
-    )
-    write_control: Optional[WriteControl] = Field(
-        default=None,
-        description=(
+    ]
+    write_control: Annotated[
+        Optional[WriteControl],
+        Field(
+            default=None,
+            description="Provides control over how write requests are executed.",
+        ),
+        Gloss(
             "Optional concurrency control. Set requiredRevisionId to refuse the "
             "write if the document has changed since it was read."
         ),
-    )
+    ] = None
 
 
 class DocumentsBatchUpdateRequest(PackModel):
@@ -256,6 +277,7 @@ class DocumentsBatchUpdateRequest(PackModel):
     ]
     body: Annotated[
         BatchUpdateBody,
-        Field(..., description="The edits to apply."),
+        Field(...),
         Body(),
+        Undocumented("The edits to apply."),
     ]

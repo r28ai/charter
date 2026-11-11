@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     BodyListApiRequestsV1WorkspaceAnalyticsRequestsPostSort,
     ColumnFilter,
 )
-from charter.types import Body, Gloss
+from charter.types import Body, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -59,7 +59,7 @@ class RequestsGetRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=1000),
         Body(),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     sort: Annotated[
         Optional[BodyListApiRequestsV1WorkspaceAnalyticsRequestsPostSort],
@@ -76,11 +76,11 @@ class RequestsGetRequest(PackModel):
         Optional[List[ColumnFilter]],
         Field(None),
         Body(),
-        Gloss("Column filters, each a column, an operation and its values."),
+        Undocumented("Column filters, each a column, an operation and its values."),
     ]
     search: Annotated[
         Optional[str],
         Field(None),
         Body(),
-        Gloss("Free text to search the requests for."),
+        Undocumented("Free text to search the requests for."),
     ]

@@ -28,7 +28,7 @@ result = asyncio.run(notion.blocks_update.ainvoke({"blockId": ..., "body": ...})
   ```python
   narrowed = notion.blocks_update.derived(
       name="blocks_update_narrowed",
-      drop={"body.paragraph", "body.callout", "body.file"},
+      drop={"body.paragraph", "body.callout", "body.code"},
   )
   ```
 

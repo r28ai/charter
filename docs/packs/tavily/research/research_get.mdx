@@ -22,7 +22,7 @@ result = asyncio.run(tavily.research_get.ainvoke({"requestId": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `requestId` <span className="required" title="required">*</span> | `string` | Research task UUID returned by `research_create`. |
+| `requestId` <span className="required" title="required">*</span> | `string` | The unique identifier of the research task. Research task UUID returned by `research_create`. |
 
 </div>
 
@@ -32,6 +32,6 @@ result = asyncio.run(tavily.research_get.ainvoke({"requestId": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `includeUsage` | `boolean` | Include credit usage in the response. |
+| `includeUsage` | `boolean` | Whether to include credit usage information in the response. |
 
 </div>

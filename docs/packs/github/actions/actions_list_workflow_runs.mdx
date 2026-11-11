@@ -39,13 +39,13 @@ result = asyncio.run(github.actions_list_workflow_runs.ainvoke({"owner": ..., "r
 | --- | --- | --- |
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
-| `status` | [WorkflowRunStatusFilter](/packs/github/actions/objects#workflowrunstatusfilter) | Match a run's status or its conclusion. 'in_progress' and 'queued' are statuses; 'success', 'failure' and 'cancelled' are conclusions. |
-| `branch` | `string` | Only runs for pushes to this branch. |
-| `event` | `string` | Only runs triggered by this event, such as 'push' or 'pull_request'. |
-| `actor` | `string` | Only runs for pushes by this username. |
-| `headSha` | `string` | Only runs for this commit SHA. |
+| `status` | [WorkflowRunStatusFilter](/packs/github/actions/objects#workflowrunstatusfilter) | Returns workflow runs with the check run `status` or `conclusion` that you specify. For example, a conclusion can be `success` or a status can be `in_progress`. 'in_progress' and 'queued' are statuses; 'success', 'failure' and 'cancelled' are conclusions. |
+| `branch` | `string` | Returns workflow runs associated with a branch. Use the name of the branch of the `push`. |
+| `event` | `string` | Returns workflow run triggered by the event you specify. For example, `push`, `pull_request` or `issue`. |
+| `actor` | `string` | Returns someone's workflow runs. Use the login for the user who created the `push` associated with the check suite or workflow run. |
+| `headSha` | `string` | Only returns workflow runs that are associated with the specified `head_sha`. |
 | `checkSuiteId` | `integer` | Returns workflow runs with the `check_suite_id` that you specify. |
-| `created` | `string` | Only runs created in this window, in GitHub's search syntax: '&gt;=2026-01-01' or '2026-01-01..2026-02-01'. |
-| `excludePullRequests` | `boolean` | Leave the pull requests off each run. They are the bulkiest part of the response and rarely the reason for listing runs. |
+| `created` | `string` | Returns workflow runs created within the given date-time range. Only runs created in this window, in GitHub's search syntax: '&gt;=2026-01-01' or '2026-01-01..2026-02-01'. |
+| `excludePullRequests` | `boolean` | If `true` pull requests are omitted from the response (empty array). Leave the pull requests off each run. They are the bulkiest part of the response and rarely the reason for listing runs. |
 
 </div>

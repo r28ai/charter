@@ -92,15 +92,13 @@ class InvoiceItemPriceData(PackModel):
         Optional[int],
         Field(
             None,
-            description=(
-                "The amount in the smallest currency unit. Mutually exclusive with "
-                "unit_amount_decimal."
-            ),
+            description="The amount in the smallest currency unit.",
         ),
         Gloss(
             "Cents, not dollars: $15.00 is 1500, and 15 prices this at fifteen "
             "cents. Multiply a decimal amount by 100."
         ),
+        Gloss("Mutually exclusive with unit_amount_decimal."),
     ] = None
     unit_amount_decimal: Annotated[
         Optional[str],
@@ -138,26 +136,20 @@ class _InvoiceItemFields(PackModel):
         Optional[int],
         Field(
             None,
-            description=(
-                "The amount in the smallest currency unit. Negative reduces what the "
-                "invoice is due."
-            ),
+            description="The amount in the smallest currency unit.",
         ),
         Gloss(
             "Cents, not dollars: $15.00 is 1500, and 15 puts fifteen cents on the "
             "invoice. Multiply a decimal amount by 100."
         ),
         Body(),
+        Gloss("Negative reduces what the invoice is due."),
     ]
     description: Annotated[
-        Optional[str],
-        Field(None, description="What this line says on the invoice."),
-        Body(),
+        Optional[str], Field(None, description="What this line says on the invoice."), Body()
     ]
     quantity: Annotated[
-        Optional[int],
-        Field(None, ge=0, description="How many units this line bills."),
-        Body(),
+        Optional[int], Field(None, ge=0, description="How many units this line bills."), Body()
     ]
     pricing: Annotated[
         Optional[InvoiceItemPricing],
@@ -194,8 +186,8 @@ class _InvoiceItemFields(PackModel):
         Field(
             None,
             description=(
-                "Whether the amount includes tax. Once set to inclusive or exclusive "
-                "it cannot be changed."
+                "Whether the amount includes tax. Once set to inclusive or exclusive it"
+                " cannot be changed."
             ),
         ),
         Body(),
@@ -218,7 +210,14 @@ class InvoiceItemsCreateRequest(_InvoiceItemFields):
     ]
     currency: Annotated[
         Optional[str],
-        Field(None, description="Three-letter lowercase ISO currency code."),
+        Field(
+            None,
+            description=(
+                "Three-letter [ISO currency "
+                "code](https://www.iso.org/iso-4217-currency-codes.html), in lowercase."
+                " Must be a [supported currency](https://stripe.com/docs/currencies)."
+            ),
+        ),
         Body(),
     ]
     invoice: Annotated[
@@ -226,20 +225,28 @@ class InvoiceItemsCreateRequest(_InvoiceItemFields):
         Field(
             None,
             description=(
-                "The draft invoice to add this line to, at most 250 lines. Absent, "
-                "the line waits for the customer's next subscription invoice and a "
-                "standalone invoice will not collect it on its own."
+                "The ID of an existing invoice to add this invoice item to. For "
+                "subscription invoices, when left blank, the invoice item will be added"
+                " to the next upcoming scheduled invoice."
             ),
         ),
         Body(),
+        Gloss(
+            "Absent, the line waits for the customer's next subscription invoice "
+            "and a standalone invoice will not collect it on its own."
+        ),
     ]
     subscription: Annotated[
         Optional[str],
         Field(
             None,
-            description="Bill this line on that subscription's invoices only.",
+            description=(
+                "The ID of a subscription to add this invoice item to. When left blank,"
+                " the invoice item is added to the next upcoming scheduled invoice."
+            ),
         ),
         Body(),
+        Gloss("Bill this line on that subscription's invoices only."),
     ]
 
 
@@ -251,7 +258,13 @@ class InvoiceItemsListRequest(StripeListRequest):
 
     customer: Annotated[
         Optional[str],
-        Field(None, description="Only return lines for this customer."),
+        Field(
+            None,
+            description=(
+                "The identifier of the customer whose invoice items to return. If none "
+                "is provided, returns all invoice items."
+            ),
+        ),
         Query(),
     ]
     invoice: Annotated[
@@ -259,26 +272,35 @@ class InvoiceItemsListRequest(StripeListRequest):
         Field(
             None,
             description=(
-                "Only return lines on this invoice. Naming one makes the customer "
-                "filter unnecessary."
+                "Only return invoice items belonging to this invoice. If none is "
+                "provided, all invoice items will be returned. If specifying an "
+                "invoice, no customer identifier is needed."
             ),
         ),
         Query(),
+        Gloss("Naming one makes the customer filter unnecessary."),
     ]
     pending: Annotated[
         Optional[bool],
         Field(
             None,
             description=(
-                "True for lines not yet on any invoice, false for lines already "
-                "attached. Absent, both."
+                "Set to `true` to only show pending invoice items, which are not yet "
+                "attached to any invoices. Set to `false` to only show invoice items "
+                "already attached to invoices."
             ),
         ),
         Query(),
+        Gloss("Absent, both."),
     ]
     created: Annotated[
         Optional[CreatedFilter],
-        Field(None, description="Only return lines created in this window."),
+        Field(
+            None,
+            description=(
+                "Only return invoice items that were created during the given date interval."
+            ),
+        ),
         Query(),
     ]
 
@@ -296,9 +318,7 @@ class InvoiceItemsUpdateRequest(_InvoiceItemFields):
     """
 
     invoiceitem: Annotated[
-        str,
-        Field(..., description="The ID of the invoice line to update."),
-        Path(),
+        str, Field(..., description="The ID of the invoice line to update."), Path()
     ]
 
 
@@ -311,7 +331,5 @@ class InvoiceItemsDeleteRequest(PackModel):
     """
 
     invoiceitem: Annotated[
-        str,
-        Field(..., description="The ID of the invoice line to delete."),
-        Path(),
+        str, Field(..., description="The ID of the invoice line to delete."), Path()
     ]

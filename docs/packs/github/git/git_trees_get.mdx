@@ -38,6 +38,6 @@ result = asyncio.run(github.git_trees_get.ainvoke({"owner": ..., "repo": ..., "t
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `recursive` | `string` | Set to '1' to return every object in every subtree, rather than the top level only. GitHub treats *any* value as true here, including '0' and 'false' — omit the parameter to stay shallow. The recursive form is capped at 100,000 entries and 7 MB, and sets `truncated` when it hits that. |
+| `recursive` | `string` | Setting this parameter to any value returns the objects or subtrees referenced by the tree specified in `:tree_sha`. For example, setting `recursive` to any of the following will enable returning objects or subtrees: `0`, `1`, `"true"`, and `"false"`. Omit this parameter to prevent recursively returning objects or subtrees. Set to '1' to return every object in every subtree, rather than the top level only. GitHub treats *any* value as true here, including '0' and 'false' — omit the parameter to stay shallow. The recursive form is capped at 100,000 entries and 7 MB, and sets `truncated` when it hits that. |
 
 </div>

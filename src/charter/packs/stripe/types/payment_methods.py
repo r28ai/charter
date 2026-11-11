@@ -23,7 +23,7 @@ from typing import Annotated, Literal, Optional
 from pydantic import Field
 
 from charter.packs.stripe.types.common import StripeListRequest
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query
 from charter.types.model import PackModel
 
 __all__ = [
@@ -51,17 +51,6 @@ PAYMENT_METHOD_TYPES = (
     "sunbit, swish, twint, upi, us_bank_account, wechat_pay, zip"
 )
 
-_TYPE_DESCRIPTION = (
-    "Only return payment methods of this type. Stripe adds types over time, so this "
-    "is not a closed set; documented values are: " + PAYMENT_METHOD_TYPES + "."
-)
-
-_REDISPLAY_DESCRIPTION = (
-    "Filter by whether the method may be shown to the customer again: 'always', "
-    "'limited' (only in a specific context, such as one subscription), or "
-    "'unspecified'."
-)
-
 
 class _PaymentMethodId(PackModel):
     payment_method: Annotated[
@@ -80,16 +69,50 @@ class PaymentMethodsListRequest(StripeListRequest):
     API Reference: https://docs.stripe.com/api/payment_methods/list
     """
 
-    type: Annotated[Optional[str], Field(None, description=_TYPE_DESCRIPTION), Query()]
+    type: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "Filters the list by the object `type` field. Unfiltered, the list "
+                "returns all payment method types except `custom`. If your integration "
+                "expects only one type of payment method in the response, specify that "
+                "type value in the request to reduce your payload."
+            ),
+        ),
+        Query(),
+        Gloss(
+            "Stripe adds types over time, so this is not a closed set; documented "
+            "values are: acss_debit, affirm, afterpay_clearpay, alipay, alma, "
+            "amazon_pay, au_becs_debit, bacs_debit, bancontact, billie, bizum, "
+            "blik, boleto, card, cashapp, crypto, custom, customer_balance, eps, "
+            "fpx, giropay, grabpay, ideal, kakao_pay, klarna, konbini, kr_card, "
+            "link, mb_way, mobilepay, multibanco, naver_pay, nz_bank_account, oxxo,"
+            " p24, pay_by_bank, payco, paynow, paypal, payto, pix, promptpay, "
+            "revolut_pay, samsung_pay, satispay, scalapay, sepa_debit, sofort, "
+            "sunbit, swish, twint, upi, us_bank_account, wechat_pay, zip."
+        ),
+    ]
     customer: Annotated[
         Optional[str],
-        Field(None, description="Only return payment methods for this customer ID."),
+        Field(None, description="The ID of the customer whose PaymentMethods will be retrieved."),
         Query(),
     ]
     allow_redisplay: Annotated[
         Optional[AllowRedisplay],
-        Field(None, description=_REDISPLAY_DESCRIPTION),
+        Field(
+            None,
+            description=(
+                "This field indicates whether this payment method can be shown again to"
+                " its customer in a checkout flow."
+            ),
+        ),
         Query(),
+        Gloss(
+            "Filter by whether the method may be shown to the customer again: "
+            "'always', 'limited' (only in a specific context, such as one "
+            "subscription), or 'unspecified'."
+        ),
     ]
 
 
@@ -115,7 +138,7 @@ class PaymentMethodsAttachRequest(_PaymentMethodId):
 
     customer: Annotated[
         str,
-        Field(..., description="The ID of the customer to attach this method to."),
+        Field(..., description="The ID of the customer to which to attach the PaymentMethod."),
         Body(),
     ]
 
@@ -137,15 +160,48 @@ class CustomerPaymentMethodsListRequest(StripeListRequest):
     """
 
     customer: Annotated[
-        str,
-        Field(..., description="The ID of the customer whose methods to list."),
-        Path(),
+        str, Field(..., description="The ID of the customer whose methods to list."), Path()
     ]
-    type: Annotated[Optional[str], Field(None, description=_TYPE_DESCRIPTION), Query()]
+    type: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "An optional filter on the list, based on the object `type` field. "
+                "Without the filter, the list includes all current and future payment "
+                "method types. If your integration expects only one type of payment "
+                "method in the response, make sure to provide a type value in the "
+                "request."
+            ),
+        ),
+        Query(),
+        Gloss(
+            "Stripe adds types over time, so this is not a closed set; documented "
+            "values are: acss_debit, affirm, afterpay_clearpay, alipay, alma, "
+            "amazon_pay, au_becs_debit, bacs_debit, bancontact, billie, bizum, "
+            "blik, boleto, card, cashapp, crypto, custom, customer_balance, eps, "
+            "fpx, giropay, grabpay, ideal, kakao_pay, klarna, konbini, kr_card, "
+            "link, mb_way, mobilepay, multibanco, naver_pay, nz_bank_account, oxxo,"
+            " p24, pay_by_bank, payco, paynow, paypal, payto, pix, promptpay, "
+            "revolut_pay, samsung_pay, satispay, scalapay, sepa_debit, sofort, "
+            "sunbit, swish, twint, upi, us_bank_account, wechat_pay, zip."
+        ),
+    ]
     allow_redisplay: Annotated[
         Optional[AllowRedisplay],
-        Field(None, description=_REDISPLAY_DESCRIPTION),
+        Field(
+            None,
+            description=(
+                "This field indicates whether this payment method can be shown again to"
+                " its customer in a checkout flow."
+            ),
+        ),
         Query(),
+        Gloss(
+            "Filter by whether the method may be shown to the customer again: "
+            "'always', 'limited' (only in a specific context, such as one "
+            "subscription), or 'unspecified'."
+        ),
     ]
 
 
@@ -156,7 +212,5 @@ class CustomerPaymentMethodRetrieveRequest(_PaymentMethodId):
     """
 
     customer: Annotated[
-        str,
-        Field(..., description="The ID of the customer the method belongs to."),
-        Path(),
+        str, Field(..., description="The ID of the customer the method belongs to."), Path()
     ]

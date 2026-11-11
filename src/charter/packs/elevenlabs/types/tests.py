@@ -20,7 +20,7 @@ from charter.packs.elevenlabs.types.common import (
     TestType,
     V1ConvaiAgentTestingGetParametersSortMode,
 )
-from charter.types import Body, Gloss, Mode, Path, Query
+from charter.types import Body, Mode, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -100,7 +100,7 @@ class TestsListRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `default` when omitted."),
+        ServerDefault("default"),
     ]
     sharing_mode: Annotated[
         Optional[TestSharingMode],

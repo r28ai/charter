@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     WorkspaceAuthConnectionsCreateRequest,
     WorkspaceAuthConnectionsUpdateRequest,
 )
-from charter.types import Body, Gloss, Path
+from charter.types import Body, Path, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -64,8 +64,9 @@ class AuthConnectionsDeleteRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The auth connection's ID, as `auth_connections_list` or `auth_connections_create` returns it."
+        Undocumented(
+            "The auth connection's ID, as `auth_connections_list` or "
+            "`auth_connections_create` returns it."
         ),
     ]
 
@@ -82,8 +83,9 @@ class AuthConnectionsUpdateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The auth connection's ID, as `auth_connections_list` or `auth_connections_create` returns it."
+        Undocumented(
+            "The auth connection's ID, as `auth_connections_list` or "
+            "`auth_connections_create` returns it."
         ),
     ]
     body: Annotated[

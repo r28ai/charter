@@ -18,7 +18,7 @@ Persistent storage profile for interact sessions.
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` <span className="required" title="required">*</span> | `string` | A name for the profile. Sessions with the same name share storage. <span className="field-constraints">min length 1; max length 128</span> |
-| `saveChanges` | `boolean` | When true, browser state is saved back to the profile on close. The server applies true when this is absent. |
+| `saveChanges` | `boolean` | When true, browser state is saved back to the profile on close. Set to false to load existing data without writing. Multiple non-saving sessions are allowed but only one saving session at a time. Defaults to `true` when omitted. |
 
 </div>
 

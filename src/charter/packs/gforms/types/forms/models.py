@@ -27,7 +27,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field, model_validator
 
 from charter.packs.gforms.types.feedback import Feedback
-from charter.types import ConflictsWith, Mode
+from charter.types import ConflictsWith, Gloss, Mode
 from charter.types.model import PackModel
 
 __all__ = [
@@ -266,14 +266,19 @@ class Option(PackModel):
         Field(
             default=None,
             description=(
-                "Section navigation type. Which section to go to if this option is "
-                "selected. Currently only applies to `RADIO` and `SELECT` choice type, "
-                "but is not allowed in a `QuestionGroupItem`."
+                "Section navigation type. `GO_TO_ACTION_UNSPECIFIED`: Default value. "
+                "Unused. `NEXT_SECTION`: Go to the next section. `RESTART_FORM`: Go "
+                "back to the beginning of the form. `SUBMIT_FORM`: Submit form "
+                "immediately."
             ),
         ),
         ConflictsWith(
             "go_to_section_id",
             reason=("An option navigates by action or by section id, never both. Drop one."),
+        ),
+        Gloss(
+            "Currently only applies to `RADIO` and `SELECT` choice type, but is not"
+            " allowed in a `QuestionGroupItem`."
         ),
     ] = None
     go_to_section_id: Optional[str] = Field(
@@ -400,13 +405,16 @@ class FileUploadQuestion(PackModel):
             "Maximum number of files that can be uploaded for this question in a single response."
         ),
     )
-    max_file_size: Optional[str] = Field(
-        default=None,
-        description=(
-            "Maximum number of bytes allowed for any single file uploaded to this "
-            "question. An int64, which this API carries as a string."
+    max_file_size: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description=(
+                "Maximum number of bytes allowed for any single file uploaded to this question."
+            ),
         ),
-    )
+        Gloss("An int64, which this API carries as a string."),
+    ] = None
 
 
 class RowQuestion(PackModel):
@@ -1022,10 +1030,10 @@ class Form(PackModel):
             default=None,
             description=(
                 "Output only. The publishing settings for a form. This field isn't set "
-                "for legacy forms because they don't have the `publishSettings` field. "
+                "for legacy forms because they don't have the publish_settings field. "
                 "All newly created forms support publish settings. Forms with "
-                "`publishSettings` value set can call the `SetPublishSettings` API to "
-                "publish or unpublish the form."
+                "publish_settings value set can call SetPublishSettings API to publish "
+                "or unpublish the form."
             ),
         ),
     ] = None

@@ -29,7 +29,7 @@ result = asyncio.run(github.search_repositories.ainvoke({"q": ...}))
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
 | `order` | [SortDirection](/packs/github/issues/objects#sortdirection) | Determines whether the first search result returned is the highest number of matches (`desc`) or lowest (`asc`). Ignored unless `sort` is provided. GitHub uses `desc` when this is absent. |
-| `q` <span className="required" title="required">*</span> | `string` | The query containing one or more search keywords and qualifiers, e.g. `tetris language:assembly stars:&gt;100`. Qualifiers include `language:`, `stars:`, `forks:`, `topic:`, `org:`, `user:`, `license:`. |
-| `sort` | [RepoSearchSort](/packs/github/search/objects#reposearchsort) | Sorts the results by number of stars, forks, help-wanted issues, or how recently the items were updated. Default: best match. |
+| `q` <span className="required" title="required">*</span> | `string` | The query contains one or more search keywords and qualifiers. Qualifiers allow you to limit your search to specific areas of GitHub. The REST API supports the same qualifiers as the web interface for GitHub. `tetris language:assembly stars:&gt;100`. Qualifiers include `language:`, `stars:`, `forks:`, `topic:`, `org:`, `user:`, `license:`. |
+| `sort` | [RepoSearchSort](/packs/github/search/objects#reposearchsort) | Sorts the results of your query by number of `stars`, `forks`, or `help-wanted-issues` or how recently the items were `updated`. |
 
 </div>

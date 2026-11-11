@@ -16,7 +16,7 @@ from pydantic import Field
 from charter.packs.elevenlabs.types.common import (
     V1AudioIsolationPostRequestBodyContentMultipartFormDataSchemaFileFormat,
 )
-from charter.types import Body, FromContext, Gloss, Path, Query, Upload
+from charter.types import Body, FromContext, Path, Query, ServerDefault, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -54,7 +54,7 @@ class AudioIsolationListRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `1` when omitted."),
+        ServerDefault(1),
     ]
     search: Annotated[
         Optional[str],
@@ -110,7 +110,7 @@ class AudioIsolationConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `other` when omitted."),
+        ServerDefault("other"),
     ]
     preview_b64: Annotated[
         Optional[str],

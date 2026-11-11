@@ -12,7 +12,7 @@ from typing import Annotated, List, Literal, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Query
+from charter.types import Body, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -60,9 +60,10 @@ class ActivityListRequest(PackModel):
             None,
             ge=1,
             le=100,
-            description="Maximum number of results per page. The server applies 50 when this is absent.",
+            description="Maximum number of results per page",
         ),
         Query(),
+        ServerDefault(50),
     ]
     cursor: Annotated[
         Optional[str],
@@ -152,7 +153,11 @@ class ThreatProtectionUpdateRequest(PackModel):
     blacklist: Annotated[
         Optional[List[str]],
         Field(
-            None, description="Exact domains or globs always blocked, without a classifier call."
+            None,
+            description=(
+                "Exact domains or globs (e.g. `*.example.com`) always blocked, without "
+                "a classifier call."
+            ),
         ),
         Body(),
     ]
@@ -175,9 +180,13 @@ class ThreatProtectionUpdateRequest(PackModel):
         Optional[ThreatProtectionFailurePolicy],
         Field(
             None,
-            description="Behavior when the classifier is unreachable. The server applies 'closed' when this is absent.",
+            description=(
+                "Behavior when the classifier is unreachable: `closed` blocks "
+                "(default), `open` allows."
+            ),
         ),
         Body(),
+        ServerDefault("closed"),
     ]
     allow_request_overrides: Annotated[
         Optional[bool],

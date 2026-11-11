@@ -33,9 +33,9 @@ recursive schema it decides whether the tool is callable at all.
 The Google Docs API has three endpoints, and one of them carries every write.
 `documents.batchUpdate` takes a list of requests, each setting exactly one of 33
 kinds of edit. Charter models all 33, which is what makes the tool complete and
-also what makes it cost 7,302 tokens of schema before the model reads the task.
+also what makes it cost 7,590 tokens of schema before the model reads the task.
 
-Narrowing to three members takes that to 1,553, or 79% smaller.
+Narrowing to three members takes that to 1,652, or 78% smaller.
 
 The permission matters more than the tokens. Google's `documents` scope grants
 every one of those 33 edits as a single indivisible grant. There is no scope for
@@ -177,7 +177,7 @@ so the number is the warning:
 - A negative cost means the drop makes the tool larger. Pruning inside a model
   several siblings share splits one `$def` into per-path copies. Dropping
   `body.requests.insert_text.location.index` takes `documents_batch_update` from
-  7,302 tokens to 7,550, for a tool that can do less.
+  7,590 tokens to 7,838, for a tool that can do less.
 - A cost of zero means [`Mode`](/reference/markers#mode) already removed the
   path, so a projection naming it does nothing. `events_insert` prices
   `event.i_cal_uid` at 0 under `mode="write"`; `events_import` prices the same

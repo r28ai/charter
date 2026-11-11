@@ -13,7 +13,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -51,7 +51,7 @@ class WhatsappAccountsGetRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
+        Undocumented(
             "The WhatsApp phone number ID of the account, as `whatsapp_accounts_list` returns it."
         ),
     ]
@@ -69,7 +69,7 @@ class WhatsappAccountsUpdateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
+        Undocumented(
             "The WhatsApp phone number ID of the account, as `whatsapp_accounts_list` returns it."
         ),
     ]
@@ -77,32 +77,36 @@ class WhatsappAccountsUpdateRequest(PackModel):
         Optional[str],
         Field(None),
         Body(),
-        Gloss(
-            "The agent to assign to this WhatsApp account. The id of an agent. This is returned on agent creation."
+        Undocumented(
+            "The agent to assign to this WhatsApp account. The id of an agent. This"
+            " is returned on agent creation."
         ),
     ]
     enable_messaging: Annotated[
         Optional[bool],
         Field(None),
         Body(),
-        Gloss(
-            "Whether the agent responds to messages. Turn it off to let ElevenLabs handle only calls while your own application handles messages."
+        Undocumented(
+            "Whether the agent responds to messages. Turn it off to let ElevenLabs "
+            "handle only calls while your own application handles messages."
         ),
     ]
     enable_audio_message_response: Annotated[
         Optional[bool],
         Field(None),
         Body(),
-        Gloss(
-            "When on (the default), the agent answers voice notes with voice notes; when off, it always replies with text."
+        Undocumented(
+            "When on (the default), the agent answers voice notes with voice notes;"
+            " when off, it always replies with text."
         ),
     ]
     enable_typing_indicator: Annotated[
         Optional[bool],
         Field(None),
         Body(),
-        Gloss(
-            "When on (the default), the agent marks incoming messages as read and shows a typing indicator while composing its response."
+        Undocumented(
+            "When on (the default), the agent marks incoming messages as read and "
+            "shows a typing indicator while composing its response."
         ),
     ]
 
@@ -119,7 +123,7 @@ class WhatsappAccountsDeleteRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
+        Undocumented(
             "The WhatsApp phone number ID of the account, as `whatsapp_accounts_list` returns it."
         ),
     ]

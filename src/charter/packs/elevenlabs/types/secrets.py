@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import SecretDependencyResourceType
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -88,13 +88,13 @@ class SecretsCreateRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("A name to identify the secret by."),
+        Undocumented("A name to identify the secret by."),
     ]
     value: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss("The secret value to store."),
+        Undocumented("The secret value to store."),
     ]
 
 
@@ -110,7 +110,7 @@ class SecretsGetRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The secret's ID, as `secrets_list` or `secrets_create` returns it."),
+        Undocumented("The secret's ID, as `secrets_list` or `secrets_create` returns it."),
     ]
 
 
@@ -126,19 +126,19 @@ class SecretsUpdateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The secret's ID, as `secrets_list` or `secrets_create` returns it."),
+        Undocumented("The secret's ID, as `secrets_list` or `secrets_create` returns it."),
     ]
     name: Annotated[
         Optional[str],
         Field(None),
         Body(),
-        Gloss("A new name for the secret."),
+        Undocumented("A new name for the secret."),
     ]
     value: Annotated[
         Optional[str],
         Field(None),
         Body(),
-        Gloss("A new value for the secret."),
+        Undocumented("A new value for the secret."),
     ]
 
 
@@ -154,7 +154,7 @@ class SecretsDeleteRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The secret's ID, as `secrets_list` or `secrets_create` returns it."),
+        Undocumented("The secret's ID, as `secrets_list` or `secrets_create` returns it."),
     ]
 
 
@@ -171,19 +171,19 @@ class SecretsGetDependenciesRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The secret's ID, as `secrets_list` or `secrets_create` returns it."),
+        Undocumented("The secret's ID, as `secrets_list` or `secrets_create` returns it."),
     ]
     resource_type: Annotated[
         SecretDependencyResourceType,
         Field(...),
         Path(),
-        Gloss("Which kind of resource using the secret to list."),
+        Undocumented("Which kind of resource using the secret to list."),
     ]
     page_size: Annotated[
         Optional[int],
         Field(None, ge=1, le=100, description="How many dependency items to return per page."),
         Query(),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     cursor: Annotated[
         Optional[str],

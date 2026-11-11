@@ -12,7 +12,7 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Path, Query
+from charter.types import Body, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -33,10 +33,18 @@ class InteractProfile(PackModel):
         max_length=128,
         description="A name for the profile. Sessions with the same name share storage.",
     )
-    save_changes: Optional[bool] = Field(
-        None,
-        description="When true, browser state is saved back to the profile on close. The server applies true when this is absent.",
-    )
+    save_changes: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "When true, browser state is saved back to the profile on close. Set to"
+                " false to load existing data without writing. Multiple non-saving "
+                "sessions are allowed but only one saving session at a time."
+            ),
+        ),
+        ServerDefault(True),
+    ] = None
 
 
 class InteractLocation(PackModel):
@@ -61,9 +69,10 @@ class InteractCreateRequest(PackModel):
             None,
             ge=30,
             le=3600,
-            description="Total time-to-live in seconds for the interact session. The server applies 300 when this is absent.",
+            description="Total time-to-live in seconds for the interact session",
         ),
         Body(),
+        ServerDefault(300),
     ]
     activity_ttl: Annotated[
         Optional[int],
@@ -79,9 +88,10 @@ class InteractCreateRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description="Whether to stream a live view of the browser. The server applies true when this is absent.",
+            description="Whether to stream a live view of the browser",
         ),
         Body(),
+        ServerDefault(True),
     ]
     profile: Annotated[
         Optional[InteractProfile],
@@ -133,9 +143,13 @@ class InteractExecuteRequest(PackModel):
         Optional[Literal["python", "node", "bash"]],
         Field(
             None,
-            description="Language of the code to execute. The server applies 'node' when this is absent.",
+            description=(
+                "Language of the code to execute. Use `node` for JavaScript or `bash` "
+                "for agent-browser CLI commands."
+            ),
         ),
         Body(),
+        ServerDefault("node"),
     ]
     timeout: Annotated[
         Optional[int],

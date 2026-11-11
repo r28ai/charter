@@ -235,9 +235,9 @@ A single kind of update to apply to a spreadsheet.
 | `deleteTable` | [DeleteTableRequest](#deletetablerequest) | A request for deleting a table. |
 | `insertComment` | [InsertCommentRequest](#insertcommentrequest) | Inserts a CommentThread into the spreadsheet. Developer Preview. |
 | `addCommentReply` | [AddCommentReplyRequest](#addcommentreplyrequest) | Adds a reply to a CommentThread. Developer Preview. |
-| `updateCommentPost` | [UpdateCommentPostRequest](#updatecommentpostrequest) | Updates an existing post of a CommentThread. Developer Preview. |
+| `updateCommentPost` | [UpdateCommentPostRequest](#updatecommentpostrequest) | Updates an existing post (head post or reply) of a CommentThread. Developer Preview. |
 | `deleteComment` | [DeleteCommentRequest](#deletecommentrequest) | Deletes a CommentThread. Developer Preview. |
-| `deleteCommentReply` | [DeleteCommentReplyRequest](#deletecommentreplyrequest) | Deletes a reply Post from a CommentThread. Developer Preview. |
+| `deleteCommentReply` | [DeleteCommentReplyRequest](#deletecommentreplyrequest) | Deletes a reply Post from a CommentThread Developer Preview. |
 
 </div>
 
@@ -2116,10 +2116,10 @@ A single series of data in a chart. For example, if charting stock prices over t
 | `series` | [ChartData](#chartdata) | The data being visualized in this chart series. |
 | `dataLabel` | [DataLabel](#datalabel) | Information about the data labels for this series. |
 | `pointStyle` | [PointStyle](#pointstyle) | The style for points associated with this series. Valid only if the chartType is AREA, LINE, or SCATTER. COMBO charts are also supported if the series chart type is AREA, LINE, or SCATTER. If empty, a default point style is used. |
-| `type` | [BasicChartSeriesType](#basicchartseriestype) | The type of this series. Valid only if the chartType is COMBO. Different types will change the way the series is visualized. Only LINE, AREA, and COLUMN are supported. |
+| `type` | [BasicChartSeriesType](#basicchartseriestype) | The type of this series. Valid only if the chartType is COMBO. Different types will change the way the series is visualized. Only LINE, AREA, STEPPED_AREA, and COLUMN are supported. |
 | `targetAxis` | [BasicChartSeriesTargetAxis](#basicchartseriestargetaxis) | The minor axis that will specify the range of values for this series. For example, if charting stocks over time, the "Volume" series may want to be pinned to the right with the prices pinned to the left, because the scale of trading volume is different than the scale of prices. It is an error to specify an axis that isn't a valid minor axis for the chart's type. |
 | `styleOverrides` | [BasicSeriesDataPointStyleOverride](#basicseriesdatapointstyleoverride)[] | Style override settings for series data points. |
-| `lineStyle` | [LineStyle](#linestyle) | The line style of this series. Valid only if the chartType is AREA, LINE, or SCATTER. COMBO charts are also supported if the series chart type is AREA or LINE. |
+| `lineStyle` | [LineStyle](#linestyle) | The line style of this series. Valid only if the chartType is AREA, LINE, or SCATTER. COMBO charts are also supported if the series chart type is AREA, STEPPED_AREA, or LINE. |
 | `colorStyle` | [ColorStyle](#colorstyle) | The color for elements (such as bars, lines, and points) associated with this series. If empty, a default color is used. If color is also set, this field takes precedence. |
 
 </div>
@@ -2845,7 +2845,7 @@ A post on a comment thread: the head post or a reply.
 | Field | Type | Description |
 | --- | --- | --- |
 | `content` | `string` | The content of the post. Required to be non-empty if commentAction is not RESOLVE or REOPEN. This text content will be handled similarly to comments created in the Sheets editor. It will have similar behaviors for formatting, notifications, etc. May not exceed 2048 UTF-8 code units. <span className="field-constraints">max length 2048</span> |
-| `assigneeEmail` | `string` | Optional. The email of the user who is being newly assigned to the thread as part of this post. Returns a 400 bad request error if: the parent thread is a CommentThread whose headPost does not have an assignee; commentAction is specified as RESOLVE or REOPEN; or assigneeEmail exceeds 2048 UTF-8 code units. <span className="field-constraints">max length 2048</span> |
+| `assigneeEmail` | `string` | Optional. The email of the user who is being newly assigned to the thread as part of this post. Returns a 400 bad request error if: - The parent thread is a CommentThread whose headPost does not have an assignee. - commentAction is specified as `RESOLVE` or `REOPEN`. - `assignee_email` exceeds 2048 UTF-8 code units. <span className="field-constraints">max length 2048</span> |
 | `commentAction` | [CommentActionType](#commentactiontype) | Action taken as part of creating the post. |
 
 </div>

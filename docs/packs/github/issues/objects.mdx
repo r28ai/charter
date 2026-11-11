@@ -20,11 +20,11 @@ The body of a create-issue request.
 | `title` <span className="required" title="required">*</span> | `string` | The title of the issue. |
 | `body` | `string` | The contents of the issue. |
 | `milestone` | `integer` \| `string` | The number of the milestone to associate this issue with. |
-| `labels` | `string`[] | Labels to associate with this issue. Pass label names, not IDs. |
+| `labels` | `string`[] | Labels to associate with this issue. _NOTE: Only users with push access can set labels for new issues. Labels are silently dropped otherwise._ Pass label names, not IDs. |
 | `assignees` | `string`[] | Logins for Users to assign to this issue. |
 | `type` | `string` | The name of the issue type to associate with this issue. Only users with push access can set the type for new issues. The type is silently dropped otherwise. |
 | `parentIssueId` | `integer` | The id of the parent issue to add this issue to as a sub-issue. Only users with triage access to both the parent issue's repository and this repository can set the parent issue. |
-| `issueFieldValues` | [IssueFieldValue](#issuefieldvalue)[] | An array of issue field values to set on this issue. Each field value must include the field ID and the value to set. Issue fields are only available for organization-owned repositories with the feature enabled. Field values are silently dropped otherwise. |
+| `issueFieldValues` | [IssueFieldValue](#issuefieldvalue)[] | An array of issue field values to set on this issue. Each field value must include the field ID and the value to set. Issue fields must be enabled for the repository owner. Field values are silently dropped otherwise. |
 
 </div>
 
@@ -58,7 +58,7 @@ The body of an update-issue request.
 | `assignees` | `string`[] | Usernames to assign to this issue. Pass one or more user logins to *replace* the set of assignees on this issue. |
 | `type` | `string` \| [IssueTypeUpdate](#issuetypeupdate) | The issue type to associate with this issue. Only users with push access can set the type for issues. Without push access to the repository, type changes are silently dropped. |
 | `duplicateIssueId` | `integer` | The ID of the issue that this issue duplicates, used when marking this issue as a duplicate with `status: Duplicate` or `state_reason: duplicate`. The issue must exist and be accessible to the authenticated user. |
-| `issueFieldValues` | [IssueFieldValueUpdate](#issuefieldvalueupdate)[] | An array of issue field values to set on this issue. Each field value must include the field ID and the value to set. Only users with push access can set field values for issues. |
+| `issueFieldValues` | [IssueFieldValueUpdate](#issuefieldvalueupdate)[] | An array of issue field values to set on this issue. Each field value must include the field ID and the value to set. Only users with push access can set field values for issues |
 
 </div>
 
@@ -70,10 +70,10 @@ The issue type with optional metadata.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `rationale` | `string` | Optional reasoning for this choice. |
 | `suggest` | `boolean` | If `true`, the change is stored as a pending suggestion for human review rather than applied directly. |
-| `confidence` | `"low" \| "medium" \| "high"` | The confidence level for this choice. |
 | `value` | `string` | The name of the issue type to associate with this issue. |
+| `rationale` | `string` | Optional reasoning for selecting this type. |
+| `confidence` | `"low" \| "medium" \| "high"` | The confidence level for this type choice. |
 
 </div>
 
@@ -85,11 +85,11 @@ An issue field value set on update, optionally as a suggestion for review.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `rationale` | `string` | Optional reasoning for this choice. |
 | `suggest` | `boolean` | If `true`, the change is stored as a pending suggestion for human review rather than applied directly. |
-| `confidence` | `"low" \| "medium" \| "high"` | The confidence level for this choice. |
 | `fieldId` <span className="required" title="required">*</span> | `integer` | The ID of the issue field to set |
 | `value` <span className="required" title="required">*</span> | `string` \| `number` \| `string`[] | The value to set for the field. For multi-select fields, provide an array of option names. |
+| `rationale` | `string` | Optional reasoning for setting this field value. |
+| `confidence` | `"low" \| "medium" \| "high"` | The confidence level for this field value choice. |
 
 </div>
 

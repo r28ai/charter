@@ -25,7 +25,7 @@ from typing import Annotated, Any, Literal, Optional
 
 from pydantic import Field, model_validator
 
-from charter.types import Mode, Query
+from charter.types import Gloss, Mode, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -156,14 +156,17 @@ class PageWriteNotifications(PackModel):
     API Reference: https://developers.notion.com/reference/post-page
     """
 
-    mode: Literal["default", "silent"] = Field(
-        ...,
-        description=(
+    mode: Annotated[
+        Literal["default", "silent"],
+        Field(
+            ...,
+        ),
+        Undocumented(
             '"silent" skips page update notifications, @mention notifications, and '
             'notifications to people added to a Person property; "default" is the '
             "standard behavior."
         ),
-    )
+    ]
 
 
 class Annotations(PackModel):
@@ -180,13 +183,17 @@ class Annotations(PackModel):
     strikethrough: Optional[bool] = Field(None, description="Whether the text is struck through.")
     underline: Optional[bool] = Field(None, description="Whether the text is underlined.")
     code: Optional[bool] = Field(None, description="Whether the text is code style.")
-    color: Optional[NotionColor] = Field(
-        None,
-        description=(
-            "Color of the text. Possible values include the ten hues as text colors "
-            "and again as `_background` highlights, plus `default`."
+    color: Annotated[
+        Optional[NotionColor],
+        Field(
+            None,
+            description="The color of the text.",
         ),
-    )
+        Gloss(
+            "Possible values include the ten hues as text colors and again as "
+            "`_background` highlights, plus `default`."
+        ),
+    ] = None
 
 
 class TextLink(PackModel):
@@ -195,11 +202,15 @@ class TextLink(PackModel):
     API Reference: https://developers.notion.com/reference/rich-text#text
     """
 
-    url: str = Field(
-        ...,
-        max_length=2000,
-        description="The URL this text links to. Maximum 2000 characters.",
-    )
+    url: Annotated[
+        str,
+        Field(
+            ...,
+            max_length=2000,
+            description="The URL of the link.",
+        ),
+        Gloss("Maximum 2000 characters."),
+    ]
 
 
 class TextContent(PackModel):
@@ -208,20 +219,20 @@ class TextContent(PackModel):
     API Reference: https://developers.notion.com/reference/rich-text#text
     """
 
-    content: str = Field(
-        ...,
-        max_length=2000,
-        description=(
-            "The actual text content of the text. Maximum 2000 characters; longer "
-            "text must be split across several rich text objects."
+    content: Annotated[
+        str,
+        Field(
+            ...,
+            max_length=2000,
+            description="The actual text content of the text.",
         ),
-    )
+        Gloss(
+            "Maximum 2000 characters; longer text must be split across several rich text objects."
+        ),
+    ]
     link: Optional[TextLink] = Field(
         None,
-        description=(
-            "An object with information about any inline link in this text, if "
-            "included. Null when the text is not a link."
-        ),
+        description=("An object with information about any inline link in this text, if included."),
     )
 
 
@@ -231,11 +242,17 @@ class EquationContent(PackModel):
     API Reference: https://developers.notion.com/reference/rich-text#equation
     """
 
-    expression: str = Field(
-        ...,
-        max_length=1000,
-        description="The LaTeX string representing the inline equation. Maximum 1000 characters.",
-    )
+    expression: Annotated[
+        str,
+        Field(
+            ...,
+            max_length=1000,
+            description=(
+                "A KaTeX compatible string. The LaTeX string representing the inline equation."
+            ),
+        ),
+        Gloss("Maximum 1000 characters."),
+    ]
 
 
 class DateValue(PackModel):
@@ -244,28 +261,41 @@ class DateValue(PackModel):
     API Reference: https://developers.notion.com/reference/page-property-values#date
     """
 
-    start: str = Field(
-        ...,
-        description=(
+    start: Annotated[
+        str,
+        Field(
+            ...,
+            description="The start date of the date object.",
+        ),
+        Gloss(
             "An ISO 8601 format date, with optional time. A date without a time "
             "(`2024-05-01`) and a datetime (`2024-05-01T10:00:00-04:00`) are both "
             "accepted."
         ),
-    )
-    end: Optional[str] = Field(
-        None,
-        description=(
-            "An ISO 8601 formatted date, with optional time. Null if this is not a range."
+    ]
+    end: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The end date of the date object, if any.",
         ),
-    )
-    time_zone: Optional[str] = Field(
-        None,
-        description=(
+        Gloss("An ISO 8601 formatted date, with optional time. Null if this is not a range."),
+    ] = None
+    time_zone: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The time zone of the date object, if any. E.g. America/Los_Angeles, "
+                "Europe/London, etc."
+            ),
+        ),
+        Gloss(
             "Time zone information for `start` and `end`, as an IANA database name "
-            "such as `America/New_York`. When set, `start` and `end` must not carry "
-            "their own UTC offset. Null when the dates carry their own offsets."
+            "such as `America/New_York`. When set, `start` and `end` must not carry"
+            " their own UTC offset. Null when the dates carry their own offsets."
         ),
-    )
+    ] = None
 
 
 class PageRef(PackModel):
@@ -305,11 +335,13 @@ class TemplateMention(PackModel):
         None, description="The type of the template mention."
     )
     template_mention_date: Optional[Literal["today", "now"]] = Field(
-        None, description="Resolves to the date the template is used."
+        None, description="The date of the template mention."
     )
-    template_mention_user: Optional[Literal["me"]] = Field(
-        None, description="Resolves to the user who uses the template."
-    )
+    template_mention_user: Annotated[
+        Optional[Literal["me"]],
+        Field(None, description="The user of the template mention."),
+        Gloss("Resolves to the user who uses the template."),
+    ] = None
 
 
 class PartialUser(PackModel):
@@ -336,12 +368,12 @@ class CustomEmojiData(PackModel):
     id: str = Field(..., description="The ID of the custom emoji.")
     name: Annotated[
         Optional[str],
-        Field(None, description="The name of the custom emoji, without colons."),
+        Field(None, description="The name of the custom emoji."),
         Mode("response_only"),
     ]
     url: Annotated[
         Optional[str],
-        Field(None, description="The URL of the custom emoji image."),
+        Field(None, description="The URL of the custom emoji."),
         Mode("response_only"),
     ]
 
@@ -358,7 +390,7 @@ class Mention(PackModel):
     user: Optional[PartialUser] = Field(None, description="The mentioned user.")
     page: Optional[PageRef] = Field(None, description="The mentioned page.")
     database: Optional[DatabaseRef] = Field(None, description="The mentioned database.")
-    date: Optional[DateValue] = Field(None, description="The mentioned date.")
+    date: Optional[DateValue] = Field(None, description="Details of the date mention.")
     # Returned when a user shares a link as a preview; Notion's request schema has
     # no way to create one.
     link_preview: Annotated[
@@ -366,9 +398,11 @@ class Mention(PackModel):
         Field(None, description="The mentioned link preview."),
         Mode("response_only"),
     ]
-    custom_emoji: Optional[CustomEmojiData] = Field(None, description="The mentioned custom emoji.")
+    custom_emoji: Optional[CustomEmojiData] = Field(
+        None, description="Details of the custom emoji mention."
+    )
     template_mention: Optional[TemplateMention] = Field(
-        None, description="The template placeholder being mentioned."
+        None, description="Details of the template mention."
     )
 
     @model_validator(mode="after")
@@ -402,20 +436,33 @@ class RichText(PackModel):
         None, description="The type of this rich text object."
     )
     text: Optional[TextContent] = Field(
-        None, description="The literal text, present when `type` is `text`."
+        None,
+        description=(
+            "If a rich text object's type value is `text`, then the corresponding "
+            "text field contains an object including the text content and any "
+            "inline link."
+        ),
     )
     mention: Optional[Mention] = Field(
         None,
         description=(
-            "An inline mention of a user, page, database, date or link preview, "
-            "present when `type` is `mention`."
+            "Mention objects represent an inline mention of a database, date, link "
+            "preview mention, page, template mention, or user."
         ),
     )
     equation: Optional[EquationContent] = Field(
-        None, description="An inline LaTeX equation, present when `type` is `equation`."
+        None,
+        description=(
+            "Notion supports inline LaTeX equations as rich text objects with a "
+            "type value of `equation`."
+        ),
     )
     annotations: Optional[Annotations] = Field(
-        None, description="The styling applied to this run of text."
+        None,
+        description=(
+            "All rich text objects contain an annotations object that sets the "
+            "styling for the rich text."
+        ),
     )
     plain_text: Annotated[
         Optional[str],
@@ -450,14 +497,18 @@ class ExternalFileData(PackModel):
     API Reference: https://developers.notion.com/reference/file-object#external-files
     """
 
-    url: str = Field(
-        ...,
-        max_length=2000,
-        description=(
-            "A link to the externally hosted content. Maximum 2000 characters. "
-            "Notion does not copy the file, so the link must stay reachable."
+    url: Annotated[
+        str,
+        Field(
+            ...,
+            max_length=2000,
+            description="The URL of the external file. A link to the externally hosted content.",
         ),
-    )
+        Gloss(
+            "Maximum 2000 characters. Notion does not copy the file, so the link "
+            "must stay reachable."
+        ),
+    ]
 
 
 class NotionHostedFileData(PackModel):
@@ -492,7 +543,7 @@ class FileUploadRef(PackModel):
     API Reference: https://developers.notion.com/reference/file-upload
     """
 
-    id: str = Field(..., description="The ID of a completed File Upload object.")
+    id: str = Field(..., description="ID of a FileUpload object that has the status `uploaded`.")
 
 
 class FileObject(PackModel):
@@ -541,7 +592,13 @@ class NotionIconData(PackModel):
     API Reference: https://developers.notion.com/reference/page
     """
 
-    name: str = Field(..., description="The name of the built-in Notion icon.")
+    name: str = Field(
+        ...,
+        description=(
+            "The name of the Notion icon (e.g. pizza, meeting, home). See the "
+            "Notion icon picker for valid names."
+        ),
+    )
     color: Optional[
         Literal[
             "gray",
@@ -555,7 +612,14 @@ class NotionIconData(PackModel):
             "pink",
             "red",
         ]
-    ] = Field(None, description="The color applied to the icon.")
+    ] = Field(
+        None,
+        description=(
+            "The color variant of the icon. Defaults to gray if not specified. "
+            "Valid values: gray, lightgray, brown, yellow, orange, green, blue, "
+            "purple, pink, red."
+        ),
+    )
 
 
 class Icon(PackModel):
@@ -570,7 +634,7 @@ class Icon(PackModel):
     type: Optional[Literal["emoji", "external", "file_upload", "custom_emoji", "icon"]] = Field(
         None, description="The type of this icon."
     )
-    emoji: Optional[str] = Field(None, description="A standard emoji character, for example `🥬`.")
+    emoji: Optional[str] = Field(None, description="An emoji character.")
     external: Optional[ExternalFileData] = Field(
         None, description="An externally hosted image, referenced by URL."
     )
@@ -580,7 +644,9 @@ class Icon(PackModel):
     custom_emoji: Optional[CustomEmojiData] = Field(
         None, description="One of the workspace's own uploaded emoji."
     )
-    icon: Optional[NotionIconData] = Field(None, description="One of Notion's own built-in icons.")
+    icon: Optional[NotionIconData] = Field(
+        None, description="A Notion native icon, specified by name and optional color."
+    )
     file: Annotated[
         Optional[NotionHostedFileData],
         Field(
@@ -608,12 +674,8 @@ class Cover(PackModel):
     type: Optional[Literal["external", "file_upload"]] = Field(
         None, description="The type of this cover."
     )
-    external: Optional[ExternalFileData] = Field(
-        None, description="An externally hosted image, referenced by URL."
-    )
-    file_upload: Optional[FileUploadRef] = Field(
-        None, description="A completed file upload to use as the cover."
-    )
+    external: Optional[ExternalFileData] = Field(None, description="External URL for the cover.")
+    file_upload: Optional[FileUploadRef] = Field(None, description="The file upload for the cover.")
     file: Annotated[
         Optional[NotionHostedFileData],
         Field(None, description="A Notion-hosted image. Returned, never sent."),
@@ -726,27 +788,36 @@ class PageParent(PackModel):
         None, description="The type of the parent."
     )
     page_id: Optional[str] = Field(None, description="The ID of the parent page.")
-    data_source_id: Optional[str] = Field(
-        None,
-        description=(
-            "The ID of the data source the page becomes a row of. This is the parent a "
-            "page in a database takes."
+    data_source_id: Annotated[
+        Optional[str],
+        Field(
+            None,
         ),
-    )
-    database_id: Optional[str] = Field(
-        None,
-        description=(
-            "The pre-2025-09-03 spelling of a database parent: prefer `data_source_id`, "
-            "which names the table the page is a row of."
+        Undocumented(
+            "The ID of the data source the page becomes a row of. This is the "
+            "parent a page in a database takes."
         ),
-    )
-    workspace: Optional[Literal[True]] = Field(
-        None,
-        description=(
+    ] = None
+    database_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+        ),
+        Undocumented(
+            "The pre-2025-09-03 spelling of a database parent: prefer "
+            "`data_source_id`, which names the table the page is a row of."
+        ),
+    ] = None
+    workspace: Annotated[
+        Optional[Literal[True]],
+        Field(
+            None,
+        ),
+        Undocumented(
             "True to create a private page at the top of the workspace. Public "
             "connections and personal access tokens only."
         ),
-    )
+    ] = None
 
     @model_validator(mode="after")
     def _one_parent(self):
@@ -766,16 +837,31 @@ class MoveParent(PackModel):
     type: Optional[Literal["page_id", "data_source_id"]] = Field(
         None, description="The type of the parent."
     )
-    page_id: Optional[str] = Field(
-        None,
-        description=(
+    page_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The ID of the parent page (with or without dashes), for example, "
+                "195de9221179449fab8075a27c979105"
+            ),
+        ),
+        Gloss(
             "The ID of the page to move it under. It must be a regular page, not a "
             "database or any other kind of block."
         ),
-    )
-    data_source_id: Optional[str] = Field(
-        None, description="The ID of the data source to move it into, as a row."
-    )
+    ] = None
+    data_source_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The ID of the parent data source (collection), with or without dashes."
+                " For example, f336d0bc-b841-465b-8045-024475c079dd"
+            ),
+        ),
+        Gloss("The ID of the data source to move it into, as a row."),
+    ] = None
 
     @model_validator(mode="after")
     def _one_parent(self):
@@ -791,14 +877,27 @@ class CommentParent(PackModel):
     type: Optional[Literal["page_id", "block_id"]] = Field(
         None, description="The type of the parent."
     )
-    page_id: Optional[str] = Field(None, description="The ID of the page to comment on.")
-    block_id: Optional[str] = Field(
+    page_id: Optional[str] = Field(
         None,
         description=(
+            "The ID of the parent page (with or without dashes), for example, "
+            "195de9221179449fab8075a27c979105"
+        ),
+    )
+    block_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The ID of the parent block (with or without dashes), for example, "
+                "195de9221179449fab8075a27c979105"
+            ),
+        ),
+        Gloss(
             "The ID of the block to attach the comment to, such as a paragraph, "
             "heading or to-do item."
         ),
-    )
+    ] = None
 
     @model_validator(mode="after")
     def _one_parent(self):
@@ -906,8 +1005,8 @@ class Template(PackModel):
     timezone: Optional[str] = Field(
         None,
         description=(
-            "An IANA time zone name, for example `America/New_York`, used to resolve "
-            "date placeholders in the template."
+            "IANA timezone to use when resolving template variables like @now and "
+            "@today (e.g. 'America/New_York')."
         ),
     )
 
@@ -929,10 +1028,13 @@ class UpdateTemplate(Template):
     API Reference: https://developers.notion.com/reference/patch-page
     """
 
-    type: Literal["default", "template_id"] = Field(
-        ...,
-        description=(
+    type: Annotated[
+        Literal["default", "template_id"],
+        Field(
+            ...,
+        ),
+        Undocumented(
             "Which template to apply: `default` for the parent database's default "
             "template, or `template_id` for a specific one."
         ),
-    )
+    ]

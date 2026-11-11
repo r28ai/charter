@@ -13,7 +13,7 @@ from typing import Annotated, List, Optional, Union
 from pydantic import Field, model_validator
 
 from charter.packs.tavily.types.common import ContentFormat, ExtractDepth
-from charter.types import Body
+from charter.types import Body, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = ["ExtractRequest"]
@@ -27,7 +27,12 @@ class ExtractRequest(PackModel):
 
     urls: Annotated[
         Union[str, List[str]],
-        Field(..., description="Single URL or list of URLs to extract (max 20)."),
+        Field(
+            ...,
+            description=(
+                "The URL to extract content from. A list of 1–20 URLs to extract in one request."
+            ),
+        ),
         Body(),
     ]
     query: Annotated[
@@ -35,8 +40,8 @@ class ExtractRequest(PackModel):
         Field(
             None,
             description=(
-                "User intent for reranking chunks. When provided, chunks are "
-                "reranked and joined in `raw_content`."
+                "User intent for reranking extracted content chunks. When provided, "
+                "chunks are reranked based on relevance to this query."
             ),
         ),
         Body(),
@@ -48,41 +53,50 @@ class ExtractRequest(PackModel):
             ge=1,
             le=5,
             description=(
-                "Maximum chunks per source in `raw_content`. The server applies 3 "
-                "when this is absent. Available only when `query` is provided."
+                "Chunks are short content snippets (about 800 characters each) pulled "
+                "directly from the source."
             ),
         ),
         Body(),
+        ServerDefault(3),
     ]
     extract_depth: Annotated[
         Optional[ExtractDepth],
         Field(
             None,
+            description="The depth of the extraction process.",
+        ),
+        Body(),
+        ServerDefault("basic"),
+    ]
+    include_images: Annotated[
+        Optional[bool],
+        Field(
+            None,
             description=(
-                "Extraction depth. The server applies `basic` when this is absent. "
-                "`basic` costs 1 credit per 5 successful extractions; `advanced` "
-                "costs 2 per 5."
+                "Include a list of images extracted from the URLs in the response. "
+                "Default is false."
             ),
         ),
         Body(),
     ]
-    include_images: Annotated[
-        Optional[bool],
-        Field(None, description="Include image URL list per result."),
-        Body(),
-    ]
     include_favicon: Annotated[
         Optional[bool],
-        Field(None, description="Include favicon URL per result."),
+        Field(None, description="Whether to include the favicon URL for each result."),
         Body(),
     ]
     format: Annotated[
         Optional[ContentFormat],
         Field(
             None,
-            description="Output format for extracted content. The server applies `markdown` when this is absent.",
+            description=(
+                "The format of the extracted web page content. `markdown` returns "
+                "content in markdown format. `text` returns plain text and may increase"
+                " latency. Output format for extracted content."
+            ),
         ),
         Body(),
+        ServerDefault("markdown"),
     ]
     timeout: Annotated[
         Optional[float],
@@ -91,15 +105,22 @@ class ExtractRequest(PackModel):
             ge=1.0,
             le=60.0,
             description=(
-                "Maximum wait in seconds. The server applies 10 for `basic` and 30 "
-                "for `advanced` when this is absent."
+                "Maximum time in seconds to wait for the URL extraction before timing "
+                "out. Must be between 1.0 and 60.0 seconds."
             ),
         ),
         Body(),
     ]
     include_usage: Annotated[
         Optional[bool],
-        Field(None, description="Include credit usage in the response."),
+        Field(
+            None,
+            description=(
+                "Whether to include credit usage information in the response. "
+                "`NOTE:`The value may be 0 if the total successful URL extractions has "
+                "not yet reached 5 calls."
+            ),
+        ),
         Body(),
     ]
 

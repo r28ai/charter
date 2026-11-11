@@ -38,10 +38,10 @@ result = asyncio.run(github.pulls_update.ainvoke({"owner": ..., "repo": ..., "pu
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `title` | `string` | The new title. |
-| `body` | `string` | The new description. |
-| `state` | [PullUpdateState](/packs/github/issues/objects#pullupdatestate) | Whether the pull request is open or closed. |
-| `base` | `string` | The branch to merge into. It must already exist on this repository; a pull request cannot be repointed at another repository. |
-| `maintainerCanModify` | `boolean` | Whether maintainers can commit to the head branch. |
+| `title` | `string` | The title of the pull request. |
+| `body` | `string` | The contents of the pull request. |
+| `state` | [PullUpdateState](/packs/github/issues/objects#pullupdatestate) | State of this Pull Request. Either `open` or `closed`. |
+| `base` | `string` | The name of the branch you want your changes pulled into. This should be an existing branch on the current repository. |
+| `maintainerCanModify` | `boolean` | Indicates whether [maintainers can modify](https://docs.github.com/articles/allowing-changes-to-a-pull-request-branch-created-from-a-fork/) the pull request. |
 
 </div>

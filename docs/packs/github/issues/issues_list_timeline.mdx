@@ -40,6 +40,6 @@ result = asyncio.run(github.issues_list_timeline.ainvoke({"owner": ..., "repo": 
 | --- | --- | --- |
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
-| `exclude` | `string` | A comma-separated list of timeline event names to exclude from the response, such as `cross-referenced,mentioned`. |
+| `exclude` | `string` | A comma-separated list of timeline event names to exclude from the response. |
 
 </div>

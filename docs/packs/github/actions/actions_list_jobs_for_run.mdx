@@ -40,6 +40,6 @@ result = asyncio.run(github.actions_list_jobs_for_run.ainvoke({"owner": ..., "re
 | --- | --- | --- |
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
-| `filter` | [JobFilter](/packs/github/actions/objects#jobfilter) | Filters jobs by their `completed_at` timestamp. `latest` returns jobs from the most recent execution of the workflow run. `all` returns all jobs for a workflow run, including from old executions of the workflow run. GitHub uses `latest` when this is absent. |
+| `filter` | [JobFilter](/packs/github/actions/objects#jobfilter) | Filters jobs by their `completed_at` timestamp. `latest` returns jobs from the most recent execution of the workflow run. `all` returns all jobs for a workflow run, including from old executions of the workflow run. Defaults to `latest` when omitted. |
 
 </div>

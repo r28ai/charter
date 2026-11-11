@@ -21,7 +21,7 @@ from typing import Annotated, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
 
-from charter.types import Mode
+from charter.types import Gloss, Mode
 from charter.types.model import PackModel, resolve_forward_refs
 
 # Enums
@@ -827,7 +827,11 @@ class BasicChartSeries(PackModel):
 
     type: Optional[BasicChartSeriesType] = Field(
         default=None,
-        description="The type of this series. Valid only if the chartType is COMBO. Different types will change the way the series is visualized. Only LINE, AREA, and COLUMN are supported.",
+        description=(
+            "The type of this series. Valid only if the chartType is COMBO. "
+            "Different types will change the way the series is visualized. Only "
+            "LINE, AREA, STEPPED_AREA, and COLUMN are supported."
+        ),
     )
 
     target_axis: Optional[BasicChartSeriesTargetAxis] = Field(
@@ -851,7 +855,11 @@ class BasicChartSeries(PackModel):
 
     line_style: Optional[LineStyle] = Field(
         default=None,
-        description="The line style of this series. Valid only if the chartType is AREA, LINE, or SCATTER. COMBO charts are also supported if the series chart type is AREA or LINE.",
+        description=(
+            "The line style of this series. Valid only if the chartType is AREA, "
+            "LINE, or SCATTER. COMBO charts are also supported if the series chart "
+            "type is AREA, STEPPED_AREA, or LINE."
+        ),
     )
 
     color_style: Optional[ColorStyle] = Field(
@@ -4203,10 +4211,14 @@ class Sheet(PackModel):
         description="The protected ranges in this sheet.",
     )
 
-    comment_anchors: Optional[List[CommentAnchor]] = Field(
-        default=None,
-        description="The comment anchors on this sheet. Developer Preview.",
-    )
+    comment_anchors: Annotated[
+        Optional[List[CommentAnchor]],
+        Field(
+            default=None,
+            description="The comment anchors on this sheet.",
+        ),
+        Gloss("Developer Preview."),
+    ] = None
 
 
 class SheetProperties(PackModel):
@@ -4470,10 +4482,14 @@ class Spreadsheet(PackModel):
         Field(default=None, description="The ID of the spreadsheet. This field is read-only."),
     ] = None
 
-    comments: Optional[List[CommentThread]] = Field(
-        default=None,
-        description="The comment threads associated with the spreadsheet. Developer Preview.",
-    )
+    comments: Annotated[
+        Optional[List[CommentThread]],
+        Field(
+            default=None,
+            description="The comment threads associated with the spreadsheet.",
+        ),
+        Gloss("Developer Preview."),
+    ] = None
 
     comments_view_mode: Annotated[
         Optional[CommentsViewMode],
@@ -4481,9 +4497,12 @@ class Spreadsheet(PackModel):
         Field(
             default=None,
             description=(
-                "Output only. The comments view mode applied to the spreadsheet. Developer Preview."
+                "Output only. The comments view mode applied to the spreadsheet. "
+                "`COMMENTS_VIEW_MODE_UNSPECIFIED`: The CommentsViewMode is unspecified;"
+                " COMMENTS_VIEW_MODE_OMITTED is applied."
             ),
         ),
+        Gloss("Developer Preview."),
     ] = None
 
 
@@ -5195,8 +5214,8 @@ class Post(PackModel):
         Field(
             default=None,
             description=(
-                "Output only. Whether the post is deleted. If `true`, the content "
-                "and author fields will be empty."
+                "Output only. Whether the post is deleted. If `true`, content and "
+                "author fields will be empty."
             ),
         ),
     ] = None
@@ -5227,10 +5246,10 @@ class Post(PackModel):
         max_length=2048,
         description=(
             "Optional. The email of the user who is being newly assigned to the "
-            "thread as part of this post. Returns a 400 bad request error if: the "
-            "parent thread is a CommentThread whose headPost does not have an "
-            "assignee; commentAction is specified as RESOLVE or REOPEN; or "
-            "assigneeEmail exceeds 2048 UTF-8 code units."
+            "thread as part of this post. Returns a 400 bad request error if: - The"
+            " parent thread is a CommentThread whose headPost does not have an "
+            "assignee. - commentAction is specified as `RESOLVE` or `REOPEN`. - "
+            "`assignee_email` exceeds 2048 UTF-8 code units."
         ),
     )
     comment_action: Optional[CommentActionType] = Field(
@@ -5281,19 +5300,26 @@ class CommentThread(PackModel):
     )
     head_post: Optional[Post] = Field(
         default=None,
-        description="The first post in the comment thread.",
+        description="The first post in the thread.",
     )
     replies: Optional[List[Post]] = Field(
         default=None,
-        description="The reply posts in the comment thread.",
+        description="Replies to the head post.",
     )
     status: Optional[CommentThreadStatus] = Field(
         default=None,
-        description="The status of the comment thread.",
+        description=(
+            "Whether the thread is open or resolved. `STATUS_UNSPECIFIED`: Default "
+            "value. This value is unused. `OPEN`: The comment thread is open. "
+            "`RESOLVED`: The comment thread is resolved."
+        ),
     )
     plain_text_quote: Optional[str] = Field(
         default=None,
-        description="The quoted spreadsheet content the comment is anchored to, as plain text.",
+        description=(
+            "The quoted text from the spreadsheet when the comment was created, "
+            "formatted as plain-text."
+        ),
     )
 
 

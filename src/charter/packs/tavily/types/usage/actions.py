@@ -13,7 +13,7 @@ from typing import Annotated, List, Optional
 from pydantic import Field
 
 from charter.packs.tavily.types.common import LogEndpoint, OrgUsageDepth
-from charter.types import Body
+from charter.types import Body, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = ["UsageGetRequest", "LogsRequest", "OrgUsageRequest"]
@@ -41,31 +41,35 @@ class LogsRequest(PackModel):
             None,
             ge=1,
             le=10000,
-            description="Maximum logs to return, most recent first. The server applies 10 when this is absent.",
+            description="Maximum number of logs to return, most recent first.",
         ),
         Body(),
+        ServerDefault(10),
     ]
     start_date: Annotated[
         Optional[str],
-        Field(None, description="Inclusive start date (`YYYY-MM-DD`)."),
+        Field(None, description="Inclusive start of the log window (YYYY-MM-DD)."),
         Body(),
     ]
     end_date: Annotated[
         Optional[str],
-        Field(None, description="Inclusive end date (`YYYY-MM-DD`)."),
+        Field(None, description="Inclusive end of the log window (YYYY-MM-DD)."),
         Body(),
     ]
     endpoints: Annotated[
         Optional[List[LogEndpoint]],
         Field(
             None,
-            description="Filter by endpoint. The server returns all endpoints when this is absent.",
+            description=(
+                "Only return logs for these endpoints. By default, logs for all "
+                "endpoints are returned."
+            ),
         ),
         Body(),
     ]
     project_id: Annotated[
         Optional[str],
-        Field(None, description="Filter to a single project."),
+        Field(None, description="Only return logs for a single project."),
         Body(),
     ]
     filter_by_api_key: Annotated[
@@ -73,8 +77,9 @@ class LogsRequest(PackModel):
         Field(
             None,
             description=(
-                "When true, return only logs for the Authorization header key. "
-                "When false, return all keys under the account or organization."
+                "When `true`, return only logs for the API key provided in the "
+                "Authorization header. When `false` (default), logs for all API keys "
+                "under your account or organization are returned."
             ),
         ),
         Body(),
@@ -92,7 +97,13 @@ class OrgUsageRequest(PackModel):
 
     organization_name: Annotated[
         str,
-        Field(..., description="Exact case-sensitive organization name."),
+        Field(
+            ...,
+            description=(
+                "Exact organization name (case-sensitive). You must be the owner of "
+                "this organization."
+            ),
+        ),
         Body(),
     ]
     start_date: Annotated[
@@ -100,8 +111,8 @@ class OrgUsageRequest(PackModel):
         Field(
             None,
             description=(
-                "Inclusive start date (`YYYY-MM-DD`). The server applies the "
-                "start of the current billing cycle when this is absent."
+                "Inclusive start of the usage window (YYYY-MM-DD). Defaults to the "
+                "start of the current billing cycle."
             ),
         ),
         Body(),
@@ -110,17 +121,18 @@ class OrgUsageRequest(PackModel):
         Optional[str],
         Field(
             None,
-            description="Inclusive end date (`YYYY-MM-DD`). The server applies today when this is absent.",
+            description="Inclusive end of the usage window (YYYY-MM-DD). Defaults to today.",
         ),
         Body(),
+        ServerDefault("today"),
     ]
     project_id: Annotated[
         Optional[str],
-        Field(None, description="Scope results to a single project."),
+        Field(None, description="Scope usage to a single project."),
         Body(),
     ]
     depth: Annotated[
         Optional[OrgUsageDepth],
-        Field(None, description="Scope results to a single request depth."),
+        Field(None, description="Scope usage to a single request depth."),
         Body(),
     ]

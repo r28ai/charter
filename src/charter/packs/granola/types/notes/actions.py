@@ -23,7 +23,7 @@ from charter.packs.granola.types.common import (
     NOTE_ID_PATTERN,
     SPACE_ID_PATTERN,
 )
-from charter.types import Path, Query
+from charter.types import Gloss, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -31,12 +31,6 @@ __all__ = [
     "NotesGetRequest",
     "NotesTranscriptGetRequest",
 ]
-
-_NOTE_ID_DESCRIPTION = (
-    "The ID of the note, as returned by the list endpoint — a `not_` prefix "
-    "followed by fourteen alphanumeric characters. The UUID in a Granola web "
-    "app URL is a different identifier and is not accepted here."
-)
 
 
 class NotesListRequest(PackModel):
@@ -57,35 +51,29 @@ class NotesListRequest(PackModel):
         Optional[str],
         Field(
             None,
-            description=(
-                "Return notes created before this date. A date (`2026-01-27`) or a "
-                "date-time (`2026-01-27T15:30:00Z`)."
-            ),
+            description="Return notes created before this date",
         ),
         Query(),
-    ]
+        Gloss("A date (`2026-01-27`) or a date-time (`2026-01-27T15:30:00Z`)."),
+    ] = None
     created_after: Annotated[
         Optional[str],
         Field(
             None,
-            description=(
-                "Return notes created after this date. A date (`2026-01-27`) or a "
-                "date-time (`2026-01-27T15:30:00Z`)."
-            ),
+            description="Return notes created after this date",
         ),
         Query(),
-    ]
+        Gloss("A date (`2026-01-27`) or a date-time (`2026-01-27T15:30:00Z`)."),
+    ] = None
     updated_after: Annotated[
         Optional[str],
         Field(
             None,
-            description=(
-                "Return notes updated after this date. A date (`2026-01-27`) or a "
-                "date-time (`2026-01-27T15:30:00Z`)."
-            ),
+            description="Return notes updated after this date",
         ),
         Query(),
-    ]
+        Gloss("A date (`2026-01-27`) or a date-time (`2026-01-27T15:30:00Z`)."),
+    ] = None
     folder_id: Annotated[
         Optional[str],
         Field(
@@ -121,13 +109,11 @@ class NotesListRequest(PackModel):
             None,
             ge=1,
             le=30,
-            description=(
-                "Maximum number of notes to return per page. The server returns 10 "
-                "when this is absent."
-            ),
+            description="Maximum number of notes to return per page",
         ),
         Query(),
-    ]
+        ServerDefault(10),
+    ] = None
 
 
 class NotesGetRequest(PackModel):
@@ -144,8 +130,13 @@ class NotesGetRequest(PackModel):
 
     note_id: Annotated[
         str,
-        Field(..., pattern=NOTE_ID_PATTERN, description=_NOTE_ID_DESCRIPTION),
+        Field(..., pattern=NOTE_ID_PATTERN, description="The ID of the note (case-insensitive)"),
         Path(),
+        Gloss(
+            "The ID of the note, as returned by the list endpoint — a `not_` prefix"
+            " followed by fourteen alphanumeric characters. The UUID in a Granola "
+            "web app URL is a different identifier and is not accepted here."
+        ),
     ]
     include: Annotated[
         Optional[Literal["transcript"]],
@@ -174,8 +165,13 @@ class NotesTranscriptGetRequest(PackModel):
 
     note_id: Annotated[
         str,
-        Field(..., pattern=NOTE_ID_PATTERN, description=_NOTE_ID_DESCRIPTION),
+        Field(..., pattern=NOTE_ID_PATTERN, description="The ID of the note (case-insensitive)"),
         Path(),
+        Gloss(
+            "The ID of the note, as returned by the list endpoint — a `not_` prefix"
+            " followed by fourteen alphanumeric characters. The UUID in a Granola "
+            "web app URL is a different identifier and is not accepted here."
+        ),
     ]
     cursor: Annotated[
         Optional[str],
@@ -188,10 +184,8 @@ class NotesTranscriptGetRequest(PackModel):
             None,
             ge=1,
             le=100,
-            description=(
-                "The maximum number of transcript items to return. The server "
-                "returns 50 when this is absent."
-            ),
+            description="The maximum number of transcript items to return",
         ),
         Query(),
-    ]
+        ServerDefault(50),
+    ] = None

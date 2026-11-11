@@ -28,7 +28,7 @@ result = asyncio.run(github.repos_get_commit.ainvoke({"owner": ..., "repo": ...,
 | --- | --- | --- |
 | `owner` <span className="required" title="required">*</span> | `string` | The account owner of the repository. The name is not case sensitive. |
 | `repo` <span className="required" title="required">*</span> | `string` | The name of the repository without the `.git` extension. The name is not case sensitive. |
-| `ref` <span className="required" title="required">*</span> | `string` | The commit reference: a commit SHA, a branch name (`heads/BRANCH_NAME`), or a tag (`tags/TAG_NAME`). |
+| `ref` <span className="required" title="required">*</span> | `string` | The commit reference. Can be a commit SHA, branch name (`heads/BRANCH_NAME`), or tag name (`tags/TAG_NAME`). |
 
 </div>
 

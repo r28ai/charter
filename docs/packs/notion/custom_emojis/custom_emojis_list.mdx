@@ -28,6 +28,6 @@ result = asyncio.run(notion.custom_emojis_list.ainvoke({}))
 | --- | --- | --- |
 | `startCursor` | `string` | A `next_cursor` value returned in a previous response. Returns the results immediately after this cursor; omit it to start from the beginning. |
 | `pageSize` | `integer` | The number of items from the full list desired in the response. Maximum 100, and 100 is also what the server returns when this is absent. <span className="field-constraints">≥ 1; ≤ 100</span> |
-| `name` | `string` | Return only emoji whose name matches this. |
+| `name` | `string` | If supplied, filters custom emojis by exact name match. Useful for resolving a custom emoji name to its ID. |
 
 </div>

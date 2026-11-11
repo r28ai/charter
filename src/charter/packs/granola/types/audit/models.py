@@ -27,7 +27,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 from pydantic import Field
 
 from charter.packs.granola.types.common import CursorPage
-from charter.types import Mode
+from charter.types import Gloss, Mode, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -200,14 +200,16 @@ class AuditEvent(PackModel):
         Field(
             None,
             description=(
-                "The action that was recorded. See the audit events reference at "
-                "https://docs.granola.ai/audit-events for every action and the "
-                "`data` it carries. Actions are added over time, so treat this as "
-                "an open set of strings rather than a fixed list."
+                "The action that was recorded. Actions are added over time, so treat "
+                "this as an open set of strings rather than a fixed list."
             ),
         ),
         Mode("response_only"),
-    ]
+        Gloss(
+            "See the audit events reference at https://docs.granola.ai/audit-events"
+            " for every action and the `data` it carries."
+        ),
+    ] = None
     occurred_at: Annotated[
         Optional[str],
         Field(None, description="When the action happened, to the millisecond"),
@@ -266,6 +268,7 @@ class ListAuditEventsOutput(CursorPage):
 
     events: Annotated[
         Optional[List[AuditEvent]],
-        Field(None, description="The audit events on this page"),
+        Field(None),
         Mode("response_only"),
-    ]
+        Undocumented("The audit events on this page"),
+    ] = None

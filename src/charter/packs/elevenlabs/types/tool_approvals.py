@@ -14,7 +14,7 @@ from typing import Annotated, Any, Dict, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import MCPToolApprovalPolicy
-from charter.types import Body, Gloss, Path
+from charter.types import Body, Path, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -61,7 +61,7 @@ class ToolApprovalsCreateRequest(PackModel):
         Optional[MCPToolApprovalPolicy],
         Field(None, description="The tool-level approval policy"),
         Body(),
-        Gloss("Defaults to `requires_approval` when omitted."),
+        ServerDefault("requires_approval"),
     ]
 
 

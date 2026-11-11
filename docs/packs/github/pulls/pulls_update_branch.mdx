@@ -38,6 +38,6 @@ result = asyncio.run(github.pulls_update_branch.ainvoke({"owner": ..., "repo": .
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `expectedHeadSha` | `string` | The expected SHA of the pull request's HEAD ref — its most recent commit. If it does not match, GitHub answers 422 rather than updating a branch that has moved since you looked. |
+| `expectedHeadSha` | `string` | The expected SHA of the pull request's HEAD ref. This is the most recent commit on the pull request's branch. If it does not match, GitHub answers 422 rather than updating a branch that has moved since you looked. |
 
 </div>

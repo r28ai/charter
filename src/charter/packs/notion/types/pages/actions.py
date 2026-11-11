@@ -26,7 +26,7 @@ from charter.packs.notion.types.common import (
     exactly_one_of,
 )
 from charter.packs.notion.types.pages.models import PagePropertyValue
-from charter.types import Body, ConflictsWith, Mode, Path, Query
+from charter.types import Body, ConflictsWith, Gloss, Mode, Path, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -100,9 +100,14 @@ class PageCreateBody(PackModel):
         Field(
             None,
             description=(
-                "The content of the new page as Notion-flavored Markdown, which "
-                "Notion parses into blocks. Newlines must be `\\n`."
+                "Page content as Markdown, in the syntax set by `markdown_version`: "
+                "Notion-flavored Markdown (`v2`, recommended) or enhanced markdown "
+                "(`v1`, deprecated, the default on current Notion-Versions)."
             ),
+        ),
+        Gloss(
+            "The content of the new page as Notion-flavored Markdown, which Notion "
+            "parses into blocks. Newlines must be `\\n`."
         ),
     ]
     template: Annotated[
@@ -124,14 +129,21 @@ class PageCreateBody(PackModel):
     position: Optional[Position] = Field(
         None, description="Where the content is placed within the page."
     )
-    allow_async: Optional[bool] = Field(
-        None,
-        description=(
+    allow_async: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Set to true to receive an async_task response for markdown page "
+                "creation. Only supported when markdown is provided."
+            ),
+        ),
+        Gloss(
             "Whether a large `markdown` body may be parsed in the background. When "
             "true the call answers 202 with an async task to poll rather than the "
             "finished page."
         ),
-    )
+    ] = None
     markdown_version: Optional[Literal["v1", "v2"]] = Field(
         None,
         description=(
@@ -167,11 +179,15 @@ class PagesCreateRequest(PackModel):
             None,
             max_length=100,
             description=(
-                "Property IDs to return on the page that comes back, instead of all "
-                "of them. A page that does not have a listed property omits it."
+                "Property names or IDs to include in each page's `properties` object. "
+                "Other properties are left out."
             ),
         ),
         Query(),
+        Gloss(
+            "Property IDs to return on the page that comes back, instead of all of "
+            "them. A page that does not have a listed property omits it."
+        ),
     ]
 
 
@@ -188,11 +204,12 @@ class PagesRetrieveRequest(PackModel):
             None,
             max_length=100,
             description=(
-                "Property IDs to return, instead of all of them. A page that does "
-                "not have a listed property simply omits it."
+                "Property names or IDs to include in each page's `properties` object. "
+                "Other properties are left out."
             ),
         ),
         Query(),
+        Gloss("A page that does not have a listed property simply omits it."),
     ]
 
 
@@ -224,16 +241,25 @@ class PageUpdateBody(PackModel):
             "this is the older spelling and the API still accepts it."
         ),
     )
-    is_locked: Optional[bool] = Field(
-        None,
-        description=(
-            "Whether the page is locked against editing in the Notion app. It does "
-            "not block writes through the API."
+    is_locked: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Whether the page should be locked from editing in the Notion app UI. "
+                "If not provided, the locked state will not be updated."
+            ),
         ),
-    )
+        Gloss("It does not block writes through the API."),
+    ] = None
     template: Optional[UpdateTemplate] = Field(None, description="A template to apply to the page.")
     erase_content: Optional[bool] = Field(
-        None, description="Whether to delete every block on the page."
+        None,
+        description=(
+            "Whether to erase all existing content from the page. When used with a "
+            "template, the template content replaces the existing content. When "
+            "used without a template, simply clears the page content."
+        ),
     )
     notifications: Optional[PageWriteNotifications] = Field(
         None,
@@ -262,11 +288,15 @@ class PagesUpdateRequest(PackModel):
             None,
             max_length=100,
             description=(
-                "Property IDs to return on the page that comes back, instead of all "
-                "of them. A page that does not have a listed property omits it."
+                "Property names or IDs to include in each page's `properties` object. "
+                "Other properties are left out."
             ),
         ),
         Query(),
+        Gloss(
+            "Property IDs to return on the page that comes back, instead of all of "
+            "them. A page that does not have a listed property omits it."
+        ),
     ]
 
 
@@ -276,7 +306,7 @@ class PageMoveBody(PackModel):
     API Reference: https://developers.notion.com/reference/move-page
     """
 
-    parent: MoveParent = Field(..., description="Where to move the page to.")
+    parent: MoveParent = Field(..., description="The new parent of the page.")
 
 
 class PagesMoveRequest(PackModel):
@@ -338,8 +368,9 @@ class PagesRetrieveMarkdownRequest(PackModel):
         Field(
             None,
             description=(
-                "Whether to include the transcript of a meeting notes block in the "
-                "rendered Markdown."
+                "Whether to include meeting note transcripts. Defaults to false. When "
+                "true, full transcripts are included; when false, a placeholder with "
+                "the meeting note URL is shown instead."
             ),
         ),
         Query(),
@@ -365,14 +396,21 @@ class ContentUpdate(PackModel):
     API Reference: https://developers.notion.com/reference/update-page-markdown
     """
 
-    old_str: str = Field(
-        ...,
-        description=(
-            "The existing content to find. It must match a unique stretch of the "
-            "page, or the operation cannot tell which one you meant."
+    old_str: Annotated[
+        str,
+        Field(
+            ...,
+            description=(
+                "The existing content string to find and replace. Must exactly match "
+                "the page content."
+            ),
         ),
-    )
-    new_str: str = Field(..., description="What to put in its place.")
+        Gloss(
+            "It must match a unique stretch of the page, or the operation cannot "
+            "tell which one you meant."
+        ),
+    ]
+    new_str: str = Field(..., description="The new content string to replace old_str with.")
     replace_all_matches: Optional[bool] = Field(
         None,
         description=(
@@ -389,16 +427,26 @@ class UpdateContentOp(PackModel):
     """
 
     content_updates: List[ContentUpdate] = Field(
-        ..., description="The search-and-replace operations to apply, in order."
-    )
-    allow_deleting_content: Optional[bool] = Field(
-        None,
+        ...,
         description=(
-            "Whether an edit may delete child pages or databases. Refused when "
-            "absent, so a replacement that would remove one fails rather than "
-            "doing it quietly."
+            "An array of search-and-replace operations, each with old_str (content "
+            "to find) and new_str (replacement content)."
         ),
     )
+    allow_deleting_content: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Set to true to allow the operation to delete child pages or databases."
+                " Defaults to false."
+            ),
+        ),
+        Gloss(
+            "Refused when absent, so a replacement that would remove one fails "
+            "rather than doing it quietly."
+        ),
+    ] = None
 
 
 class ReplaceContentOp(PackModel):
@@ -408,14 +456,25 @@ class ReplaceContentOp(PackModel):
     """
 
     new_str: str = Field(
-        ..., description="The Markdown that becomes the whole of the page's content."
-    )
-    allow_deleting_content: Optional[bool] = Field(
-        None,
+        ...,
         description=(
-            "Whether the replacement may delete child pages or databases. Refused when absent."
+            "The new Markdown content to replace the entire page content, in the "
+            "syntax set by `markdown_version`: Notion-flavored Markdown (`v2`, "
+            "recommended) or enhanced markdown (`v1`, deprecated, the default on "
+            "current Notion-Versions)."
         ),
     )
+    allow_deleting_content: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Set to true to allow the operation to delete child pages or databases."
+                " Defaults to false."
+            ),
+        ),
+        Gloss("Refused when absent."),
+    ] = None
 
 
 class InsertPosition(PackModel):
@@ -485,9 +544,11 @@ class PageMarkdownUpdateBody(PackModel):
     API Reference: https://developers.notion.com/reference/update-page-markdown
     """
 
-    type: Literal[
-        "update_content", "replace_content", "insert_content", "replace_content_range"
-    ] = Field(..., description="Which operation to perform, named again by its field.")
+    type: Annotated[
+        Literal["update_content", "replace_content", "insert_content", "replace_content_range"],
+        Field(...),
+        Undocumented("Which operation to perform, named again by its field."),
+    ]
     markdown_version: Optional[Literal["v1", "v2"]] = Field(
         None,
         description=(
@@ -498,28 +559,36 @@ class PageMarkdownUpdateBody(PackModel):
         ),
     )
     update_content: Optional[UpdateContentOp] = Field(
-        None, description="Edit parts of the page by search and replace."
+        None, description="Update specific content using search-and-replace operations."
     )
     replace_content: Optional[ReplaceContentOp] = Field(
-        None, description="Replace the whole of the page's content."
+        None, description="Replace the entire page content with new markdown."
     )
     insert_content: Annotated[
         Optional[InsertContentOp],
-        Field(None, description="Deprecated. Add content at a position."),
+        Field(None, description="Insert new content into the page. Deprecated."),
         Mode("disabled"),
     ]
     replace_content_range: Annotated[
         Optional[ReplaceContentRangeOp],
-        Field(None, description="Deprecated. Replace one stretch of the page."),
+        Field(None, description="Replace a range of content in the page. Deprecated."),
         Mode("disabled"),
     ]
-    allow_async: Optional[bool] = Field(
-        None,
-        description=(
+    allow_async: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Set to true to opt into receiving an async_task result when this "
+                "update operation is accepted for background execution. If omitted or "
+                "false, the endpoint keeps the existing synchronous response shape."
+            ),
+        ),
+        Gloss(
             "Whether a large edit may run in the background, answering 202 with an "
             "async task to poll rather than the finished page."
         ),
-    )
+    ] = None
 
     @model_validator(mode="after")
     def _one_operation(self):

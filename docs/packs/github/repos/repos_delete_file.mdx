@@ -28,7 +28,7 @@ result = asyncio.run(github.repos_delete_file.ainvoke({"owner": ..., "repo": ...
 | --- | --- | --- |
 | `owner` <span className="required" title="required">*</span> | `string` | The account owner of the repository. The name is not case sensitive. |
 | `repo` <span className="required" title="required">*</span> | `string` | The name of the repository without the `.git` extension. The name is not case sensitive. |
-| `path` <span className="required" title="required">*</span> | `string` | Path to the file, relative to the repository root. |
+| `path` <span className="required" title="required">*</span> | `string` | path parameter Path to the file, relative to the repository root. |
 
 </div>
 
@@ -40,8 +40,8 @@ result = asyncio.run(github.repos_delete_file.ainvoke({"owner": ..., "repo": ...
 | --- | --- | --- |
 | `message` <span className="required" title="required">*</span> | `string` | The commit message. |
 | `sha` <span className="required" title="required">*</span> | `string` | The blob SHA of the file being deleted. |
-| `branch` | `string` | The branch name. Absent, the repository's default branch. |
-| `committer` | [CommitIdentity](/packs/github/repos/objects#commitidentity) | Who made the commit. Absent, the authenticated user. |
-| `author` | [CommitIdentity](/packs/github/repos/objects#commitidentity) | Who wrote the change, if not the committer. |
+| `branch` | `string` | The branch name. Default: the repository’s default branch |
+| `committer` | [CommitIdentity](/packs/github/repos/objects#commitidentity) | object containing information about the committer. Who made the commit. Absent, the authenticated user. |
+| `author` | [CommitIdentity](/packs/github/repos/objects#commitidentity) | object containing information about the author. |
 
 </div>

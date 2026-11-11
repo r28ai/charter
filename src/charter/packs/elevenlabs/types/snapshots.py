@@ -13,7 +13,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Gloss, Path
+from charter.types import Body, Path, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -71,7 +71,7 @@ class ProjectSnapshotsStreamRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to convert the audio to mpeg format."),
         Body(envelop=True),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -187,7 +187,7 @@ class ChapterSnapshotsStreamRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to convert the audio to mpeg format."),
         Body(envelop=True),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 

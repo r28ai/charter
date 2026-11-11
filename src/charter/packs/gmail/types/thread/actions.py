@@ -5,7 +5,7 @@ from typing import Annotated, List, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Path, Query
+from charter.types import Body, Path, Query, Undocumented
 from charter.types.model import PackModel
 
 from .._common import PAGE_TOKEN_DESCRIPTION, USER_ID_DESCRIPTION
@@ -35,7 +35,10 @@ class ThreadsListRequest(PackModel):
             10,
             ge=1,
             le=500,
-            description="Maximum number of threads to return (default 100, max 500).",
+            description=(
+                "Maximum number of threads to return. This field defaults to 100. The "
+                "maximum allowed value for this field is 500."
+            ),
         ),
         Query(),
     ]
@@ -51,13 +54,22 @@ class ThreadsListRequest(PackModel):
         Optional[str],
         Field(
             None,
-            description="Only return threads matching this Gmail search query string.",
+            description=(
+                "Only return threads matching the specified query. Supports the same "
+                "query format as the Gmail search box. For example, "
+                '`"from:someuser@example.com rfc822msgid: is:unread"`.'
+            ),
         ),
         Query(),
     ]
     labelIds: Annotated[
         Optional[List[str]],
-        Field(None, description="Return only threads with all of these label IDs."),
+        Field(
+            None,
+            description=(
+                "Only return threads with labels that match all of the specified label IDs."
+            ),
+        ),
         Query(),
     ]
     includeSpamTrash: Annotated[
@@ -87,7 +99,7 @@ class ThreadsGetRequest(PackModel):
     ]
     id: Annotated[
         str,
-        Field(..., description="The unique ID of the Gmail thread to retrieve."),
+        Field(..., description="The ID of the thread to retrieve."),
         Path(),
     ]
 
@@ -104,7 +116,7 @@ class ThreadsGetRequest(PackModel):
         Optional[List[str]],
         Field(
             None,
-            description="When format is 'METADATA', only include these headers in the response.",
+            description="When given and format is METADATA, only include headers specified.",
         ),
         Query(),
     ]
@@ -156,8 +168,9 @@ class ThreadsModifyRequest(PackModel):
     # Request body
     body: Annotated[
         ModifyThreadRequest,
-        Field(..., description="The modify request body."),
+        Field(...),
         Body(),
+        Undocumented("The modify request body."),
     ]
 
     model_config = {

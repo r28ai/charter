@@ -30,7 +30,7 @@ from charter.packs.notion.types.common import (
     RichText,
     SelectColor,
 )
-from charter.types import Mode
+from charter.types import Mode, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -68,7 +68,13 @@ class SelectValue(PackModel):
     )
     color: Annotated[
         Optional[SelectColor],
-        Field(None, description="The color of the option, as set on the database schema."),
+        Field(
+            None,
+            description=(
+                "One of: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, "
+                "`blue`, `purple`, `pink`, `red`"
+            ),
+        ),
         Mode("response_only"),
     ]
     description: Annotated[
@@ -136,9 +142,17 @@ class PartialGroup(PackModel):
     API Reference: https://developers.notion.com/reference/page-property-values#people
     """
 
-    object: Literal["group"] = Field(..., description="Always `group`.")
+    object: Annotated[
+        Literal["group"],
+        Field(...),
+        Undocumented("Always `group`."),
+    ]
     id: str = Field(..., description="The ID of the group.")
-    name: Optional[str] = Field(None, description="The group's name.")
+    name: Annotated[
+        Optional[str],
+        Field(None),
+        Undocumented("The group's name."),
+    ] = None
 
 
 class PlaceValue(PackModel):
@@ -147,12 +161,36 @@ class PlaceValue(PackModel):
     API Reference: https://developers.notion.com/reference/property-object#place
     """
 
-    lat: float = Field(..., description="The latitude.")
-    lon: float = Field(..., description="The longitude.")
-    name: Optional[str] = Field(None, description="The place's name.")
-    address: Optional[str] = Field(None, description="The place's address.")
-    aws_place_id: Optional[str] = Field(None, description="The place's Amazon Location ID.")
-    google_place_id: Optional[str] = Field(None, description="The place's Google Maps place ID.")
+    lat: Annotated[
+        float,
+        Field(...),
+        Undocumented("The latitude."),
+    ]
+    lon: Annotated[
+        float,
+        Field(...),
+        Undocumented("The longitude."),
+    ]
+    name: Annotated[
+        Optional[str],
+        Field(None),
+        Undocumented("The place's name."),
+    ] = None
+    address: Annotated[
+        Optional[str],
+        Field(None),
+        Undocumented("The place's address."),
+    ] = None
+    aws_place_id: Annotated[
+        Optional[str],
+        Field(None),
+        Undocumented("The place's Amazon Location ID."),
+    ] = None
+    google_place_id: Annotated[
+        Optional[str],
+        Field(None),
+        Undocumented("The place's Google Maps place ID."),
+    ] = None
 
 
 class VerificationValue(PackModel):
@@ -163,13 +201,17 @@ class VerificationValue(PackModel):
     API Reference: https://developers.notion.com/reference/page-property-values#verification
     """
 
-    state: Literal["verified", "unverified"] = Field(
-        ...,
-        description=(
-            "The verification state of the page. A read can also say `expired`, which "
-            "Notion moves a page into when its verification lapses and which cannot be set."
+    state: Annotated[
+        Literal["verified", "unverified"],
+        Field(
+            ...,
         ),
-    )
+        Undocumented(
+            "The verification state of the page. A read can also say `expired`, "
+            "which Notion moves a page into when its verification lapses and which "
+            "cannot be set."
+        ),
+    ]
     date: Optional[DateValue] = Field(
         None,
         description=(
@@ -346,11 +388,14 @@ class PagePropertyValue(PackModel):
     date: Optional[DateValue] = Field(
         None, description="A date or date range. Send null to clear it."
     )
-    people: Optional[List[Union[PartialUser, PartialGroup]]] = Field(
-        None,
-        max_length=100,
-        description="The users and groups assigned to a people property.",
-    )
+    people: Annotated[
+        Optional[List[Union[PartialUser, PartialGroup]]],
+        Field(
+            None,
+            max_length=100,
+        ),
+        Undocumented("The users and groups assigned to a people property."),
+    ] = None
     files: Optional[List[FileObject]] = Field(
         None,
         max_length=100,
@@ -384,9 +429,11 @@ class PagePropertyValue(PackModel):
     verification: Optional[VerificationValue] = Field(
         None, description="The verification state of a page in a wiki database."
     )
-    place: Optional[PlaceValue] = Field(
-        None, description="A place: coordinates and optional place details. Send null to clear it."
-    )
+    place: Annotated[
+        Optional[PlaceValue],
+        Field(None),
+        Undocumented("A place: coordinates and optional place details. Send null to clear it."),
+    ] = None
 
     # ---------- computed by Notion ----------
     formula: Annotated[

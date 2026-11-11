@@ -13,7 +13,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Body, FromContext, Gloss, Path, Query, Upload
+from charter.types import Body, FromContext, Path, Query, ServerDefault, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -36,7 +36,7 @@ class AssetsListRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=100, description="Number of assets to return."),
         Query(),
-        Gloss("Defaults to `30` when omitted."),
+        ServerDefault(30),
     ]
     cursor: Annotated[
         Optional[str],

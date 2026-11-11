@@ -16,7 +16,7 @@ from typing import Annotated, Dict, Optional
 
 from pydantic import Field, StringConstraints, model_validator
 
-from charter.types import Query
+from charter.types import Gloss, Query
 from charter.types.model import PackModel
 
 __all__ = ["StripeListRequest", "Address", "ExpandPath"]
@@ -47,12 +47,10 @@ class StripeListRequest(PackModel):
             10,
             ge=1,
             le=100,
-            description=(
-                "A limit on the number of objects to be returned, between 1 and 100. "
-                "Defaults to 10."
-            ),
+            description="Defaults to 10.",
         ),
         Query(),
+        Gloss("A limit on the number of objects to be returned, between 1 and 100."),
     ]
     starting_after: Annotated[
         Optional[str],

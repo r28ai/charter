@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     V1DubbingProjectGetParametersSortDirection,
     V1DubbingProjectPostRequestBodyContentMultipartFormDataSchemaModelId,
 )
-from charter.types import Body, FromContext, Gloss, Path, Query, Upload, WireName
+from charter.types import Body, FromContext, Path, Query, ServerDefault, Upload, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -217,7 +217,7 @@ class DubbingProjectListRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     status: Annotated[
         Optional[str],

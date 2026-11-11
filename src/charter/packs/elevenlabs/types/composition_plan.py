@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     BodyGenerateCompositionPlanV1MusicPlanPostSourceCompositionPlan,
     MusicModelID,
 )
-from charter.types import Body, Gloss, Query, WireName
+from charter.types import Body, Query, ServerDefault, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -45,7 +45,7 @@ class CompositionPlanCreateRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     prompt: Annotated[
         str,
@@ -81,5 +81,5 @@ class CompositionPlanCreateRequest(PackModel):
         Field(None, description="The model to use for the generation."),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `music_v1` when omitted."),
+        ServerDefault("music_v1"),
     ]

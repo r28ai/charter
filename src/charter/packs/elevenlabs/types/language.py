@@ -14,7 +14,7 @@ from typing import Annotated, Dict, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import VoiceSettings
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -123,7 +123,7 @@ class LanguageListRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     status: Annotated[
         Optional[str],

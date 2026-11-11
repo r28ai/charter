@@ -13,7 +13,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Body, FromContext, Gloss, Path, Upload
+from charter.types import Body, FromContext, Path, ServerDefault, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -101,5 +101,5 @@ class ContentUpdateRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to auto convert the Studio project to audio or not."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]

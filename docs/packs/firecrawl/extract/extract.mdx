@@ -31,10 +31,10 @@ result = asyncio.run(firecrawl.extract.ainvoke({"urls": ...}))
 | `schema` | `object` | Schema to define the structure of the extracted data. Must conform to JSON Schema. |
 | `enableWebSearch` | `boolean` | When true, the extraction will use web search to find additional data. |
 | `ignoreSitemap` | `boolean` | When true, sitemap.xml files will be ignored during website scanning. |
-| `includeSubdomains` | `boolean` | When true, subdomains of the provided URLs will also be scanned. The server applies true when this is absent. |
+| `includeSubdomains` | `boolean` | When true, subdomains of the provided URLs will also be scanned Defaults to `true` when omitted. |
 | `showSources` | `boolean` | When true, the sources used to extract the data will be included in the response as `sources`. |
 | `scrapeOptions` | [ScrapeOptionsNested](/packs/firecrawl/search/objects#scrapeoptionsnested) | Options applied when scraping pages for extraction. |
-| `ignoreInvalidURLs` | `boolean` | If invalid URLs are specified, they are ignored and returned in invalidURLs instead of failing the request. The server applies true when this is absent. |
+| `ignoreInvalidURLs` | `boolean` | If invalid URLs are specified in the urls array, they will be ignored. Defaults to `true` when omitted. |
 | `threatProtection` | [ThreatProtectionOverride](/packs/firecrawl/search/objects#threatprotectionoverride) | Per-request threat protection override. Enterprise feature. |
 
 </div>

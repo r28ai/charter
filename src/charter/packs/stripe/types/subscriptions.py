@@ -34,7 +34,7 @@ from typing import Annotated, Dict, List, Literal, Optional, Union
 
 from pydantic import Field, model_validator
 
-from charter.types import Body, Gloss, Path
+from charter.types import Body, Gloss, Path, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -139,15 +139,13 @@ class SubscriptionPriceData(PackModel):
         Optional[int],
         Field(
             None,
-            description=(
-                "A positive integer in the smallest currency unit. Mutually exclusive "
-                "with unit_amount_decimal."
-            ),
+            description="A positive integer in the smallest currency unit.",
         ),
         Gloss(
             "Cents, not dollars: $15.00 is 1500, and 15 charges fifteen cents each "
             "period. Multiply a decimal amount by 100."
         ),
+        Gloss("Mutually exclusive with unit_amount_decimal."),
     ] = None
     unit_amount_decimal: Annotated[
         Optional[str],
@@ -167,8 +165,8 @@ class SubscriptionPriceData(PackModel):
     tax_behavior: Optional[PriceTaxBehavior] = Field(
         None,
         description=(
-            "Whether the price is considered inclusive or exclusive of taxes. Stripe "
-            "recommends setting this if you calculate taxes."
+            "Whether the price is considered inclusive or exclusive of taxes. "
+            "Stripe recommends setting this if you calculate taxes."
         ),
     )
 
@@ -233,8 +231,8 @@ class SubscriptionItemUpdate(_SubscriptionItemCommon):
     clear_usage: Optional[bool] = Field(
         None,
         description=(
-            "Whether to reset the billing period's usage. Required when deleting an "
-            "item that records usage. No effect when the plan has a billing meter."
+            "Whether to reset the billing period's usage. Required when deleting an"
+            " item that records usage. No effect when the plan has a billing meter."
         ),
     )
 
@@ -278,9 +276,7 @@ class _SubscriptionWriteCommon(PackModel):
     description: Annotated[
         Optional[str],
         Field(
-            None,
-            max_length=500,
-            description="An arbitrary string attached to the subscription.",
+            None, max_length=500, description="An arbitrary string attached to the subscription."
         ),
         Body(),
     ]
@@ -294,11 +290,11 @@ class _SubscriptionWriteCommon(PackModel):
         Field(
             None,
             description=(
-                "When the trial ends: the string 'now' to end it immediately, or a "
-                "Unix timestamp at most two years out. Overrides any trial the plan "
-                "defines."
+                "When the trial ends: the string 'now' to end it immediately, or a Unix"
+                " timestamp at most two years out."
             ),
         ),
+        Gloss("Overrides any trial the plan defines."),
         Gloss("A timestamp is seconds, not milliseconds: 1700000000, not 1700000000000."),
         Body(),
     ]
@@ -317,10 +313,7 @@ class _SubscriptionWriteCommon(PackModel):
     ]
     collection_method: Annotated[
         Optional[CollectionMethod],
-        Field(
-            None,
-            description=("How to collect payment. Absent, Stripe charges automatically."),
-        ),
+        Field(None, description="How to collect payment. Absent, Stripe charges automatically."),
         Body(),
     ]
     days_until_due: Annotated[
@@ -371,7 +364,7 @@ class SubscriptionsCreateRequest(_SubscriptionWriteCommon):
         Optional[str],
         Field(
             None,
-            description="The ID of the customer to subscribe.",
+            description="The identifier of the customer to subscribe.",
         ),
         Body(),
     ]
@@ -380,13 +373,20 @@ class SubscriptionsCreateRequest(_SubscriptionWriteCommon):
         Field(
             ...,
             max_length=_MAX_ITEMS,
-            description=f"The prices the customer is subscribing to, up to {_MAX_ITEMS}.",
+            description="A list of up to 20 subscription items, each with an attached price.",
         ),
         Body(),
     ]
     currency: Annotated[
         Optional[str],
-        Field(None, description="Three-letter lowercase ISO currency code."),
+        Field(
+            None,
+            description=(
+                "Three-letter [ISO currency "
+                "code](https://www.iso.org/iso-4217-currency-codes.html), in lowercase."
+                " Must be a [supported currency](https://stripe.com/docs/currencies)."
+            ),
+        ),
         Body(),
     ]
     trial_period_days: Annotated[
@@ -394,51 +394,64 @@ class SubscriptionsCreateRequest(_SubscriptionWriteCommon):
         Field(
             None,
             ge=0,
-            description=("Length of the trial in days. Overrides any trial the plan defines."),
+            description=(
+                "Integer representing the number of trial period days before the "
+                "customer is charged for the first time. This will always overwrite any"
+                " trials that might apply via a subscribed plan."
+            ),
         ),
         Body(),
+        Gloss("Overrides any trial the plan defines."),
     ]
     cancel_at_period_end: Annotated[
         Optional[bool],
         Field(
             None,
             description=(
-                "Whether to cancel at the end of the current period. Absent, Stripe "
-                "does not schedule a cancellation."
+                "Indicate whether this subscription should cancel at the end of the "
+                "current period (`current_period_end`). Defaults to `false`."
             ),
         ),
         Body(),
+        ServerDefault(False),
     ]
     proration_behavior: Annotated[
         Optional[ProrationBehaviorOnCreate],
         Field(
             None,
             description=(
-                "How to handle prorations. Absent, Stripe creates them. "
-                "'always_invoice' is not accepted on creation."
+                "Determines how to handle "
+                "[prorations](https://docs.stripe.com/billing/subscriptions/prorations)"
+                " resulting from the `billing_cycle_anchor`. If no value is passed, the"
+                " default is `create_prorations`."
             ),
         ),
         Body(),
+        Gloss("Absent, Stripe creates them. 'always_invoice' is not accepted on creation."),
     ]
     payment_behavior: Annotated[
         Optional[PaymentBehaviorOnCreate],
         Field(
             None,
             description=(
-                "What to do if the first payment fails. Absent, Stripe allows the "
-                "subscription to be created incomplete. 'pending_if_incomplete' is "
-                "not accepted on creation."
+                "Controls how Stripe handles the first invoice when payment is required"
+                " and `collection_method=charge_automatically`."
             ),
         ),
         Body(),
+        Gloss(
+            "Absent, Stripe allows the subscription to be created incomplete. "
+            "'pending_if_incomplete' is not accepted on creation."
+        ),
     ]
     discounts: Annotated[
         Optional[List[SubscriptionDiscount]],
         Field(
             None,
             description=(
-                "Coupons and promotion codes to apply. Absent, the subscription "
-                "inherits the customer's discount."
+                "The coupons to redeem into discounts for the subscription. If not "
+                "specified or empty, inherits the discount from the subscription's "
+                "customer."
             ),
         ),
         Body(),
@@ -455,84 +468,96 @@ class SubscriptionsUpdateRequest(_SubscriptionWriteCommon):
     """
 
     subscription: Annotated[
-        str,
-        Field(..., description="The ID of the subscription to update."),
-        Path(),
+        str, Field(..., description="The ID of the subscription to update."), Path()
     ]
     items: Annotated[
         Optional[List[SubscriptionItemUpdate]],
         Field(
             None,
             max_length=_MAX_ITEMS,
-            description=(
-                f"The items to change, up to {_MAX_ITEMS}. Absent, the items are left alone."
-            ),
+            description="A list of up to 20 subscription items, each with an attached price.",
         ),
         Body(),
+        Gloss("The items to change, up to 20. Absent, the items are left alone."),
     ]
     cancel_at: Annotated[
         Optional[Union[int, CancelAtSentinel, CancelAtUnset]],
         Field(
             None,
             description=(
-                "When to cancel: a Unix timestamp, or one of 'max_billed_until', "
-                "'max_period_end', 'min_period_end'. A timestamp before the current "
-                "period ends prorates if prorations are enabled. Pass an empty "
-                "string to clear a cancellation that was scheduled earlier; "
-                "`cancel_at_period_end` does not clear a timestamp."
+                "A timestamp at which the subscription should cancel. If set to a date "
+                "before the current period ends, this will cause a proration if "
+                "prorations have been enabled using `proration_behavior`. If set during"
+                " a future period, this will always cause a proration for that period."
             ),
         ),
         Gloss("A timestamp is seconds, not milliseconds: 1700000000, not 1700000000000."),
         Body(),
+        Gloss(
+            "When to cancel: a Unix timestamp, or one of 'max_billed_until', "
+            "'max_period_end', 'min_period_end'. Pass an empty string to clear a "
+            "cancellation that was scheduled earlier; `cancel_at_period_end` does "
+            "not clear a timestamp."
+        ),
     ]
     cancel_at_period_end: Annotated[
         Optional[bool],
         Field(
             None,
             description=(
-                "Whether the subscription cancels at the end of the current period. "
-                "Send it only to change the setting."
+                "Indicate whether this subscription should cancel at the end of the "
+                "current period (`current_period_end`)."
             ),
         ),
         Body(),
+        Gloss("Send it only to change the setting."),
     ]
     proration_behavior: Annotated[
         Optional[ProrationBehaviorOnUpdate],
         Field(
             None,
             description=(
-                "How to handle prorations when the billing cycle or an item quantity "
-                "changes. Absent, Stripe creates them."
+                "Determines how to handle "
+                "[prorations](https://docs.stripe.com/billing/subscriptions/prorations)"
+                " when the billing cycle changes (e.g., when switching plans, resetting"
+                " `billing_cycle_anchor=now`, or starting a trial), or if an item's "
+                "`quantity` changes."
             ),
         ),
         Body(),
+        Gloss("Absent, Stripe creates them."),
     ]
     payment_behavior: Annotated[
         Optional[PaymentBehaviorOnUpdate],
         Field(
             None,
             description=(
-                "What to do if payment for the update fails. Absent, Stripe allows "
-                "the subscription to go past_due."
+                "Controls how Stripe handles payment when a subscription update "
+                "requires payment and `collection_method=charge_automatically`."
             ),
         ),
         Body(),
+        Gloss("Absent, Stripe allows the subscription to go past_due."),
     ]
     proration_date: Annotated[
         Optional[int],
         Field(
             None,
             description=(
-                "A Unix timestamp to calculate prorations against, as though the "
-                "update happened then. Absent, Stripe uses now."
+                "If set, prorations will be calculated as though the subscription was "
+                "updated at the given time."
             ),
         ),
         Gloss("A timestamp is seconds, not milliseconds: 1700000000, not 1700000000000."),
         Body(),
+        Gloss(
+            "A Unix timestamp to calculate prorations against, as though the update"
+            " happened then. Absent, Stripe uses now."
+        ),
     ]
     cancellation_details: Annotated[
         Optional[CancellationDetails],
-        Field(None, description="Why the subscription is being cancelled."),
+        Field(None, description="Details about why this subscription was cancelled"),
         Body(),
     ]
     discounts: Annotated[
@@ -540,11 +565,12 @@ class SubscriptionsUpdateRequest(_SubscriptionWriteCommon):
         Field(
             None,
             description=(
-                "Coupons and promotion codes. A populated array replaces the "
-                "subscription's existing discounts. Absent, they are left alone."
+                "The coupons to redeem into discounts for the subscription. A populated"
+                " array overwrites the existing discounts on the subscription."
             ),
         ),
         Body(),
+        Gloss("Absent, they are left alone."),
     ]
 
 
@@ -560,34 +586,35 @@ class SubscriptionsCancelRequest(PackModel):
     """
 
     subscription: Annotated[
-        str,
-        Field(..., description="The ID of the subscription to cancel."),
-        Path(),
+        str, Field(..., description="The ID of the subscription to cancel."), Path()
     ]
     invoice_now: Annotated[
         Optional[bool],
         Field(
             None,
             description=(
-                "Whether to invoice now for un-invoiced metered usage and pending "
-                "proration items. Absent, Stripe does not."
+                "Will generate a final invoice that invoices for any un-invoiced "
+                "metered usage and new/pending proration invoice items. Defaults to "
+                "`false`."
             ),
         ),
         Body(),
+        ServerDefault(False),
     ]
     prorate: Annotated[
         Optional[bool],
         Field(
             None,
             description=(
-                "Whether to credit the unused time remaining in the period. Absent, "
-                "Stripe does not."
+                "Will generate a proration invoice item that credits remaining unused "
+                "time until the subscription period end. Defaults to `false`."
             ),
         ),
         Body(),
+        ServerDefault(False),
     ]
     cancellation_details: Annotated[
         Optional[CancellationDetails],
-        Field(None, description="Why the subscription was cancelled."),
+        Field(None, description="Details about why this subscription was cancelled"),
         Body(),
     ]

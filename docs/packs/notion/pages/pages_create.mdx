@@ -21,7 +21,7 @@ result = asyncio.run(notion.pages_create.ainvoke({"body": ...}))
 </Note>
 
 <Warning>
-  This tool's JSON schema is 21 KB, because `body.children` carries 45 kinds of edit behind one method.
+  This tool's JSON schema is 22 KB, because `body.children` carries 45 kinds of edit behind one method.
   That is more context than most tasks. Narrow it at the call site
   with [`Tool.derived`](/reference/tool#tool-derived):
 
@@ -42,7 +42,7 @@ result = asyncio.run(notion.pages_create.ainvoke({"body": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `filterProperties` | `string`[] | Property IDs to return on the page that comes back, instead of all of them. A page that does not have a listed property omits it. <span className="field-constraints">max 100 items</span> |
+| `filterProperties` | `string`[] | Property names or IDs to include in each page's `properties` object. Other properties are left out. Property IDs to return on the page that comes back, instead of all of them. A page that does not have a listed property omits it. <span className="field-constraints">max 100 items</span> |
 
 </div>
 

@@ -23,7 +23,7 @@ from charter.packs.luma.types.common import (
     RegistrationAnswerTerms,
     RegistrationAnswerUrl,
 )
-from charter.types import Body, Gloss, Query
+from charter.types import Body, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -74,13 +74,13 @@ class MembershipsMembersAddRequest(PackModel):
             pattern=r"^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$",
         ),
         Body(),
-        Gloss("Email of the person to add to the tier."),
+        Undocumented("Email of the person to add to the tier."),
     ]
     membership_tier_id: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss("The tier to add them to, from `memberships_tiers_list`."),
+        Undocumented("The tier to add them to, from `memberships_tiers_list`."),
     ]
     registration_answers: Annotated[
         Optional[
@@ -99,7 +99,7 @@ class MembershipsMembersAddRequest(PackModel):
         ],
         Field(None),
         Body(),
-        Gloss("Their answers to the tier's registration questions."),
+        Undocumented("Their answers to the tier's registration questions."),
     ]
     skip_payment: Annotated[
         Optional[bool],
@@ -132,8 +132,8 @@ class MembershipsMembersUpdateStatusRequest(PackModel):
         Literal["approved", "declined"],
         Field(...),
         Body(),
-        Gloss(
-            "`approved` admits the member and, on a paid tier, captures their payment; "
-            "`declined` cancels any active subscription."
+        Undocumented(
+            "`approved` admits the member and, on a paid tier, captures their "
+            "payment; `declined` cancels any active subscription."
         ),
     ]

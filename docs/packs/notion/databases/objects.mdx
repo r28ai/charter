@@ -17,14 +17,14 @@ The body of a create-database request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `parent` <span className="required" title="required">*</span> | [DatabaseParent](#databaseparent) | Where the database is created. |
+| `parent` <span className="required" title="required">*</span> | [DatabaseParent](#databaseparent) | The parent page or workspace where the database will be created. |
 | `title` | [RichText](/packs/notion/pages/objects#richtext)[] | The title of the database. <span className="field-constraints">max 100 items</span> |
 | `description` | [RichText](/packs/notion/pages/objects#richtext)[] | The description of the database. <span className="field-constraints">max 100 items</span> |
-| `isInline` | `boolean` | Whether the database renders inside its parent page rather than as a page of its own. Not inline when absent. |
-| `initialDataSource` | [InitialDataSource](#initialdatasource) | The first data source, and the columns it starts with. |
-| `databaseType` | `"tasks" \| "projects" \| "skills"` | Create a database with Notion's canonical schema for tasks, projects or skills. When `title` is absent the database is named after the type. |
-| `icon` | [Icon](/packs/notion/pages/objects#icon) | The database's icon. |
-| `cover` | [Cover](/packs/notion/pages/objects#cover) | The database's cover image. |
+| `isInline` | `boolean` | Whether the database should be displayed inline in the parent page. Defaults to false. Whether the database renders inside its parent page rather than as a page of its own. Not inline when absent. |
+| `initialDataSource` | [InitialDataSource](#initialdatasource) | Initial data source configuration for the database. |
+| `databaseType` | `"tasks" \| "projects" \| "skills"` | Create a typed database with Notion's canonical schema. One of `tasks`, `projects`, or `skills`. Cannot be combined with `initial_data_source`. |
+| `icon` | [Icon](/packs/notion/pages/objects#icon) | The icon for the database. |
+| `cover` | [Cover](/packs/notion/pages/objects#cover) | The cover image for the database. |
 | `showDataSourceTitle` | `boolean` | Whether to show the data source title above the database's views. Matches the Show data source title toggle in the Notion app. Defaults to true. Full-page databases with one data source don't show this title. |
 
 </div>
@@ -39,7 +39,7 @@ Where a database lives.
 | --- | --- | --- |
 | `type` <span className="required" title="required">*</span> | `"page_id" \| "workspace"` | The type of parent. |
 | `pageId` | `string` | The ID of the parent page. |
-| `workspace` | `boolean` | Always true, to create the database at the top level of the workspace. |
+| `workspace` | `boolean` | Always `true` Always true, to create the database at the top level of the workspace. |
 
 </div>
 
@@ -51,7 +51,7 @@ The first data source created alongside a new database.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `properties` <span className="required" title="required">*</span> | map of [PropertyConfiguration](#propertyconfiguration) | The columns of the first data source, keyed by name. Exactly one must be the `title` column. |
+| `properties` <span className="required" title="required">*</span> | map of [PropertyConfiguration](#propertyconfiguration) | Property schema for the initial data source, if you'd like to create one. The columns of the first data source, keyed by name. Exactly one must be the `title` column. |
 
 </div>
 
@@ -133,7 +133,7 @@ An option of a column being created, which has no ID until Notion gives it one.
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` <span className="required" title="required">*</span> | `string` | The name of the option, as it appears in Notion. |
-| `color` | [SelectColor](#selectcolor) | The color of the option. |
+| `color` | [SelectColor](#selectcolor) | One of: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `red` |
 | `description` | `string` | The description of the option. |
 
 </div>
@@ -146,7 +146,7 @@ The options of a status column being created.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `options` | [NewStatusOption](#newstatusoption)[] | The available options. <span className="field-constraints">max 100 items</span> |
+| `options` | [NewStatusOption](#newstatusoption)[] | The initial status options. If not provided, defaults are created. <span className="field-constraints">max 100 items</span> |
 
 </div>
 
@@ -159,9 +159,9 @@ An option of a status column being created.
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` <span className="required" title="required">*</span> | `string` | The name of the option, as it appears in Notion. |
-| `color` | [SelectColor](#selectcolor) | The color of the option. |
+| `color` | [SelectColor](#selectcolor) | One of: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `red` |
 | `description` | `string` | The description of the option. |
-| `group` | `"To-do" \| "In progress" \| "Complete"` | Which of the three status groups this option belongs to. |
+| `group` | `"To-do" \| "In progress" \| "Complete"` | One of: `To-do`, `In progress`, `Complete` |
 
 </div>
 
@@ -219,7 +219,7 @@ What a rollup column gathers and how it aggregates it.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `function` <span className="required" title="required">*</span> | `string` | How the gathered values are aggregated. One of `count`, `count_values`, `empty`, `not_empty`, `unique`, `show_unique`, `percent_empty`, `percent_not_empty`, `sum`, `average`, `median`, `min`, `max`, `range`, `earliest_date`, `latest_date`, `date_range`, `checked`, `unchecked`, `percent_checked`, `percent_unchecked`, `count_per_group`, `percent_per_group`, `show_original`. |
+| `function` <span className="required" title="required">*</span> | `string` | The function to use for the rollup, e.g. count, count_values, percent_not_empty, max. One of `count`, `count_values`, `empty`, `not_empty`, `unique`, `show_unique`, `percent_empty`, `percent_not_empty`, `sum`, `average`, `median`, `min`, `max`, `range`, `earliest_date`, `latest_date`, `date_range`, `checked`, `unchecked`, `percent_checked`, `percent_unchecked`, `count_per_group`, `percent_per_group`, `show_original`. |
 | `relationPropertyName` | `string` | The name of the relation column to follow. |
 | `relationPropertyId` | `string` | The ID of the relation column to follow. |
 | `rollupPropertyName` | `string` | The name of the property to gather from the related pages. |
@@ -247,14 +247,14 @@ The body of an update-database request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `parent` | [DatabaseParent](#databaseparent) | A new parent, to move the database. |
+| `parent` | [DatabaseParent](#databaseparent) | The parent page or workspace to move the database to. If not provided, the database will not be moved. |
 | `title` | [RichText](/packs/notion/pages/objects#richtext)[] | The title of the database. <span className="field-constraints">max 100 items</span> |
 | `description` | [RichText](/packs/notion/pages/objects#richtext)[] | The description of the database. <span className="field-constraints">max 100 items</span> |
-| `isInline` | `boolean` | Whether the database renders inside its parent page. |
-| `icon` | [Icon](/packs/notion/pages/objects#icon) | The database's icon. |
-| `cover` | [Cover](/packs/notion/pages/objects#cover) | The database's cover image. |
-| `inTrash` | `boolean` | Whether the database is in the trash. False restores it. |
-| `isLocked` | `boolean` | Whether the database is locked against editing in the Notion app. It does not block writes through the API. |
+| `isInline` | `boolean` | Whether the database should be displayed inline in the parent page. If not provided, the inline status will not be updated. |
+| `icon` | [Icon](/packs/notion/pages/objects#icon) | The updated icon for the database, if any. If not provided, the icon will not be updated. |
+| `cover` | [Cover](/packs/notion/pages/objects#cover) | The updated cover image for the database, if any. If not provided, the cover will not be updated. |
+| `inTrash` | `boolean` | Whether the database should be moved to or from the trash. If not provided, the trash status will not be updated. False restores it. |
+| `isLocked` | `boolean` | Whether the database should be locked from editing in the Notion app UI. If not provided, the locked state will not be updated. It does not block writes through the API. |
 | `showDataSourceTitle` | `boolean` | Whether to show the data source title above the database's views. Matches the Show data source title toggle in the Notion app. If not provided, the setting will not be updated. |
 
 </div>

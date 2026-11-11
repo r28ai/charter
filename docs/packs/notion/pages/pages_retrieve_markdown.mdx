@@ -36,7 +36,7 @@ result = asyncio.run(notion.pages_retrieve_markdown.ainvoke({"pageId": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `includeTranscript` | `boolean` | Whether to include the transcript of a meeting notes block in the rendered Markdown. |
+| `includeTranscript` | `boolean` | Whether to include meeting note transcripts. Defaults to false. When true, full transcripts are included; when false, a placeholder with the meeting note URL is shown instead. |
 | `markdownVersion` | `"v1" \| "v2"` | The Markdown syntax to use. `v2` is Notion-flavored Markdown and is recommended. `v1` is enhanced markdown. It's deprecated. It's the default on current Notion-Versions. The next Notion-Version rejects `v1` with a `400` `validation_error`. |
 
 </div>

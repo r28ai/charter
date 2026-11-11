@@ -38,7 +38,7 @@ result = asyncio.run(github.actions_review_pending_deployments.ainvoke({"owner":
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `environmentIds` <span className="required" title="required">*</span> | `integer`[] | The list of environment ids to approve or reject. These are the `environment.id` values from `actions_list_pending_deployments`. |
+| `environmentIds` <span className="required" title="required">*</span> | `integer`[] | The list of environment ids to approve or reject These are the `environment.id` values from `actions_list_pending_deployments`. |
 | `state` <span className="required" title="required">*</span> | [DeploymentReviewState](/packs/github/actions/objects#deploymentreviewstate) | Whether to approve or reject deployment to the specified environments. |
 | `comment` <span className="required" title="required">*</span> | `string` | A comment to accompany the deployment review. |
 

@@ -104,9 +104,9 @@ class MessagePart(PackModel):
         Field(
             None,
             description=(
-                "List of headers on this message part. "
-                "For the top-level part representing the entire message payload, "
-                "it will contain the standard RFC 2822 email headers such as To, From, and Subject."
+                "List of headers on this message part. For the top-level message part, "
+                "representing the entire message payload, it will contain the standard "
+                "RFC 2822 email headers such as `To`, `From`, and `Subject`."
             ),
         ),
         Mode("response_only"),

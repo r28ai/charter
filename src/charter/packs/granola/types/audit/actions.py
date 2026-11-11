@@ -17,15 +17,10 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.granola.types.common import CURSOR_DESCRIPTION
-from charter.types import Query
+from charter.types import Gloss, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = ["AuditListRequest"]
-
-# One year is the whole window, and a date outside it is rejected rather than
-# quietly clamped. Both bounds say so, because a caller who gets it wrong gets a
-# 400 and no page.
-_RETENTION = "Must fall within the one-year retention window; an earlier date is rejected."
 
 
 class AuditListRequest(PackModel):
@@ -58,23 +53,25 @@ class AuditListRequest(PackModel):
         Field(
             None,
             description=(
-                f"Return events that occurred before this date. {_RETENTION} "
-                "A date (`2026-01-27`) or a date-time (`2026-01-27T15:30:00Z`)."
+                "Return events that occurred before this date. Must fall within the "
+                "one-year retention window; an earlier date is rejected."
             ),
         ),
         Query(),
-    ]
+        Gloss("A date (`2026-01-27`) or a date-time (`2026-01-27T15:30:00Z`)."),
+    ] = None
     occurred_after: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                f"Return events that occurred after this date. {_RETENTION} "
-                "A date (`2026-01-27`) or a date-time (`2026-01-27T15:30:00Z`)."
+                "Return events that occurred after this date. Must fall within the one-"
+                "year retention window; an earlier date is rejected."
             ),
         ),
         Query(),
-    ]
+        Gloss("A date (`2026-01-27`) or a date-time (`2026-01-27T15:30:00Z`)."),
+    ] = None
     cursor: Annotated[
         Optional[str],
         Field(None, description=CURSOR_DESCRIPTION),
@@ -86,10 +83,8 @@ class AuditListRequest(PackModel):
             None,
             ge=1,
             le=30,
-            description=(
-                "Maximum number of audit events to return per page. The server "
-                "returns 10 when this is absent."
-            ),
+            description="Maximum number of audit events to return per page",
         ),
         Query(),
-    ]
+        ServerDefault(10),
+    ] = None

@@ -12,7 +12,7 @@ from typing import Annotated, List, Literal, Optional
 
 from pydantic import Field
 
-from charter.types import Query, WireName
+from charter.types import Query, ServerDefault, WireName
 from charter.types.model import PackModel
 
 __all__ = ["DeveloperSearchRequest"]
@@ -37,15 +37,20 @@ class DeveloperSearchRequest(PackModel):
             None,
             ge=1,
             le=100,
-            description="Number of ranked results to return. The server applies 10 when this is absent.",
+            description="Number of ranked results to return.",
         ),
         Query(),
+        ServerDefault(10),
     ]
     types: Annotated[
         Optional[List[DeveloperResultType]],
         Field(
             None,
-            description="Result kinds to search. Defaults to all four when this is absent.",
+            description=(
+                "Result kinds to search. Defaults to all four. Accepts a repeated "
+                "parameter (`types=issue&types=pull_request`) or one comma-separated "
+                "value (`types=issue,pull_request`)."
+            ),
         ),
         Query(),
     ]
@@ -53,7 +58,11 @@ class DeveloperSearchRequest(PackModel):
         Optional[List[str]],
         Field(
             None,
-            description="Repository slugs to scope repository results to, such as 'firecrawl/firecrawl'.",
+            description=(
+                "Repository slugs to scope the repository half of the index to, such as"
+                " `firecrawl/firecrawl`. Applies to the `issue`, `pull_request`, and "
+                "`readme` types only."
+            ),
         ),
         Query(),
     ]
@@ -62,7 +71,10 @@ class DeveloperSearchRequest(PackModel):
         Field(
             None,
             max_length=20,
-            description="Documentation source ids to scope documentation results to.",
+            description=(
+                "Documentation source ids to scope the documentation half to, at most "
+                "20. Applies to the `doc` type only."
+            ),
         ),
         Query(),
     ]
@@ -77,44 +89,91 @@ class DeveloperSearchRequest(PackModel):
             None,
             ge=1,
             le=5,
-            description="Matched passages to return per result. The server applies 1 when this is absent.",
+            description="Matched passages to return per result.",
         ),
         Query(),
+        ServerDefault(1),
     ]
     language: Annotated[
         Optional[str],
-        Field(None, description="Repository primary language filter for repository results."),
+        Field(
+            None,
+            description=(
+                "Repository primary language, such as `Rust`. Applies to repository "
+                "results only; sending it with no `sources` scope returns no `doc` "
+                "results."
+            ),
+        ),
         Query(),
     ]
     topic: Annotated[
         Optional[str],
-        Field(None, description="Repository topic filter for repository results."),
+        Field(
+            None,
+            description=(
+                "Repository topic, such as `async`. Applies to repository results only;"
+                " sending it with no `sources` scope returns no `doc` results."
+            ),
+        ),
         Query(),
     ]
     license: Annotated[
         Optional[str],
-        Field(None, description="Repository license filter for repository results."),
+        Field(
+            None,
+            description=(
+                "Repository license, such as `MIT`. Applies to repository results only;"
+                " sending it with no `sources` scope returns no `doc` results."
+            ),
+        ),
         Query(),
     ]
     min_stars: Annotated[
         Optional[int],
-        Field(None, ge=0, description="Lower bound on repository stars for repository results."),
+        Field(
+            None,
+            ge=0,
+            description=(
+                "Lower bound on repository stars. Applies to repository results only; "
+                "sending it with no `sources` scope returns no `doc` results."
+            ),
+        ),
         Query(),
         WireName("min_stars"),
     ]
     max_stars: Annotated[
         Optional[int],
-        Field(None, ge=0, description="Upper bound on repository stars for repository results."),
+        Field(
+            None,
+            ge=0,
+            description=(
+                "Upper bound on repository stars. Applies to repository results only; "
+                "sending it with no `sources` scope returns no `doc` results."
+            ),
+        ),
         Query(),
         WireName("max_stars"),
     ]
     archived: Annotated[
         Optional[bool],
-        Field(None, description="Include or exclude archived repositories for repository results."),
+        Field(
+            None,
+            description=(
+                "Include or exclude archived repositories. Applies to repository "
+                "results only; sending it with no `sources` scope returns no `doc` "
+                "results."
+            ),
+        ),
         Query(),
     ]
     fork: Annotated[
         Optional[bool],
-        Field(None, description="Include or exclude forks for repository results."),
+        Field(
+            None,
+            description=(
+                "Include or exclude forks. Applies to repository results only; sending "
+                "it with no `sources` scope returns no `doc` results."
+            ),
+        ),
         Query(),
     ]

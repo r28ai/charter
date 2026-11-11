@@ -26,9 +26,9 @@ result = asyncio.run(stripe.customers_create.ainvoke({}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `email` | `string` | Customer's email address. Displayed alongside the customer in the dashboard and useful for searching and tracking. <span className="field-constraints">max length 512</span> |
+| `email` | `string` | Customer's email address. <span className="field-constraints">max length 512</span> |
 | `name` | `string` | The customer's full name or business name. <span className="field-constraints">max length 256</span> |
-| `description` | `string` | An arbitrary string attached to the customer. Displayed alongside the customer in the dashboard. |
+| `description` | `string` | Displayed alongside the customer in the dashboard. |
 | `phone` | `string` | The customer's phone number. <span className="field-constraints">max length 20</span> |
 | `address` | [Address](/packs/stripe/customers/objects#address) | The customer's address. Required if calculating taxes. |
 | `metadata` | map of `string` | Set of key-value pairs attached to the object, for storing additional information in a structured format. |

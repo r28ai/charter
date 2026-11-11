@@ -21,7 +21,7 @@ result = asyncio.run(firecrawl.search.ainvoke({"query": ...}))
 </Note>
 
 <Warning>
-  This tool's JSON schema is 21 KB, because it models the whole resource this endpoint writes.
+  This tool's JSON schema is 23 KB, because it models the whole resource this endpoint writes.
   That is more context than most tasks. Narrow it at the call site
   with [`Tool.derived`](/reference/tool#tool-derived):
 
@@ -43,21 +43,21 @@ result = asyncio.run(firecrawl.search.ainvoke({"query": ...}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `query` <span className="required" title="required">*</span> | `string` | The search query <span className="field-constraints">max length 500</span> |
-| `limit` | `integer` | Maximum number of results to return per source type. The server applies 10 when this is absent. <span className="field-constraints">≥ 1; ≤ 100</span> |
-| `sources` | `"web" \| "images" \| "news" \| "alexandria"` \| [SearchSource](/packs/firecrawl/search/objects#searchsource)[] | Sources to search. Strings or objects. The documented default is ['web']; objects add source-specific options such as tbs and location. The `alexandria` source returns tool contracts discovered from the Alexandria catalogue in `data.tools` instead of search results; it is free and is never counted in `creditsUsed`. Requires the team's Alexandria access to be enabled (403 otherwise). |
-| `categories` | `"developer" \| "gov" \| "research" \| "pdf"` \| [SearchCategory](/packs/firecrawl/search/objects#searchcategory)[] | Categories to filter results by. Strings or objects. The server applies no category filter when this is absent. |
-| `includeDomains` | `string`[] | Restricts search results to these hostnames. Cannot be used with excludeDomains. |
-| `excludeDomains` | `string`[] | Excludes search results from these hostnames. Cannot be used with includeDomains. |
+| `limit` | `integer` | Maximum number of results to return (per source type when using multiple sources) Defaults to `10` when omitted. <span className="field-constraints">≥ 1; ≤ 100</span> |
+| `sources` | `"web" \| "images" \| "news" \| "alexandria"` \| [SearchSource](/packs/firecrawl/search/objects#searchsource)[] | Sources to search. Will determine the arrays available in the response. Defaults to ['web']. The plain string form (e.g. `["web", "alexandria"]`) is also accepted. The `alexandria` source returns tool contracts discovered from the Alexandria catalogue in `data.tools` instead of search results; it is free and is never counted in `creditsUsed`. Requires the team's Alexandria access to be enabled (403 otherwise). Objects add source-specific options such as tbs and location. |
+| `categories` | `"developer" \| "gov" \| "research" \| "pdf"` \| [SearchCategory](/packs/firecrawl/search/objects#searchcategory)[] | Categories to filter results by. Pass either an array of category names, such as `["research", "pdf"]`, or an array of objects, such as `[&#123;"type": "research"&#125;]`; one array cannot mix the two forms. |
+| `includeDomains` | `string`[] | Restricts search results to the specified domains. Domains should be hostnames only, without protocol or path. Cannot be used with excludeDomains. |
+| `excludeDomains` | `string`[] | Excludes search results from the specified domains. Domains should be hostnames only, without protocol or path. Cannot be used with includeDomains. |
 | `tbs` | `string` | Time-based search parameter. Supports predefined time ranges (qdr:h, qdr:d, qdr:w, qdr:m, qdr:y), custom date ranges (cdr:1,cd_min:MM/DD/YYYY,cd_max:MM/DD/YYYY), and sort by date (sbd:1). |
 | `location` | `string` | Location parameter for search results (e.g. San Francisco,California,United States). |
-| `country` | `string` | ISO country code for geo-targeting. The server applies US when this is absent. |
+| `country` | `string` | ISO country code for geo-targeting search results (e.g. `US`). For best results, set both this and the `location` parameter. Defaults to `US` when omitted. |
 | `safe` | `boolean` | When true, filters explicit content from search results (SafeSearch). |
-| `timeout` | `integer` | Timeout in milliseconds. The server applies 60000 when this is absent. Milliseconds, not seconds: 30000 is thirty seconds, and 30 fails instantly. |
-| `ignoreInvalidURLs` | `boolean` | Excludes URLs that are invalid for other Firecrawl endpoints. |
+| `timeout` | `integer` | Timeout in milliseconds Defaults to `60000` when omitted. Milliseconds, not seconds: 30000 is thirty seconds, and 30 fails instantly. |
+| `ignoreInvalidURLs` | `boolean` | Excludes URLs from the search results that are invalid for other Firecrawl endpoints. This helps reduce errors if you are piping data from search into other Firecrawl API endpoints. |
 | `domainTools` | `boolean` | Include tool contracts whose provider matches the domains of the returned web results. Defaults to on when `alexandria` is among the sources; set `false` to disable, or `true` alone to add domain-matched tools beside ordinary web results. Free. |
 | `toolDetail` | `"compact" \| "summary" \| "full"` | How much of each tool contract to return in `data.tools`. `compact` returns only `provider`, `capability`, and `description`. `summary` returns the full tool entry without `options` and `response`. `full` also returns `options`, `response`, and `examples`. |
-| `highlights` | `boolean` | Generate query-relevant highlights. The server applies true when this is absent. |
-| `enterprise` | `"anon" \| "zdr"`[] | Enterprise Zero Data Retention options. ['zdr'] is end-to-end ZDR; ['anon'] is anonymized ZDR. |
+| `highlights` | `boolean` | Generate query-relevant highlights for search results. Set to false to return provider descriptions or snippets without highlighting. Defaults to `true` when omitted. |
+| `enterprise` | `"anon" \| "zdr"`[] | Enterprise search options for Zero Data Retention (ZDR). Use `["zdr"]` for end-to-end ZDR (10 credits / 10 results) or `["anon"]` for anonymized ZDR (2 credits / 10 results). |
 | `scrapeOptions` | [ScrapeOptionsNested](/packs/firecrawl/search/objects#scrapeoptionsnested) | Options for scraping search results |
 | `threatProtection` | [ThreatProtectionOverride](/packs/firecrawl/search/objects#threatprotectionoverride) | Per-request threat protection override. Enterprise feature. |
 

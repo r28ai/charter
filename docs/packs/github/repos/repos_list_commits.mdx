@@ -39,11 +39,11 @@ result = asyncio.run(github.repos_list_commits.ainvoke({"owner": ..., "repo": ..
 | --- | --- | --- |
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
-| `sha` | `string` | SHA or branch to start listing commits from. Defaults to the repository's default branch. |
+| `sha` | `string` | SHA or branch to start listing commits from. Default: the repository’s default branch (usually `main`). |
 | `path` | `string` | Only commits containing this file path will be returned. |
-| `author` | `string` | GitHub username or email address to filter commits by author. |
+| `author` | `string` | GitHub username or email address to use to filter by commit author. |
 | `committer` | `string` | GitHub username or email address to use to filter by commit committer. |
-| `since` | `string` | Only commits after this date will be returned, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
-| `until` | `string` | Only commits before this date will be returned, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
+| `since` | `string` | Only show results that were last updated after the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
+| `until` | `string` | Only commits before this date will be returned. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
 
 </div>

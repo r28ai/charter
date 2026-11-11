@@ -19,7 +19,7 @@ from charter.packs.elevenlabs.types.common import (
     LivekitStackType,
     PatchConvAiDashboardSettingsRequestChartsItems,
 )
-from charter.types import Body, Gloss, Path
+from charter.types import Body, Path, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -54,27 +54,28 @@ class SettingsUpdateRequest(PackModel):
         Optional[ConversationInitiationClientDataWebhook],
         Field(None),
         Body(),
-        Gloss("The webhook to send conversation initiation client data to"),
+        Undocumented("The webhook to send conversation initiation client data to"),
     ]
     webhooks: Annotated[
         Optional[ConvAIWebhooks],
         Field(None),
         Body(),
-        Gloss(
-            "The workspace's post-call webhook: which one, the events it receives, and the transcript format."
+        Undocumented(
+            "The workspace's post-call webhook: which one, the events it receives, "
+            "and the transcript format."
         ),
     ]
     can_use_mcp_servers: Annotated[
         Optional[bool],
         Field(None, description="Whether the workspace can use MCP servers"),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     rag_retention_period_days: Annotated[
         Optional[int],
         Field(None, le=30, gt=0),
         Body(),
-        Gloss("Defaults to `10` when omitted."),
+        ServerDefault(10),
     ]
     conversation_embedding_retention_days: Annotated[
         Optional[int],
@@ -93,7 +94,7 @@ class SettingsUpdateRequest(PackModel):
         Optional[LivekitStackType],
         Field(None),
         Body(),
-        Gloss("Defaults to `standard` when omitted."),
+        ServerDefault("standard"),
     ]
 
 
@@ -118,7 +119,7 @@ class DashboardSettingsUpdateRequest(PackModel):
         Optional[List[PatchConvAiDashboardSettingsRequestChartsItems]],
         Field(None),
         Body(envelop=True),
-        Gloss("The charts the agents dashboard shows."),
+        Undocumented("The charts the agents dashboard shows."),
     ]
 
 
@@ -192,7 +193,7 @@ class VoiceSettingsUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `0.5` when omitted."),
+        ServerDefault(0.5),
     ]
     use_speaker_boost: Annotated[
         Optional[bool],
@@ -205,7 +206,7 @@ class VoiceSettingsUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     similarity_boost: Annotated[
         Optional[float],
@@ -219,7 +220,7 @@ class VoiceSettingsUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `0.75` when omitted."),
+        ServerDefault(0.75),
     ]
     style: Annotated[
         Optional[float],
@@ -233,7 +234,7 @@ class VoiceSettingsUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
     speed: Annotated[
         Optional[float],

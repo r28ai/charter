@@ -20,7 +20,7 @@ from pydantic import Field, model_validator
 
 from charter.packs.notion.types.common import Cover, Icon, RichText, exactly_one_of
 from charter.packs.notion.types.data_sources.models import PropertyConfiguration
-from charter.types import Body, ConflictsWith, Path
+from charter.types import Body, ConflictsWith, Gloss, Path
 from charter.types.model import PackModel
 
 __all__ = [
@@ -42,10 +42,14 @@ class DatabaseParent(PackModel):
 
     type: Literal["page_id", "workspace"] = Field(..., description="The type of parent.")
     page_id: Optional[str] = Field(None, description="The ID of the parent page.")
-    workspace: Optional[Literal[True]] = Field(
-        None,
-        description="Always true, to create the database at the top level of the workspace.",
-    )
+    workspace: Annotated[
+        Optional[Literal[True]],
+        Field(
+            None,
+            description="Always `true`",
+        ),
+        Gloss("Always true, to create the database at the top level of the workspace."),
+    ] = None
 
     @model_validator(mode="after")
     def _one_parent(self):
@@ -62,13 +66,19 @@ class InitialDataSource(PackModel):
     API Reference: https://developers.notion.com/reference/create-a-database
     """
 
-    properties: Dict[str, PropertyConfiguration] = Field(
-        ...,
-        description=(
+    properties: Annotated[
+        Dict[str, PropertyConfiguration],
+        Field(
+            ...,
+            description=(
+                "Property schema for the initial data source, if you'd like to create one."
+            ),
+        ),
+        Gloss(
             "The columns of the first data source, keyed by name. Exactly one must "
             "be the `title` column."
         ),
-    )
+    ]
 
 
 class DatabaseCreateBody(PackModel):
@@ -77,25 +87,34 @@ class DatabaseCreateBody(PackModel):
     API Reference: https://developers.notion.com/reference/create-a-database
     """
 
-    parent: DatabaseParent = Field(..., description="Where the database is created.")
+    parent: DatabaseParent = Field(
+        ..., description="The parent page or workspace where the database will be created."
+    )
     title: Optional[List[RichText]] = Field(
         None, max_length=100, description="The title of the database."
     )
     description: Optional[List[RichText]] = Field(
         None, max_length=100, description="The description of the database."
     )
-    is_inline: Optional[bool] = Field(
-        None,
-        description=(
+    is_inline: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Whether the database should be displayed inline in the parent page. "
+                "Defaults to false."
+            ),
+        ),
+        Gloss(
             "Whether the database renders inside its parent page rather than as a "
             "page of its own. Not inline when absent."
         ),
-    )
+    ] = None
     initial_data_source: Annotated[
         Optional[InitialDataSource],
         Field(
             None,
-            description="The first data source, and the columns it starts with.",
+            description="Initial data source configuration for the database.",
         ),
         ConflictsWith(
             "database_type",
@@ -105,12 +124,13 @@ class DatabaseCreateBody(PackModel):
     database_type: Optional[Literal["tasks", "projects", "skills"]] = Field(
         None,
         description=(
-            "Create a database with Notion's canonical schema for tasks, projects "
-            "or skills. When `title` is absent the database is named after the type."
+            "Create a typed database with Notion's canonical schema. One of "
+            "`tasks`, `projects`, or `skills`. Cannot be combined with "
+            "`initial_data_source`."
         ),
     )
-    icon: Optional[Icon] = Field(None, description="The database's icon.")
-    cover: Optional[Cover] = Field(None, description="The database's cover image.")
+    icon: Optional[Icon] = Field(None, description="The icon for the database.")
+    cover: Optional[Cover] = Field(None, description="The cover image for the database.")
     show_data_source_title: Optional[bool] = Field(
         None,
         description=(
@@ -149,7 +169,11 @@ class DatabaseUpdateBody(PackModel):
     """
 
     parent: Optional[DatabaseParent] = Field(
-        None, description="A new parent, to move the database."
+        None,
+        description=(
+            "The parent page or workspace to move the database to. If not provided,"
+            " the database will not be moved."
+        ),
     )
     title: Optional[List[RichText]] = Field(
         None, max_length=100, description="The title of the database."
@@ -158,20 +182,48 @@ class DatabaseUpdateBody(PackModel):
         None, max_length=100, description="The description of the database."
     )
     is_inline: Optional[bool] = Field(
-        None, description="Whether the database renders inside its parent page."
-    )
-    icon: Optional[Icon] = Field(None, description="The database's icon.")
-    cover: Optional[Cover] = Field(None, description="The database's cover image.")
-    in_trash: Optional[bool] = Field(
-        None, description="Whether the database is in the trash. False restores it."
-    )
-    is_locked: Optional[bool] = Field(
         None,
         description=(
-            "Whether the database is locked against editing in the Notion app. It "
-            "does not block writes through the API."
+            "Whether the database should be displayed inline in the parent page. If"
+            " not provided, the inline status will not be updated."
         ),
     )
+    icon: Optional[Icon] = Field(
+        None,
+        description=(
+            "The updated icon for the database, if any. If not provided, the icon "
+            "will not be updated."
+        ),
+    )
+    cover: Optional[Cover] = Field(
+        None,
+        description=(
+            "The updated cover image for the database, if any. If not provided, the"
+            " cover will not be updated."
+        ),
+    )
+    in_trash: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Whether the database should be moved to or from the trash. If not "
+                "provided, the trash status will not be updated."
+            ),
+        ),
+        Gloss("False restores it."),
+    ] = None
+    is_locked: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Whether the database should be locked from editing in the Notion app "
+                "UI. If not provided, the locked state will not be updated."
+            ),
+        ),
+        Gloss("It does not block writes through the API."),
+    ] = None
     show_data_source_title: Optional[bool] = Field(
         None,
         description=(

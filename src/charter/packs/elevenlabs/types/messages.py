@@ -21,7 +21,7 @@ from charter.packs.elevenlabs.types.common import (
     V1ConvaiConversationsMessagesTextSearchGetParametersExcludeStatusesSchemaItems,
     V1ConvaiConversationsMessagesTextSearchGetParametersSummaryMode,
 )
-from charter.types import Gloss, Query
+from charter.types import Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -202,7 +202,7 @@ class MessagesTextSearchRequest(PackModel):
         Optional[bool],
         Field(None, description="Also match tool calls that never ran."),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     main_languages: Annotated[
         Optional[List[str]],
@@ -237,28 +237,32 @@ class MessagesTextSearchRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=50, description="Number of results per page. Max 50."),
         Query(),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     summary_mode: Annotated[
         Optional[V1ConvaiConversationsMessagesTextSearchGetParametersSummaryMode],
         Field(None, description="Whether to include transcript summaries in the response."),
         Query(),
-        Gloss("Defaults to `exclude` when omitted."),
+        ServerDefault("exclude"),
     ]
     conversation_initiation_source: Annotated[
         Optional[ConversationInitiationSource],
         Field(None),
         Query(),
-        Gloss(
-            "Only conversations that began through this channel: an SDK, the widget, a telephony or messaging integration, or a helpdesk integration."
+        Undocumented(
+            "Only conversations that began through this channel: an SDK, the "
+            "widget, a telephony or messaging integration, or a helpdesk "
+            "integration."
         ),
     ]
     text_only: Annotated[
         Optional[bool],
         Field(None),
         Query(),
-        Gloss(
-            'Filters on whether the conversation was text-only: the mode where, in ElevenLabs\' words, "audio will not be processed and only text will be used".'
+        Undocumented(
+            "Filters on whether the conversation was text-only: the mode where, in "
+            "ElevenLabs' words, \"audio will not be processed and only text will be "
+            'used".'
         ),
     ]
     conversation_product_type: Annotated[
@@ -335,7 +339,7 @@ class MessagesSearchRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=50, description="Number of results per page. Max 50."),
         Query(),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     cursor: Annotated[
         Optional[str],

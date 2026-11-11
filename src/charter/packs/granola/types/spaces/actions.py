@@ -17,7 +17,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.granola.types.common import CURSOR_DESCRIPTION
-from charter.types import Query
+from charter.types import Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = ["SpacesListRequest"]
@@ -40,9 +40,8 @@ class SpacesListRequest(PackModel):
             None,
             ge=1,
             le=30,
-            description=(
-                "The number of spaces to return. The server returns 10 when this is absent."
-            ),
+            description=("The number of spaces to return"),
         ),
         Query(),
-    ]
+        ServerDefault(10),
+    ] = None

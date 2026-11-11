@@ -37,8 +37,8 @@ result = asyncio.run(firecrawl.research_similar_papers.ainvoke({"id": ..., "inte
 | Field | Type | Description |
 | --- | --- | --- |
 | `intent` <span className="required" title="required">*</span> | `string` | Natural-language ranking/filtering intent used for semantic ranking. <span className="field-constraints">min length 1</span> |
-| `mode` | [ResearchSimilarMode](/packs/firecrawl/research/objects#researchsimilarmode) | Structural expansion mode. The server applies 'similar' when this is absent. |
-| `k` | `integer` | Maximum number of related papers to return. The server applies 40 when this is absent. <span className="field-constraints">≥ 1; ≤ 500</span> |
+| `mode` | [ResearchSimilarMode](/packs/firecrawl/research/objects#researchsimilarmode) | Structural expansion mode. Defaults to `similar` when omitted. |
+| `k` | `integer` | Maximum number of related papers to return. Defaults to `40` when omitted. <span className="field-constraints">≥ 1; ≤ 500</span> |
 | `rerank` | `boolean` | Apply an additional rerank over fused candidates. |
 | `anchor` | `string` | Additional seed paper reference. Repeat this parameter for multiple anchors. |
 

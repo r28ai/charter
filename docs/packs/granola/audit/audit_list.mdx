@@ -30,6 +30,6 @@ result = asyncio.run(granola.audit_list.ainvoke({}))
 | `occurredBefore` | `string` | Return events that occurred before this date. Must fall within the one-year retention window; an earlier date is rejected. A date (`2026-01-27`) or a date-time (`2026-01-27T15:30:00Z`). |
 | `occurredAfter` | `string` | Return events that occurred after this date. Must fall within the one-year retention window; an earlier date is rejected. A date (`2026-01-27`) or a date-time (`2026-01-27T15:30:00Z`). |
 | `cursor` | `string` | The cursor to continue from |
-| `pageSize` | `integer` | Maximum number of audit events to return per page. The server returns 10 when this is absent. <span className="field-constraints">≥ 1; ≤ 30</span> |
+| `pageSize` | `integer` | Maximum number of audit events to return per page Defaults to `10` when omitted. <span className="field-constraints">≥ 1; ≤ 30</span> |
 
 </div>

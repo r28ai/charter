@@ -38,9 +38,9 @@ result = asyncio.run(github.pulls_merge.ainvoke({"owner": ..., "repo": ..., "pul
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `mergeMethod` | [MergeMethod](/packs/github/pulls/objects#mergemethod) | How to merge. Absent, GitHub creates a merge commit. 'squash' collapses the branch into one commit, 'rebase' replays it. |
+| `mergeMethod` | [MergeMethod](/packs/github/pulls/objects#mergemethod) | The merge method to use. Absent, GitHub creates a merge commit. 'squash' collapses the branch into one commit, 'rebase' replays it. |
 | `commitTitle` | `string` | Title for the merge commit. |
-| `commitMessage` | `string` | Extra detail for the merge commit. |
-| `sha` | `string` | The head SHA this merge expects. If the branch has moved since, the merge is refused rather than merging work you have not seen. |
+| `commitMessage` | `string` | Extra detail to append to automatic commit message. |
+| `sha` | `string` | SHA that pull request head must match to allow merge. If the branch has moved since, the merge is refused rather than merging work you have not seen. |
 
 </div>

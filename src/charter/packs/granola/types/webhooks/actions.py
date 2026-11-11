@@ -21,7 +21,7 @@ from charter.packs.granola.types.common import (
     WEBHOOK_ENDPOINT_ID_PATTERN,
 )
 from charter.packs.granola.types.webhooks.models import WebhookEventName, WebhookScope
-from charter.types import Body, Path
+from charter.types import Body, Gloss, Path
 from charter.types.model import PackModel
 
 __all__ = [
@@ -95,13 +95,14 @@ class WebhookEndpointsCreateRequest(PackModel):
         Field(
             None,
             min_length=1,
-            description=(
-                "Event names to subscribe to. Omit to subscribe to all events — "
-                "`note.access_granted`, `note.edited` and `note.generated`."
-            ),
+            description="Event names to subscribe to. Omit to subscribe to all events.",
         ),
         Body(),
-    ]
+        Gloss(
+            "Omit to subscribe to all events — `note.access_granted`, `note.edited`"
+            " and `note.generated`."
+        ),
+    ] = None
     folder_ids: Annotated[
         Optional[List[FolderId]],
         Field(

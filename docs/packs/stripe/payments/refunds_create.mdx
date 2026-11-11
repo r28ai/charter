@@ -29,7 +29,7 @@ result = asyncio.run(stripe.refunds_create.ainvoke({"paymentIntent": ...}))
 | `charge` | `string` | The identifier of the charge to refund. |
 | `paymentIntent` | `string` | The identifier of the PaymentIntent to refund. |
 | `amount` | `integer` | A positive integer in the smallest currency unit representing how much to refund. Defaults to the entire charge. Cents, not dollars: $15.00 is 1500, and 15 refunds fifteen cents. Multiply a decimal amount by 100. <span className="field-constraints">≥ 1</span> |
-| `reason` | [RefundReason](/packs/stripe/payments/objects#refundreason) | The reason for the refund. If set to 'fraudulent', the associated payment is marked as fraudulent. |
-| `metadata` | map of `string` | Set of key-value pairs attached to the refund. |
+| `reason` | [RefundReason](/packs/stripe/payments/objects#refundreason) | String indicating the reason for the refund. If set, possible values are `duplicate`, `fraudulent`, and `requested_by_customer`. If set to 'fraudulent', the associated payment is marked as fraudulent. |
+| `metadata` | map of `string` | Set of [key-value pairs](https://docs.stripe.com/api/metadata) that you can attach to an object. This can be useful for storing additional information about the object in a structured format. |
 
 </div>

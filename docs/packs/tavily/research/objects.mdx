@@ -17,8 +17,8 @@ JSON Schema defining structured research output.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `properties` <span className="required" title="required">*</span> | map of [OutputSchemaProperty](#outputschemaproperty) | Property definitions keyed by name. |
-| `required` | `string`[] | Property names required in the output. |
+| `properties` <span className="required" title="required">*</span> | map of [OutputSchemaProperty](#outputschemaproperty) | An object containing property definitions. Each key is a property name, and each value is a property schema. |
+| `required` | `string`[] | An array of property names that are required. At least one key from the properties object must be included. |
 
 </div>
 
@@ -30,10 +30,10 @@ One property in a research ``output_schema``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `type` <span className="required" title="required">*</span> | [OutputSchemaPropertyType](#outputschemapropertytype) | Property type. |
-| `description` | `string` | Property description. Required on top-level properties; optional on nested `items`. |
-| `properties` | map of [OutputSchemaProperty](#outputschemaproperty) | Nested properties when `type` is `object`. |
-| `items` | [OutputSchemaProperty](#outputschemaproperty) | Item schema when `type` is `array`. |
+| `type` <span className="required" title="required">*</span> | [OutputSchemaPropertyType](#outputschemapropertytype) | The type of the property. Must be one of: object, string, integer, number, or array. |
+| `description` | `string` | A description of the property. Required on top-level properties; optional on nested `items`. |
+| `properties` | map of [OutputSchemaProperty](#outputschemaproperty) | Required when type is 'object'. Recursive definition of object properties. |
+| `items` | [OutputSchemaProperty](#outputschemaproperty) | Required when type is 'array'. Defines the schema for array items. |
 
 </div>
 
@@ -45,9 +45,9 @@ A file attached as an additional research source.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` <span className="required" title="required">*</span> | `string` | Filename with a `.txt`, `.md`, or `.json` extension. |
+| `name` <span className="required" title="required">*</span> | `string` | The filename, including its extension (`.txt`, `.md`, or `.json`). |
 | `data` <span className="required" title="required">*</span> | `string` | Base64-encoded file contents. |
-| `type` | `string` | Encoding of the `data` field. The server applies `base64` when this is absent. |
+| `type` | `string` | The encoding of the `data` field. Defaults to `base64` when omitted. |
 
 </div>
 

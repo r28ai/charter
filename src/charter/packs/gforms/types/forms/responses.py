@@ -99,9 +99,7 @@ class SetPublishSettingsResponse(PackModel):
 
     form_id: str = Field(
         ...,
-        description=(
-            "Required. The ID of the Form. This is same as the `formId` field of the Form."
-        ),
+        description="Required. The ID of the Form. This is same as the Form.form_id field.",
     )
     publish_settings: Optional[PublishSettings] = Field(
         default=None,

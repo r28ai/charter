@@ -67,14 +67,14 @@ class CalendarListListRequest(PackModel):
         Field(
             None,
             description=(
-                "The minimum access role for the user in the returned entries. Optional. "
-                'The default is no restriction. Acceptable values are: "freeBusyReader" '
-                '(the user can read free/busy information), "owner" (the user can read '
-                'and modify events and access control lists), "reader" (the user can read '
-                'events that are not private), "writer" (the user can read and modify '
-                'events), "writerWithoutPrivateAccess" (the user can read and modify '
-                "events that aren't private; the user can read free/busy information "
-                "about private events but can't modify them)."
+                "The minimum access role for the user in the returned entries. "
+                "Optional. The default is no restriction. `freeBusyReader`: The user "
+                "can read free/busy information. `owner`: The user can read and modify "
+                "events and access control lists. `reader`: The user can read events "
+                "that are not private. `writer`: The user can read and modify events. "
+                "`writerWithoutPrivateAccess`: The user can read and modify events that"
+                " aren't private. The user can read free/busy information about private"
+                " events. The user can't modify private events."
             ),
         ),
         Query(),

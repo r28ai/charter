@@ -129,7 +129,7 @@ the application has to fix it and that a different call will not help.
 
 ## Sending schemas on demand
 
-A [`ToolSession`](/reference/tool-discovery#toolsession) sends the schemas of the tools the model has reached for, plus a `ToolSearch` that loads the rest, so Gmail and Stripe together cost 924 tokens on the first turn instead of 42,367.
+A [`ToolSession`](/reference/tool-discovery#toolsession) sends the schemas of the tools the model has reached for, plus a `ToolSearch` that loads the rest, so Gmail and Stripe together cost 924 tokens on the first turn instead of 44,600.
 
 Its tool list grows, which means the loop has to rebuild that list every turn. Charter ships the loop rather than asking you to remember:
 

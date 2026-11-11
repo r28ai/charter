@@ -26,11 +26,11 @@ result = asyncio.run(stripe.prices_list.ainvoke({}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `limit` | `integer` | A limit on the number of objects to be returned, between 1 and 100. Defaults to 10. <span className="field-constraints">≥ 1; ≤ 100; defaults to `10`</span> |
+| `limit` | `integer` | Defaults to 10. A limit on the number of objects to be returned, between 1 and 100. <span className="field-constraints">≥ 1; ≤ 100; defaults to `10`</span> |
 | `startingAfter` | `string` | A cursor for use in pagination: an object ID that defines your place in the list. To get the next page, pass the id of the last object in the current page. |
 | `endingBefore` | `string` | A cursor for use in pagination: an object ID that defines your place in the list. Returns the page before the named object. Mutually exclusive with starting_after. |
 | `active` | `boolean` | Only return prices that are active or inactive. |
 | `product` | `string` | Only return prices for the given product. |
-| `currency` | `string` | Only return prices in this three-letter ISO currency code. |
+| `currency` | `string` | Only return prices for the given currency. Only return prices in this three-letter ISO currency code. |
 
 </div>

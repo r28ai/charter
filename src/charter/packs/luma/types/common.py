@@ -14,7 +14,7 @@ from typing import Annotated, List, Literal, Optional, Union
 
 from pydantic import Field, model_validator
 
-from charter.types import Gloss, Mode
+from charter.types import Mode, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -1054,7 +1054,7 @@ class CalendarsEventsAddBodyExternal(PackModel):
                 "pending for calendar admin approval."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     url: Annotated[
         str,
@@ -1108,7 +1108,7 @@ class CalendarsEventsAddBodyLuma(PackModel):
                 "pending for calendar admin approval."
             ),
         ),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     event_id: Annotated[
         Optional[str],

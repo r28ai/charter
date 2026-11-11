@@ -56,9 +56,7 @@ class SearchResult(PackModel):
         Mode("response_only"),
     ]
     id: Annotated[
-        Optional[str],
-        Field(None, description="Unique result identifier."),
-        Mode("response_only"),
+        Optional[str], Field(None, description="Unique result identifier."), Mode("response_only")
     ]
 
 

@@ -14,7 +14,7 @@ from typing import Annotated, Dict, List, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import WebhookHMACSettings, WorkspaceWebhookEventType
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -40,7 +40,7 @@ class WebhooksListRequest(PackModel):
             description="Whether to include active usages of the webhook, only usable by admins",
         ),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 

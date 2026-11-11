@@ -35,7 +35,7 @@ from charter.packs.luma.types.common import (
     TicketTypeCreateInput,
     Visibility,
 )
-from charter.types import Body, ConflictsWith, Gloss, Mode, Query
+from charter.types import Body, ConflictsWith, Mode, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -138,7 +138,7 @@ class EventsGuestsListRequest(PackModel):
         Optional[ApprovalStatus],
         Field(None),
         Query(),
-        Gloss("Only guests with this status. Omit for every status."),
+        Undocumented("Only guests with this status. Omit for every status."),
     ]
     pagination_cursor: Annotated[
         Optional[str],
@@ -159,13 +159,13 @@ class EventsGuestsListRequest(PackModel):
         Optional[SortColumn],
         Field(None),
         Query(),
-        Gloss("The column to sort guests by."),
+        Undocumented("The column to sort guests by."),
     ]
     sort_direction: Annotated[
         Optional[SortDirection],
         Field(None),
         Query(),
-        Gloss("Sort order. The `nulls last` variants put entries with no value at the end."),
+        Undocumented("Sort order. The `nulls last` variants put entries with no value at the end."),
     ]
 
 
@@ -455,7 +455,7 @@ class EventsCreateRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("The event's name."),
+        Undocumented("The event's name."),
     ]
     name_requirement: Annotated[
         Optional[Literal["full-name", "first-last"]],
@@ -473,7 +473,7 @@ class EventsCreateRequest(PackModel):
         Optional[Literal["optional", "required"]],
         Field(None),
         Body(),
-        Gloss("Whether registration collects a phone number, as optional or required."),
+        Undocumented("Whether registration collects a phone number, as optional or required."),
     ]
     registration_open: Annotated[
         Optional[bool],
@@ -490,9 +490,9 @@ class EventsCreateRequest(PackModel):
         Optional[List[RegistrationQuestion]],
         Field(None),
         Body(),
-        Gloss(
-            "Questions guests answer when they register. Each names its `question_type`"
-            " and the fields that type takes."
+        Undocumented(
+            "Questions guests answer when they register. Each names its "
+            "`question_type` and the fields that type takes."
         ),
     ]
     reminders_disabled: Annotated[
@@ -589,7 +589,7 @@ class EventsCreateRequest(PackModel):
         Optional[Visibility],
         Field(None),
         Body(),
-        Gloss("Who can find and view the event."),
+        Undocumented("Who can find and view the event."),
     ]
     waitlist_status: Annotated[
         Optional[Literal["disabled", "enabled"]],
@@ -847,7 +847,7 @@ class EventsUpdateRequest(PackModel):
         Optional[str],
         Field(None),
         Body(),
-        Gloss("The event's new name. Omit to keep it."),
+        Undocumented("The event's new name. Omit to keep it."),
     ]
     name_requirement: Annotated[
         Optional[Literal["full-name", "first-last"]],
@@ -865,7 +865,7 @@ class EventsUpdateRequest(PackModel):
         Optional[Literal["optional", "required"]],
         Field(None),
         Body(),
-        Gloss("Whether registration collects a phone number, as optional or required."),
+        Undocumented("Whether registration collects a phone number, as optional or required."),
     ]
     registration_open: Annotated[
         Optional[bool],
@@ -882,9 +882,9 @@ class EventsUpdateRequest(PackModel):
         Optional[List[RegistrationQuestion]],
         Field(None),
         Body(),
-        Gloss(
-            "Questions guests answer when they register. Each names its `question_type`"
-            " and the fields that type takes."
+        Undocumented(
+            "Questions guests answer when they register. Each names its "
+            "`question_type` and the fields that type takes."
         ),
     ]
     reminders_disabled: Annotated[
@@ -981,7 +981,7 @@ class EventsUpdateRequest(PackModel):
         Optional[Visibility],
         Field(None),
         Body(),
-        Gloss("Who can find and view the event."),
+        Undocumented("Who can find and view the event."),
     ]
     waitlist_status: Annotated[
         Optional[Literal["disabled", "enabled"]],
@@ -1028,7 +1028,7 @@ class EventsGuestsUpdateStatusRequest(PackModel):
         Status,
         Field(...),
         Body(),
-        Gloss('The guest\'s new status. `approved` is "Going".'),
+        Undocumented('The guest\'s new status. `approved` is "Going".'),
     ]
     should_refund: Annotated[
         Optional[bool],
@@ -1117,7 +1117,7 @@ class EventsGuestsUpdateTicketsRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `[]` when omitted."),
+        ServerDefault([]),
     ]
     should_refund: Annotated[
         Optional[bool],
@@ -1144,7 +1144,7 @@ class EventsGuestsUpdateTicketsRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `[]` when omitted."),
+        ServerDefault([]),
     ]
     send_email: Annotated[
         Optional[bool],
@@ -1228,7 +1228,7 @@ class EventsGuestsAddRequest(PackModel):
         List[EventsGuestsAddGuest],
         Field(...),
         Body(),
-        Gloss("The guests to add, each by email."),
+        Undocumented("The guests to add, each by email."),
     ]
     ticket: Annotated[
         Optional[Ticket],
@@ -1298,7 +1298,7 @@ class EventsHostsAddRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("Email of the person to make a host."),
+        Undocumented("Email of the person to make a host."),
     ]
     access_level: Annotated[
         Optional[AccessLevel],
@@ -1444,9 +1444,9 @@ class EventsCouponsCreateRequest(PackModel):
         Discount,
         Field(...),
         Body(),
-        Gloss(
-            "A percentage off (`discount_type: percent`) or a fixed amount off in a "
-            "currency (`discount_type: amount`)."
+        Undocumented(
+            "A percentage off (`discount_type: percent`) or a fixed amount off in a"
+            " currency (`discount_type: amount`)."
         ),
     ]
     event_id: Annotated[
@@ -1487,13 +1487,15 @@ class EventsCouponsUpdateRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("The coupon's code, which is how this call finds the coupon to change."),
+        Undocumented("The coupon's code, which is how this call finds the coupon to change."),
     ]
     remaining_count: Annotated[
         Optional[int],
         Field(None, ge=-9007199254740991, le=9007199254740991),
         Body(),
-        Gloss("Number of times the coupon can still be used. Set to 1000000 for unlimited uses."),
+        Undocumented(
+            "Number of times the coupon can still be used. Set to 1000000 for unlimited uses."
+        ),
     ]
     valid_start_at: Annotated[
         Optional[str],
@@ -1525,28 +1527,28 @@ class EventsTicketTypesCreateRequest(PackModel):
         str,
         Field(..., min_length=1, max_length=30),
         Body(),
-        Gloss("The ticket type's name, as guests see it."),
+        Undocumented("The ticket type's name, as guests see it."),
     ]
     require_approval: Annotated[
         Optional[bool],
         Field(None),
         Body(),
-        Gloss("Whether a guest registering with this ticket waits for host approval."),
+        Undocumented("Whether a guest registering with this ticket waits for host approval."),
     ]
     is_hidden: Annotated[
         Optional[bool],
         Field(None),
         Body(),
-        Gloss(
-            "Whether the ticket type is hidden from the event page. A coupon restricted"
-            " to a hidden ticket type unlocks it."
+        Undocumented(
+            "Whether the ticket type is hidden from the event page. A coupon "
+            "restricted to a hidden ticket type unlocks it."
         ),
     ]
     description: Annotated[
         Optional[str],
         Field(None, max_length=1000),
         Body(),
-        Gloss("A description shown with the ticket type."),
+        Undocumented("A description shown with the ticket type."),
     ]
     valid_start_at: Annotated[
         Optional[str],
@@ -1574,7 +1576,7 @@ class EventsTicketTypesCreateRequest(PackModel):
         Optional[float],
         Field(None),
         Body(),
-        Gloss("The most tickets of this type that can be issued."),
+        Undocumented("The most tickets of this type that can be issued."),
     ]
     max_per_guest: Annotated[
         Optional[float],
@@ -1604,7 +1606,7 @@ class EventsTicketTypesCreateRequest(PackModel):
         Literal["free", "paid"],
         Field(...),
         Body(),
-        Gloss(
+        Undocumented(
             "`free`, or `paid` with a price in `cents`. Paid ticket types need the "
             "calendar's Stripe account connected."
         ),
@@ -1670,28 +1672,28 @@ class EventsTicketTypesUpdateRequest(PackModel):
         Optional[str],
         Field(None, min_length=1, max_length=30),
         Body(),
-        Gloss("The ticket type's new name. Omit to keep it."),
+        Undocumented("The ticket type's new name. Omit to keep it."),
     ]
     require_approval: Annotated[
         Optional[bool],
         Field(None),
         Body(),
-        Gloss("Whether a guest registering with this ticket waits for host approval."),
+        Undocumented("Whether a guest registering with this ticket waits for host approval."),
     ]
     is_hidden: Annotated[
         Optional[bool],
         Field(None),
         Body(),
-        Gloss(
-            "Whether the ticket type is hidden from the event page. A coupon restricted"
-            " to a hidden ticket type unlocks it."
+        Undocumented(
+            "Whether the ticket type is hidden from the event page. A coupon "
+            "restricted to a hidden ticket type unlocks it."
         ),
     ]
     description: Annotated[
         Optional[str],
         Field(None, max_length=1000),
         Body(),
-        Gloss("A description shown with the ticket type."),
+        Undocumented("A description shown with the ticket type."),
     ]
     valid_start_at: Annotated[
         Optional[str],
@@ -1719,7 +1721,7 @@ class EventsTicketTypesUpdateRequest(PackModel):
         Optional[float],
         Field(None),
         Body(),
-        Gloss("The most tickets of this type that can be issued."),
+        Undocumented("The most tickets of this type that can be issued."),
     ]
     max_per_guest: Annotated[
         Optional[float],
@@ -1749,7 +1751,7 @@ class EventsTicketTypesUpdateRequest(PackModel):
         Optional[Literal["free", "paid"]],
         Field(None),
         Body(),
-        Gloss(
+        Undocumented(
             "`free`, or `paid` with a price in `cents`. Paid ticket types need the "
             "calendar's Stripe account connected."
         ),

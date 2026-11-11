@@ -36,6 +36,6 @@ result = asyncio.run(stripe.invoices_finalize.ainvoke({"invoice": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `autoAdvance` | `boolean` | Whether Stripe collects the invoice automatically after finalising. False leaves it open until you act on it. |
+| `autoAdvance` | `boolean` | Controls whether Stripe performs [automatic collection](https://docs.stripe.com/invoicing/integration/automatic-advancement-collection) of the invoice. Whether Stripe collects the invoice automatically after finalising. False leaves it open until you act on it. |
 
 </div>

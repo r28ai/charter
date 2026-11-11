@@ -13,7 +13,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
-from charter.types import Gloss, Path, Query
+from charter.types import Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -74,7 +74,7 @@ class PvcSamplesAudioGetRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 

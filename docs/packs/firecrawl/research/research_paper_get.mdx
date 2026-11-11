@@ -36,7 +36,7 @@ result = asyncio.run(firecrawl.research_paper_get.ainvoke({"id": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `query` | `string` | When present, returns top matching full-text passages for this question. <span className="field-constraints">min length 1</span> |
-| `k` | `integer` | Passage count for read mode. Only valid when query is present. The server applies 4 when this is absent. <span className="field-constraints">≥ 1; ≤ 50</span> |
+| `query` | `string` | When present, returns the top matching full-text passages for this question. Omit it to inspect metadata only. <span className="field-constraints">min length 1</span> |
+| `k` | `integer` | Passage count for read mode. Only valid when query is present. Defaults to `4` when omitted. <span className="field-constraints">≥ 1; ≤ 50</span> |
 
 </div>

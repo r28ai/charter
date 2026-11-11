@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import SeatType
-from charter.types import Body, Gloss, Mode, Path
+from charter.types import Body, Mode, Path, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -124,5 +124,5 @@ class MembersUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]

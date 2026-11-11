@@ -38,6 +38,6 @@ result = asyncio.run(github.git_blobs_create.ainvoke({"owner": ..., "repo": ...,
 | Field | Type | Description |
 | --- | --- | --- |
 | `content` <span className="required" title="required">*</span> | `string` | The new blob's content. |
-| `encoding` | [BlobEncoding](/packs/github/git/objects#blobencoding) | The encoding used for `content`. Currently, `utf-8` and `base64` are supported. GitHub uses `utf-8` when this is absent — pass `base64` with base64-encoded content for a binary file. |
+| `encoding` | [BlobEncoding](/packs/github/git/objects#blobencoding) | The encoding used for `content`. Currently, `"utf-8"` and `"base64"` are supported. GitHub uses `utf-8` when this is absent — pass `base64` with base64-encoded content for a binary file. |
 
 </div>

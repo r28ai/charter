@@ -12,7 +12,7 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Path
+from charter.types import Body, Path, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -42,9 +42,13 @@ class ScrapeInteractRequest(PackModel):
         Optional[Literal["python", "node", "bash"]],
         Field(
             None,
-            description="Language of the code to execute. Use `node` for JavaScript or `bash` for agent-browser CLI commands. The server applies 'node' when this is absent.",
+            description=(
+                "Language of the code to execute. Use `node` for JavaScript or `bash` "
+                "for agent-browser CLI commands."
+            ),
         ),
         Body(),
+        ServerDefault("node"),
     ]
     timeout: Annotated[
         Optional[int],
@@ -52,9 +56,10 @@ class ScrapeInteractRequest(PackModel):
             None,
             ge=1,
             le=300,
-            description="Execution timeout in seconds. The server applies 30 when this is absent.",
+            description="Execution timeout in seconds",
         ),
         Body(),
+        ServerDefault(30),
     ]
     origin: Annotated[
         Optional[str],

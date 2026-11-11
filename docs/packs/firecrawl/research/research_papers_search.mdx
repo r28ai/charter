@@ -27,7 +27,7 @@ result = asyncio.run(firecrawl.research_papers_search.ainvoke({"query": ...}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `query` <span className="required" title="required">*</span> | `string` | Natural-language paper search query. <span className="field-constraints">min length 1</span> |
-| `k` | `integer` | Maximum number of ranked papers to return. The server applies 40 when this is absent. <span className="field-constraints">≥ 1; ≤ 500</span> |
+| `k` | `integer` | Maximum number of ranked papers to return. Defaults to `40` when omitted. <span className="field-constraints">≥ 1; ≤ 500</span> |
 | `authors` | `string` | Author substring filter. Repeat or pass a comma-separated value. |
 | `categories` | `string` | Paper category filter. Repeat or pass a comma-separated value. |
 | `from` | `string` | Inclusive lower bound on created/updated date. |

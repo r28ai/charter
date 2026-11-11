@@ -14,7 +14,7 @@ from typing import Annotated, List, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import DefaultSharingGroupConfig
-from charter.types import Body, Gloss
+from charter.types import Body, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -45,7 +45,7 @@ class ServiceAccountsCreateRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("A name for the service account."),
+        Undocumented("A name for the service account."),
     ]
     default_sharing_groups: Annotated[
         Optional[List[DefaultSharingGroupConfig]],

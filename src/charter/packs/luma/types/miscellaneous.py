@@ -13,7 +13,7 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Gloss, Query
+from charter.types import Body, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -46,9 +46,9 @@ class EntitiesLookupRequest(PackModel):
         str,
         Field(...),
         Query(),
-        Gloss(
-            "A slug, a Luma URL, or a permanent public path such as `event/evt-...` or "
-            "`calendar/cal-...`."
+        Undocumented(
+            "A slug, a Luma URL, or a permanent public path such as `event/evt-...`"
+            " or `calendar/cal-...`."
         ),
     ]
 
@@ -119,5 +119,5 @@ class ImagesCreateUploadUrlRequest(PackModel):
         Optional[Literal["image/jpeg", "image/png"]],
         Field(None),
         Body(envelop=True),
-        Gloss("The type of the image you will upload."),
+        Undocumented("The type of the image you will upload."),
     ]

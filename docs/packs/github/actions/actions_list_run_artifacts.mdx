@@ -41,6 +41,6 @@ result = asyncio.run(github.actions_list_run_artifacts.ainvoke({"owner": ..., "r
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
 | `name` | `string` | The name field of an artifact. When specified, only artifacts with this name will be returned. |
-| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction to sort the results by. GitHub uses `desc` when this is absent. |
+| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction to sort the results by. Defaults to `desc` when omitted. |
 
 </div>

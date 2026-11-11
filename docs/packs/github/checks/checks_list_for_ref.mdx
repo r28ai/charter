@@ -42,7 +42,7 @@ result = asyncio.run(github.checks_list_for_ref.ainvoke({"owner": ..., "repo": .
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
 | `checkName` | `string` | Returns check runs with the specified `name`. |
 | `status` | [CheckRunStatusFilter](/packs/github/checks/objects#checkrunstatusfilter) | Returns check runs with the specified `status`. This filter takes a status only — a failed run is `status: completed` with a `conclusion` of `failure` on the way back. |
-| `filter` | [JobFilter](/packs/github/actions/objects#jobfilter) | Filters check runs by their `completed_at` timestamp. `latest` returns the most recent check runs. GitHub uses `latest` when this is absent. |
+| `filter` | [JobFilter](/packs/github/actions/objects#jobfilter) | Filters check runs by their `completed_at` timestamp. `latest` returns the most recent check runs. Defaults to `latest` when omitted. |
 | `appId` | `integer` | Only check runs reported by this GitHub App. GitHub Actions is itself an App, so this is how a repository with several CI providers is narrowed to one. |
 
 </div>

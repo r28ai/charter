@@ -13,7 +13,7 @@ from typing import Annotated
 
 from pydantic import Field
 
-from charter.types import Body, FromContext, Gloss, Path, Upload
+from charter.types import Body, FromContext, Path, Undocumented, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -35,13 +35,13 @@ class FilesDeleteRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The ID of a file uploaded to this conversation."),
+        Undocumented("The ID of a file uploaded to this conversation."),
     ]
     conversation_id: Annotated[
         str,
         Field(...),
         Path(),
-        Gloss("ID of the conversation"),
+        Undocumented("ID of the conversation"),
     ]
 
 
@@ -59,7 +59,7 @@ class FilesCreateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("ID of the conversation"),
+        Undocumented("ID of the conversation"),
     ]
     file: Annotated[
         Upload,

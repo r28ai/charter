@@ -37,8 +37,8 @@ result = asyncio.run(github.issues_create_label.ainvoke({"owner": ..., "repo": .
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` <span className="required" title="required">*</span> | `string` | The name of the label. Emoji can be added to label names, using either native emoji or colon-style markup, for example `:bug:`. |
-| `color` | `string` | The hexadecimal color code for the label, without the leading `#` — `d73a4a`, not `#d73a4a`. <span className="field-constraints">matches `^[0-9a-fA-F]&#123;6&#125;$`</span> |
+| `name` <span className="required" title="required">*</span> | `string` | The name of the label. Emoji can be added to label names, using either native emoji or colon-style markup. |
+| `color` | `string` | The [hexadecimal color code](http://www.color-hex.com/) for the label, without the leading `#`. <span className="field-constraints">matches `^[0-9a-fA-F]&#123;6&#125;$`</span> |
 | `description` | `string` | A short description of the label. Must be 100 characters or fewer. <span className="field-constraints">max length 100</span> |
 
 </div>

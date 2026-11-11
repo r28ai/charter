@@ -22,11 +22,11 @@ result = asyncio.run(tavily.logs.ainvoke({}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `limit` | `integer` | Maximum logs to return, most recent first. The server applies 10 when this is absent. <span className="field-constraints">≥ 1; ≤ 10000</span> |
-| `startDate` | `string` | Inclusive start date (`YYYY-MM-DD`). |
-| `endDate` | `string` | Inclusive end date (`YYYY-MM-DD`). |
-| `endpoints` | [LogEndpoint](/packs/tavily/usage/objects#logendpoint)[] | Filter by endpoint. The server returns all endpoints when this is absent. |
-| `projectId` | `string` | Filter to a single project. |
-| `filterByApiKey` | `boolean` | When true, return only logs for the Authorization header key. When false, return all keys under the account or organization. |
+| `limit` | `integer` | Maximum number of logs to return, most recent first. Defaults to `10` when omitted. <span className="field-constraints">≥ 1; ≤ 10000</span> |
+| `startDate` | `string` | Inclusive start of the log window (YYYY-MM-DD). |
+| `endDate` | `string` | Inclusive end of the log window (YYYY-MM-DD). |
+| `endpoints` | [LogEndpoint](/packs/tavily/usage/objects#logendpoint)[] | Only return logs for these endpoints. By default, logs for all endpoints are returned. |
+| `projectId` | `string` | Only return logs for a single project. |
+| `filterByApiKey` | `boolean` | When `true`, return only logs for the API key provided in the Authorization header. When `false` (default), logs for all API keys under your account or organization are returned. |
 
 </div>

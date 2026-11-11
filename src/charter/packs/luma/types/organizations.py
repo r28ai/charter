@@ -18,7 +18,7 @@ from charter.packs.luma.types.common import (
     OrganizationsCalendarsCreateLocation,
     SortDirection,
 )
-from charter.types import Body, Gloss, Query
+from charter.types import Body, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -102,7 +102,7 @@ class OrganizationsEventsListRequest(PackModel):
         Optional[SortDirection],
         Field(None),
         Query(),
-        Gloss("Sort order. The `nulls last` variants put entries with no value at the end."),
+        Undocumented("Sort order. The `nulls last` variants put entries with no value at the end."),
     ]
 
 

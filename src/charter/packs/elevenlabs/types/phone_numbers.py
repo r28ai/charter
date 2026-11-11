@@ -22,7 +22,7 @@ from charter.packs.elevenlabs.types.common import (
     SortDirection,
     TelephonyProvider,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -114,43 +114,46 @@ class PhoneNumbersUpdateRequest(PackModel):
         Optional[str],
         Field(None),
         Body(),
-        Gloss(
-            "The agent to assign to this phone number. The id of an agent. This is returned on agent creation."
+        Undocumented(
+            "The agent to assign to this phone number. The id of an agent. This is "
+            "returned on agent creation."
         ),
     ]
     label: Annotated[
         Optional[str],
         Field(None),
         Body(),
-        Gloss("Label for the phone number"),
+        Undocumented("Label for the phone number"),
     ]
     inbound_trunk_config: Annotated[
         Optional[InboundSIPTrunkConfigRequestModel],
         Field(None),
         Body(),
-        Gloss(
-            "The SIP trunk's settings for calls into this number. Only for a number imported through SIP trunking."
+        Undocumented(
+            "The SIP trunk's settings for calls into this number. Only for a number"
+            " imported through SIP trunking."
         ),
     ]
     outbound_trunk_config: Annotated[
         Optional[OutboundSIPTrunkConfigRequestModel],
         Field(None),
         Body(),
-        Gloss(
-            "The SIP trunk's settings for calls made from this number. Only for a number imported through SIP trunking."
+        Undocumented(
+            "The SIP trunk's settings for calls made from this number. Only for a "
+            "number imported through SIP trunking."
         ),
     ]
     livekit_stack: Annotated[
         Optional[LivekitStackType],
         Field(None),
         Body(),
-        Gloss("Type of Livekit stack used for this number."),
+        Undocumented("Type of Livekit stack used for this number."),
     ]
     store_sip_messages: Annotated[
         Optional[bool],
         Field(None),
         Body(),
-        Gloss("Whether to store SIP messages for this phone number."),
+        Undocumented("Whether to store SIP messages for this phone number."),
     ]
     environment: Annotated[
         Optional[str],
@@ -207,7 +210,7 @@ class PhoneNumbersGetSipMessagesRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=20),
         Query(),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     cursor: Annotated[
         Optional[str],
@@ -228,7 +231,7 @@ class PhoneNumbersListV2Request(PackModel):
         Optional[int],
         Field(None, ge=1, le=1000, description="Number of phone numbers per page"),
         Query(),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     search: Annotated[
         Optional[str],

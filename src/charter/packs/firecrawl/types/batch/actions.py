@@ -30,26 +30,27 @@ class BatchScrapeRequest(ScrapeOptionsMixin):
     API Reference: https://docs.firecrawl.dev/api-reference/endpoint/batch-scrape
     """
 
-    urls: Annotated[
-        List[str],
-        Field(..., description="The URLs to scrape"),
-        Body(),
-    ]
+    urls: Annotated[List[str], Field(..., description="The URLs to scrape"), Body()]
     webhook: Annotated[
-        Optional[Webhook],
-        Field(None, description="Webhook specification for batch scrape lifecycle events."),
-        Body(),
+        Optional[Webhook], Field(None, description="A webhook specification object."), Body()
     ]
     max_concurrency: Annotated[
         Optional[int],
-        Field(None, description="Maximum number of concurrent scrapes for this batch."),
+        Field(
+            None,
+            description=(
+                "Maximum number of concurrent scrapes. This parameter allows you to set"
+                " a concurrency limit for this batch scrape. If not specified, the "
+                "batch scrape adheres to your team's concurrency limit."
+            ),
+        ),
         Body(),
     ]
     ignore_invalid_urls: Annotated[
         Optional[bool],
         Field(
             None,
-            description="If invalid URLs are specified, they are ignored and returned in invalidURLs instead of failing the request.",
+            description="If invalid URLs are specified in the urls array, they will be ignored.",
         ),
         Body(),
         WireName("ignoreInvalidURLs"),

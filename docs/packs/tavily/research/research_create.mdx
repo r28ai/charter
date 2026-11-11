@@ -23,12 +23,12 @@ result = asyncio.run(tavily.research_create.ainvoke({"input": ...}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `input` <span className="required" title="required">*</span> | `string` | Research task or question. |
-| `model` | [ResearchModel](/packs/tavily/research/objects#researchmodel) | Research agent model tier. The server applies `auto` when this is absent. |
-| `outputSchema` | [OutputSchema](/packs/tavily/research/objects#outputschema) | JSON Schema defining structured output shape. |
-| `citationFormat` | [CitationFormat](/packs/tavily/research/objects#citationformat) | Citation format in the report. The server applies `numbered` when this is absent. |
-| `includeDomains` | `string`[] | Soft source preference (max 20). Host-based subdomain matching. <span className="field-constraints">max 20 items</span> |
-| `excludeDomains` | `string`[] | Hard blocklist (max 20). Downward subdomain matching only. <span className="field-constraints">max 20 items</span> |
-| `outputLength` | [OutputLength](/packs/tavily/research/objects#outputlength) | Target response size. The server applies `standard` when this is absent. |
-| `files` | [ResearchFile](/packs/tavily/research/objects#researchfile)[] | Attach up to 5 files as additional sources. Each file may be at most 80,000 words; combined total at most 80,000 words. <span className="field-constraints">max 5 items</span> |
+| `model` | [ResearchModel](/packs/tavily/research/objects#researchmodel) | The model used by the research agent. "mini" is optimized for targeted, efficient research and works best for narrow or well-scoped questions. Defaults to `auto` when omitted. |
+| `outputSchema` | [OutputSchema](/packs/tavily/research/objects#outputschema) | A JSON Schema object that defines the structure of the research output. When provided, the research response will be structured to match this schema, ensuring a predictable and validated output shape. |
+| `citationFormat` | [CitationFormat](/packs/tavily/research/objects#citationformat) | The format for citations in the research report. Defaults to `numbered` when omitted. |
+| `includeDomains` | `string`[] | Soft preference for sources. The research agent prioritizes these domains, but URLs from other domains can still appear in the final report. <span className="field-constraints">max 20 items</span> |
+| `excludeDomains` | `string`[] | Hard blocklist. No URL from a listed domain or any of its subdomains appears in the response. <span className="field-constraints">max 20 items</span> |
+| `outputLength` | [OutputLength](/packs/tavily/research/objects#outputlength) | Typed control over response size. Ranges are targets, not hard caps — individual responses can fall outside when the question requires it. Defaults to `standard` when omitted. |
+| `files` | [ResearchFile](/packs/tavily/research/objects#researchfile)[] | Attach files to the research request and the agent uses their contents as a source alongside the web. Each entry carries a filename and its base64-encoded contents. <span className="field-constraints">max 5 items</span> |
 
 </div>

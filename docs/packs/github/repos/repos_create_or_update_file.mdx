@@ -28,7 +28,7 @@ result = asyncio.run(github.repos_create_or_update_file.ainvoke({"owner": ..., "
 | --- | --- | --- |
 | `owner` <span className="required" title="required">*</span> | `string` | The account owner of the repository. The name is not case sensitive. |
 | `repo` <span className="required" title="required">*</span> | `string` | The name of the repository without the `.git` extension. The name is not case sensitive. |
-| `path` <span className="required" title="required">*</span> | `string` | Path to the file, relative to the repository root. |
+| `path` <span className="required" title="required">*</span> | `string` | path parameter Path to the file, relative to the repository root. |
 
 </div>
 
@@ -39,10 +39,10 @@ result = asyncio.run(github.repos_create_or_update_file.ainvoke({"owner": ..., "
 | Field | Type | Description |
 | --- | --- | --- |
 | `message` <span className="required" title="required">*</span> | `string` | The commit message. |
-| `content` <span className="required" title="required">*</span> | `string`<br /><span className="markers"><span className="marker" data-marker="transform">base64</span></span> | Plain text content |
-| `sha` | `string` | The blob SHA of the file being replaced. Required when updating an existing file, omitted when creating a new one. |
-| `branch` | `string` | The branch to commit to. Absent, the default branch. |
-| `committer` | [GitAuthor](/packs/github/repos/objects#gitauthor) | Who made the commit. Absent, the authenticated user. |
-| `author` | [GitAuthor](/packs/github/repos/objects#gitauthor) | Who wrote the change, if not the committer. |
+| `content` <span className="required" title="required">*</span> | `string`<br /><span className="markers"><span className="marker" data-marker="transform">base64</span></span> | Plain text content The file's contents, as plain text. |
+| `sha` | `string` | **Required if you are updating a file**. The blob SHA of the file being replaced. |
+| `branch` | `string` | The branch name. Default: the repository’s default branch. |
+| `committer` | [GitAuthor](/packs/github/repos/objects#gitauthor) | The person that committed the file. Default: the authenticated user. |
+| `author` | [GitAuthor](/packs/github/repos/objects#gitauthor) | The author of the file. Default: The `committer` or the authenticated user if you omit `committer`. |
 
 </div>

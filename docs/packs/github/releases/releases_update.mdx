@@ -42,9 +42,9 @@ result = asyncio.run(github.releases_update.ainvoke({"owner": ..., "repo": ..., 
 | `targetCommitish` | `string` | Specifies the commitish value that determines where the Git tag is created from. Can be any branch or commit SHA. Unused if the Git tag already exists. |
 | `name` | `string` | The name of the release. |
 | `body` | `string` | Text describing the contents of the tag. |
-| `draft` | `boolean` | `true` to make this a draft (unpublished) release, `false` to publish it. Setting it to `false` is how a draft is published. |
+| `draft` | `boolean` | `true` makes the release a draft, and `false` publishes the release. |
 | `prerelease` | `boolean` | `true` to identify the release as a prerelease. |
 | `discussionCategoryName` | `string` | If specified, a discussion of the specified category is created and linked to the release. |
-| `makeLatest` | [MakeLatest](/packs/github/releases/objects#makelatest) | Whether this release should be set as the latest release for the repository — a string, not a boolean. Drafts and prereleases cannot be set as latest. |
+| `makeLatest` | [MakeLatest](/packs/github/releases/objects#makelatest) | Specifies whether this release should be set as the latest release for the repository. Drafts and prereleases cannot be set as latest. Defaults to `true` for newly published releases. |
 
 </div>

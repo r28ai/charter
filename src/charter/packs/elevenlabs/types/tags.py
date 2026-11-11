@@ -13,7 +13,7 @@ from typing import Annotated, List, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -44,7 +44,7 @@ class TagsListRequest(PackModel):
             description="How many conversation tags to return. Can not exceed 100.",
         ),
         Query(),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     cursor: Annotated[
         Optional[str],
@@ -85,7 +85,7 @@ class TagsGetRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The tag's ID, as `tags_list` or `tags_create` returns it."),
+        Undocumented("The tag's ID, as `tags_list` or `tags_create` returns it."),
     ]
 
 
@@ -102,7 +102,7 @@ class TagsUpdateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The tag's ID, as `tags_list` or `tags_create` returns it."),
+        Undocumented("The tag's ID, as `tags_list` or `tags_create` returns it."),
     ]
     title: Annotated[
         Optional[str],
@@ -137,7 +137,7 @@ class TagsDeleteRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The tag's ID, as `tags_list` or `tags_create` returns it."),
+        Undocumented("The tag's ID, as `tags_list` or `tags_create` returns it."),
     ]
 
 
@@ -154,7 +154,7 @@ class TagsAssignRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("ID of the conversation"),
+        Undocumented("ID of the conversation"),
     ]
     tag_ids: Annotated[
         List[str],
@@ -180,11 +180,11 @@ class TagsUnassignRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("ID of the conversation"),
+        Undocumented("ID of the conversation"),
     ]
     tag_id: Annotated[
         str,
         Field(...),
         Path(),
-        Gloss("The tag's ID, as `tags_list` or `tags_create` returns it."),
+        Undocumented("The tag's ID, as `tags_list` or `tags_create` returns it."),
     ]

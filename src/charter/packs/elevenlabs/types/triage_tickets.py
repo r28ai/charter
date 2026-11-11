@@ -21,7 +21,7 @@ from charter.packs.elevenlabs.types.common import (
     AgentConversationTicketStatus,
     TurnCommentRequestModel,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -59,7 +59,7 @@ class TriageTicketsListForWorkspaceRequest(PackModel):
             description="How many agent conversation tickets to return. Can not exceed 100.",
         ),
         Query(),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     agent_id: Annotated[
         Optional[str],
@@ -226,7 +226,7 @@ class TriageTicketsListRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The id of an agent. This is returned on agent creation."),
+        Undocumented("The id of an agent. This is returned on agent creation."),
     ]
     page_size: Annotated[
         Optional[int],
@@ -237,7 +237,7 @@ class TriageTicketsListRequest(PackModel):
             description="How many agent conversation tickets to return. Can not exceed 100.",
         ),
         Query(),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     conversation_id: Annotated[
         Optional[str],
@@ -344,7 +344,7 @@ class TriageTicketsCreateManualRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The id of an agent. This is returned on agent creation."),
+        Undocumented("The id of an agent. This is returned on agent creation."),
     ]
     title: Annotated[
         Optional[str],
@@ -390,7 +390,7 @@ class TriageTicketsListAssignableUsersRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The id of an agent. This is returned on agent creation."),
+        Undocumented("The id of an agent. This is returned on agent creation."),
     ]
 
 
@@ -406,8 +406,9 @@ class TriageTicketsGetRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The ticket's ID, as `triage_tickets_list` or `triage_tickets_list_for_workspace` returns it."
+        Undocumented(
+            "The ticket's ID, as `triage_tickets_list` or "
+            "`triage_tickets_list_for_workspace` returns it."
         ),
     ]
 
@@ -425,8 +426,9 @@ class TriageTicketsUpdateRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The ticket's ID, as `triage_tickets_list` or `triage_tickets_list_for_workspace` returns it."
+        Undocumented(
+            "The ticket's ID, as `triage_tickets_list` or "
+            "`triage_tickets_list_for_workspace` returns it."
         ),
     ]
     title: Annotated[
@@ -492,8 +494,9 @@ class TriageTicketsDeleteRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The ticket's ID, as `triage_tickets_list` or `triage_tickets_list_for_workspace` returns it."
+        Undocumented(
+            "The ticket's ID, as `triage_tickets_list` or "
+            "`triage_tickets_list_for_workspace` returns it."
         ),
     ]
 
@@ -511,8 +514,9 @@ class TriageTicketsAddCommentRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The ticket's ID, as `triage_tickets_list` or `triage_tickets_list_for_workspace` returns it."
+        Undocumented(
+            "The ticket's ID, as `triage_tickets_list` or "
+            "`triage_tickets_list_for_workspace` returns it."
         ),
     ]
     comment: Annotated[
@@ -539,8 +543,9 @@ class TriageTicketsAddTurnCommentRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The ticket's ID, as `triage_tickets_list` or `triage_tickets_list_for_workspace` returns it."
+        Undocumented(
+            "The ticket's ID, as `triage_tickets_list` or "
+            "`triage_tickets_list_for_workspace` returns it."
         ),
     ]
     turn_index: Annotated[
@@ -572,8 +577,9 @@ class TriageTicketsMergeRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss(
-            "The ticket's ID, as `triage_tickets_list` or `triage_tickets_list_for_workspace` returns it."
+        Undocumented(
+            "The ticket's ID, as `triage_tickets_list` or "
+            "`triage_tickets_list_for_workspace` returns it."
         ),
     ]
     source_ticket_ids: Annotated[

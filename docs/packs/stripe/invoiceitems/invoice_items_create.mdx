@@ -26,7 +26,7 @@ result = asyncio.run(stripe.invoice_items_create.ainvoke({"customer": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `amount` | `integer` | The amount in the smallest currency unit. Negative reduces what the invoice is due. Cents, not dollars: $15.00 is 1500, and 15 puts fifteen cents on the invoice. Multiply a decimal amount by 100. |
+| `amount` | `integer` | The amount in the smallest currency unit. Cents, not dollars: $15.00 is 1500, and 15 puts fifteen cents on the invoice. Multiply a decimal amount by 100. Negative reduces what the invoice is due. |
 | `description` | `string` | What this line says on the invoice. |
 | `quantity` | `integer` | How many units this line bills. <span className="field-constraints">≥ 0</span> |
 | `pricing` | [InvoiceItemPricing](/packs/stripe/invoiceitems/objects#invoiceitempricing) | An existing price to bill, named as `pricing.price`. |
@@ -38,8 +38,8 @@ result = asyncio.run(stripe.invoice_items_create.ainvoke({"customer": ...}))
 | `taxBehavior` | [PriceTaxBehavior](/packs/stripe/invoiceitems/objects#pricetaxbehavior) | Whether the amount includes tax. Once set to inclusive or exclusive it cannot be changed. |
 | `taxCode` | `string` | The tax code for what is being billed. |
 | `customer` <span className="required" title="required">*</span> | `string` | The ID of the customer to bill. |
-| `currency` | `string` | Three-letter lowercase ISO currency code. |
-| `invoice` | `string` | The draft invoice to add this line to, at most 250 lines. Absent, the line waits for the customer's next subscription invoice and a standalone invoice will not collect it on its own. |
-| `subscription` | `string` | Bill this line on that subscription's invoices only. |
+| `currency` | `string` | Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html), in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies). |
+| `invoice` | `string` | The ID of an existing invoice to add this invoice item to. For subscription invoices, when left blank, the invoice item will be added to the next upcoming scheduled invoice. Absent, the line waits for the customer's next subscription invoice and a standalone invoice will not collect it on its own. |
+| `subscription` | `string` | The ID of a subscription to add this invoice item to. When left blank, the invoice item is added to the next upcoming scheduled invoice. Bill this line on that subscription's invoices only. |
 
 </div>

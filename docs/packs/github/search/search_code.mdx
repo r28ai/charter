@@ -28,6 +28,6 @@ result = asyncio.run(github.search_code.ainvoke({"q": ...}))
 | --- | --- | --- |
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
-| `q` <span className="required" title="required">*</span> | `string` | The search query. Combine a term with qualifiers: 'retry in:file language:python repo:owner/name'. Useful qualifiers are in:file, in:path, language:, repo:, org:, user:, path:, filename:, extension:, size:. |
+| `q` <span className="required" title="required">*</span> | `string` | The query contains one or more search keywords and qualifiers. Qualifiers allow you to limit your search to specific areas of GitHub. The REST API supports the same qualifiers as the web interface for GitHub. Combine a term with qualifiers: 'retry in:file language:python repo:owner/name'. Useful qualifiers are in:file, in:path, language:, repo:, org:, user:, path:, filename:, extension:, size:. |
 
 </div>

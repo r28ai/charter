@@ -36,7 +36,7 @@ result = asyncio.run(gmail.drafts_list.ainvoke({}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `maxResults` | `integer` | Maximum number of drafts to return. Gmail returns 100 when this is absent. The maximum allowed value for this field is 500. <span className="field-constraints">≥ 1; ≤ 500</span> |
+| `maxResults` | `integer` | Maximum number of drafts to return. This field defaults to 100. The maximum allowed value for this field is 500. <span className="field-constraints">≥ 1; ≤ 500</span> |
 | `pageToken` | `string` | Page token to retrieve a specific page of results in the list. |
 | `q` | `string` | Only return draft messages matching the specified query. Supports the same query format as the Gmail search box. For example, "from:someuser@example.com rfc822msgid:&lt;somemsgid@example.com&gt; is:unread". |
 | `includeSpamTrash` | `boolean` | Include drafts from SPAM and TRASH in the results. |

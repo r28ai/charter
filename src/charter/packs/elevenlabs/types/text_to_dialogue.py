@@ -23,7 +23,7 @@ from charter.packs.elevenlabs.types.common import (
     V1TextToDialoguePostParametersOutputFormat,
     V1TextToDialogueWithTimestampsPostParametersOutputFormat,
 )
-from charter.types import Body, Gloss, Mode, Query, WireName
+from charter.types import Body, Mode, Query, ServerDefault, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -55,7 +55,7 @@ class TextToDialogueConvertRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `mp3_44100_128` when omitted."),
+        ServerDefault("mp3_44100_128"),
     ]
     enable_logging: Annotated[
         Optional[bool],
@@ -69,7 +69,7 @@ class TextToDialogueConvertRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     inputs: Annotated[
         List[DialogueInput],
@@ -98,7 +98,7 @@ class TextToDialogueConvertRequest(PackModel):
         ),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `eleven_v3` when omitted."),
+        ServerDefault("eleven_v3"),
     ]
     language_code: Annotated[
         Optional[str],
@@ -182,7 +182,7 @@ class TextToDialogueConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     use_pvc_as_ivc: Annotated[
         Optional[bool],
@@ -264,7 +264,7 @@ class TextToDialogueWithTimestampsRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `mp3_44100_128` when omitted."),
+        ServerDefault("mp3_44100_128"),
     ]
     enable_logging: Annotated[
         Optional[bool],
@@ -278,7 +278,7 @@ class TextToDialogueWithTimestampsRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     inputs: Annotated[
         List[DialogueInput],
@@ -307,7 +307,7 @@ class TextToDialogueWithTimestampsRequest(PackModel):
         ),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `eleven_v3` when omitted."),
+        ServerDefault("eleven_v3"),
     ]
     language_code: Annotated[
         Optional[str],
@@ -365,7 +365,7 @@ class TextToDialogueWithTimestampsRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     use_pvc_as_ivc: Annotated[
         Optional[bool],

@@ -81,38 +81,45 @@ class CheckoutSessionsListRequest(StripeListRequest):
 
     customer: Annotated[
         Optional[str],
-        Field(None, description="Only return sessions for this customer."),
+        Field(None, description="Only return the Checkout Sessions for the Customer specified."),
         Query(),
     ]
     subscription: Annotated[
         Optional[str],
-        Field(None, description="Return the session that created this subscription."),
+        Field(None, description="Only return the Checkout Session for the subscription specified."),
         Query(),
     ]
     payment_intent: Annotated[
         Optional[str],
-        Field(None, description="Return the session for this PaymentIntent."),
+        Field(
+            None, description="Only return the Checkout Session for the PaymentIntent specified."
+        ),
         Query(),
     ]
     payment_link: Annotated[
         Optional[str],
-        Field(None, description="Only return sessions created by this payment link."),
+        Field(
+            None, description="Only return the Checkout Sessions for the Payment Link specified."
+        ),
         Query(),
     ]
     status: Annotated[
         Optional[CheckoutSessionStatus],
         Field(
             None,
-            description=(
-                "Only return sessions in this state. 'complete' means finished, not "
-                "necessarily paid."
-            ),
+            description="Only return the Checkout Sessions matching the given status.",
         ),
         Query(),
+        Gloss("'complete' means finished, not necessarily paid."),
     ]
     created: Annotated[
         Optional[CreatedFilter],
-        Field(None, description="Only return sessions created in this window."),
+        Field(
+            None,
+            description=(
+                "Only return Checkout Sessions that were created during the given date interval."
+            ),
+        ),
         Query(),
     ]
 
@@ -164,9 +171,7 @@ class _ProductFields(PackModel):
         Body(),
     ]
     url: Annotated[
-        Optional[str],
-        Field(None, description="A public webpage for the product."),
-        Body(),
+        Optional[str], Field(None, description="A public webpage for the product."), Body()
     ]
     metadata: Annotated[
         Optional[Dict[str, str]],
@@ -183,7 +188,7 @@ class ProductsCreateRequest(_ProductFields):
 
     name: Annotated[
         str,
-        Field(..., description="The product's name, shown to customers."),
+        Field(..., description="The product's name, meant to be displayable to the customer."),
         Body(),
     ]
 
@@ -196,17 +201,16 @@ class ProductsUpdateRequest(_ProductFields):
     API Reference: https://docs.stripe.com/api/products/update
     """
 
-    id: Annotated[
-        str,
-        Field(..., description="The ID of the product to update."),
-        Path(),
-    ]
+    id: Annotated[str, Field(..., description="The ID of the product to update."), Path()]
     name: Annotated[Optional[str], Field(None, description="The product's name."), Body()]
     default_price: Annotated[
         Optional[str],
         Field(
             None,
-            description="The ID of an existing price to make this product's default.",
+            description=(
+                "The ID of the [Price](https://docs.stripe.com/api/prices) object that "
+                "is the default price for this product."
+            ),
         ),
         Body(),
     ]
@@ -222,12 +226,25 @@ class PricesCreateRequest(PackModel):
 
     currency: Annotated[
         str,
-        Field(..., description="Three-letter lowercase ISO currency code."),
+        Field(
+            ...,
+            description=(
+                "Three-letter [ISO currency "
+                "code](https://www.iso.org/iso-4217-currency-codes.html), in lowercase."
+                " Must be a [supported currency](https://stripe.com/docs/currencies)."
+            ),
+        ),
         Body(),
     ]
     product: Annotated[
         str,
-        Field(..., description="The ID of the product this price is for."),
+        Field(
+            ...,
+            description=(
+                "The ID of the [Product](https://docs.stripe.com/api/products) that "
+                "this [Price](https://docs.stripe.com/api/prices) will belong to."
+            ),
+        ),
         Body(),
     ]
     unit_amount: Annotated[
@@ -235,8 +252,8 @@ class PricesCreateRequest(PackModel):
         Field(
             None,
             description=(
-                "The amount in the smallest currency unit. Mutually exclusive with "
-                "unit_amount_decimal."
+                "A positive integer in cents (or local equivalent) (or 0 for a free "
+                "price) representing how much to charge."
             ),
         ),
         Body(),
@@ -262,17 +279,26 @@ class PricesCreateRequest(PackModel):
     ]
     recurring: Annotated[
         Optional[RecurringPrice],
-        Field(None, description="Billing interval. Absent, this is a one-off price."),
+        Field(
+            None,
+            description=(
+                "The recurring components of a price such as `interval` and "
+                "`usage_type`. Billing interval."
+            ),
+        ),
         Body(),
+        Gloss("Absent, this is a one-off price."),
     ]
     nickname: Annotated[
         Optional[str],
-        Field(None, description="An internal label. Customers never see it."),
+        Field(None, description="A brief description of the price, hidden from customers."),
         Body(),
     ]
     active: Annotated[
         Optional[bool],
-        Field(None, description="Whether the price can be used. Absent, it can."),
+        Field(
+            None, description="Whether the price can be used for new purchases. Defaults to `true`."
+        ),
         Body(),
     ]
     tax_behavior: Annotated[
@@ -280,15 +306,25 @@ class PricesCreateRequest(PackModel):
         Field(
             None,
             description=(
-                "Whether the amount includes tax. Once set to inclusive or exclusive "
-                "it cannot be changed."
+                "Only required if a [default tax "
+                "behavior](https://docs.stripe.com/tax/products-prices-tax-categories-"
+                "tax-behavior#setting-a-default-tax-behavior-(recommended)) was not "
+                "provided in the Stripe Tax settings."
             ),
         ),
         Body(),
+        Gloss("Whether the amount includes tax."),
     ]
     metadata: Annotated[
         Optional[Dict[str, str]],
-        Field(None, description="Set of key-value pairs attached to the price."),
+        Field(
+            None,
+            description=(
+                "Set of [key-value pairs](https://docs.stripe.com/api/metadata) that "
+                "you can attach to an object. This can be useful for storing additional"
+                " information about the object in a structured format."
+            ),
+        ),
         Body(),
     ]
 
@@ -313,25 +349,31 @@ class PricesUpdateRequest(PackModel):
     API Reference: https://docs.stripe.com/api/prices/update
     """
 
-    price: Annotated[
-        str,
-        Field(..., description="The ID of the price to update."),
-        Path(),
-    ]
+    price: Annotated[str, Field(..., description="The ID of the price to update."), Path()]
     active: Annotated[
         Optional[bool],
         Field(
             None,
-            description=(
-                "Whether the price can be used. Setting this false is how a price is retired."
-            ),
+            description="Whether the price can be used for new purchases. Defaults to `true`.",
         ),
         Body(),
+        Gloss("Setting this false is how a price is retired."),
     ]
-    nickname: Annotated[Optional[str], Field(None, description="An internal label."), Body()]
+    nickname: Annotated[
+        Optional[str],
+        Field(None, description="A brief description of the price, hidden from customers."),
+        Body(),
+    ]
     lookup_key: Annotated[
         Optional[str],
-        Field(None, max_length=200, description="A key to look this price up by."),
+        Field(
+            None,
+            max_length=200,
+            description=(
+                "A lookup key used to retrieve prices dynamically from a static string."
+                " This may be up to 200 characters."
+            ),
+        ),
         Body(),
     ]
     tax_behavior: Annotated[
@@ -339,13 +381,24 @@ class PricesUpdateRequest(PackModel):
         Field(
             None,
             description=(
-                "Whether the amount includes tax. Settable only while it is still 'unspecified'."
+                "Only required if a [default tax "
+                "behavior](https://docs.stripe.com/tax/products-prices-tax-categories-"
+                "tax-behavior#setting-a-default-tax-behavior-(recommended)) was not "
+                "provided in the Stripe Tax settings."
             ),
         ),
         Body(),
+        Gloss("Whether the amount includes tax. Settable only while it is still 'unspecified'."),
     ]
     metadata: Annotated[
         Optional[Dict[str, str]],
-        Field(None, description="Set of key-value pairs attached to the price."),
+        Field(
+            None,
+            description=(
+                "Set of [key-value pairs](https://docs.stripe.com/api/metadata) that "
+                "you can attach to an object. This can be useful for storing additional"
+                " information about the object in a structured format."
+            ),
+        ),
         Body(),
     ]

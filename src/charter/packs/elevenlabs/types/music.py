@@ -23,7 +23,7 @@ from charter.packs.elevenlabs.types.common import (
     V1MusicStemSeparationPostRequestBodyContentMultipartFormDataSchemaStemVariationId,
     V1MusicUploadPostRequestBodyContentMultipartFormDataSchemaExtractCompositionPlan,
 )
-from charter.types import Body, FromContext, Gloss, Query, Upload, WireName
+from charter.types import Body, FromContext, Query, ServerDefault, Upload, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -67,7 +67,7 @@ class MusicComposeRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     prompt: Annotated[
         Optional[str],
@@ -112,7 +112,7 @@ class MusicComposeRequest(PackModel):
         Field(None, description="The model to use for the generation."),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `music_v1` when omitted."),
+        ServerDefault("music_v1"),
     ]
     seed: Annotated[
         Optional[int],
@@ -141,7 +141,7 @@ class MusicComposeRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     finetune_id: Annotated[
         Optional[str],
@@ -162,13 +162,13 @@ class MusicComposeRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     store_for_inpainting: Annotated[
         Optional[bool],
         Field(None, description="Whether to store the generated song for inpainting."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     sign_with_c2pa: Annotated[
         Optional[bool],
@@ -179,7 +179,7 @@ class MusicComposeRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -215,7 +215,7 @@ class MusicComposeDetailedRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     prompt: Annotated[
         Optional[str],
@@ -260,7 +260,7 @@ class MusicComposeDetailedRequest(PackModel):
         Field(None, description="The model to use for the generation."),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `music_v1` when omitted."),
+        ServerDefault("music_v1"),
     ]
     seed: Annotated[
         Optional[int],
@@ -289,7 +289,7 @@ class MusicComposeDetailedRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     finetune_id: Annotated[
         Optional[str],
@@ -310,13 +310,13 @@ class MusicComposeDetailedRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     store_for_inpainting: Annotated[
         Optional[bool],
         Field(None, description="Whether to store the generated song for inpainting."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     with_timestamps: Annotated[
         Optional[bool],
@@ -324,13 +324,13 @@ class MusicComposeDetailedRequest(PackModel):
             None, description="Whether to return the timestamps of the words in the generated song."
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     with_waveform_visual: Annotated[
         Optional[bool],
         Field(None, description="Whether to return the visual waveform of the generated song."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     sign_with_c2pa: Annotated[
         Optional[bool],
@@ -341,7 +341,7 @@ class MusicComposeDetailedRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -382,7 +382,7 @@ class MusicVideoToMusicRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     videos: Annotated[
         List[Upload],
@@ -424,20 +424,20 @@ class MusicVideoToMusicRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `[]` when omitted."),
+        ServerDefault([]),
     ]
     model_id_: Annotated[
         Optional[MusicModelID],
         Field(None, description="The model to use for the generation."),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `music_v1` when omitted."),
+        ServerDefault("music_v1"),
     ]
     add_sfx: Annotated[
         Optional[bool],
         Field(None, description="When true, incorporate SFX cues from the video."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     separate_tracks: Annotated[
         Optional[bool],
@@ -450,7 +450,7 @@ class MusicVideoToMusicRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     use_audio_as_reference: Annotated[
         Optional[bool],
@@ -463,7 +463,7 @@ class MusicVideoToMusicRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     sign_with_c2pa: Annotated[
         Optional[bool],
@@ -474,7 +474,7 @@ class MusicVideoToMusicRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -521,13 +521,13 @@ class MusicUploadRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     with_waveform_visual: Annotated[
         Optional[bool],
         Field(None, description="Whether to return the visual waveform of the uploaded song."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -568,7 +568,7 @@ class MusicSeparateStemsRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     file: Annotated[
         Upload,
@@ -580,7 +580,7 @@ class MusicSeparateStemsRequest(PackModel):
         Optional[V1MusicStemSeparationPostRequestBodyContentMultipartFormDataSchemaStemVariationId],
         Field(None, description="The id of the stem variation to use."),
         Body(),
-        Gloss("Defaults to `six_stems_v1` when omitted."),
+        ServerDefault("six_stems_v1"),
     ]
     sign_with_c2pa: Annotated[
         Optional[bool],
@@ -591,5 +591,5 @@ class MusicSeparateStemsRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]

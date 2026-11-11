@@ -20,7 +20,7 @@ from charter.packs.elevenlabs.types.common import (
     V1StudioProjectsPostRequestBodyContentMultipartFormDataSchemaSourceType,
     V1StudioProjectsPostRequestBodyContentMultipartFormDataSchemaTargetAudience,
 )
-from charter.types import Body, FromContext, Gloss, Path, Query, Upload
+from charter.types import Body, FromContext, Path, Query, ServerDefault, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -239,7 +239,7 @@ class ProjectsCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     isbn_number: Annotated[
         Optional[str],
@@ -264,7 +264,7 @@ class ProjectsCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     volume_normalization: Annotated[
         Optional[bool],
@@ -277,7 +277,7 @@ class ProjectsCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     pronunciation_dictionary_locators: Annotated[
         Optional[List[str]],
@@ -395,7 +395,7 @@ class ProjectsCreateRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to auto convert the Studio project to audio or not."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     auto_assign_voices: Annotated[
         Optional[bool],
@@ -407,7 +407,7 @@ class ProjectsCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     source_type: Annotated[
         Optional[V1StudioProjectsPostRequestBodyContentMultipartFormDataSchemaSourceType],
@@ -439,7 +439,7 @@ class ProjectsCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -533,7 +533,7 @@ class ProjectsUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 

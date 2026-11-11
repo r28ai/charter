@@ -21,7 +21,7 @@ result = asyncio.run(gdocs.documents_batch_update.ainvoke({"documentId": ..., "b
 </Note>
 
 <Warning>
-  This tool's JSON schema is 28 KB, because `body.requests` carries 33 kinds of edit behind one method.
+  This tool's JSON schema is 30 KB, because `body.requests` carries 33 kinds of edit behind one method.
   That is more context than most tasks. Narrow it at the call site
   with [`Tool.derived`](/reference/tool#tool-derived):
 

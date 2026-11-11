@@ -44,8 +44,8 @@ result = asyncio.run(stripe.invoices_update.ainvoke({"invoice": ...}))
 | `dueDate` | `integer` | Unix timestamp when payment is due. Valid only when `collection_method` is 'send_invoice'. Seconds, not milliseconds: 1700000000, not 1700000000000. |
 | `defaultPaymentMethod` | `string` | The payment method to charge. It must belong to the invoice's customer. |
 | `footer` | `string` | Footer text displayed on the invoice. |
-| `statementDescriptor` | `string` | What the customer sees on their card statement. Must contain at least one letter. |
+| `statementDescriptor` | `string` | Must contain at least one letter. What the customer sees on their card statement. |
 | `onBehalfOf` | `string` | The connected account the funds are intended for. Its branding and support information appear on the invoice. |
-| `discounts` | [SubscriptionDiscount](/packs/stripe/subscriptions/objects#subscriptiondiscount)[] | Coupons and promotion codes. A populated array replaces the invoice's existing discounts. Absent, they are left alone. |
+| `discounts` | [SubscriptionDiscount](/packs/stripe/subscriptions/objects#subscriptiondiscount)[] | The discounts that will apply to the invoice. Pass an empty string to remove previously-defined discounts. Coupons and promotion codes. A populated array replaces the invoice's existing discounts. Absent, they are left alone. |
 
 </div>

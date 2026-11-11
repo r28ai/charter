@@ -14,7 +14,7 @@ from typing import Annotated, Any, Dict, List, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import AgentWorkflowRequestModel, ProcedureType
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -113,7 +113,7 @@ class DraftsUpdateRequest(PackModel):
         Optional[ProcedureType],
         Field(None, description="Procedure type"),
         Body(),
-        Gloss("Defaults to `free_form` when omitted."),
+        ServerDefault("free_form"),
     ]
     trigger: Annotated[
         Optional[str],

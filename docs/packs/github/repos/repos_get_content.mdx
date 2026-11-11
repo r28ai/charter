@@ -28,7 +28,7 @@ result = asyncio.run(github.repos_get_content.ainvoke({"owner": ..., "repo": ...
 | --- | --- | --- |
 | `owner` <span className="required" title="required">*</span> | `string` | The account owner of the repository. The name is not case sensitive. |
 | `repo` <span className="required" title="required">*</span> | `string` | The name of the repository without the `.git` extension. The name is not case sensitive. |
-| `path` <span className="required" title="required">*</span> | `string` | The path of the file or directory, relative to the repository root. Use an empty string for the root directory. |
+| `path` <span className="required" title="required">*</span> | `string` | path parameter The path of the file or directory, relative to the repository root. Use an empty string for the root directory. |
 
 </div>
 
@@ -38,6 +38,6 @@ result = asyncio.run(github.repos_get_content.ainvoke({"owner": ..., "repo": ...
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `ref` | `string` | The name of the commit/branch/tag. Defaults to the repository's default branch. |
+| `ref` | `string` | The name of the commit/branch/tag. Default: the repository’s default branch. |
 
 </div>

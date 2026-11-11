@@ -40,7 +40,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
 from charter.packs.github.types.common import RepoRequest
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query
 from charter.types.markers import TransportOverride
 from charter.types.model import PackModel
 
@@ -111,11 +111,16 @@ class GitRefsGetRequest(RepoRequest):
         Field(
             ...,
             description=(
-                "The Git reference, formatted as `heads/BRANCH_NAME` for a branch or "
-                "`tags/TAG_NAME` for a tag. Without the `refs/` prefix."
+                'The Git reference. For more information, see "[Git '
+                "References](https://git-scm.com/book/en/v2/Git-Internals-Git-"
+                'References)" in the Git documentation.'
             ),
         ),
         Path(allow_slash=True),
+        Gloss(
+            "The Git reference, formatted as `heads/BRANCH_NAME` for a branch or "
+            "`tags/TAG_NAME` for a tag. Without the `refs/` prefix."
+        ),
     ]
 
     @model_validator(mode="after")
@@ -138,11 +143,16 @@ class GitRefsUpdateRequest(RepoRequest):
         Field(
             ...,
             description=(
-                "The Git reference to move, formatted as `heads/BRANCH_NAME` or "
-                "`tags/TAG_NAME`. Without the `refs/` prefix."
+                'The Git reference. For more information, see "[Git '
+                "References](https://git-scm.com/book/en/v2/Git-Internals-Git-"
+                'References)" in the Git documentation.'
             ),
         ),
         Path(allow_slash=True),
+        Gloss(
+            "The Git reference to move, formatted as `heads/BRANCH_NAME` or "
+            "`tags/TAG_NAME`. Without the `refs/` prefix."
+        ),
     ]
     sha: Annotated[
         str,
@@ -182,11 +192,16 @@ class GitRefsDeleteRequest(RepoRequest):
         Field(
             ...,
             description=(
-                "The Git reference to delete, formatted as `heads/BRANCH_NAME` or "
-                "`tags/TAG_NAME`. Without the `refs/` prefix."
+                'The Git reference. For more information, see "[Git '
+                "References](https://git-scm.com/book/en/v2/Git-Internals-Git-"
+                'References)" in the Git documentation.'
             ),
         ),
         Path(allow_slash=True),
+        Gloss(
+            "The Git reference to delete, formatted as `heads/BRANCH_NAME` or "
+            "`tags/TAG_NAME`. Without the `refs/` prefix."
+        ),
     ]
 
     @model_validator(mode="after")
@@ -209,11 +224,16 @@ class GitRefsListMatchingRequest(RepoRequest):
         Field(
             ...,
             description=(
-                "The reference prefix to match, such as `heads/` for every branch or "
-                "`tags/v2` for the v2 tags. Without the `refs/` prefix."
+                'The Git reference. For more information, see "[Git '
+                "References](https://git-scm.com/book/en/v2/Git-Internals-Git-"
+                'References)" in the Git documentation.'
             ),
         ),
         Path(allow_slash=True),
+        Gloss(
+            "The reference prefix to match, such as `heads/` for every branch or "
+            "`tags/v2` for the v2 tags. Without the `refs/` prefix."
+        ),
     ]
 
     @model_validator(mode="after")
@@ -245,12 +265,15 @@ class GitBlobsCreateRequest(RepoRequest):
         Field(
             None,
             description=(
-                "The encoding used for `content`. Currently, `utf-8` and `base64` are "
-                "supported. GitHub uses `utf-8` when this is absent — pass `base64` "
-                "with base64-encoded content for a binary file."
+                'The encoding used for `content`. Currently, `"utf-8"` and `"base64"` '
+                "are supported."
             ),
         ),
         Body(),
+        Gloss(
+            "GitHub uses `utf-8` when this is absent — pass `base64` with "
+            "base64-encoded content for a binary file."
+        ),
     ]
 
 
@@ -264,9 +287,7 @@ class GitBlobsGetRequest(RepoRequest):
     """
 
     file_sha: Annotated[
-        str,
-        Field(..., description="The SHA of the blob, as it appears in a tree entry."),
-        Path(),
+        str, Field(..., description="The SHA of the blob, as it appears in a tree entry."), Path()
     ]
 
 
@@ -297,25 +318,32 @@ class TreeEntry(PackModel):
         ),
     )
     type: Optional[TreeEntryType] = Field(None, description="Either `blob`, `tree`, or `commit`.")
-    sha: Optional[str] = Field(
-        None,
-        description=(
-            "The SHA1 checksum ID of an existing object to place at this path, from "
-            "`git_blobs_create`. Use either this or `content`, never both."
+    sha: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The SHA1 checksum ID of the object in the tree. Also called "
+                "`tree.sha`. If the value is `null` then the file will be deleted."
+            ),
         ),
-    )
+        Gloss(
+            "The SHA1 checksum ID of an existing object to place at this path, from"
+            " `git_blobs_create`."
+        ),
+    ] = None
     content: Optional[str] = Field(
         None,
         description=(
-            "The content you want this file to have, as plain text. GitHub will write "
-            "this blob out and use that SHA for this entry. Use either this or `sha`."
+            "The content you want this file to have. GitHub will write this blob "
+            "out and use that SHA for this entry. Use either this, or `tree.sha`."
         ),
     )
     delete: Optional[bool] = Field(
         None,
         description=(
-            "Set true to remove this path from the tree. GitHub answers with an error "
-            "if the path is not in `base_tree`."
+            "Set true to remove this path from the tree. GitHub answers with an "
+            "error if the path is not in `base_tree`."
         ),
     )
     """Deletion, stated as a flag because the wire form cannot be stated at all.
@@ -376,7 +404,9 @@ class GitTreesCreateRequest(RepoRequest):
             ...,
             min_length=1,
             max_length=100_000,
-            description="One entry per path being added, changed or removed.",
+            description=(
+                "Objects (of `path`, `mode`, `type`, and `sha`) specifying a tree structure."
+            ),
         ),
         Body(),
     ]
@@ -385,14 +415,18 @@ class GitTreesCreateRequest(RepoRequest):
         Field(
             None,
             description=(
-                "The SHA1 of an existing Git tree object which will be used as the base "
-                "for the new tree — normally the `tree.sha` of the commit you are "
-                "building on. Entries in `tree` overwrite entries with the same path. "
-                "Omitting it means the new tree contains *only* the entries listed, so "
-                "a commit on it deletes every other file in the repository."
+                "The SHA1 of an existing Git tree object which will be used as the base"
+                " for the new tree. If provided, a new Git tree object will be created "
+                "from entries in the Git tree object pointed to by `base_tree` and "
+                "entries defined in the `tree` parameter. Entries defined in the `tree`"
+                " parameter will overwrite items from `base_tree` with the same `path`."
             ),
         ),
         Body(),
+        Gloss(
+            "Omitting it means the new tree contains *only* the entries listed, so "
+            "a commit on it deletes every other file in the repository."
+        ),
     ]
 
 
@@ -406,26 +440,31 @@ class GitTreesGetRequest(RepoRequest):
         str,
         Field(
             ...,
-            description=(
-                "The SHA1 value or ref (branch or tag) name of the tree. A branch name "
-                "works here, which saves resolving it first."
-            ),
+            description="The SHA1 value or ref (branch or tag) name of the tree.",
         ),
         Path(allow_slash=True),
+        Gloss("A branch name works here, which saves resolving it first."),
     ]
     recursive: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "Set to '1' to return every object in every subtree, rather than the "
-                "top level only. GitHub treats *any* value as true here, including "
-                "'0' and 'false' — omit the parameter to stay shallow. The recursive "
-                "form is capped at 100,000 entries and 7 MB, and sets `truncated` when "
-                "it hits that."
+                "Setting this parameter to any value returns the objects or subtrees "
+                "referenced by the tree specified in `:tree_sha`. For example, setting "
+                "`recursive` to any of the following will enable returning objects or "
+                'subtrees: `0`, `1`, `"true"`, and `"false"`. Omit this parameter to '
+                "prevent recursively returning objects or subtrees."
             ),
         ),
         Query(),
+        Gloss(
+            "Set to '1' to return every object in every subtree, rather than the "
+            "top level only. GitHub treats *any* value as true here, including '0' "
+            "and 'false' — omit the parameter to stay shallow. The recursive form "
+            "is capped at 100,000 entries and 7 MB, and sets `truncated` when it "
+            "hits that."
+        ),
     ]
 
 
@@ -472,14 +511,19 @@ class GitCommitsCreateRequest(RepoRequest):
         Field(
             None,
             description=(
-                "The full SHAs of the commits that were the parents of this commit — "
-                "normally one, the current head of the branch. For a merge commit, "
-                "more than one. Required: an explicit empty list writes a root commit "
-                "with no history, and omitting the field altogether is refused rather "
-                "than treated as that."
+                "The full SHAs of the commits that were the parents of this commit. If "
+                "omitted or empty, the commit will be written as a root commit. For a "
+                "single parent, an array of one SHA should be provided; for a merge "
+                "commit, an array of more than one should be provided."
             ),
         ),
         Body(),
+        Gloss(
+            "The full SHAs of the commits that were the parents of this commit — "
+            "normally one, the current head of the branch. Required: an explicit "
+            "empty list writes a root commit with no history, and omitting the "
+            "field altogether is refused rather than treated as that."
+        ),
     ]
     author: Annotated[
         Optional[GitCommitAuthor],
@@ -508,9 +552,9 @@ class GitCommitsCreateRequest(RepoRequest):
         Field(
             None,
             description=(
-                "The PGP signature of the commit, as an ASCII-armored detached "
-                "signature. GitHub adds it to the `gpgsig` header of the created "
-                "commit."
+                "The [PGP signature](https://en.wikipedia.org/wiki/Pretty_Good_Privacy)"
+                " of the commit. GitHub adds the signature to the `gpgsig` header of "
+                "the created commit."
             ),
         ),
         Body(),
@@ -582,7 +626,7 @@ class GitTagsCreateRequest(RepoRequest):
         Field(
             ...,
             description=(
-                "The type of the object being tagged. Normally this is a `commit` but "
+                "The type of the object we're tagging. Normally this is a `commit` but "
                 "it can also be a `tree` or a `blob`."
             ),
         ),

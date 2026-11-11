@@ -36,7 +36,7 @@ result = asyncio.run(stripe.invoice_items_update.ainvoke({"invoiceitem": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `amount` | `integer` | The amount in the smallest currency unit. Negative reduces what the invoice is due. Cents, not dollars: $15.00 is 1500, and 15 puts fifteen cents on the invoice. Multiply a decimal amount by 100. |
+| `amount` | `integer` | The amount in the smallest currency unit. Cents, not dollars: $15.00 is 1500, and 15 puts fifteen cents on the invoice. Multiply a decimal amount by 100. Negative reduces what the invoice is due. |
 | `description` | `string` | What this line says on the invoice. |
 | `quantity` | `integer` | How many units this line bills. <span className="field-constraints">≥ 0</span> |
 | `pricing` | [InvoiceItemPricing](/packs/stripe/invoiceitems/objects#invoiceitempricing) | An existing price to bill, named as `pricing.price`. |

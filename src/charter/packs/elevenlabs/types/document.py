@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import EmbeddingModelEnum
-from charter.types import Body, FromContext, Gloss, Path, Upload
+from charter.types import Body, FromContext, Path, Undocumented, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -69,7 +69,7 @@ class DocumentComputeRagIndexRequest(PackModel):
         EmbeddingModelEnum,
         Field(...),
         Body(envelop=True),
-        Gloss("The embedding model to index the document with."),
+        Undocumented("The embedding model to index the document with."),
     ]
 
 

@@ -12,7 +12,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from pydantic import Field, model_serializer
 
-from charter.types import Body, WireName
+from charter.types import Body, Gloss, ServerDefault, Undocumented, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -77,61 +77,109 @@ class Selector(PackModel):
 class Format(PackModel):
     """An output format. The API also accepts a bare type string in the formats list."""
 
-    type_: Annotated[FormatType, Field(..., alias="type", description="The format type.")]
-    full_page: Optional[bool] = Field(
-        None,
-        description="Whether to capture a full-page screenshot. Only applicable to 'screenshot'.",
-    )
-    quality: Optional[int] = Field(
-        None,
-        description="The quality of the screenshot, from 1 to 100. Only applicable to 'screenshot'.",
-    )
+    type_: FormatType = Field(..., alias="type", description="The format type.")
+    full_page: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Whether to capture a full-page screenshot (ignores viewport.height) or"
+                " limit to the current viewport."
+            ),
+        ),
+        Gloss("Only applicable to 'screenshot'."),
+    ] = None
+    quality: Annotated[
+        Optional[int],
+        Field(
+            None,
+            description=(
+                "The quality of the screenshot, from 1 to 100. 100 is the highest quality."
+            ),
+        ),
+        Gloss("Only applicable to 'screenshot'."),
+    ] = None
     viewport: Optional[Viewport] = Field(
-        None,
-        description="Viewport settings for the screenshot. Only applicable to 'screenshot'.",
+        None, description="Viewport settings for the screenshot. Only applicable to 'screenshot'."
     )
-    schema_: Optional[dict] = Field(
-        None,
-        alias="schema",
-        description="JSON schema for structured extraction. Only applicable to 'json' and 'changeTracking'.",
-    )
+    schema_: Annotated[
+        Optional[dict],
+        Field(
+            None,
+            alias="schema",
+            description="JSON schema for structured extraction.",
+        ),
+        Gloss("Only applicable to 'json' and 'changeTracking'."),
+    ] = None
     prompt: Optional[str] = Field(
         None,
-        description="Prompt for AI-based extraction. Only applicable to 'json', 'summary', and 'changeTracking'.",
-    )
-    check_prompt_injection: Optional[bool] = Field(
-        None,
         description=(
-            "Scan page content for prompt injection before JSON extraction. "
-            "Fails with 403 / SCRAPE_PROMPT_INJECTION_DETECTED when an injection is detected. "
-            "Adds 4 credits when the check runs."
+            "Prompt for AI-based extraction. Only applicable to 'json', 'summary', "
+            "and 'changeTracking'."
         ),
     )
+    check_prompt_injection: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Deprecated: use the top-level `checkPromptInjection` scrape option, "
+                "which this value is merged into. Defaults to false. Adds 4 credits "
+                "when the check runs."
+            ),
+        ),
+        Gloss(
+            "Scan page content for prompt injection before JSON extraction. Fails "
+            "with 403 / SCRAPE_PROMPT_INJECTION_DETECTED when an injection is "
+            "detected."
+        ),
+    ] = None
     modes: Optional[List[Literal["git-diff", "json"]]] = Field(
         None,
-        description="Change tracking modes. Only applicable to 'changeTracking'.",
+        description=(
+            "The mode to use for change tracking. 'git-diff' provides a detailed "
+            "diff, and 'json' compares extracted JSON data."
+        ),
     )
     tag: Optional[str] = Field(
         None,
-        description="Tag for change tracking. Only applicable to 'changeTracking'.",
-    )
-    question: Optional[str] = Field(
-        None,
-        max_length=10000,
-        description="The question to answer about the page. Required when type is 'question'.",
-    )
-    query: Optional[str] = Field(
-        None,
-        max_length=10000,
-        description="The text-selection query. Required when type is 'highlights'.",
-    )
-    selectors: Optional[List[Selector]] = Field(
-        None,
         description=(
-            "The elements and attributes to extract. Required when type is 'attributes'; "
-            "the values come back in the response's `attributes` field."
+            "Tag to use for change tracking. Tags can separate change tracking "
+            'history into separate "branches", where change tracking with a '
+            "specific tagwill only compare to scrapes made in the same tag."
         ),
     )
+    question: Annotated[
+        Optional[str],
+        Field(
+            None,
+            max_length=10000,
+            description="The question to answer about the page. Maximum 10,000 characters.",
+        ),
+        Gloss("Required when type is 'question'."),
+    ] = None
+    query: Annotated[
+        Optional[str],
+        Field(
+            None,
+            max_length=10000,
+            description=(
+                "The text-selection query to run against the page. Maximum 10,000 characters."
+            ),
+        ),
+        Gloss("Required when type is 'highlights'."),
+    ] = None
+    selectors: Annotated[
+        Optional[List[Selector]],
+        Field(
+            None,
+            description=("The elements and attributes to extract."),
+        ),
+        Gloss(
+            "Required when type is 'attributes'; the values come back in the "
+            "response's `attributes` field."
+        ),
+    ] = None
 
 
 class PdfParser(PackModel):
@@ -139,16 +187,21 @@ class PdfParser(PackModel):
 
     type_: Annotated[
         Literal["pdf"],
-        Field(..., alias="type", description="The parser type."),
+        Field(..., alias="type"),
+        Undocumented("The parser type."),
     ]
-    mode: Optional[Literal["fast", "auto", "ocr"]] = Field(
-        None,
-        description=(
-            "PDF parsing mode. 'fast': text-based extraction only. "
-            "'auto': fast first, OCR fallback. 'ocr': OCR on every page. "
-            "The server applies 'auto' when this is absent."
+    mode: Annotated[
+        Optional[Literal["fast", "auto", "ocr"]],
+        Field(
+            None,
+            description=(
+                'PDF parsing mode. "fast": text-based extraction only (embedded text, '
+                'fastest). "auto" (default): attempts fast extraction first, falls back'
+                ' to OCR if needed. "ocr": forces OCR parsing on every page.'
+            ),
         ),
-    )
+        ServerDefault("auto"),
+    ] = None
     max_pages: Optional[int] = Field(
         None,
         ge=1,
@@ -178,7 +231,8 @@ class ImageParser(PackModel):
 
     type_: Annotated[
         Literal["image"],
-        Field(..., alias="type", description="The parser type."),
+        Field(..., alias="type"),
+        Undocumented("The parser type."),
     ]
 
 
@@ -188,23 +242,22 @@ ParserItem = Union[Literal["pdf", "image"], PdfParser, ImageParser]
 class Action(PackModel):
     """A browser action to perform on the page before grabbing the content."""
 
-    type_: Annotated[
-        Literal[
-            "wait",
-            "screenshot",
-            "click",
-            "write",
-            "press",
-            "scroll",
-            "scrape",
-            "executeJavascript",
-            "pdf",
-        ],
-        Field(..., alias="type", description="The action type."),
-    ]
-    milliseconds: Optional[int] = Field(
-        None, ge=1, description="Number of milliseconds to wait. Only applicable to 'wait'."
-    )
+    type_: Literal[
+        "wait",
+        "screenshot",
+        "click",
+        "write",
+        "press",
+        "scroll",
+        "scrape",
+        "executeJavascript",
+        "pdf",
+    ] = Field(..., alias="type", description="The action type.")
+    milliseconds: Annotated[
+        Optional[int],
+        Field(None, ge=1, description="Number of milliseconds to wait"),
+        Gloss("Only applicable to 'wait'."),
+    ] = None
     selector: Optional[str] = Field(None, description="CSS selector for the target element.")
     full_page: Optional[bool] = Field(
         None, description="Whether to capture a full-page screenshot."
@@ -214,16 +267,22 @@ class Action(PackModel):
     )
     viewport: Optional[Viewport] = Field(None, description="Viewport settings for the screenshot.")
     all: Optional[bool] = Field(None, description="Clicks all elements matched by the selector.")
-    text: Optional[str] = Field(None, description="Text to type into the element.")
-    key: Optional[str] = Field(None, description="Key to press (e.g. 'Enter', 'Tab').")
+    text: Optional[str] = Field(None, description="Text to type")
+    key: Optional[str] = Field(None, description="Key to press 'Enter', 'Tab').")
     direction: Optional[Literal["up", "down"]] = Field(None, description="Direction to scroll.")
-    script: Optional[str] = Field(None, description="JavaScript code to execute on the page.")
-    format: Optional[
-        Literal["A0", "A1", "A2", "A3", "A4", "A5", "A6", "Letter", "Legal", "Tabloid", "Ledger"]
-    ] = Field(
-        None,
-        description="The page size of the resulting PDF. The server applies 'Letter' when this is absent.",
-    )
+    script: Optional[str] = Field(None, description="JavaScript code to execute")
+    format: Annotated[
+        Optional[
+            Literal[
+                "A0", "A1", "A2", "A3", "A4", "A5", "A6", "Letter", "Legal", "Tabloid", "Ledger"
+            ]
+        ],
+        Field(
+            None,
+            description="The page size of the resulting PDF",
+        ),
+        ServerDefault("Letter"),
+    ] = None
     landscape: Optional[bool] = Field(
         None, description="Whether to generate the PDF in landscape orientation."
     )
@@ -233,11 +292,15 @@ class Action(PackModel):
 class ScrapeLocation(PackModel):
     """Geographic location settings for the scrape request."""
 
-    country: Optional[str] = Field(
-        None,
-        pattern=r"^[A-Z]{2}$",
-        description="ISO 3166-1 alpha-2 country code (e.g., 'US', 'AU', 'DE', 'JP'). The server applies 'US' when this is absent.",
-    )
+    country: Annotated[
+        Optional[str],
+        Field(
+            None,
+            pattern=r"^[A-Z]{2}$",
+            description="ISO 3166-1 alpha-2 country code (e.g., 'US', 'AU', 'DE', 'JP')",
+        ),
+        ServerDefault("US"),
+    ] = None
     languages: Optional[List[str]] = Field(
         None,
         description="Preferred languages and locales for the request in order of priority.",
@@ -255,10 +318,17 @@ class AuditMetadata(PackModel):
 class ThreatProtectionOverride(PackModel):
     """Per-request threat protection override. Enterprise feature."""
 
-    mode: Optional[Literal["off", "normal"]] = Field(
-        None,
-        description="URL scanning mode for this request. If Threat Protection is enforced, mode may not be 'off'.",
-    )
+    mode: Annotated[
+        Optional[Literal["off", "normal"]],
+        Field(
+            None,
+            description=(
+                "URL scanning mode for this request. `normal` checks URLs against "
+                "Google Web Risk (+2 credits per URL scanned)."
+            ),
+        ),
+        Gloss("If Threat Protection is enforced, mode may not be 'off'."),
+    ] = None
     risk_score_threshold: Optional[int] = Field(
         None,
         ge=0,
@@ -268,7 +338,10 @@ class ThreatProtectionOverride(PackModel):
     blacklist: Optional[List[str]] = Field(
         None,
         max_length=1000,
-        description="Domains to always block, as plain domains or wildcard globs.",
+        description=(
+            "Domains to always block, as plain domains (`example.com`) or wildcard "
+            "globs (`*.example.com`). No protocol, path, or port."
+        ),
     )
     whitelist: Optional[List[str]] = Field(
         None,
@@ -282,27 +355,46 @@ class ThreatProtectionOverride(PackModel):
     )
     failure_policy: Optional[Literal["open", "closed"]] = Field(
         None,
-        description="What to do when the classifier cannot be reached.",
+        description=(
+            "What to do when the classifier can't be reached: `closed` blocks the "
+            "request, `open` allows it."
+        ),
     )
 
 
 class RedactPIIOptions(PackModel):
     """Tuning options for PII redaction."""
 
-    mode: Optional[Literal["accurate", "aggressive", "fast"]] = Field(
-        None,
-        description="Redaction strategy. The server applies 'accurate' when this is absent.",
-    )
+    mode: Annotated[
+        Optional[Literal["accurate", "aggressive", "fast"]],
+        Field(
+            None,
+            description=(
+                "Redaction strategy. `accurate` is model-only and optimized for "
+                "precision, `aggressive` increases recall with additional heuristics, "
+                "and `fast` uses heuristics without the model call."
+            ),
+        ),
+        ServerDefault("accurate"),
+    ] = None
     entities: Optional[
         List[Literal["PERSON", "EMAIL", "PHONE", "LOCATION", "FINANCIAL", "SECRET"]]
     ] = Field(
         None,
         description="Restrict redaction to these entity buckets. If omitted, all supported entities are redacted.",
     )
-    replace_style: Optional[Literal["tag", "mask", "remove"]] = Field(
-        None,
-        description="Replacement style. The server applies 'tag' when this is absent.",
-    )
+    replace_style: Annotated[
+        Optional[Literal["tag", "mask", "remove"]],
+        Field(
+            None,
+            description=(
+                "`tag` replaces spans with placeholders like `<EMAIL>`, `mask` replaces"
+                " characters with `*`, and `remove` deletes the span text. Replacement "
+                "style."
+            ),
+        ),
+        ServerDefault("tag"),
+    ] = None
 
 
 RedactPII = Union[bool, RedactPIIOptions]
@@ -317,10 +409,18 @@ class BrowserProfile(PackModel):
         max_length=128,
         description="A name for the profile. Sessions with the same name share storage.",
     )
-    save_changes: Optional[bool] = Field(
-        None,
-        description="When true, browser state is saved back to the profile on close. The server applies true when this is absent.",
-    )
+    save_changes: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "When true, browser state is saved back to the profile when the "
+                "interact session stops. Set to false to load existing data without "
+                "writing. Only one saving session is allowed at a time."
+            ),
+        ),
+        ServerDefault(True),
+    ] = None
 
 
 WebhookEvent = Literal["completed", "page", "failed", "started"]
@@ -337,52 +437,95 @@ class Webhook(PackModel):
         None,
         description="Custom metadata that will be included in all webhook payloads.",
     )
-    events: Optional[List[WebhookEvent]] = Field(
-        None,
-        description="Type of events that should be sent to the webhook URL. The server sends all events when this is absent.",
-    )
+    events: Annotated[
+        Optional[List[WebhookEvent]],
+        Field(
+            None,
+            description="Type of events that should be sent to the webhook URL. (default: all)",
+        ),
+        Gloss("The server sends all events when this is absent."),
+    ] = None
 
 
 class ScrapeOptionsNested(PackModel):
     """Nested scrape options used by search, crawl, and monitor targets."""
 
-    formats: Optional[List[Union[FormatType, Format]]] = Field(
-        None,
-        description="Output formats to include in the response. Strings or objects. The server applies markdown when this is absent.",
-    )
-    only_main_content: Optional[bool] = Field(
-        None,
-        description="Only return the main content of the page excluding headers, navs, footers, etc. The server applies true when this is absent.",
-    )
+    formats: Annotated[
+        Optional[List[Union[FormatType, Format]]],
+        Field(
+            None,
+            description=(
+                "Output formats to include in the response. You can specify one or more"
+                " formats, either as strings (e.g., `'markdown'`) or as objects with "
+                "additional options (e.g., `{ type: 'json', schema: {...} }`)."
+            ),
+        ),
+        ServerDefault([{"type": "markdown"}]),
+    ] = None
+    only_main_content: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Only return the main content of the page excluding headers, navs, "
+                "footers, etc. This is a deterministic HTML-level filter applied before"
+                " markdown is generated; no LLM is involved."
+            ),
+        ),
+        ServerDefault(True),
+    ] = None
     only_clean_content: Optional[bool] = Field(
         None,
-        description="Beta. LLM pass over markdown to remove residual boilerplate that onlyMainContent can miss.",
+        description="Beta.",
     )
     include_tags: Optional[List[str]] = Field(None, description="Tags to include in the output.")
     exclude_tags: Optional[List[str]] = Field(None, description="Tags to exclude from the output.")
-    max_age: Optional[int] = Field(
-        None,
-        description="Returns a cached version of the page if it is younger than this age in milliseconds. The server applies 172800000 (2 days) when this is absent.",
-    )
+    max_age: Annotated[
+        Optional[int],
+        Field(
+            None,
+            description=(
+                "Returns a cached version of the page if it is younger than this age in"
+                " milliseconds. If a cached version of the page is older than this "
+                "value, the page will be scraped."
+            ),
+        ),
+        ServerDefault(172800000),
+    ] = None
     min_age: Optional[int] = Field(
         None,
         description="When set, the request only checks the cache and never triggers a fresh scrape.",
     )
     headers: Optional[Dict[str, str]] = Field(None, description="Headers to send with the request.")
-    wait_for: Optional[int] = Field(
-        None,
-        description="Specify a delay in milliseconds before fetching the content. The server applies 0 when this is absent.",
-    )
+    wait_for: Annotated[
+        Optional[int],
+        Field(
+            None,
+            description=(
+                "Specify a delay in milliseconds before fetching the content, allowing "
+                "the page sufficient time to load. This waiting time is in addition to "
+                "Firecrawl's smart wait feature."
+            ),
+        ),
+        ServerDefault(0),
+    ] = None
     mobile: Optional[bool] = Field(None, description="Emulate scraping from a mobile device.")
     skip_tls_verification: Optional[bool] = Field(
         None, description="Skip TLS certificate verification when making requests."
     )
-    timeout: Optional[int] = Field(
-        None,
-        ge=1000,
-        le=300000,
-        description="Timeout in milliseconds. The server applies 60000 when this is absent.",
-    )
+    timeout: Annotated[
+        Optional[int],
+        Field(
+            None,
+            ge=1000,
+            le=300000,
+            description=(
+                "Timeout in milliseconds for the request. Minimum is 1000 (1 second). "
+                "Default is 60000 (60 seconds). Maximum is 300000 (300 seconds)."
+            ),
+        ),
+        ServerDefault(60000),
+    ] = None
     parsers: Optional[List[ParserItem]] = Field(
         None,
         description=(
@@ -397,7 +540,11 @@ class ScrapeOptionsNested(PackModel):
         None, description="Location settings for the request."
     )
     remove_base64_images: Optional[bool] = Field(
-        None, description="Removes all base64 images from the markdown output."
+        None,
+        description=(
+            "Removes all base 64 images from the markdown output, which may be "
+            "overwhelmingly long. This does not affect html or rawHtml formats."
+        ),
     )
     block_ads: Optional[bool] = Field(
         None, description="Enables ad-blocking and cookie popup blocking."
@@ -421,13 +568,20 @@ class ScrapeOptionsNested(PackModel):
     )
     lockdown: Optional[bool] = Field(
         None,
-        description="Serve from cache only and never make an outbound request. On miss, returns 404 SCRAPE_LOCKDOWN_CACHE_MISS.",
+        description=(
+            "If true, serves the request from Firecrawl's cache only and never "
+            "makes an outbound request to the target URL."
+        ),
     )
     redact_pii: Annotated[
         Optional[RedactPII],
         Field(
             None,
-            description="Redact personally identifiable information from returned markdown. Pass true for defaults, or an object to tune it.",
+            description=(
+                "Redact personally identifiable information from returned markdown. "
+                "Pass `true` to use defaults, or an object to tune mode, entities, and "
+                "replacement style."
+            ),
         ),
         WireName("redactPII"),
     ]
@@ -441,7 +595,10 @@ class ScrapeOptionsNested(PackModel):
     )
     audit_metadata: Optional[AuditMetadata] = Field(
         None,
-        description="User attribution included with SIEM logging events when SIEM is enabled.",
+        description=(
+            "User attribution included with SIEM logging events when SIEM Logging "
+            "is enabled for the organization."
+        ),
     )
 
     @model_serializer(mode="wrap")
@@ -465,25 +622,32 @@ class ScrapeOptionsMixin(PackModel):
         Optional[List[Union[FormatType, Format]]],
         Field(
             None,
-            description="Output formats to include in the response. Strings or objects. The server applies markdown when this is absent.",
+            description="Output formats to include in the response.",
         ),
         Body(),
+        Gloss("Strings or objects. The server applies markdown when this is absent."),
     ]
     only_main_content: Annotated[
         Optional[bool],
         Field(
             None,
-            description="Only return the main content of the page excluding headers, navs, footers, etc. The server applies true when this is absent.",
+            description=(
+                "Only return the main content of the page excluding headers, navs, footers, etc."
+            ),
         ),
         Body(),
+        ServerDefault(True),
     ]
     only_clean_content: Annotated[
         Optional[bool],
         Field(
             None,
-            description="Beta. LLM pass over markdown to remove residual boilerplate that onlyMainContent can miss.",
+            description="Beta.",
         ),
         Body(),
+        Gloss(
+            "LLM pass over markdown to remove residual boilerplate that onlyMainContent can miss."
+        ),
     ]
     include_tags: Annotated[
         Optional[List[str]], Field(None, description="Tags to include in the output."), Body()
@@ -495,9 +659,13 @@ class ScrapeOptionsMixin(PackModel):
         Optional[int],
         Field(
             None,
-            description="Returns a cached version of the page if it is younger than this age in milliseconds. The server applies 172800000 (2 days) when this is absent.",
+            description=(
+                "Returns a cached version of the page if it is younger than this age in"
+                " milliseconds."
+            ),
         ),
         Body(),
+        ServerDefault(172800000),
     ]
     min_age: Annotated[
         Optional[int],
@@ -516,9 +684,10 @@ class ScrapeOptionsMixin(PackModel):
         Optional[int],
         Field(
             None,
-            description="Specify a delay in milliseconds before fetching the content. The server applies 0 when this is absent.",
+            description="Specify a delay in milliseconds before fetching the content.",
         ),
         Body(),
+        ServerDefault(0),
     ]
     mobile: Annotated[
         Optional[bool],
@@ -536,9 +705,10 @@ class ScrapeOptionsMixin(PackModel):
             None,
             ge=1000,
             le=300000,
-            description="Timeout in milliseconds. The server applies 60000 when this is absent.",
+            description="Timeout in milliseconds.",
         ),
         Body(),
+        ServerDefault(60000),
     ]
     parsers: Annotated[
         Optional[List[ParserItem]],
@@ -602,7 +772,10 @@ class ScrapeOptionsMixin(PackModel):
         Optional[bool],
         Field(
             None,
-            description="Serve from cache only and never make an outbound request. On miss, returns 404 SCRAPE_LOCKDOWN_CACHE_MISS.",
+            description=(
+                "Serve from cache only and never make an outbound request. On miss, "
+                "returns 404 SCRAPE_LOCKDOWN_CACHE_MISS."
+            ),
         ),
         Body(),
     ]
@@ -610,10 +783,11 @@ class ScrapeOptionsMixin(PackModel):
         Optional[RedactPII],
         Field(
             None,
-            description="Redact personally identifiable information from returned markdown. Pass true for defaults, or an object to tune it.",
+            description="Redact personally identifiable information from returned markdown.",
         ),
         Body(),
         WireName("redactPII"),
+        Gloss("Pass true for defaults, or an object to tune it."),
     ]
     profile: Annotated[
         Optional[BrowserProfile],
@@ -629,7 +803,9 @@ class ScrapeOptionsMixin(PackModel):
         Optional[AuditMetadata],
         Field(
             None,
-            description="User attribution included with SIEM logging events when SIEM is enabled.",
+            description=(
+                "User attribution included with SIEM logging events when SIEM is enabled."
+            ),
         ),
         Body(),
     ]

@@ -26,9 +26,7 @@ class ResearchSource(PackModel):
     title: Annotated[Optional[str], Field(None, description="Source title."), Mode("response_only")]
     url: Annotated[Optional[str], Field(None, description="Source URL."), Mode("response_only")]
     favicon: Annotated[
-        Optional[str],
-        Field(None, description="Source favicon URL."),
-        Mode("response_only"),
+        Optional[str], Field(None, description="Source favicon URL."), Mode("response_only")
     ]
 
 
@@ -44,9 +42,7 @@ class ResearchCreateResponse(PackModel):
         Mode("response_only"),
     ]
     created_at: Annotated[
-        Optional[str],
-        Field(None, description="Task creation timestamp."),
-        Mode("response_only"),
+        Optional[str], Field(None, description="Task creation timestamp."), Mode("response_only")
     ]
     status: Annotated[
         Optional[ResearchStatus],
@@ -54,14 +50,10 @@ class ResearchCreateResponse(PackModel):
         Mode("response_only"),
     ]
     input: Annotated[
-        Optional[str],
-        Field(None, description="Echo of the research input."),
-        Mode("response_only"),
+        Optional[str], Field(None, description="Echo of the research input."), Mode("response_only")
     ]
     model: Annotated[
-        Optional[str],
-        Field(None, description="Resolved model tier."),
-        Mode("response_only"),
+        Optional[str], Field(None, description="Resolved model tier."), Mode("response_only")
     ]
     response_time: Annotated[
         Optional[int],
@@ -77,14 +69,10 @@ class ResearchGetResponse(PackModel):
     """
 
     request_id: Annotated[
-        Optional[str],
-        Field(None, description="Task identifier."),
-        Mode("response_only"),
+        Optional[str], Field(None, description="Task identifier."), Mode("response_only")
     ]
     created_at: Annotated[
-        Optional[str],
-        Field(None, description="Task creation timestamp."),
-        Mode("response_only"),
+        Optional[str], Field(None, description="Task creation timestamp."), Mode("response_only")
     ]
     status: Annotated[
         Optional[ResearchStatus],
@@ -93,10 +81,7 @@ class ResearchGetResponse(PackModel):
     ]
     content: Annotated[
         Optional[Union[str, dict[str, Any]]],
-        Field(
-            None,
-            description="Report text, or structured object when `output_schema` was used.",
-        ),
+        Field(None, description="Report text, or structured object when `output_schema` was used."),
         Mode("response_only"),
     ]
     sources: Annotated[

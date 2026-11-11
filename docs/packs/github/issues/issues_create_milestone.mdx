@@ -38,7 +38,7 @@ result = asyncio.run(github.issues_create_milestone.ainvoke({"owner": ..., "repo
 | Field | Type | Description |
 | --- | --- | --- |
 | `title` <span className="required" title="required">*</span> | `string` | The title of the milestone. |
-| `state` | [PullUpdateState](/packs/github/issues/objects#pullupdatestate) | The state of the milestone. GitHub uses `open` when this is absent. |
+| `state` | [PullUpdateState](/packs/github/issues/objects#pullupdatestate) | The state of the milestone. Either `open` or `closed`. Defaults to `open` when omitted. |
 | `description` | `string` | A description of the milestone. |
 | `dueOn` | `string` | The milestone due date. This is a timestamp in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
 

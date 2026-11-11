@@ -52,7 +52,7 @@ result = asyncio.run(notion.data_sources_query.ainvoke({"dataSourceId": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `filterProperties` | `string`[] | Property IDs to return on each row, instead of all of them. The cheapest way to keep a wide table's query readable. <span className="field-constraints">max 100 items</span> |
+| `filterProperties` | `string`[] | Property names or IDs to include in each page's `properties` object. Other properties are left out. The cheapest way to keep a wide table's query readable. <span className="field-constraints">max 100 items</span> |
 
 </div>
 

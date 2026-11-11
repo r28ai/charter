@@ -26,7 +26,7 @@ from typing import Annotated, Any, List, Literal, Optional, Union
 from pydantic import Field, model_serializer, model_validator
 
 from charter.packs.notion.types.common import SelectColor, exactly_one_of
-from charter.types import Mode
+from charter.types import Mode, Undocumented
 from charter.types.model import PackModel, resolve_forward_refs
 
 __all__ = [
@@ -394,9 +394,11 @@ class VerificationCondition(PackModel):
     status: Optional[Literal["verified", "expired", "none"]] = Field(
         None, description="The verification status to match."
     )
-    does_not_equal: Optional[Literal["verified", "expired", "none"]] = Field(
-        None, description="The verification status to exclude."
-    )
+    does_not_equal: Annotated[
+        Optional[Literal["verified", "expired", "none"]],
+        Field(None),
+        Undocumented("The verification status to exclude."),
+    ] = None
 
     @model_validator(mode="after")
     def _one_test(self):
@@ -432,94 +434,170 @@ class PropertyFilter(PackModel):
     API Reference: https://developers.notion.com/reference/post-database-query-filter
     """
 
-    property: Optional[str] = Field(
-        None,
-        description="The name or ID of the property to filter on. Required for a property filter.",
-    )
-    timestamp: Optional[Literal["created_time", "last_edited_time"]] = Field(
-        None,
-        description=(
+    property: Annotated[
+        Optional[str],
+        Field(
+            None,
+        ),
+        Undocumented(
+            "The name or ID of the property to filter on. Required for a property filter."
+        ),
+    ] = None
+    timestamp: Annotated[
+        Optional[Literal["created_time", "last_edited_time"]],
+        Field(
+            None,
+        ),
+        Undocumented(
             "Filter on when the page was created or last edited rather than on one "
             "of its properties."
         ),
-    )
-    type: Optional[
-        Literal[
-            "title",
-            "rich_text",
-            "number",
-            "checkbox",
-            "select",
-            "multi_select",
-            "status",
-            "date",
-            "people",
-            "files",
-            "url",
-            "email",
-            "phone_number",
-            "relation",
-            "created_by",
-            "created_time",
-            "last_edited_by",
-            "last_edited_time",
-            "formula",
-            "unique_id",
-            "rollup",
-            "verification",
-        ]
-    ] = Field(None, description="The type of the property being filtered on.")
+    ] = None
+    type: Annotated[
+        Optional[
+            Literal[
+                "title",
+                "rich_text",
+                "number",
+                "checkbox",
+                "select",
+                "multi_select",
+                "status",
+                "date",
+                "people",
+                "files",
+                "url",
+                "email",
+                "phone_number",
+                "relation",
+                "created_by",
+                "created_time",
+                "last_edited_by",
+                "last_edited_time",
+                "formula",
+                "unique_id",
+                "rollup",
+                "verification",
+            ]
+        ],
+        Field(None),
+        Undocumented("The type of the property being filtered on."),
+    ] = None
 
-    title: Optional[TextCondition] = Field(None, description="A condition on the title.")
-    rich_text: Optional[TextCondition] = Field(None, description="A condition on a text property.")
-    url: Optional[TextCondition] = Field(None, description="A condition on a URL property.")
-    email: Optional[TextCondition] = Field(None, description="A condition on an email property.")
-    phone_number: Optional[TextCondition] = Field(
-        None, description="A condition on a phone number property."
-    )
-    number: Optional[NumberCondition] = Field(None, description="A condition on a number property.")
-    unique_id: Optional[NumberCondition] = Field(
-        None, description="A condition on the auto-incrementing ID."
-    )
-    checkbox: Optional[CheckboxCondition] = Field(
-        None, description="A condition on a checkbox property."
-    )
-    select: Optional[SelectCondition] = Field(None, description="A condition on a select property.")
+    title: Annotated[
+        Optional[TextCondition],
+        Field(None),
+        Undocumented("A condition on the title."),
+    ] = None
+    rich_text: Annotated[
+        Optional[TextCondition],
+        Field(None),
+        Undocumented("A condition on a text property."),
+    ] = None
+    url: Annotated[
+        Optional[TextCondition],
+        Field(None),
+        Undocumented("A condition on a URL property."),
+    ] = None
+    email: Annotated[
+        Optional[TextCondition],
+        Field(None),
+        Undocumented("A condition on an email property."),
+    ] = None
+    phone_number: Annotated[
+        Optional[TextCondition],
+        Field(None),
+        Undocumented("A condition on a phone number property."),
+    ] = None
+    number: Annotated[
+        Optional[NumberCondition],
+        Field(None),
+        Undocumented("A condition on a number property."),
+    ] = None
+    unique_id: Annotated[
+        Optional[NumberCondition],
+        Field(None),
+        Undocumented("A condition on the auto-incrementing ID."),
+    ] = None
+    checkbox: Annotated[
+        Optional[CheckboxCondition],
+        Field(None),
+        Undocumented("A condition on a checkbox property."),
+    ] = None
+    select: Annotated[
+        Optional[SelectCondition],
+        Field(None),
+        Undocumented("A condition on a select property."),
+    ] = None
     # Notion's spec also has `group_equals` and `group_does_not_equal`, which match a
     # status group rather than an option. They need the `Notion-Beta:
     # status-group-filters-2026-10-06` header, which this pack does not send, so
     # they would only ever fail; left out until the operators leave the beta.
-    status: Optional[SelectCondition] = Field(None, description="A condition on a status property.")
-    multi_select: Optional[MultiSelectCondition] = Field(
-        None, description="A condition on a multi-select property."
-    )
-    date: Optional[DateCondition] = Field(None, description="A condition on a date property.")
-    created_time: Optional[DateCondition] = Field(
-        None, description="A condition on when the page was created."
-    )
-    last_edited_time: Optional[DateCondition] = Field(
-        None, description="A condition on when the page was last edited."
-    )
-    people: Optional[PeopleCondition] = Field(None, description="A condition on a people property.")
-    created_by: Optional[PeopleCondition] = Field(
-        None, description="A condition on who created the page."
-    )
-    last_edited_by: Optional[PeopleCondition] = Field(
-        None, description="A condition on who last edited the page."
-    )
-    files: Optional[ExistenceCondition] = Field(
-        None, description="A condition on whether a files property has any file."
-    )
-    relation: Optional[RelationCondition] = Field(
-        None, description="A condition on a relation property."
-    )
-    formula: Optional[FormulaCondition] = Field(
-        None, description="A condition on a formula's result."
-    )
-    rollup: Optional[RollupCondition] = Field(None, description="A condition on a rollup's value.")
-    verification: Optional[VerificationCondition] = Field(
-        None, description="A condition on a wiki page's verification status."
-    )
+    status: Annotated[
+        Optional[SelectCondition],
+        Field(None),
+        Undocumented("A condition on a status property."),
+    ] = None
+    multi_select: Annotated[
+        Optional[MultiSelectCondition],
+        Field(None),
+        Undocumented("A condition on a multi-select property."),
+    ] = None
+    date: Annotated[
+        Optional[DateCondition],
+        Field(None),
+        Undocumented("A condition on a date property."),
+    ] = None
+    created_time: Annotated[
+        Optional[DateCondition],
+        Field(None),
+        Undocumented("A condition on when the page was created."),
+    ] = None
+    last_edited_time: Annotated[
+        Optional[DateCondition],
+        Field(None),
+        Undocumented("A condition on when the page was last edited."),
+    ] = None
+    people: Annotated[
+        Optional[PeopleCondition],
+        Field(None),
+        Undocumented("A condition on a people property."),
+    ] = None
+    created_by: Annotated[
+        Optional[PeopleCondition],
+        Field(None),
+        Undocumented("A condition on who created the page."),
+    ] = None
+    last_edited_by: Annotated[
+        Optional[PeopleCondition],
+        Field(None),
+        Undocumented("A condition on who last edited the page."),
+    ] = None
+    files: Annotated[
+        Optional[ExistenceCondition],
+        Field(None),
+        Undocumented("A condition on whether a files property has any file."),
+    ] = None
+    relation: Annotated[
+        Optional[RelationCondition],
+        Field(None),
+        Undocumented("A condition on a relation property."),
+    ] = None
+    formula: Annotated[
+        Optional[FormulaCondition],
+        Field(None),
+        Undocumented("A condition on a formula's result."),
+    ] = None
+    rollup: Annotated[
+        Optional[RollupCondition],
+        Field(None),
+        Undocumented("A condition on a rollup's value."),
+    ] = None
+    verification: Annotated[
+        Optional[VerificationCondition],
+        Field(None),
+        Undocumented("A condition on a wiki page's verification status."),
+    ] = None
 
     @model_validator(mode="after")
     def _one_shape(self):
@@ -571,18 +649,24 @@ class NestedFilter(PropertyFilter):
     API Reference: https://developers.notion.com/reference/post-database-query-filter
     """
 
-    and_: Optional[List[PropertyFilter]] = Field(
-        None,
-        alias="and",
-        max_length=100,
-        description="Conditions that must all match.",
-    )
-    or_: Optional[List[PropertyFilter]] = Field(
-        None,
-        alias="or",
-        max_length=100,
-        description="Conditions of which at least one must match.",
-    )
+    and_: Annotated[
+        Optional[List[PropertyFilter]],
+        Field(
+            None,
+            alias="and",
+            max_length=100,
+        ),
+        Undocumented("Conditions that must all match."),
+    ] = None
+    or_: Annotated[
+        Optional[List[PropertyFilter]],
+        Field(
+            None,
+            alias="or",
+            max_length=100,
+        ),
+        Undocumented("Conditions of which at least one must match."),
+    ] = None
 
 
 class Filter(PropertyFilter):
@@ -595,20 +679,26 @@ class Filter(PropertyFilter):
     API Reference: https://developers.notion.com/reference/post-database-query-filter
     """
 
-    and_: Optional[List[NestedFilter]] = Field(
-        None,
-        alias="and",
-        max_length=100,
-        description="Filters that must all match. Each may be a compound one level down.",
-    )
-    or_: Optional[List[NestedFilter]] = Field(
-        None,
-        alias="or",
-        max_length=100,
-        description=(
+    and_: Annotated[
+        Optional[List[NestedFilter]],
+        Field(
+            None,
+            alias="and",
+            max_length=100,
+        ),
+        Undocumented("Filters that must all match. Each may be a compound one level down."),
+    ] = None
+    or_: Annotated[
+        Optional[List[NestedFilter]],
+        Field(
+            None,
+            alias="or",
+            max_length=100,
+        ),
+        Undocumented(
             "Filters of which at least one must match. Each may be a compound one level down."
         ),
-    )
+    ] = None
 
 
 class Sort(PackModel):
@@ -651,7 +741,13 @@ class SelectOption(PackModel):
     id: Optional[str] = Field(
         None, description="The ID of an existing option, when updating it rather than adding one."
     )
-    color: Optional[SelectColor] = Field(None, description="The color of the option.")
+    color: Optional[SelectColor] = Field(
+        None,
+        description=(
+            "One of: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, "
+            "`blue`, `purple`, `pink`, `red`"
+        ),
+    )
     description: Optional[str] = Field(None, description="The description of the option.")
 
     @model_validator(mode="after")
@@ -668,7 +764,7 @@ class StatusOption(SelectOption):
     """
 
     group: Optional[Literal["To-do", "In progress", "Complete"]] = Field(
-        None, description="Which of the three status groups this option belongs to."
+        None, description="One of: `To-do`, `In progress`, `Complete`"
     )
 
 
@@ -700,9 +796,23 @@ class NewSelectOption(PackModel):
     API Reference: https://developers.notion.com/reference/property-object#select
     """
 
-    name: str = Field(..., description="The name of the option, as it appears in Notion.")
-    color: Optional[SelectColor] = Field(None, description="The color of the option.")
-    description: Optional[str] = Field(None, description="The description of the option.")
+    name: Annotated[
+        str,
+        Field(...),
+        Undocumented("The name of the option, as it appears in Notion."),
+    ]
+    color: Optional[SelectColor] = Field(
+        None,
+        description=(
+            "One of: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, "
+            "`blue`, `purple`, `pink`, `red`"
+        ),
+    )
+    description: Annotated[
+        Optional[str],
+        Field(None),
+        Undocumented("The description of the option."),
+    ] = None
 
 
 class NewStatusOption(NewSelectOption):
@@ -712,7 +822,7 @@ class NewStatusOption(NewSelectOption):
     """
 
     group: Optional[Literal["To-do", "In progress", "Complete"]] = Field(
-        None, description="Which of the three status groups this option belongs to."
+        None, description="One of: `To-do`, `In progress`, `Complete`"
     )
 
 
@@ -722,9 +832,11 @@ class NewSelectConfig(PackModel):
     API Reference: https://developers.notion.com/reference/property-object#select
     """
 
-    options: Optional[List[NewSelectOption]] = Field(
-        None, max_length=100, description="The available options."
-    )
+    options: Annotated[
+        Optional[List[NewSelectOption]],
+        Field(None, max_length=100),
+        Undocumented("The available options."),
+    ] = None
 
 
 class NewStatusConfig(PackModel):
@@ -734,7 +846,9 @@ class NewStatusConfig(PackModel):
     """
 
     options: Optional[List[NewStatusOption]] = Field(
-        None, max_length=100, description="The available options."
+        None,
+        max_length=100,
+        description="The initial status options. If not provided, defaults are created.",
     )
 
 
@@ -846,7 +960,12 @@ class RollupConfig(PackModel):
         "count_per_group",
         "percent_per_group",
         "show_original",
-    ] = Field(..., description="How the gathered values are aggregated.")
+    ] = Field(
+        ...,
+        description=(
+            "The function to use for the rollup, e.g. count, count_values, percent_not_empty, max."
+        ),
+    )
     relation_property_name: Optional[str] = Field(
         None, description="The name of the relation column to follow."
     )
@@ -1014,40 +1133,54 @@ class PropertyUpdate(PropertyConfiguration):
     """
 
     name: Optional[str] = Field(None, description="The new name of the property.")
-    type: Optional[
-        Literal[
-            "number",
-            "formula",
-            "select",
-            "multi_select",
-            "status",
-            "relation",
-            "rollup",
-            "unique_id",
-            "title",
-            "rich_text",
-            "url",
-            "people",
-            "files",
-            "email",
-            "phone_number",
-            "date",
-            "checkbox",
-            "created_by",
-            "created_time",
-            "last_edited_by",
-            "last_edited_time",
-            "place",
-        ]
-    ] = Field(None, description="The type of the column. Notion infers it from the field set.")
+    type: Annotated[
+        Optional[
+            Literal[
+                "number",
+                "formula",
+                "select",
+                "multi_select",
+                "status",
+                "relation",
+                "rollup",
+                "unique_id",
+                "title",
+                "rich_text",
+                "url",
+                "people",
+                "files",
+                "email",
+                "phone_number",
+                "date",
+                "checkbox",
+                "created_by",
+                "created_time",
+                "last_edited_by",
+                "last_edited_time",
+                "place",
+            ]
+        ],
+        Field(None),
+        Undocumented("The type of the column. Notion infers it from the field set."),
+    ] = None
 
     # An existing column's options are kept by `id` or `name`, so an update takes
     # the options that may carry one.
-    select: Optional[SelectConfig] = Field(None, description="A single-choice column.")
-    multi_select: Optional[SelectConfig] = Field(None, description="A multiple-choice column.")
-    status: Optional[StatusConfig] = Field(
-        None, description="A status column, whose options belong to three groups."
-    )
+    select: Annotated[
+        Optional[SelectConfig],
+        Field(None),
+        Undocumented("A single-choice column."),
+    ] = None
+    multi_select: Annotated[
+        Optional[SelectConfig],
+        Field(None),
+        Undocumented("A multiple-choice column."),
+    ] = None
+    status: Annotated[
+        Optional[StatusConfig],
+        Field(None),
+        Undocumented("A status column, whose options belong to three groups."),
+    ] = None
 
     # Not in Notion's spec for an update. Button and verification schemas are
     # response-only ("The API ignores `button` settings in schema writes"), and
@@ -1056,22 +1189,22 @@ class PropertyUpdate(PropertyConfiguration):
     # how this endpoint says it does not take one.
     button: Annotated[
         Optional[EmptyConfig],
-        Field(None, description="Not accepted when updating a data source."),
+        Field(None),
         Mode("disabled"),
     ]
     verification: Annotated[
         Optional[EmptyConfig],
-        Field(None, description="Not accepted when updating a data source."),
+        Field(None),
         Mode("disabled"),
     ]
     location: Annotated[
         Optional[EmptyConfig],
-        Field(None, description="Not accepted when updating a data source."),
+        Field(None),
         Mode("disabled"),
     ]
     last_visited_time: Annotated[
         Optional[EmptyConfig],
-        Field(None, description="Not accepted when updating a data source."),
+        Field(None),
         Mode("disabled"),
     ]
 

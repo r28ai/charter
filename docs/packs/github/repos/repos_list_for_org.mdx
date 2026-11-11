@@ -38,8 +38,8 @@ result = asyncio.run(github.repos_list_for_org.ainvoke({"org": ...}))
 | --- | --- | --- |
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
-| `type` | [OrgRepoType](/packs/github/repos/objects#orgrepotype) | Limit results to repositories of the specified type. GitHub uses `all` when this is absent. |
-| `sort` | [RepoSort](/packs/github/repos/objects#reposort) | The property to sort the results by. GitHub uses `created` when this is absent. |
-| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The order to sort by. GitHub's default depends on `sort`: `asc` when sorting by `full_name`, `desc` otherwise. |
+| `type` | [OrgRepoType](/packs/github/repos/objects#orgrepotype) | Specifies the types of repositories you want returned. Limit results to repositories of the specified type. Defaults to `all` when omitted. |
+| `sort` | [RepoSort](/packs/github/repos/objects#reposort) | The property to sort the results by. Defaults to `created` when omitted. |
+| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The order to sort by. Default: `asc` when using `full_name`, otherwise `desc`. |
 
 </div>

@@ -61,7 +61,7 @@ from charter.packs.gsheets.types.spreadsheets.models import (
     SpreadsheetProperties,
     Table,
 )
-from charter.types import FieldMask, Format
+from charter.types import FieldMask, Format, Gloss
 from charter.types.model import PackModel, resolve_forward_refs
 
 
@@ -1958,26 +1958,46 @@ class Request(PackModel):
         default=None,
         description="A request for deleting a table.",
     )
-    insert_comment: Optional[InsertCommentRequest] = Field(
-        default=None,
-        description="Inserts a CommentThread into the spreadsheet. Developer Preview.",
-    )
-    add_comment_reply: Optional[AddCommentReplyRequest] = Field(
-        default=None,
-        description="Adds a reply to a CommentThread. Developer Preview.",
-    )
-    update_comment_post: Optional[UpdateCommentPostRequest] = Field(
-        default=None,
-        description="Updates an existing post of a CommentThread. Developer Preview.",
-    )
-    delete_comment: Optional[DeleteCommentRequest] = Field(
-        default=None,
-        description="Deletes a CommentThread. Developer Preview.",
-    )
-    delete_comment_reply: Optional[DeleteCommentReplyRequest] = Field(
-        default=None,
-        description="Deletes a reply Post from a CommentThread. Developer Preview.",
-    )
+    insert_comment: Annotated[
+        Optional[InsertCommentRequest],
+        Field(
+            default=None,
+            description="Inserts a CommentThread into the spreadsheet.",
+        ),
+        Gloss("Developer Preview."),
+    ] = None
+    add_comment_reply: Annotated[
+        Optional[AddCommentReplyRequest],
+        Field(
+            default=None,
+            description="Adds a reply to a CommentThread.",
+        ),
+        Gloss("Developer Preview."),
+    ] = None
+    update_comment_post: Annotated[
+        Optional[UpdateCommentPostRequest],
+        Field(
+            default=None,
+            description="Updates an existing post (head post or reply) of a CommentThread.",
+        ),
+        Gloss("Developer Preview."),
+    ] = None
+    delete_comment: Annotated[
+        Optional[DeleteCommentRequest],
+        Field(
+            default=None,
+            description="Deletes a CommentThread.",
+        ),
+        Gloss("Developer Preview."),
+    ] = None
+    delete_comment_reply: Annotated[
+        Optional[DeleteCommentReplyRequest],
+        Field(
+            default=None,
+            description="Deletes a reply Post from a CommentThread",
+        ),
+        Gloss("Developer Preview."),
+    ] = None
 
     @model_validator(mode="after")
     def _exactly_one(self) -> Request:

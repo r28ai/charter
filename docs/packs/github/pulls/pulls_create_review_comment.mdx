@@ -39,13 +39,13 @@ result = asyncio.run(github.pulls_create_review_comment.ainvoke({"owner": ..., "
 | Field | Type | Description |
 | --- | --- | --- |
 | `body` <span className="required" title="required">*</span> | `string` | The text of the review comment. |
-| `commitId` <span className="required" title="required">*</span> | `string` | The SHA of the commit needing a comment. Use the pull request's current head SHA — an older one may leave the comment attached to a line a later commit has already changed. |
+| `commitId` <span className="required" title="required">*</span> | `string` | The SHA of the commit needing a comment. Not using the latest commit SHA may render your comment outdated if a subsequent commit modifies the line you specify as the `position`. Use the pull request's current head SHA — an older one may leave the comment attached to a line a later commit has already changed. |
 | `path` <span className="required" title="required">*</span> | `string` | The relative path to the file that necessitates a comment. |
 | `line` | `integer` | Required unless using `subject_type: file`. The line of the blob in the pull request diff that the comment applies to. For a multi-line comment, the last line of the range that your comment applies to. <span className="field-constraints">≥ 1</span> |
 | `side` | [ReviewSide](/packs/github/pulls/objects#reviewside) | In a split diff view, the side of the diff that the pull request's changes appear on. Use `LEFT` for deletions that appear in red. Use `RIGHT` for additions that appear in green or unchanged lines that appear in white and are shown for context. |
 | `startLine` | `integer` | Required when using multi-line comments unless using `in_reply_to`. The first line in the pull request diff that your multi-line comment applies to. <span className="field-constraints">≥ 1</span> |
 | `startSide` | [ReviewSide](/packs/github/pulls/objects#reviewside) | Required when using multi-line comments unless using `in_reply_to`. The starting side of the diff that the comment applies to. |
 | `subjectType` | [SubjectType](/packs/github/pulls/objects#subjecttype) | The level at which the comment is targeted. `file` comments on the whole file and needs no `line`; absent, GitHub targets a line. |
-| `inReplyTo` | `integer` | The ID of an existing top-level review comment to reply to, from `pulls_list_review_comments`. When set, no other field here may be given: GitHub ignores them all except `body`. |
+| `inReplyTo` | `integer` | The ID of the review comment to reply to. To find the ID of a review comment with ["List review comments on a pull request"](https://docs.github.com/en/rest/pulls/comments#list-review-comments-on-a-pull-request). The ID of an existing top-level review comment to reply to, from `pulls_list_review_comments`. When set, no other field here may be given: GitHub ignores them all except `body`. |
 
 </div>

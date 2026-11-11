@@ -29,11 +29,11 @@ result = asyncio.run(github.repos_list_for_authenticated_user.ainvoke({}))
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
 | `visibility` | [RepoVisibility](/packs/github/repos/objects#repovisibility) | Limit results to repositories with the specified visibility. GitHub uses `all` when this is omitted. Cannot be combined with `type`. |
-| `affiliation` | `string` | Comma-separated list of values. Must be one or more of: `owner`, `collaborator`, `organization_member`. GitHub uses `owner,collaborator,organization_member` when this is omitted. Cannot be combined with `type`. |
-| `type` | [RepoType](/packs/github/repos/objects#repotype) | Limit results to repositories of the specified type. GitHub uses `all` when this is omitted. Cannot be combined with `visibility` or `affiliation` — GitHub answers 422 to a request carrying both. |
-| `sort` | [RepoSort](/packs/github/repos/objects#reposort) | The property to sort the results by. Defaults to `full_name`. <span className="field-constraints">defaults to `"full_name"`</span> |
+| `affiliation` | `string` | Comma-separated list of values. Can include: * `owner`: Repositories that are owned by the authenticated user. * `collaborator`: Repositories that the user has been added to as a collaborator. GitHub uses `owner,collaborator,organization_member` when this is omitted. Cannot be combined with `type`. |
+| `type` | [RepoType](/packs/github/repos/objects#repotype) | Limit results to repositories of the specified type. Will cause a `422` error if used in the same request as **visibility** or **affiliation**. GitHub uses `all` when this is omitted. Cannot be combined with `visibility` or `affiliation` — GitHub answers 422 to a request carrying both. |
+| `sort` | [RepoSort](/packs/github/repos/objects#reposort) | The property to sort the results by. Defaults to `full_name` when omitted. <span className="field-constraints">defaults to `"full_name"`</span> |
 | `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The order to sort by. Default: `asc` when using `full_name`, otherwise `desc`. |
-| `since` | `string` | Only show repositories updated after the given time, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
-| `before` | `string` | Only show repositories updated before the given time, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
+| `since` | `string` | Only show repositories updated after the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
+| `before` | `string` | Only show repositories updated before the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
 
 </div>

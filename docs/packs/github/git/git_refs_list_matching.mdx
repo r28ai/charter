@@ -28,6 +28,6 @@ result = asyncio.run(github.git_refs_list_matching.ainvoke({"owner": ..., "repo"
 | --- | --- | --- |
 | `owner` <span className="required" title="required">*</span> | `string` | The account owner of the repository. The name is not case sensitive. |
 | `repo` <span className="required" title="required">*</span> | `string` | The name of the repository without the `.git` extension. The name is not case sensitive. |
-| `ref` <span className="required" title="required">*</span> | `string` | The reference prefix to match, such as `heads/` for every branch or `tags/v2` for the v2 tags. Without the `refs/` prefix. |
+| `ref` <span className="required" title="required">*</span> | `string` | The Git reference. For more information, see "[Git References](https://git-scm.com/book/en/v2/Git-Internals-Git-References)" in the Git documentation. The reference prefix to match, such as `heads/` for every branch or `tags/v2` for the v2 tags. Without the `refs/` prefix. |
 
 </div>

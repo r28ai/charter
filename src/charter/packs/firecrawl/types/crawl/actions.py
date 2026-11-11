@@ -13,7 +13,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field
 
 from charter.packs.firecrawl.types.common import ScrapeOptionsNested, Webhook
-from charter.types import Body, Path, WireName
+from charter.types import Body, Path, ServerDefault, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -35,7 +35,14 @@ class CrawlRequest(PackModel):
     url: Annotated[str, Field(..., description="The base URL to start crawling from"), Body()]
     prompt: Annotated[
         Optional[str],
-        Field(None, description="Natural language prompt to generate crawler options from."),
+        Field(
+            None,
+            description=(
+                "A prompt to use to generate the crawler options (all the parameters "
+                "below) from natural language. Explicitly set parameters will override "
+                "the generated equivalents."
+            ),
+        ),
         Body(),
     ]
     exclude_paths: Annotated[
@@ -65,20 +72,34 @@ class CrawlRequest(PackModel):
         Optional[Literal["skip", "include", "only"]],
         Field(
             None,
-            description="Sitemap mode when crawling. The server applies 'include' when this is absent.",
+            description=(
+                "Sitemap mode when crawling. If you set it to 'skip', the crawler will "
+                "ignore the website sitemap and only crawl the entered URL and discover"
+                " pages from there onwards."
+            ),
         ),
         Body(),
+        ServerDefault("include"),
     ]
     ignore_query_parameters: Annotated[
         Optional[bool],
-        Field(None, description="Do not re-scrape the same path with different query parameters."),
+        Field(
+            None,
+            description=(
+                "Do not re-scrape the same path with different (or none) query parameters"
+            ),
+        ),
         Body(),
     ]
     regex_on_full_url: Annotated[
         Optional[bool],
         Field(
             None,
-            description="Match includePaths and excludePaths against the full URL instead of just the pathname.",
+            description=(
+                "When true, includePaths and excludePaths regex patterns are matched "
+                "against the full URL (including query parameters) instead of just the "
+                "URL pathname."
+            ),
         ),
         Body(),
         WireName("regexOnFullURL"),
@@ -87,15 +108,19 @@ class CrawlRequest(PackModel):
         Optional[int],
         Field(
             None,
-            description="Maximum number of pages to crawl. The server applies 10000 when this is absent.",
+            description="Maximum number of pages to crawl. Default limit is 10000.",
         ),
         Body(),
+        ServerDefault(10000),
     ]
     crawl_entire_domain: Annotated[
         Optional[bool],
         Field(
             None,
-            description="Allow the crawler to follow internal links to sibling or parent URLs, not just child paths.",
+            description=(
+                "Allows the crawler to follow internal links to sibling or parent URLs,"
+                " not just child paths. false: Only crawls deeper (child) URLs. → e.g."
+            ),
         ),
         Body(),
     ]
@@ -103,14 +128,18 @@ class CrawlRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description="Allow the crawler to follow links to external websites (one hop only).",
+            description=(
+                "Allows the crawler to follow links to external websites. External "
+                "links are followed one hop (the links found on those external pages "
+                "are not crawled)."
+            ),
         ),
         Body(),
     ]
     allow_subdomains: Annotated[
         Optional[bool],
         Field(
-            None, description="Allow the crawler to follow links to subdomains of the main domain."
+            None, description="Allows the crawler to follow links to subdomains of the main domain."
         ),
         Body(),
     ]
@@ -136,13 +165,18 @@ class CrawlRequest(PackModel):
     ]
     max_concurrency: Annotated[
         Optional[int],
-        Field(None, description="Maximum number of concurrent scrapes for this crawl."),
+        Field(
+            None,
+            description=(
+                "Maximum number of concurrent scrapes. This parameter allows you to set"
+                " a concurrency limit for this crawl. If not specified, the crawl "
+                "adheres to your team's concurrency limit."
+            ),
+        ),
         Body(),
     ]
     webhook: Annotated[
-        Optional[Webhook],
-        Field(None, description="Webhook specification for crawl lifecycle events."),
-        Body(),
+        Optional[Webhook], Field(None, description="A webhook specification object."), Body()
     ]
     scrape_options: Annotated[
         Optional[ScrapeOptionsNested],

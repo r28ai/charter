@@ -13,7 +13,7 @@ from typing import Annotated, List, Optional
 
 from pydantic import Field
 
-from charter.types import Body, Gloss, Mode, Path, Query
+from charter.types import Body, Mode, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -85,7 +85,7 @@ class CrawlJobsCreateRequest(PackModel):
         ),
         Mode("disabled"),
         Body(),
-        Gloss("Defaults to `3` when omitted."),
+        ServerDefault(3),
     ]
     max_pages: Annotated[
         Optional[int],
@@ -141,7 +141,7 @@ class CrawlJobsCreateRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to enable auto-sync for this URL document."),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     auto_remove: Annotated[
         Optional[bool],
@@ -153,7 +153,7 @@ class CrawlJobsCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     auto_discover: Annotated[
         Optional[bool],
@@ -165,7 +165,7 @@ class CrawlJobsCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     minimum_frequency_days: Annotated[
         Optional[int],

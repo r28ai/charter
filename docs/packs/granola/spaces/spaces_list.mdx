@@ -27,6 +27,6 @@ result = asyncio.run(granola.spaces_list.ainvoke({}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `cursor` | `string` | The cursor to continue from |
-| `pageSize` | `integer` | The number of spaces to return. The server returns 10 when this is absent. <span className="field-constraints">≥ 1; ≤ 30</span> |
+| `pageSize` | `integer` | The number of spaces to return Defaults to `10` when omitted. <span className="field-constraints">≥ 1; ≤ 30</span> |
 
 </div>

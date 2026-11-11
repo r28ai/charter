@@ -18,8 +18,8 @@ Schedule for monitor checks. Provide either cron or text.
 | Field | Type | Description |
 | --- | --- | --- |
 | `cron` | `string` | Five-field cron expression. Minimum interval is 5 minutes. |
-| `text` | `string` | Natural language schedule such as 'every 30 minutes' or 'daily at 9am'. |
-| `timezone` | `string` | IANA timezone for the schedule. The server applies 'UTC' when this is absent. |
+| `text` | `string` | Natural language schedule. |
+| `timezone` | `string` | IANA timezone for the schedule. Defaults to `UTC` when omitted. |
 
 </div>
 
@@ -49,7 +49,7 @@ Monitor target that crawls a site on each check.
 | `id` | `string` | Optional stable ID for this target. Generated if omitted. |
 | `type` <span className="required" title="required">*</span> | `string` | Crawl target type. |
 | `url` <span className="required" title="required">*</span> | `string` | Root URL to crawl on each check. |
-| `crawlOptions` | [CrawlTargetOptions](#crawltargetoptions) | Crawl options such as limit and includePaths. |
+| `crawlOptions` | [CrawlTargetOptions](#crawltargetoptions) | Crawl options such as `limit`, `maxDepth`, `includePaths`, and `excludePaths`. |
 | `scrapeOptions` | [ScrapeOptionsNested](/packs/firecrawl/search/objects#scrapeoptionsnested) | Scrape options applied to each crawled page. |
 
 </div>
@@ -80,8 +80,8 @@ Monitor target that runs web search queries on each check.
 | `id` | `string` | Optional stable ID for this target. Generated if omitted. |
 | `type` <span className="required" title="required">*</span> | `string` | Search target type. |
 | `queries` <span className="required" title="required">*</span> | `string`[] | Search queries to run on each check (1-12). <span className="field-constraints">min 1 items; max 12 items</span> |
-| `searchWindow` | [MonitorSearchWindow](#monitorsearchwindow) | Recency filter for search results. The server applies '24h' when this is absent. |
-| `maxResults` | `integer` | Total results to evaluate per check. The server applies 10 when this is absent. <span className="field-constraints">≥ 1; ≤ 50</span> |
+| `searchWindow` | [MonitorSearchWindow](#monitorsearchwindow) | Recency filter — only consider results published within this window. Defaults to `24h` when omitted. |
+| `maxResults` | `integer` | Total results to evaluate per check, merged and deduped across all queries (a combined cap, not per-query). Defaults to `10` when omitted. <span className="field-constraints">≥ 1; ≤ 50</span> |
 | `includeDomains` | `string`[] | Restrict results to these domains. <span className="field-constraints">max 50 items</span> |
 | `excludeDomains` | `string`[] | Drop results from these domains. <span className="field-constraints">max 50 items</span> |
 
@@ -98,7 +98,7 @@ Webhook destination for monitor page and check completion events.
 | `url` <span className="required" title="required">*</span> | `string` | The URL to send monitor webhooks to. |
 | `headers` | map of `string` | Headers to send to the webhook URL. |
 | `metadata` | `object` | Custom metadata included in webhook payloads. |
-| `events` | [MonitorWebhookEvent](#monitorwebhookevent)[] | Monitor webhook events to receive. The server sends all monitor events when this is absent. |
+| `events` | [MonitorWebhookEvent](#monitorwebhookevent)[] | Monitor webhook events to receive. Defaults to all monitor events. |
 
 </div>
 

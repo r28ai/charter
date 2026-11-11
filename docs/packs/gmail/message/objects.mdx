@@ -31,7 +31,7 @@ Request body for Gmail `users.messages.modify` endpoint.
 | Field | Type | Description |
 | --- | --- | --- |
 | `addLabelIds` | `string`[] | A list of IDs of labels to add to this message. You can add up to 100 labels with each update. <span className="field-constraints">max 100 items</span> |
-| `removeLabelIds` | `string`[] | A list of IDs of labels to remove from this message. You can remove up to 100 labels with each update. <span className="field-constraints">max 100 items</span> |
+| `removeLabelIds` | `string`[] | A list IDs of labels to remove from this message. You can remove up to 100 labels with each update. <span className="field-constraints">max 100 items</span> |
 | `addClassificationLabels` | [ClassificationLabelValue](#classificationlabelvalue)[] | A list of classification label values to add. If a Classification Label with the same label ID is already applied to the message, fields with existing field IDs will be updated and fields with new field IDs will be added. There's a limit of 20 Classification Label values per request. If the message is already classified and the final total number of Classification Label values exceeds the maximum allowed number of Classification Label values per message, the modification fails. <span className="field-constraints">max 20 items</span> |
 | `removeClassificationLabelIds` | `string`[] | A list of Classification Label values to remove from this message. |
 

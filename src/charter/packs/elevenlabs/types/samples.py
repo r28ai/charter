@@ -13,7 +13,7 @@ from typing import Annotated, List, Optional
 
 from pydantic import Field
 
-from charter.types import Body, FromContext, Gloss, Path, Upload
+from charter.types import Body, FromContext, Path, ServerDefault, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -60,7 +60,7 @@ class SamplesUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     selected_speaker_ids: Annotated[
         Optional[List[str]],
@@ -200,5 +200,5 @@ class SamplesCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]

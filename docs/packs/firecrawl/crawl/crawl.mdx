@@ -21,7 +21,7 @@ result = asyncio.run(firecrawl.crawl.ainvoke({"url": ...}))
 </Note>
 
 <Warning>
-  This tool's JSON schema is 19 KB, because it models the whole resource this endpoint writes.
+  This tool's JSON schema is 21 KB, because it models the whole resource this endpoint writes.
   That is more context than most tasks. Narrow it at the call site
   with [`Tool.derived`](/reference/tool#tool-derived):
 
@@ -43,22 +43,22 @@ result = asyncio.run(firecrawl.crawl.ainvoke({"url": ...}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `url` <span className="required" title="required">*</span> | `string` | The base URL to start crawling from |
-| `prompt` | `string` | Natural language prompt to generate crawler options from. |
+| `prompt` | `string` | A prompt to use to generate the crawler options (all the parameters below) from natural language. Explicitly set parameters will override the generated equivalents. |
 | `excludePaths` | `string`[] | URL pathname regex patterns that exclude matching URLs from the crawl. <span className="field-constraints">max 1000 items</span> |
 | `includePaths` | `string`[] | URL pathname regex patterns that include matching URLs in the crawl. <span className="field-constraints">max 1000 items</span> |
 | `maxDiscoveryDepth` | `integer` | Maximum depth to crawl based on discovery order. |
-| `sitemap` | `"skip" \| "include" \| "only"` | Sitemap mode when crawling. The server applies 'include' when this is absent. |
-| `ignoreQueryParameters` | `boolean` | Do not re-scrape the same path with different query parameters. |
-| `regexOnFullURL` | `boolean` | Match includePaths and excludePaths against the full URL instead of just the pathname. |
-| `limit` | `integer` | Maximum number of pages to crawl. The server applies 10000 when this is absent. |
-| `crawlEntireDomain` | `boolean` | Allow the crawler to follow internal links to sibling or parent URLs, not just child paths. |
-| `allowExternalLinks` | `boolean` | Allow the crawler to follow links to external websites (one hop only). |
-| `allowSubdomains` | `boolean` | Allow the crawler to follow links to subdomains of the main domain. |
+| `sitemap` | `"skip" \| "include" \| "only"` | Sitemap mode when crawling. If you set it to 'skip', the crawler will ignore the website sitemap and only crawl the entered URL and discover pages from there onwards. Defaults to `include` when omitted. |
+| `ignoreQueryParameters` | `boolean` | Do not re-scrape the same path with different (or none) query parameters |
+| `regexOnFullURL` | `boolean` | When true, includePaths and excludePaths regex patterns are matched against the full URL (including query parameters) instead of just the URL pathname. |
+| `limit` | `integer` | Maximum number of pages to crawl. Default limit is 10000. Defaults to `10000` when omitted. |
+| `crawlEntireDomain` | `boolean` | Allows the crawler to follow internal links to sibling or parent URLs, not just child paths. false: Only crawls deeper (child) URLs. → e.g. |
+| `allowExternalLinks` | `boolean` | Allows the crawler to follow links to external websites. External links are followed one hop (the links found on those external pages are not crawled). |
+| `allowSubdomains` | `boolean` | Allows the crawler to follow links to subdomains of the main domain. |
 | `ignoreRobotsTxt` | `boolean` | Ignore the website's robots.txt rules. Enterprise only. |
 | `robotsUserAgent` | `string` | Custom User-Agent string for robots.txt evaluation. Enterprise only. |
 | `delay` | `number` | Delay in seconds between scrapes. Setting this forces concurrency to 1. |
-| `maxConcurrency` | `integer` | Maximum number of concurrent scrapes for this crawl. |
-| `webhook` | [Webhook](/packs/firecrawl/batch/objects#webhook) | Webhook specification for crawl lifecycle events. |
+| `maxConcurrency` | `integer` | Maximum number of concurrent scrapes. This parameter allows you to set a concurrency limit for this crawl. If not specified, the crawl adheres to your team's concurrency limit. |
+| `webhook` | [Webhook](/packs/firecrawl/batch/objects#webhook) | A webhook specification object. |
 | `scrapeOptions` | [ScrapeOptionsNested](/packs/firecrawl/search/objects#scrapeoptionsnested) | Options applied when scraping each crawled page. |
 | `zeroDataRetention` | `boolean` | If true, this will enable zero data retention for this crawl. |
 

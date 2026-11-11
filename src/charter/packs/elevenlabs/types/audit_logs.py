@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import AuditActivityName, AuditClassName
-from charter.types import Gloss, Query
+from charter.types import Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -35,7 +35,7 @@ class AuditLogsListRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=100, description="Maximum number of entries per page"),
         Query(),
-        Gloss("Defaults to `50` when omitted."),
+        ServerDefault(50),
     ]
     cursor: Annotated[
         Optional[str],

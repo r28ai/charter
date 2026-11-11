@@ -19,7 +19,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field, model_validator
 
 from charter.execution.schema import partial_of
-from charter.types import Body, ConflictsWith, Mode, Path, Query, WireName
+from charter.types import Body, ConflictsWith, Mode, Path, Query, Undocumented, WireName
 from charter.types.model import PackModel
 
 from .._shared import CALENDAR_ID
@@ -532,7 +532,7 @@ class EventsInsertRequest(_WritesEvent):
     send_updates: _SendUpdates = None
     supports_attachments: _SupportsAttachments = None
 
-    event: Annotated[Event, Field(..., description="The event to insert."), Body()]
+    event: Annotated[Event, Field(...), Body(), Undocumented("The event to insert.")]
 
 
 class EventsUpdateRequest(_WritesEvent):
@@ -558,13 +558,13 @@ class EventsUpdateRequest(_WritesEvent):
         Event,
         Field(
             ...,
-            description=(
-                "The event, in full. This replaces the stored event, so any field left "
-                "out is cleared rather than kept — use events_patch to change part of an "
-                "event."
-            ),
         ),
         Body(),
+        Undocumented(
+            "The event, in full. This replaces the stored event, so any field left "
+            "out is cleared rather than kept — use events_patch to change part of "
+            "an event."
+        ),
     ]
 
 
@@ -599,12 +599,12 @@ class EventsPatchRequest(_WritesEvent):
         PatchEvent,  # type: ignore[valid-type]
         Field(
             ...,
-            description=(
-                "The fields to change. Anything left out keeps its stored value, so send "
-                "only what is being changed."
-            ),
         ),
         Body(),
+        Undocumented(
+            "The fields to change. Anything left out keeps its stored value, so "
+            "send only what is being changed."
+        ),
     ]
 
 
@@ -626,13 +626,13 @@ class EventsImportRequest(_WritesEvent):
         Event,
         Field(
             ...,
-            description=(
-                "The event to import. iCalUID is required in addition to start and end: "
-                "it is what identifies the same event across calendaring systems, which "
-                "is the whole point of importing rather than inserting."
-            ),
         ),
         Body(),
+        Undocumented(
+            "The event to import. iCalUID is required in addition to start and end:"
+            " it is what identifies the same event across calendaring systems, "
+            "which is the whole point of importing rather than inserting."
+        ),
     ]
 
     @model_validator(mode="after")

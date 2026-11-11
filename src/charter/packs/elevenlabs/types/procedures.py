@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import CreateProcedureRequestModel
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -77,7 +77,7 @@ class ProceduresCreateRequest(PackModel):
         Optional[CreateProcedureRequestModel],
         Field(None),
         Body(),
-        Gloss("The procedure: its name, content, type, trigger and folder."),
+        Undocumented("The procedure: its name, content, type, trigger and folder."),
     ]
 
 

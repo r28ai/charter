@@ -41,6 +41,6 @@ result = asyncio.run(github.pulls_list_review_comments_for_repo.ainvoke({"owner"
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
 | `sort` | [RepoReviewCommentSort](/packs/github/pulls/objects#reporeviewcommentsort) | The property to sort the results by. |
 | `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction to sort results. Ignored without `sort` parameter. |
-| `since` | `string` | Only show results that were last updated after the given time, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
+| `since` | `string` | Only show results that were last updated after the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
 
 </div>

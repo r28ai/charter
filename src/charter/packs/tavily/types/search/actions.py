@@ -21,7 +21,7 @@ from charter.packs.tavily.types.common import (
     TimeRange,
     Topic,
 )
-from charter.types import Body
+from charter.types import Body, Gloss, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = ["SearchRequest"]
@@ -43,12 +43,13 @@ class SearchRequest(PackModel):
         Field(
             None,
             description=(
-                "Latency/relevance tradeoff. The server applies `basic` when this "
-                "is absent. `advanced` costs 2 credits; `basic`, `fast` and "
-                "`ultra-fast` cost 1 credit."
+                "Controls the latency vs. relevance tradeoff and how "
+                "`results[].content` is generated:\n- `advanced`: Highest relevance with"
+                " increased latency. Best for detailed, high-precision queries."
             ),
         ),
         Body(),
+        ServerDefault("basic"),
     ]
     chunks_per_source: Annotated[
         Optional[int],
@@ -57,13 +58,15 @@ class SearchRequest(PackModel):
             ge=1,
             le=3,
             description=(
-                "Maximum relevant chunks per source in each result's `content`. "
-                "The server applies 3 when this is absent. Available only when "
-                "`search_depth` is `advanced`, `basic` or `fast`. Each chunk is "
-                "at most 500 characters and joined with `[...]`."
+                "Chunks are short content snippets (about 500 characters each for "
+                "`basic` and `fast`, 800 for `advanced`) pulled directly from the "
+                "source. Use `chunks_per_source` to define the maximum number of "
+                "relevant chunks returned per source and to control the `content` "
+                "length."
             ),
         ),
         Body(),
+        ServerDefault(3),
     ]
     max_results: Annotated[
         Optional[int],
@@ -71,9 +74,10 @@ class SearchRequest(PackModel):
             None,
             ge=0,
             le=20,
-            description="Maximum search results to return. The server applies 10 when this is absent.",
+            description="The maximum number of search results to return.",
         ),
         Body(),
+        ServerDefault(10),
     ]
     max_age_hours: Annotated[
         Optional[int],
@@ -100,17 +104,26 @@ class SearchRequest(PackModel):
         Field(
             None,
             description=(
-                "Search category. The server applies `general` when this is absent. "
-                "`news` automatically enables `include_published_date`."
+                "The category of the search.`news` is useful for retrieving real-time "
+                "updates, particularly about politics, sports, and major current events"
+                " covered by mainstream media sources."
             ),
         ),
         Body(),
+        Gloss(
+            "The server applies `general` when this is absent. `news` automatically"
+            " enables `include_published_date`."
+        ),
     ]
     time_range: Annotated[
         Optional[TimeRange],
         Field(
             None,
-            description="Filter by publish or last-updated date window.",
+            description=(
+                "The time range back from the current date to filter results by publish"
+                " date. Continuously updated pages, such as weather forecasts and "
+                "prices, keep old publish dates and get filtered out."
+            ),
         ),
         Body(),
     ]
@@ -118,7 +131,10 @@ class SearchRequest(PackModel):
         Optional[str],
         Field(
             None,
-            description="Return results after this date (`YYYY-MM-DD`).",
+            description=(
+                "Will return all results after the specified start date based on "
+                "publish date. Required to be written in the format YYYY-MM-DD."
+            ),
         ),
         Body(),
     ]
@@ -126,7 +142,10 @@ class SearchRequest(PackModel):
         Optional[str],
         Field(
             None,
-            description="Return results before this date (`YYYY-MM-DD`).",
+            description=(
+                "Will return all results before the specified end date based on publish"
+                " date. Required to be written in the format YYYY-MM-DD."
+            ),
         ),
         Body(),
     ]
@@ -135,8 +154,9 @@ class SearchRequest(PackModel):
         Field(
             None,
             description=(
-                "Include `published_date` on each result. Beta feature. "
-                "Automatically enabled when `topic` is `news`."
+                "Include a `published_date` field in each result. The date is Tavily's "
+                "best estimate of when the source was published or last updated, so it "
+                "can be later than the original publish date."
             ),
         ),
         Body(),
@@ -146,8 +166,9 @@ class SearchRequest(PackModel):
         Field(
             None,
             description=(
-                "Remove results outside the date window or with no detectable "
-                "date. Also enables `include_published_date`."
+                "Remove results whose published date falls outside the `time_range`, "
+                "`start_date`, or `end_date` window. Results with no detectable "
+                "published date are also removed."
             ),
         ),
         Body(),
@@ -157,30 +178,37 @@ class SearchRequest(PackModel):
         Field(
             None,
             description=(
-                "Include an LLM-generated answer. `true` or `basic` returns a "
-                "quick answer; `advanced` returns a detailed answer. The server "
-                "applies `false` when this is absent."
+                "Include an LLM-generated answer to the provided query. `basic` or "
+                "`true` returns a quick answer. `advanced` returns a more detailed "
+                "answer."
             ),
         ),
         Body(),
+        ServerDefault("false"),
     ]
     include_raw_content: Annotated[
         Optional[IncludeRawContent],
         Field(
             None,
             description=(
-                "Include cleaned page content per result. `true` or `markdown` "
-                "returns markdown; `text` returns plain text and may increase "
-                "latency. The server applies `false` when this is absent."
+                "Include the cleaned and parsed HTML content of each search result. "
+                "`markdown` or `true` returns search result content in markdown format."
+                " `text` returns the plain text from the results and may increase "
+                "latency."
             ),
         ),
         Body(),
+        ServerDefault("false"),
     ]
     include_images: Annotated[
         Optional[bool],
         Field(
             None,
-            description="Include query-related images and per-result `images`.",
+            description=(
+                "Include images in the response. Returns both a top-level `images` list"
+                " of query-related images and an `images` array inside each result "
+                "object with images extracted from that specific source."
+            ),
         ),
         Body(),
     ]
@@ -188,7 +216,9 @@ class SearchRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description="Add descriptive text per image when `include_images` is true.",
+            description=(
+                "When `include_images` is `true`, also add a descriptive text for each image."
+            ),
         ),
         Body(),
     ]
@@ -196,7 +226,7 @@ class SearchRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description="Include a favicon URL per result.",
+            description="Whether to include the favicon URL for each result.",
         ),
         Body(),
     ]
@@ -205,7 +235,10 @@ class SearchRequest(PackModel):
         Field(
             None,
             max_length=300,
-            description="Domains to include (max 300).",
+            description=(
+                "A list of domains to specifically include in the search results. "
+                "Maximum 300 domains."
+            ),
         ),
         Body(),
     ]
@@ -214,7 +247,10 @@ class SearchRequest(PackModel):
         Field(
             None,
             max_length=150,
-            description="Domains to exclude (max 150).",
+            description=(
+                "A list of domains to specifically exclude from the search results. "
+                "Maximum 150 domains."
+            ),
         ),
         Body(),
     ]
@@ -237,21 +273,25 @@ class SearchRequest(PackModel):
         Field(
             None,
             description=(
-                "Boost results from a country using Tavily's lowercase English "
-                "country name (for example `united states`). Available only "
-                "when `topic` is `general`."
+                "Boost search results from a specific country. This will prioritize "
+                "content from the selected country in the search results. Available "
+                "only if topic is `general`."
             ),
         ),
         Body(),
+        Gloss(
+            "Boost results from a country using Tavily's lowercase English country "
+            "name (for example `united states`)."
+        ),
     ]
     language: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "Boost or filter results by language — an ISO 639-1 code "
-                "(for example `en`, `fr`, `zh-cn`) or English language name "
-                "(for example `english`, `french`)."
+                "Boost search results in a specific language. Accepts an ISO 639-1 code"
+                " (e.g. `en`, `fr`, `zh-cn`) or an English language name (e.g. "
+                "`english`, `french`)."
             ),
         ),
         Body(),
@@ -260,7 +300,11 @@ class SearchRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description=("Strictly filter out non-matching languages. Requires `language`."),
+            description=(
+                "Strictly filter out search results that don't match the `language` "
+                "parameter, instead of only boosting them in ranking. Requires "
+                "`language` to be set; returns a 400 error otherwise."
+            ),
         ),
         Body(),
     ]
@@ -269,10 +313,10 @@ class SearchRequest(PackModel):
         Field(
             None,
             description=(
-                "Let Tavily configure parameters from the query. Explicit values "
-                "override auto-selected ones. `include_answer`, "
-                "`include_raw_content` and `max_results` must always be set "
-                "manually when using this."
+                "When `auto_parameters` is enabled, Tavily automatically configures "
+                "search parameters based on your query's content and intent. You can "
+                "still set other parameters manually, and your explicit values will "
+                "override the automatic ones."
             ),
         ),
         Body(),
@@ -281,7 +325,11 @@ class SearchRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description="Return only results containing the exact quoted phrase(s) in the query.",
+            description=(
+                "Ensure that only search results containing the exact quoted phrase(s) "
+                "in the query are returned, bypassing synonyms or semantic variations. "
+                "Wrap target phrases in quotes within your query (e.g."
+            ),
         ),
         Body(),
     ]
@@ -289,7 +337,7 @@ class SearchRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description="Include credit usage in the response.",
+            description="Whether to include credit usage information in the response.",
         ),
         Body(),
     ]
@@ -298,8 +346,8 @@ class SearchRequest(PackModel):
         Field(
             None,
             description=(
-                "Filter adult or unsafe content. Not supported when "
-                "`search_depth` is `fast` or `ultra-fast`."
+                "Whether to filter out adult or unsafe content from results. Not "
+                "supported for `fast` or `ultra-fast` search depths."
             ),
         ),
         Body(),

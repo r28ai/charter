@@ -16,7 +16,7 @@ from typing import Annotated, List, Optional
 
 from pydantic import Field
 
-from charter.types import Mode
+from charter.types import Gloss, Mode
 from charter.types.model import PackModel
 
 # ---------------------------------------------------------------------------
@@ -230,9 +230,10 @@ class SearchData(PackModel):
         Optional[List[ImageResult]],
         Field(
             None,
-            description="Image search results. Only present when 'images' is included in sources.",
+            description="Image search results.",
         ),
         Mode("response_only"),
+        Gloss("Only present when 'images' is included in sources."),
     ]
     news: Annotated[
         Optional[List[NewsResult]],

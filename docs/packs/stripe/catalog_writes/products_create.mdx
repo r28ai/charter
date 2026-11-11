@@ -31,6 +31,6 @@ result = asyncio.run(stripe.products_create.ainvoke({"name": ...}))
 | `images` | `string`[] | Up to eight image URLs. <span className="field-constraints">max 8 items</span> |
 | `url` | `string` | A public webpage for the product. |
 | `metadata` | map of `string` | Set of key-value pairs attached to the product. |
-| `name` <span className="required" title="required">*</span> | `string` | The product's name, shown to customers. |
+| `name` <span className="required" title="required">*</span> | `string` | The product's name, meant to be displayable to the customer. |
 
 </div>

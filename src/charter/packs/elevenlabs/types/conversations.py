@@ -23,7 +23,7 @@ from charter.packs.elevenlabs.types.common import (
     V1ConvaiConversationsGetParametersExcludeStatusesSchemaItems,
     V1ConvaiConversationsGetParametersSummaryMode,
 )
-from charter.types import Gloss, Mode, Path, Query
+from charter.types import Mode, Path, Query, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -234,7 +234,7 @@ class ConversationsListRequest(PackModel):
         Optional[bool],
         Field(None, description="Also match tool calls that never ran."),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     main_languages: Annotated[
         Optional[List[str]],
@@ -257,7 +257,7 @@ class ConversationsListRequest(PackModel):
         Optional[V1ConvaiConversationsGetParametersSummaryMode],
         Field(None, description="Whether to include transcript summaries in the response."),
         Query(),
-        Gloss("Defaults to `exclude` when omitted."),
+        ServerDefault("exclude"),
     ]
     search: Annotated[
         Optional[str],
@@ -269,16 +269,20 @@ class ConversationsListRequest(PackModel):
         Optional[ConversationInitiationSource],
         Field(None),
         Query(),
-        Gloss(
-            "Only conversations that began through this channel: an SDK, the widget, a telephony or messaging integration, or a helpdesk integration."
+        Undocumented(
+            "Only conversations that began through this channel: an SDK, the "
+            "widget, a telephony or messaging integration, or a helpdesk "
+            "integration."
         ),
     ]
     text_only: Annotated[
         Optional[bool],
         Field(None),
         Query(),
-        Gloss(
-            'Filters on whether the conversation was text-only: the mode where, in ElevenLabs\' words, "audio will not be processed and only text will be used".'
+        Undocumented(
+            "Filters on whether the conversation was text-only: the mode where, in "
+            "ElevenLabs' words, \"audio will not be processed and only text will be "
+            'used".'
         ),
     ]
     conversation_product_type: Annotated[
@@ -462,7 +466,7 @@ class ConversationsGetSummaryRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `40` when omitted."),
+        ServerDefault(40),
     ]
 
 
@@ -496,7 +500,7 @@ class ConversationsGetSignedUrlRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     branch_id: Annotated[
         Optional[str],
@@ -529,7 +533,7 @@ class ConversationsGetSignedUrlRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -591,7 +595,7 @@ class ConversationsGetWebrtcTokenRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -612,7 +616,7 @@ class ConversationsGetSipMessagesRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=20),
         Query(),
-        Gloss("Defaults to `20` when omitted."),
+        ServerDefault(20),
     ]
     cursor: Annotated[
         Optional[str],

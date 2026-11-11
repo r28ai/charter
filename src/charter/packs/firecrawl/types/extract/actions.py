@@ -13,7 +13,7 @@ from typing import Annotated, List, Optional
 from pydantic import Field
 
 from charter.packs.firecrawl.types.common import ScrapeOptionsNested, ThreatProtectionOverride
-from charter.types import Body, Path, WireName
+from charter.types import Body, Path, ServerDefault, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -68,9 +68,10 @@ class ExtractRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description="When true, subdomains of the provided URLs will also be scanned. The server applies true when this is absent.",
+            description="When true, subdomains of the provided URLs will also be scanned",
         ),
         Body(),
+        ServerDefault(True),
     ]
     show_sources: Annotated[
         Optional[bool],
@@ -89,10 +90,11 @@ class ExtractRequest(PackModel):
         Optional[bool],
         Field(
             None,
-            description="If invalid URLs are specified, they are ignored and returned in invalidURLs instead of failing the request. The server applies true when this is absent.",
+            description="If invalid URLs are specified in the urls array, they will be ignored.",
         ),
         Body(),
         WireName("ignoreInvalidURLs"),
+        ServerDefault(True),
     ]
     threat_protection: Annotated[
         Optional[ThreatProtectionOverride],

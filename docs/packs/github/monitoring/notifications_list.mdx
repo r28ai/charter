@@ -27,10 +27,10 @@ result = asyncio.run(github.notifications_list.ainvoke({}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `all` | `boolean` | If `true`, show notifications marked as read. Absent, only unread ones come back. |
-| `participating` | `boolean` | If `true`, only shows notifications in which the user is directly participating or mentioned — the ones that are about you rather than about a repository you watch. |
-| `since` | `string` | Only show results that were last updated after the given time, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
-| `before` | `string` | Only show notifications updated before the given time, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
-| `perPage` | `integer` | The number of results per page. This endpoint's maximum is 50, not the 100 the rest of the REST API allows. Defaults to 50. <span className="field-constraints">≥ 1; ≤ 50</span> |
+| `participating` | `boolean` | If `true`, only shows notifications in which the user is directly participating or mentioned. If `true`, only shows notifications in which the user is directly participating or mentioned — the ones that are about you rather than about a repository you watch. |
+| `since` | `string` | Only show results that were last updated after the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
+| `before` | `string` | Only show notifications updated before the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. <span className="field-constraints">format `date-time`</span> |
+| `perPage` | `integer` | The number of results per page (max 50). For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." This endpoint's maximum is 50, not the 100 the rest of the REST API allows. Defaults to 50. <span className="field-constraints">≥ 1; ≤ 50</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1</span> |
 
 </div>

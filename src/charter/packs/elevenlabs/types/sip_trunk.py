@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     ConversationInitiationClientDataRequestInput,
     TelephonyCallConfigInput,
 )
-from charter.types import Body, Gloss
+from charter.types import Body, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -37,33 +37,35 @@ class SipTrunkOutboundCallRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("The id of an agent. This is returned on agent creation."),
+        Undocumented("The id of an agent. This is returned on agent creation."),
     ]
     agent_phone_number_id: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss("The phone number to call from, by the ID `phone_numbers_list` returns."),
+        Undocumented("The phone number to call from, by the ID `phone_numbers_list` returns."),
     ]
     to_number: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss("The phone number to call."),
+        Undocumented("The phone number to call."),
     ]
     conversation_initiation_client_data: Annotated[
         Optional[ConversationInitiationClientDataRequestInput],
         Field(None),
         Body(),
-        Gloss(
-            "Dynamic variables for the conversation, and the agent branch and environment to run it on."
+        Undocumented(
+            "Dynamic variables for the conversation, and the agent branch and "
+            "environment to run it on."
         ),
     ]
     telephony_call_config: Annotated[
         Optional[TelephonyCallConfigInput],
         Field(None),
         Body(),
-        Gloss(
-            "How the call is placed: how long it rings, call recording, answering machine detection."
+        Undocumented(
+            "How the call is placed: how long it rings, call recording, answering "
+            "machine detection."
         ),
     ]

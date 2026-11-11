@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     BodySendAnOutboundMessageViaWhatsAppV1ConvaiWhatsappOutboundMessagePostTemplateParamsItems,
     ConversationInitiationClientDataRequestInput,
 )
-from charter.types import Body, Gloss
+from charter.types import Body, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -38,42 +38,50 @@ class WhatsappOutboundCallRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("The WhatsApp phone number ID to send from, as `whatsapp_accounts_list` returns it."),
+        Undocumented(
+            "The WhatsApp phone number ID to send from, as `whatsapp_accounts_list` returns it."
+        ),
     ]
     whatsapp_user_id: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss(
-            "Digits only: the country code followed by the number, with no `+`, spaces, or dashes — `14155552671`, not `+1 (415) 555-2671`. If the user has messaged before, use the ID from that conversation, since in some countries it differs from the dialed number."
+        Undocumented(
+            "Digits only: the country code followed by the number, with no `+`, "
+            "spaces, or dashes — `14155552671`, not `+1 (415) 555-2671`. If the "
+            "user has messaged before, use the ID from that conversation, since in "
+            "some countries it differs from the dialed number."
         ),
     ]
     whatsapp_call_permission_request_template_name: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss(
-            "A message template with a call permission request component, sent when the user has not yet granted permission; the call is placed once they approve."
+        Undocumented(
+            "A message template with a call permission request component, sent when"
+            " the user has not yet granted permission; the call is placed once they"
+            " approve."
         ),
     ]
     whatsapp_call_permission_request_template_language_code: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss("The language code of that template, such as `en`."),
+        Undocumented("The language code of that template, such as `en`."),
     ]
     agent_id: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss("The id of an agent. This is returned on agent creation."),
+        Undocumented("The id of an agent. This is returned on agent creation."),
     ]
     conversation_initiation_client_data: Annotated[
         Optional[ConversationInitiationClientDataRequestInput],
         Field(None),
         Body(),
-        Gloss(
-            "Dynamic variables for the conversation, and the agent branch and environment to run it on."
+        Undocumented(
+            "Dynamic variables for the conversation, and the agent branch and "
+            "environment to run it on."
         ),
     ]
 
@@ -90,29 +98,35 @@ class WhatsappOutboundMessageRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("The WhatsApp phone number ID to send from, as `whatsapp_accounts_list` returns it."),
+        Undocumented(
+            "The WhatsApp phone number ID to send from, as `whatsapp_accounts_list` returns it."
+        ),
     ]
     whatsapp_user_id: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss(
-            "Digits only: the country code followed by the number, with no `+`, spaces, or dashes — `14155552671`, not `+1 (415) 555-2671`. If the user has messaged before, use the ID from that conversation, since in some countries it differs from the dialed number."
+        Undocumented(
+            "Digits only: the country code followed by the number, with no `+`, "
+            "spaces, or dashes — `14155552671`, not `+1 (415) 555-2671`. If the "
+            "user has messaged before, use the ID from that conversation, since in "
+            "some countries it differs from the dialed number."
         ),
     ]
     template_name: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss(
-            "The approved message template to send. The template is the first message, and the agent stays silent until the user replies."
+        Undocumented(
+            "The approved message template to send. The template is the first "
+            "message, and the agent stays silent until the user replies."
         ),
     ]
     template_language_code: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss("The template's language code, such as `en`."),
+        Undocumented("The template's language code, such as `en`."),
     ]
     template_params: Annotated[
         List[
@@ -120,21 +134,27 @@ class WhatsappOutboundMessageRequest(PackModel):
         ],
         Field(...),
         Body(),
-        Gloss(
-            'One component object per template component that has parameters — `{"type": "body", "parameters": [{"type": "text", "text": "Daniele"}]}` — with `parameter_name` on each value for a template with named parameters. A bare value without its component is rejected. The agent does not see these: pass a value it needs again in dynamic variables.'
+        Undocumented(
+            "One component object per template component that has parameters — "
+            '`{"type": "body", "parameters": [{"type": "text", "text": '
+            '"Daniele"}]}` — with `parameter_name` on each value for a template '
+            "with named parameters. A bare value without its component is rejected."
+            " The agent does not see these: pass a value it needs again in dynamic "
+            "variables."
         ),
     ]
     agent_id: Annotated[
         str,
         Field(...),
         Body(),
-        Gloss("The id of an agent. This is returned on agent creation."),
+        Undocumented("The id of an agent. This is returned on agent creation."),
     ]
     conversation_initiation_client_data: Annotated[
         Optional[ConversationInitiationClientDataRequestInput],
         Field(None),
         Body(),
-        Gloss(
-            "Dynamic variables for the conversation, and the agent branch and environment to run it on."
+        Undocumented(
+            "Dynamic variables for the conversation, and the agent branch and "
+            "environment to run it on."
         ),
     ]

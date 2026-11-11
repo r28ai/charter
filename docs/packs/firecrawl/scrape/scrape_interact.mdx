@@ -37,8 +37,8 @@ result = asyncio.run(firecrawl.scrape_interact.ainvoke({"jobId": ..., "code": ..
 | Field | Type | Description |
 | --- | --- | --- |
 | `code` <span className="required" title="required">*</span> | `string` | Code to execute in the scrape-bound browser sandbox <span className="field-constraints">min length 1; max length 100000</span> |
-| `language` | `"python" \| "node" \| "bash"` | Language of the code to execute. Use `node` for JavaScript or `bash` for agent-browser CLI commands. The server applies 'node' when this is absent. |
-| `timeout` | `integer` | Execution timeout in seconds. The server applies 30 when this is absent. <span className="field-constraints">≥ 1; ≤ 300</span> |
+| `language` | `"python" \| "node" \| "bash"` | Language of the code to execute. Use `node` for JavaScript or `bash` for agent-browser CLI commands. Defaults to `node` when omitted. |
+| `timeout` | `integer` | Execution timeout in seconds Defaults to `30` when omitted. <span className="field-constraints">≥ 1; ≤ 300</span> |
 | `origin` | `string` | Optional origin label used for execution telemetry |
 
 </div>

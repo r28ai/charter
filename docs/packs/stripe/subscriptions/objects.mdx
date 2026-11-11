@@ -37,7 +37,7 @@ An inline price, created with the subscription rather than looked up.
 | `currency` <span className="required" title="required">*</span> | `string` | Three-letter lowercase ISO currency code. |
 | `product` <span className="required" title="required">*</span> | `string` | The ID of the product this price is for. |
 | `recurring` <span className="required" title="required">*</span> | [PriceRecurring](#pricerecurring) | The billing interval. |
-| `unitAmount` | `integer` | A positive integer in the smallest currency unit. Mutually exclusive with unit_amount_decimal. Cents, not dollars: $15.00 is 1500, and 15 charges fifteen cents each period. Multiply a decimal amount by 100. |
+| `unitAmount` | `integer` | A positive integer in the smallest currency unit. Cents, not dollars: $15.00 is 1500, and 15 charges fifteen cents each period. Multiply a decimal amount by 100. Mutually exclusive with unit_amount_decimal. |
 | `unitAmountDecimal` | `string` | Same as `unit_amount`, but accepts a decimal value in the smallest currency unit with at most 12 decimal places. Only one of `unit_amount` and `unit_amount_decimal` can be set. Cents, not dollars: $15.00 is "1500". The decimal places are fractions of a cent, so "1500.5" is fifteen dollars and half a cent. |
 | `taxBehavior` | [PriceTaxBehavior](/packs/stripe/invoiceitems/objects#pricetaxbehavior) | Whether the price is considered inclusive or exclusive of taxes. Stripe recommends setting this if you calculate taxes. |
 

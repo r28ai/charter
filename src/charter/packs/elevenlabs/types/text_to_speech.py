@@ -24,7 +24,7 @@ from charter.packs.elevenlabs.types.common import (
     V1TextToSpeechVoiceIdWithTimestampsPostParametersOutputFormat,
     VoiceSettingsResponseModel,
 )
-from charter.types import Body, Gloss, Mode, Path, Query, WireName
+from charter.types import Body, Mode, Path, Query, ServerDefault, Undocumented, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -68,7 +68,7 @@ class TextToSpeechConvertRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     optimize_streaming_latency: Annotated[
         Optional[int],
@@ -108,7 +108,7 @@ class TextToSpeechConvertRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `mp3_44100_128` when omitted."),
+        ServerDefault("mp3_44100_128"),
     ]
     text: Annotated[
         str,
@@ -127,7 +127,7 @@ class TextToSpeechConvertRequest(PackModel):
         ),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `eleven_multilingual_v2` when omitted."),
+        ServerDefault("eleven_multilingual_v2"),
     ]
     language_code: Annotated[
         Optional[str],
@@ -262,7 +262,7 @@ class TextToSpeechConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     apply_language_text_normalization: Annotated[
         Optional[bool],
@@ -276,7 +276,7 @@ class TextToSpeechConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     audio_effects: Annotated[
         Optional[EffectsSpecInput],
@@ -326,7 +326,7 @@ class TextToSpeechWithTimestampsRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     optimize_streaming_latency: Annotated[
         Optional[int],
@@ -366,7 +366,7 @@ class TextToSpeechWithTimestampsRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `mp3_44100_128` when omitted."),
+        ServerDefault("mp3_44100_128"),
     ]
     text: Annotated[
         str,
@@ -385,7 +385,7 @@ class TextToSpeechWithTimestampsRequest(PackModel):
         ),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `eleven_multilingual_v2` when omitted."),
+        ServerDefault("eleven_multilingual_v2"),
     ]
     language_code: Annotated[
         Optional[str],
@@ -520,7 +520,7 @@ class TextToSpeechWithTimestampsRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `auto` when omitted."),
+        ServerDefault("auto"),
     ]
     apply_language_text_normalization: Annotated[
         Optional[bool],
@@ -534,7 +534,7 @@ class TextToSpeechWithTimestampsRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     audio_effects: Annotated[
         Optional[EffectsSpecInput],
@@ -575,7 +575,7 @@ class FlowsTextToSpeechListRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=100, description="How many generations to return per page."),
         Query(),
-        Gloss("Defaults to `30` when omitted."),
+        ServerDefault(30),
     ]
     status: Annotated[
         Optional[V1FlowsTextToSpeechGetParametersStatusSchema],
@@ -605,7 +605,7 @@ class FlowsTextToSpeechCreateRequest(PackModel):
         Optional[TextToSpeechGenerationRequest],
         Field(None),
         Body(),
-        Gloss("The generation: `model_id` picks the model and the fields it takes."),
+        Undocumented("The generation: `model_id` picks the model and the fields it takes."),
     ]
 
 
@@ -621,5 +621,5 @@ class FlowsTextToSpeechGetRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The generation's ID, as `flows_text_to_speech_create` returns it."),
+        Undocumented("The generation's ID, as `flows_text_to_speech_create` returns it."),
     ]

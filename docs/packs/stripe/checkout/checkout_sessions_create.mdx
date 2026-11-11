@@ -26,18 +26,18 @@ result = asyncio.run(stripe.checkout_sessions_create.ainvoke({"mode": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `mode` <span className="required" title="required">*</span> | [CheckoutMode](/packs/stripe/checkout/objects#checkoutmode) | The mode of the Checkout Session. Pass 'subscription' if the session includes at least one recurring item, 'payment' for one-time payments, 'setup' to save payment details for later. |
+| `mode` <span className="required" title="required">*</span> | [CheckoutMode](/packs/stripe/checkout/objects#checkoutmode) | The mode of the Checkout Session. Pass `subscription` if the Checkout Session includes at least one recurring item. Pass 'subscription' if the session includes at least one recurring item, 'payment' for one-time payments, 'setup' to save payment details for later. |
 | `lineItems` | [LineItem](/packs/stripe/checkout/objects#lineitem)[] | A list of items the customer is purchasing. Required for 'payment' and 'subscription' mode. |
-| `successUrl` | `string` | The URL to send customers to when payment or setup is complete. Required for the default hosted flow, and not allowed if ui_mode is 'embedded_page', 'elements' or 'form'. |
-| `cancelUrl` | `string` | If set, Checkout displays a back button and sends customers here if they cancel. |
+| `successUrl` | `string` | The URL to which Stripe should send customers when payment or setup is complete. This parameter is not allowed if ui_mode is `embedded_page` or `elements`. Required for the default hosted flow, and not allowed if ui_mode is 'embedded_page', 'elements' or 'form'. |
+| `cancelUrl` | `string` | If set, Checkout displays a back button and customers will be directed to this URL if they decide to cancel payment and return to your website. |
 | `customer` | `string` | ID of an existing Customer, if one exists. |
-| `customerEmail` | `string` | Prefills the customer's email. If not provided, customers are asked to enter it. <span className="field-constraints">max length 800</span> |
-| `clientReferenceId` | `string` | A unique string to reference the Checkout Session — a customer ID, a cart ID — used to reconcile the session with your own systems. <span className="field-constraints">max length 200</span> |
+| `customerEmail` | `string` | If provided, this value will be used when the Customer object is created. If not provided, customers will be asked to enter their email address. <span className="field-constraints">max length 800</span> |
+| `clientReferenceId` | `string` | A unique string to reference the Checkout Session. This can be a customer ID, a cart ID, or similar, and can be used to reconcile the session with your internal systems. <span className="field-constraints">max length 200</span> |
 | `currency` | `string` | Three-letter ISO currency code, in lowercase. Required in 'setup' mode when payment_method_types is not set. |
-| `expiresAt` | `integer` | The Epoch time in seconds at which the session expires. Between 30 minutes and 24 hours after creation; defaults to 24 hours. Seconds, not milliseconds: 1700000000, not 1700000000000. |
+| `expiresAt` | `integer` | The Epoch time in seconds at which the Checkout Session will expire. It can be anywhere from 30 minutes to 24 hours after Checkout Session creation. By default, this value is 24 hours from creation. Seconds, not milliseconds: 1700000000, not 1700000000000. |
 | `allowPromotionCodes` | `boolean` | Enables user-redeemable promotion codes. |
 | `uiMode` | [UiMode](/packs/stripe/checkout/objects#uimode) | The UI mode of the session. Defaults to 'hosted_page'. |
-| `returnUrl` | `string` | Where to send the customer after they authenticate or cancel. Required if ui_mode is 'embedded_page', 'elements' or 'form' with redirect-based methods. |
-| `metadata` | map of `string` | Set of key-value pairs attached to the session. |
+| `returnUrl` | `string` | The URL to redirect your customer back to after they authenticate or cancel their payment on the payment method's app or site. |
+| `metadata` | map of `string` | Set of [key-value pairs](https://docs.stripe.com/api/metadata) that you can attach to an object. This can be useful for storing additional information about the object in a structured format. |
 
 </div>

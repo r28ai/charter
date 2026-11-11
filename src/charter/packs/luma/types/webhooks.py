@@ -14,7 +14,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field
 
 from charter.packs.luma.types.common import EventType
-from charter.types import Body, Gloss, Query
+from charter.types import Body, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -63,7 +63,7 @@ class WebhooksGetRequest(PackModel):
         str,
         Field(...),
         Query(),
-        Gloss("Webhook ID, as returned by `webhooks_create` or `webhooks_list`."),
+        Undocumented("Webhook ID, as returned by `webhooks_create` or `webhooks_list`."),
     ]
 
 
@@ -79,13 +79,13 @@ class WebhooksCreateRequest(PackModel):
         str,
         Field(..., pattern=r"^http.*"),
         Body(),
-        Gloss("The URL Luma sends webhook deliveries to."),
+        Undocumented("The URL Luma sends webhook deliveries to."),
     ]
     event_types: Annotated[
         List[EventType],
         Field(..., min_length=1),
         Body(),
-        Gloss("The events to deliver. `*` subscribes to every type."),
+        Undocumented("The events to deliver. `*` subscribes to every type."),
     ]
 
 
@@ -101,19 +101,21 @@ class WebhooksUpdateRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("Webhook ID, as returned by `webhooks_create` or `webhooks_list`."),
+        Undocumented("Webhook ID, as returned by `webhooks_create` or `webhooks_list`."),
     ]
     event_types: Annotated[
         Optional[List[EventType]],
         Field(None, min_length=1),
         Body(),
-        Gloss("The events to deliver, replacing the current list. `*` subscribes to every type."),
+        Undocumented(
+            "The events to deliver, replacing the current list. `*` subscribes to every type."
+        ),
     ]
     status: Annotated[
         Optional[Literal["active", "paused"]],
         Field(None),
         Body(),
-        Gloss("`paused` stops deliveries; `active` resumes them."),
+        Undocumented("`paused` stops deliveries; `active` resumes them."),
     ]
 
 
@@ -129,5 +131,5 @@ class WebhooksDeleteRequest(PackModel):
         str,
         Field(...),
         Body(envelop=True),
-        Gloss("Webhook ID, as returned by `webhooks_create` or `webhooks_list`."),
+        Undocumented("Webhook ID, as returned by `webhooks_create` or `webhooks_list`."),
     ]

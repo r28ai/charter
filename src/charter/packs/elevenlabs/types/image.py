@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     ImageGenerationRequest,
     V1FlowsImageGetParametersStatusSchema,
 )
-from charter.types import Body, Gloss, Path, Query, WireName
+from charter.types import Body, Path, Query, ServerDefault, Undocumented, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -50,7 +50,7 @@ class FlowsImageListRequest(PackModel):
         Optional[int],
         Field(None, ge=1, le=100, description="How many generations to return per page."),
         Query(),
-        Gloss("Defaults to `30` when omitted."),
+        ServerDefault(30),
     ]
     status: Annotated[
         Optional[V1FlowsImageGetParametersStatusSchema],
@@ -77,7 +77,7 @@ class FlowsImageCreateRequest(PackModel):
         Optional[ImageGenerationRequest],
         Field(None),
         Body(),
-        Gloss("The generation: `model_id` picks the model and the fields it takes."),
+        Undocumented("The generation: `model_id` picks the model and the fields it takes."),
     ]
 
 
@@ -93,5 +93,5 @@ class FlowsImageGetRequest(PackModel):
         str,
         Field(...),
         Path(),
-        Gloss("The generation's ID, as `flows_image_create` returns it."),
+        Undocumented("The generation's ID, as `flows_image_create` returns it."),
     ]

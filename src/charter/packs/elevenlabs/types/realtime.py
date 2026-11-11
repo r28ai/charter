@@ -14,7 +14,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import CreateClientSecretRequest
-from charter.types import Body, Gloss
+from charter.types import Body, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -35,5 +35,5 @@ class RealtimeCreateClientSecretRequest(PackModel):
         Optional[CreateClientSecretRequest],
         Field(None),
         Body(),
-        Gloss("The session the secret opens, and when it expires."),
+        Undocumented("The session the secret opens, and when it expires."),
     ]

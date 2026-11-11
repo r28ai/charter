@@ -36,6 +36,6 @@ result = asyncio.run(stripe.payment_intents_cancel.ainvoke({"intent": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `cancellationReason` | [CancellationReason](/packs/stripe/payment_intents/objects#cancellationreason) | Why the payment is being cancelled. Stripe records its own reasons for cancellations it makes; these four are the ones you may send. |
+| `cancellationReason` | [CancellationReason](/packs/stripe/payment_intents/objects#cancellationreason) | Reason for canceling this PaymentIntent. Possible values are: `duplicate`, `fraudulent`, `requested_by_customer`, or `abandoned` Stripe records its own reasons for cancellations it makes; these four are the ones you may send. |
 
 </div>

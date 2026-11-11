@@ -39,6 +39,6 @@ result = asyncio.run(github.branches_list.ainvoke({"owner": ..., "repo": ...}))
 | --- | --- | --- |
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
-| `protected` | `boolean` | Limit to protected branches when true, unprotected when false. Absent, every branch is returned. |
+| `protected` | `boolean` | Setting to `true` returns only branches protected by branch protections or rulesets. When set to `false`, only unprotected branches are returned. Omitting this parameter returns all branches. |
 
 </div>

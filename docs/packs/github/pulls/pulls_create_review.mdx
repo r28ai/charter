@@ -38,9 +38,9 @@ result = asyncio.run(github.pulls_create_review.ainvoke({"owner": ..., "repo": .
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `event` <span className="required" title="required">*</span> | [ReviewEvent](/packs/github/pulls/objects#reviewevent) | Whether to approve, request changes, or just comment. |
-| `body` | `string` | The review text. Required when requesting changes or commenting, optional when approving. |
-| `commitId` | `string` | The commit to review. Absent, the most recent one. |
-| `comments` | [ReviewComment](/packs/github/pulls/objects#reviewcomment)[] | Inline comments to leave on specific lines. |
+| `event` <span className="required" title="required">*</span> | [ReviewEvent](/packs/github/pulls/objects#reviewevent) | The review action you want to perform. The review actions include: `APPROVE`, `REQUEST_CHANGES`, or `COMMENT`. |
+| `body` | `string` | **Required** when using `REQUEST_CHANGES` or `COMMENT` for the `event` parameter. The body text of the pull request review. |
+| `commitId` | `string` | The SHA of the commit that needs a review. Not using the latest commit SHA may render your review comment outdated if a subsequent commit modifies the line you specify as the `position`. Absent, the most recent one. |
+| `comments` | [ReviewComment](/packs/github/pulls/objects#reviewcomment)[] | Use the following table to specify the location, destination, and contents of the draft review comment. |
 
 </div>

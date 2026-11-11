@@ -30,7 +30,7 @@ from charter.packs.github.types.common import (
     RepoRequest,
     SortDirection,
 )
-from charter.types import Body, Path, Query
+from charter.types import Body, Gloss, Path, Query, ServerDefault
 
 __all__ = [
     "WorkflowRunStatusFilter",
@@ -96,33 +96,58 @@ class ActionsListWorkflowRunsRequest(RepoRequest, GitHubListRequest):
         Field(
             None,
             description=(
-                "Match a run's status or its conclusion. 'in_progress' and 'queued' "
-                "are statuses; 'success', 'failure' and 'cancelled' are conclusions."
+                "Returns workflow runs with the check run `status` or `conclusion` that"
+                " you specify. For example, a conclusion can be `success` or a status "
+                "can be `in_progress`."
             ),
         ),
         Query(),
+        Gloss(
+            "'in_progress' and 'queued' are statuses; 'success', 'failure' and "
+            "'cancelled' are conclusions."
+        ),
     ]
     branch: Annotated[
         Optional[str],
-        Field(None, description="Only runs for pushes to this branch."),
+        Field(
+            None,
+            description=(
+                "Returns workflow runs associated with a branch. Use the name of the "
+                "branch of the `push`."
+            ),
+        ),
         Query(),
     ]
     event: Annotated[
         Optional[str],
         Field(
             None,
-            description="Only runs triggered by this event, such as 'push' or 'pull_request'.",
+            description=(
+                "Returns workflow run triggered by the event you specify. For example, "
+                "`push`, `pull_request` or `issue`."
+            ),
         ),
         Query(),
     ]
     actor: Annotated[
         Optional[str],
-        Field(None, description="Only runs for pushes by this username."),
+        Field(
+            None,
+            description=(
+                "Returns someone's workflow runs. Use the login for the user who "
+                "created the `push` associated with the check suite or workflow run."
+            ),
+        ),
         Query(),
     ]
     head_sha: Annotated[
         Optional[str],
-        Field(None, description="Only runs for this commit SHA."),
+        Field(
+            None,
+            description=(
+                "Only returns workflow runs that are associated with the specified `head_sha`."
+            ),
+        ),
         Query(),
     ]
     check_suite_id: Annotated[
@@ -137,23 +162,25 @@ class ActionsListWorkflowRunsRequest(RepoRequest, GitHubListRequest):
         Optional[str],
         Field(
             None,
-            description=(
-                "Only runs created in this window, in GitHub's search syntax: "
-                "'>=2026-01-01' or '2026-01-01..2026-02-01'."
-            ),
+            description="Returns workflow runs created within the given date-time range.",
         ),
         Query(),
+        Gloss(
+            "Only runs created in this window, in GitHub's search syntax: "
+            "'>=2026-01-01' or '2026-01-01..2026-02-01'."
+        ),
     ]
     exclude_pull_requests: Annotated[
         Optional[bool],
         Field(
             None,
-            description=(
-                "Leave the pull requests off each run. They are the bulkiest part of "
-                "the response and rarely the reason for listing runs."
-            ),
+            description="If `true` pull requests are omitted from the response (empty array).",
         ),
         Query(),
+        Gloss(
+            "Leave the pull requests off each run. They are the bulkiest part of "
+            "the response and rarely the reason for listing runs."
+        ),
     ]
 
 
@@ -168,7 +195,7 @@ class ActionsRerunWorkflowRequest(_RunId):
 
     enable_debug_logging: Annotated[
         Optional[bool],
-        Field(None, description="Turn on runner and step debug logging for the rerun."),
+        Field(None, description="Whether to enable debug logging for the re-run."),
         Body(),
     ]
 
@@ -202,13 +229,13 @@ class ActionsGetWorkflowRunRequest(_RunId):
         Optional[bool],
         Field(
             None,
-            description=(
-                "If `true` pull requests are omitted from the response (empty array). "
-                "They are the bulkiest part of a run and rarely the reason for reading "
-                "one. GitHub includes them when this is absent."
-            ),
+            description="If `true` pull requests are omitted from the response (empty array).",
         ),
         Query(),
+        Gloss(
+            "They are the bulkiest part of a run and rarely the reason for reading "
+            "one. GitHub includes them when this is absent."
+        ),
     ]
 
 
@@ -228,11 +255,12 @@ class ActionsListJobsForRunRequest(_RunId, GitHubListRequest):
             description=(
                 "Filters jobs by their `completed_at` timestamp. `latest` returns jobs "
                 "from the most recent execution of the workflow run. `all` returns all "
-                "jobs for a workflow run, including from old executions of the workflow "
-                "run. GitHub uses `latest` when this is absent."
+                "jobs for a workflow run, including from old executions of the workflow"
+                " run."
             ),
         ),
         Query(),
+        ServerDefault("latest"),
     ]
 
 
@@ -241,12 +269,13 @@ class _JobId(RepoRequest):
         int,
         Field(
             ...,
-            description=(
-                "The unique identifier of the job. This is the job's `id` from "
-                "`actions_list_jobs_for_run`, not its name and not the run's id."
-            ),
+            description="The unique identifier of the job.",
         ),
         Path(),
+        Gloss(
+            "This is the job's `id` from `actions_list_jobs_for_run`, not its name "
+            "and not the run's id."
+        ),
     ]
 
 
@@ -323,12 +352,13 @@ class _WorkflowId(RepoRequest):
         Union[int, str],
         Field(
             ...,
-            description=(
-                "The ID of the workflow. You can also pass the workflow file name as a "
-                "string, such as `ci.yml`, which is usually the one you have."
-            ),
+            description="The ID of the workflow.",
         ),
         Path(),
+        Gloss(
+            "You can also pass the workflow file name as a string, such as "
+            "`ci.yml`, which is usually the one you have."
+        ),
     ]
 
 
@@ -376,13 +406,13 @@ class ActionsCreateWorkflowDispatchRequest(_WorkflowId):
         Optional[bool],
         Field(
             None,
-            description=(
-                "Whether the response should include the workflow run ID and URLs. "
-                "Absent, GitHub answers 204 with no body at all, and the run you just "
-                "started has to be found by listing runs."
-            ),
+            description="Whether the response should include the workflow run ID and URLs.",
         ),
         Body(),
+        Gloss(
+            "Absent, GitHub answers 204 with no body at all, and the run you just "
+            "started has to be found by listing runs."
+        ),
     ]
 
 
@@ -446,10 +476,7 @@ class ActionsListRunsForWorkflowRequest(_WorkflowId, GitHubListRequest):
         Optional[str],
         Field(
             None,
-            description=(
-                "Returns workflow runs created within the given date-time range, in "
-                "GitHub's search syntax: '>=2026-01-01' or '2026-01-01..2026-02-01'."
-            ),
+            description="Returns workflow runs created within the given date-time range.",
         ),
         Query(),
     ]
@@ -504,9 +531,10 @@ class ActionsListRunArtifactsRequest(_RunId, GitHubListRequest):
         Optional[SortDirection],
         Field(
             None,
-            description="The direction to sort the results by. GitHub uses `desc` when this is absent.",
+            description="The direction to sort the results by.",
         ),
         Query(),
+        ServerDefault("desc"),
     ]
 
 
@@ -587,12 +615,10 @@ class ActionsReviewPendingDeploymentsRequest(_RunId):
         List[int],
         Field(
             ...,
-            description=(
-                "The list of environment ids to approve or reject. These are the "
-                "`environment.id` values from `actions_list_pending_deployments`."
-            ),
+            description="The list of environment ids to approve or reject",
         ),
         Body(),
+        Gloss("These are the `environment.id` values from `actions_list_pending_deployments`."),
     ]
     state: Annotated[
         DeploymentReviewState,

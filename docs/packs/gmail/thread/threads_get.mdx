@@ -27,7 +27,7 @@ result = asyncio.run(gmail.threads_get.ainvoke({"id": ...}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `userId` | `string` | The user's email address. The special value 'me' can be used to indicate the authenticated user. <span className="field-constraints">defaults to `"me"`</span> |
-| `id` <span className="required" title="required">*</span> | `string` | The unique ID of the Gmail thread to retrieve. |
+| `id` <span className="required" title="required">*</span> | `string` | The ID of the thread to retrieve. |
 
 </div>
 
@@ -38,6 +38,6 @@ result = asyncio.run(gmail.threads_get.ainvoke({"id": ...}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `format` | [Format](/packs/gmail/thread/objects#format) | The format to return the messages in. |
-| `metadataHeaders` | `string`[] | When format is 'METADATA', only include these headers in the response. |
+| `metadataHeaders` | `string`[] | When given and format is METADATA, only include headers specified. |
 
 </div>

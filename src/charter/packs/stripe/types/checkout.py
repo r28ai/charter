@@ -40,9 +40,7 @@ class LineItem(PackModel):
         None, description="The ID of the Price object, e.g. 'price_1MotwRLkd...'."
     )
     quantity: Optional[int] = Field(
-        None,
-        ge=0,
-        description="The quantity of the line item being purchased.",
+        None, ge=0, description="The quantity of the line item being purchased."
     )
 
 
@@ -57,12 +55,16 @@ class CheckoutSessionsCreateRequest(PackModel):
         Field(
             ...,
             description=(
-                "The mode of the Checkout Session. Pass 'subscription' if the session "
-                "includes at least one recurring item, 'payment' for one-time payments, "
-                "'setup' to save payment details for later."
+                "The mode of the Checkout Session. Pass `subscription` if the Checkout "
+                "Session includes at least one recurring item."
             ),
         ),
         Body(),
+        Gloss(
+            "Pass 'subscription' if the session includes at least one recurring "
+            "item, 'payment' for one-time payments, 'setup' to save payment details"
+            " for later."
+        ),
     ]
     line_items: Annotated[
         Optional[List[LineItem]],
@@ -80,19 +82,25 @@ class CheckoutSessionsCreateRequest(PackModel):
         Field(
             None,
             description=(
-                "The URL to send customers to when payment or setup is complete. "
-                "Required for the default hosted flow, and not allowed if ui_mode is "
-                "'embedded_page', 'elements' or 'form'."
+                "The URL to which Stripe should send customers when payment or setup\nis"
+                " complete. This parameter is not allowed if ui_mode is `embedded_page`"
+                " or `elements`."
             ),
         ),
         Body(),
+        Gloss(
+            "Required for the default hosted flow, and not allowed if ui_mode is "
+            "'embedded_page', 'elements' or 'form'."
+        ),
     ]
     cancel_url: Annotated[
         Optional[str],
         Field(
             None,
             description=(
-                "If set, Checkout displays a back button and sends customers here if they cancel."
+                "If set, Checkout displays a back button and customers will be directed"
+                " to this URL if they decide to cancel payment and return to your "
+                "website."
             ),
         ),
         Body(),
@@ -108,7 +116,9 @@ class CheckoutSessionsCreateRequest(PackModel):
             None,
             max_length=800,
             description=(
-                "Prefills the customer's email. If not provided, customers are asked to enter it."
+                "If provided, this value will be used when the Customer object is "
+                "created. If not provided, customers will be asked to enter their email"
+                " address."
             ),
         ),
         Body(),
@@ -119,8 +129,9 @@ class CheckoutSessionsCreateRequest(PackModel):
             None,
             max_length=200,
             description=(
-                "A unique string to reference the Checkout Session — a customer ID, a "
-                "cart ID — used to reconcile the session with your own systems."
+                "A unique string to reference the Checkout Session. This can be a\n"
+                "customer ID, a cart ID, or similar, and can be used to reconcile the\n"
+                "session with your internal systems."
             ),
         ),
         Body(),
@@ -141,8 +152,9 @@ class CheckoutSessionsCreateRequest(PackModel):
         Field(
             None,
             description=(
-                "The Epoch time in seconds at which the session expires. Between 30 "
-                "minutes and 24 hours after creation; defaults to 24 hours."
+                "The Epoch time in seconds at which the Checkout Session will expire. "
+                "It can be anywhere from 30 minutes to 24 hours after Checkout Session "
+                "creation. By default, this value is 24 hours from creation."
             ),
         ),
         Gloss("Seconds, not milliseconds: 1700000000, not 1700000000000."),
@@ -163,16 +175,22 @@ class CheckoutSessionsCreateRequest(PackModel):
         Field(
             None,
             description=(
-                "Where to send the customer after they authenticate or cancel. Required "
-                "if ui_mode is 'embedded_page', 'elements' or 'form' with "
-                "redirect-based methods."
+                "The URL to redirect your customer back to after they authenticate or "
+                "cancel their payment on the\npayment method's app or site."
             ),
         ),
         Body(),
     ]
     metadata: Annotated[
         Optional[Dict[str, str]],
-        Field(None, description="Set of key-value pairs attached to the session."),
+        Field(
+            None,
+            description=(
+                "Set of [key-value pairs](https://docs.stripe.com/api/metadata) that "
+                "you can attach to an object. This can be useful for storing additional"
+                " information about the object in a structured format."
+            ),
+        ),
         Body(),
     ]
 

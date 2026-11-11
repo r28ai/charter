@@ -28,6 +28,6 @@ result = asyncio.run(notion.file_uploads_list.ainvoke({}))
 | --- | --- | --- |
 | `startCursor` | `string` | A `next_cursor` value returned in a previous response. Returns the results immediately after this cursor; omit it to start from the beginning. |
 | `pageSize` | `integer` | The number of items from the full list desired in the response. Maximum 100, and 100 is also what the server returns when this is absent. <span className="field-constraints">≥ 1; ≤ 100</span> |
-| `status` | `"pending" \| "uploaded" \| "expired" \| "failed"` | Return only uploads in this state. `pending` is awaiting bytes, `uploaded` is ready to attach, `expired` was never completed in time, and `failed` is an import that did not work. |
+| `status` | `"pending" \| "uploaded" \| "expired" \| "failed"` | If supplied, the endpoint will return file uploads with the specified status. `pending` is awaiting bytes, `uploaded` is ready to attach, `expired` was never completed in time, and `failed` is an import that did not work. |
 
 </div>

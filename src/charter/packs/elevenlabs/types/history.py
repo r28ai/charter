@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     V1HistoryGetParametersSortDirectionSchema,
     V1HistoryGetParametersSourceSchema,
 )
-from charter.types import Body, Gloss, Path, Query, WireName
+from charter.types import Body, Path, Query, ServerDefault, WireName
 from charter.types.model import PackModel
 
 __all__ = [
@@ -104,7 +104,7 @@ class HistoryListRequest(PackModel):
         Optional[V1HistoryGetParametersSortDirectionSchema],
         Field(None, description="Sort direction for the results."),
         Query(),
-        Gloss("Defaults to `desc` when omitted."),
+        ServerDefault("desc"),
     ]
     search: Annotated[
         Optional[str],

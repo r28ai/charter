@@ -17,7 +17,16 @@ from charter.packs.elevenlabs.types.common import (
     V1VoiceChangerVoiceIdPostParametersOutputFormat,
     V1VoiceChangerVoiceIdPostRequestBodyContentMultipartFormDataSchemaFileFormat,
 )
-from charter.types import Body, FromContext, Gloss, Mode, Path, Query, Upload, WireName
+from charter.types import (
+    Body,
+    FromContext,
+    Mode,
+    Path,
+    Query,
+    ServerDefault,
+    Upload,
+    WireName,
+)
 from charter.types.model import PackModel
 
 __all__ = [
@@ -59,7 +68,7 @@ class SpeechToSpeechConvertRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     optimize_streaming_latency: Annotated[
         Optional[int],
@@ -99,7 +108,7 @@ class SpeechToSpeechConvertRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `mp3_44100_128` when omitted."),
+        ServerDefault("mp3_44100_128"),
     ]
     audio: Annotated[
         Upload,
@@ -125,7 +134,7 @@ class SpeechToSpeechConvertRequest(PackModel):
         ),
         Body(),
         WireName("model_id"),
-        Gloss("Defaults to `eleven_english_sts_v2` when omitted."),
+        ServerDefault("eleven_english_sts_v2"),
     ]
     voice_settings: Annotated[
         Optional[str],
@@ -162,7 +171,7 @@ class SpeechToSpeechConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     file_format: Annotated[
         Optional[V1VoiceChangerVoiceIdPostRequestBodyContentMultipartFormDataSchemaFileFormat],
@@ -176,5 +185,5 @@ class SpeechToSpeechConvertRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `other` when omitted."),
+        ServerDefault("other"),
     ]

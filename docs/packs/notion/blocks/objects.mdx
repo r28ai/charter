@@ -291,7 +291,7 @@ One column of a column list.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `widthRatio` | `number` | This column's share of the row's width, between 0 and 1. The ratios across one column list should sum to 1; absent, the columns are equal. <span className="field-constraints">≥ 0; ≤ 1</span> |
+| `widthRatio` | `number` | Ratio between 0 and 1 of the width of this column relative to all columns in the list. If not provided, uses an equal width. The ratios across one column list should sum to 1; absent, the columns are equal. <span className="field-constraints">≥ 0; ≤ 1</span> |
 
 </div>
 
@@ -943,7 +943,7 @@ A column inside a column list.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `widthRatio` | `number` | This column's share of the row's width, between 0 and 1. The ratios across one column list should sum to 1; absent, the columns are equal. <span className="field-constraints">≥ 0; ≤ 1</span> |
+| `widthRatio` | `number` | Ratio between 0 and 1 of the width of this column relative to all columns in the list. If not provided, uses an equal width. The ratios across one column list should sum to 1; absent, the columns are equal. <span className="field-constraints">≥ 0; ≤ 1</span> |
 | `children` <span className="required" title="required">*</span> | [NestedBlock](#nestedblock)[] | The blocks stacked in this column. Notion needs at least one. <span className="field-constraints">min 1 items; max 100 items</span> |
 
 </div>
@@ -956,7 +956,7 @@ One column of a top-level column list.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `widthRatio` | `number` | This column's share of the row's width, between 0 and 1. The ratios across one column list should sum to 1; absent, the columns are equal. <span className="field-constraints">≥ 0; ≤ 1</span> |
+| `widthRatio` | `number` | Ratio between 0 and 1 of the width of this column relative to all columns in the list. If not provided, uses an equal width. The ratios across one column list should sum to 1; absent, the columns are equal. <span className="field-constraints">≥ 0; ≤ 1</span> |
 | `children` <span className="required" title="required">*</span> | [NestedBlock](#nestedblock)[] | The blocks stacked in this column. <span className="field-constraints">max 100 items</span> |
 
 </div>

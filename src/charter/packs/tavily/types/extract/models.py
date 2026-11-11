@@ -80,7 +80,5 @@ class ExtractResponse(PackModel):
         Mode("response_only"),
     ]
     request_id: Annotated[
-        Optional[str],
-        Field(None, description="Support identifier."),
-        Mode("response_only"),
+        Optional[str], Field(None, description="Support identifier."), Mode("response_only")
     ]

@@ -36,8 +36,8 @@ result = asyncio.run(stripe.payment_intents_capture.ainvoke({"intent": ...}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `amountToCapture` | `integer` | Capture less than was authorised. Absent, the whole capturable amount. It cannot exceed the original. <span className="field-constraints">≥ 1</span> |
-| `finalCapture` | `boolean` | False keeps the remaining authorised funds available for a later capture. Only send this on an intent that supports multi-capture, which an online card payment does not: Stripe refuses the whole capture otherwise, even when the value matches what it would have done anyway. Absent, the uncaptured remainder is released. |
-| `metadata` | map of `string` | Set of key-value pairs attached to the payment. |
+| `amountToCapture` | `integer` | The amount to capture from the PaymentIntent, which must be less than or equal to the original amount. Defaults to the full `amount_capturable` if it's not provided. Absent, the whole capturable amount. It cannot exceed the original. <span className="field-constraints">≥ 1</span> |
+| `finalCapture` | `boolean` | Defaults to `true`. When capturing a PaymentIntent, setting `final_capture` to `false` notifies Stripe to not release the remaining uncaptured funds to make sure that they're captured in future requests. You can only use this setting when [multicapture](https://docs.stripe.com/payments/multicapture) is available for PaymentIntents. False keeps the remaining authorised funds available for a later capture. Only send this on an intent that supports multi-capture, which an online card payment does not: Stripe refuses the whole capture otherwise, even when the value matches what it would have done anyway. Absent, the uncaptured remainder is released. |
+| `metadata` | map of `string` | Set of [key-value pairs](https://docs.stripe.com/api/metadata) that you can attach to an object. This can be useful for storing additional information about the object in a structured format. |
 
 </div>

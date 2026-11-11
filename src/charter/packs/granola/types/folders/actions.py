@@ -19,7 +19,7 @@ from typing import Annotated, Optional
 from pydantic import Field
 
 from charter.packs.granola.types.common import CURSOR_DESCRIPTION
-from charter.types import Query
+from charter.types import Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = ["FoldersListRequest"]
@@ -46,10 +46,8 @@ class FoldersListRequest(PackModel):
             None,
             ge=1,
             le=30,
-            description=(
-                "Maximum number of folders to return per page. The server returns 10 "
-                "when this is absent."
-            ),
+            description="Maximum number of folders to return per page",
         ),
         Query(),
-    ]
+        ServerDefault(10),
+    ] = None

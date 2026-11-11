@@ -27,7 +27,7 @@ result = asyncio.run(firecrawl.activity.ainvoke({}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `endpoint` | [ActivityEndpoint](/packs/firecrawl/account/objects#activityendpoint) | Filter by endpoint. |
-| `limit` | `integer` | Maximum number of results per page. The server applies 50 when this is absent. <span className="field-constraints">≥ 1; ≤ 100</span> |
+| `limit` | `integer` | Maximum number of results per page Defaults to `50` when omitted. <span className="field-constraints">≥ 1; ≤ 100</span> |
 | `cursor` | `string` | Cursor for pagination. Use the cursor value from the previous response. |
 
 </div>

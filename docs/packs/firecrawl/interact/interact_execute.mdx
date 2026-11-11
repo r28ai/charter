@@ -37,7 +37,7 @@ result = asyncio.run(firecrawl.interact_execute.ainvoke({"sessionId": ..., "code
 | Field | Type | Description |
 | --- | --- | --- |
 | `code` <span className="required" title="required">*</span> | `string` | Code to execute in the browser sandbox <span className="field-constraints">min length 1; max length 100000</span> |
-| `language` | `"python" \| "node" \| "bash"` | Language of the code to execute. The server applies 'node' when this is absent. |
+| `language` | `"python" \| "node" \| "bash"` | Language of the code to execute. Use `node` for JavaScript or `bash` for agent-browser CLI commands. Defaults to `node` when omitted. |
 | `timeout` | `integer` | Execution timeout in seconds <span className="field-constraints">≥ 1; ≤ 300</span> |
 
 </div>

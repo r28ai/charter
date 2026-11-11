@@ -20,7 +20,7 @@ from charter.packs.elevenlabs.types.common import (
     V1PronunciationDictionariesAddFromFilePostRequestBodyContentMultipartFormDataSchemaWorkspaceAccess,
     V1PronunciationDictionariesGetParametersSortSchema,
 )
-from charter.types import Body, FromContext, Gloss, Path, Query, Upload
+from charter.types import Body, FromContext, Gloss, Path, Query, ServerDefault, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -182,7 +182,7 @@ class PronunciationDictionariesListRequest(PackModel):
         Optional[V1PronunciationDictionariesGetParametersSortSchema],
         Field(None, description="Which field to sort by, one of 'created_at_unix' or 'name'."),
         Query(),
-        Gloss("Defaults to `creation_time_unix` when omitted."),
+        ServerDefault("creation_time_unix"),
     ]
     sort_direction: Annotated[
         Optional[str],
@@ -190,7 +190,7 @@ class PronunciationDictionariesListRequest(PackModel):
             None, description="Which direction to sort the voices in. 'ascending' or 'descending'."
         ),
         Query(),
-        Gloss("Defaults to `DESCENDING` when omitted."),
+        ServerDefault("DESCENDING"),
     ]
     include_archived: Annotated[
         Optional[bool],
@@ -199,7 +199,7 @@ class PronunciationDictionariesListRequest(PackModel):
             description="Whether to include archived pronunciation dictionaries in the response.",
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
 
 
@@ -256,7 +256,7 @@ class ProjectsPronunciationDictionariesAddRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
 
 

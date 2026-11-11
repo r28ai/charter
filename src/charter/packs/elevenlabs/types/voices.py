@@ -18,7 +18,7 @@ from charter.packs.elevenlabs.types.common import (
     V1SharedVoicesGetParametersSort,
     V1VoicesVoiceIdEditPostRequestBodyContentMultipartFormDataSchemaLabels,
 )
-from charter.types import Body, FromContext, Gloss, Mode, Path, Query, Upload
+from charter.types import Body, FromContext, Mode, Path, Query, ServerDefault, Upload
 from charter.types.model import PackModel
 
 __all__ = [
@@ -100,7 +100,7 @@ class VoicesGetSharedRequest(PackModel):
         Optional[bool],
         Field(None, description="Filter featured voices"),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     min_notice_period_days: Annotated[
         Optional[int],
@@ -124,7 +124,7 @@ class VoicesGetSharedRequest(PackModel):
         Optional[bool],
         Field(None, description="Filter voices that are enabled for the reader app"),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     owner_id: Annotated[
         Optional[str],
@@ -141,13 +141,13 @@ class VoicesGetSharedRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `created_date` when omitted."),
+        ServerDefault("created_date"),
     ]
     page: Annotated[
         Optional[int],
         Field(None),
         Query(),
-        Gloss("Defaults to `0` when omitted."),
+        ServerDefault(0),
     ]
 
 
@@ -191,7 +191,7 @@ class VoicesShareRequest(PackModel):
         Optional[bool],
         Field(None),
         Body(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
 
 
@@ -226,7 +226,7 @@ class VoicesGetRequest(PackModel):
         ),
         Mode("disabled"),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
 
 
@@ -301,7 +301,7 @@ class VoicesUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     description: Annotated[
         Optional[str],
@@ -327,7 +327,7 @@ class VoicesUpdateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -527,7 +527,7 @@ class VoicesSearchRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     voice_ids: Annotated[
         Optional[List[str]],

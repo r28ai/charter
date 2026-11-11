@@ -17,13 +17,13 @@ The body of a create-comment request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `parent` | [CommentParent](#commentparent) | The page or block to comment on, starting a new discussion there. |
-| `discussionId` | `string` | The ID of an existing discussion to reply to. |
-| `richText` | [RichText](/packs/notion/pages/objects#richtext)[] | The content of the comment, as rich text. <span className="field-constraints">max 100 items</span> |
-| `markdown` | `string` | The content of the comment as a Markdown string. Comments support inline formatting only — bold, italic, strikethrough, code, links, inline equations and mentions. Fenced code blocks, headings, lists, tables and blockquotes do not become structured blocks. |
+| `parent` | [CommentParent](#commentparent) | The parent of the comment. This can be a page or a block. The page or block to comment on, starting a new discussion there. |
+| `discussionId` | `string` | The ID of the discussion to comment on. |
+| `richText` | [RichText](/packs/notion/pages/objects#richtext)[] | An array of rich text objects that represent the content of the comment. <span className="field-constraints">max 100 items</span> |
+| `markdown` | `string` | The content of the comment as a Markdown string. Comment Markdown supports inline formatting only (bold, italic, strikethrough, code, links), inline equations ($expression$), and mentions. |
 | `markdownVersion` | `"v1" \| "v2"` | The Markdown syntax to use. `v2` is Notion-flavored Markdown and is recommended. `v1` is enhanced markdown. It's deprecated. It's the default on current Notion-Versions. The next Notion-Version rejects `v1` with a `400` `validation_error`. |
-| `attachments` | [CommentAttachment](#commentattachment)[] | Files to attach. At most three. <span className="field-constraints">max 3 items</span> |
-| `displayName` | [DisplayName](#displayname) | Who the comment appears to be from. |
+| `attachments` | [CommentAttachment](#commentattachment)[] | An array of files to attach to the comment. Maximum of 3 allowed. <span className="field-constraints">max 3 items</span> |
+| `displayName` | [DisplayName](#displayname) | Display name for the comment. |
 
 </div>
 
@@ -36,8 +36,8 @@ What a new discussion is attached to: a page, or one block of it.
 | Field | Type | Description |
 | --- | --- | --- |
 | `type` | `"page_id" \| "block_id"` | The type of the parent. |
-| `pageId` | `string` | The ID of the page to comment on. |
-| `blockId` | `string` | The ID of the block to attach the comment to, such as a paragraph, heading or to-do item. |
+| `pageId` | `string` | The ID of the parent page (with or without dashes), for example, 195de9221179449fab8075a27c979105 |
+| `blockId` | `string` | The ID of the parent block (with or without dashes), for example, 195de9221179449fab8075a27c979105 The ID of the block to attach the comment to, such as a paragraph, heading or to-do item. |
 
 </div>
 
@@ -49,7 +49,7 @@ A file attached to a comment.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `fileUploadId` <span className="required" title="required">*</span> | `string` | The ID of a file upload whose status is `uploaded`. |
+| `fileUploadId` <span className="required" title="required">*</span> | `string` | ID of a FileUpload object that has the status `uploaded`. |
 | `type` | `string` | Always `file_upload`. |
 
 </div>
@@ -75,7 +75,7 @@ The name a custom-attributed comment is shown under.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` <span className="required" title="required">*</span> | `string` | The display name to use. |
+| `name` <span className="required" title="required">*</span> | `string` | The custom display name to use |
 
 </div>
 
@@ -87,8 +87,8 @@ The body of an update-comment request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `richText` | [RichText](/packs/notion/pages/objects#richtext)[] | The comment's new content, as rich text. <span className="field-constraints">max 100 items</span> |
-| `markdown` | `string` | The content of the comment as a Markdown string. Comments support inline formatting only — bold, italic, strikethrough, code, links, inline equations and mentions. Fenced code blocks, headings, lists, tables and blockquotes do not become structured blocks. |
+| `richText` | [RichText](/packs/notion/pages/objects#richtext)[] | An array of rich text objects that represent the updated content of the comment. <span className="field-constraints">max 100 items</span> |
+| `markdown` | `string` | The updated content of the comment as a Markdown string. Comment Markdown supports inline formatting only (bold, italic, strikethrough, code, links), inline equations ($expression$), and mentions. |
 | `markdownVersion` | `"v1" \| "v2"` | The Markdown syntax to use. `v2` is Notion-flavored Markdown and is recommended. `v1` is enhanced markdown. It's deprecated. It's the default on current Notion-Versions. The next Notion-Version rejects `v1` with a `400` `validation_error`. |
 
 </div>

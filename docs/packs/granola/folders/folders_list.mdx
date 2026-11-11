@@ -27,6 +27,6 @@ result = asyncio.run(granola.folders_list.ainvoke({}))
 | Field | Type | Description |
 | --- | --- | --- |
 | `cursor` | `string` | The cursor to continue from |
-| `pageSize` | `integer` | Maximum number of folders to return per page. The server returns 10 when this is absent. <span className="field-constraints">≥ 1; ≤ 30</span> |
+| `pageSize` | `integer` | Maximum number of folders to return per page Defaults to `10` when omitted. <span className="field-constraints">≥ 1; ≤ 30</span> |
 
 </div>

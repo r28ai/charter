@@ -17,7 +17,7 @@ from charter.packs.elevenlabs.types.common import (
     AgentWorkflowRequestModel,
     BranchProtectionStatus,
 )
-from charter.types import Body, Gloss, Path, Query
+from charter.types import Body, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -49,13 +49,13 @@ class BranchesListRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether archived branches should be included"),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     limit: Annotated[
         Optional[int],
         Field(None, le=100, gt=1, description="How many results at most should be returned"),
         Query(),
-        Gloss("Defaults to `100` when omitted."),
+        ServerDefault(100),
     ]
     include_commit_status: Annotated[
         Optional[bool],
@@ -128,7 +128,7 @@ class BranchesCreateRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -246,7 +246,7 @@ class BranchesPreviewMergeRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     include_procedure_generated_workflow_elements: Annotated[
         Optional[bool],
@@ -259,7 +259,7 @@ class BranchesPreviewMergeRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
 
 
@@ -290,7 +290,7 @@ class BranchesMergeRequest(PackModel):
         Optional[bool],
         Field(None, description="Whether to archive the source branch after merging"),
         Body(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
     force: Annotated[
         Optional[bool],
@@ -302,7 +302,7 @@ class BranchesMergeRequest(PackModel):
             ),
         ),
         Body(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
@@ -347,7 +347,7 @@ class BranchesPreviewRebaseRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `true` when omitted."),
+        ServerDefault(True),
     ]
 
 

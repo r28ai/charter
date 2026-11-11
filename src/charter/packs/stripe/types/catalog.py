@@ -13,7 +13,7 @@ from typing import Annotated, Literal, Optional
 from pydantic import Field
 
 from charter.packs.stripe.types.common import StripeListRequest
-from charter.types import Query
+from charter.types import Gloss, Query
 
 __all__ = [
     "SubscriptionStatus",
@@ -67,8 +67,9 @@ class PricesListRequest(StripeListRequest):
     ]
     currency: Annotated[
         Optional[str],
-        Field(None, description="Only return prices in this three-letter ISO currency code."),
+        Field(None, description="Only return prices for the given currency."),
         Query(),
+        Gloss("Only return prices in this three-letter ISO currency code."),
     ]
 
 
@@ -80,7 +81,7 @@ class SubscriptionsListRequest(StripeListRequest):
 
     customer: Annotated[
         Optional[str],
-        Field(None, description="The ID of the customer whose subscriptions will be retrieved."),
+        Field(None, description="The ID of the customer whose subscriptions you're retrieving."),
         Query(),
     ]
     price: Annotated[
@@ -96,8 +97,9 @@ class SubscriptionsListRequest(StripeListRequest):
         Field(
             None,
             description=(
-                "The status of the subscriptions to retrieve. Pass 'all' to return "
-                "subscriptions of all statuses."
+                "The status of the subscriptions to retrieve. Passing in a value of "
+                "`canceled` will return all canceled subscriptions, including those "
+                "belonging to deleted customers."
             ),
         ),
         Query(),

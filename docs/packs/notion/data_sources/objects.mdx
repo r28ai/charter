@@ -17,10 +17,10 @@ The body of a create-data-source request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `parent` <span className="required" title="required">*</span> | [DataSourceParent](#datasourceparent) | The database this data source becomes a table of, as `&#123;"type": "database_id", "database_id": ...&#125;`. |
-| `properties` <span className="required" title="required">*</span> | map of [PropertyConfiguration](/packs/notion/databases/objects#propertyconfiguration) | The columns, keyed by name. Exactly one must be the `title` column — every data source has one and it cannot be removed. |
-| `title` | [RichText](/packs/notion/pages/objects#richtext)[] | The title of the data source, as it appears in Notion. <span className="field-constraints">max 100 items</span> |
-| `icon` | [Icon](/packs/notion/pages/objects#icon) | The data source's icon. |
+| `parent` <span className="required" title="required">*</span> | [DataSourceParent](#datasourceparent) | An object specifying the parent of the new data source to be created. The database this data source becomes a table of, as `&#123;"type": "database_id", "database_id": ...&#125;`. |
+| `properties` <span className="required" title="required">*</span> | map of [PropertyConfiguration](/packs/notion/databases/objects#propertyconfiguration) | Property schema of data source. The columns, keyed by name. Exactly one must be the `title` column — every data source has one and it cannot be removed. |
+| `title` | [RichText](/packs/notion/pages/objects#richtext)[] | Title of data source as it appears in Notion. <span className="field-constraints">max 100 items</span> |
+| `icon` | [Icon](/packs/notion/pages/objects#icon) | Page icon. |
 
 </div>
 
@@ -45,10 +45,10 @@ The body of an update-data-source request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `parent` | [DataSourceParent](#datasourceparent) | A different database to move this data source into. Left where it is when absent. |
-| `title` | [RichText](/packs/notion/pages/objects#richtext)[] | The title of the data source, as it appears in Notion. <span className="field-constraints">max 100 items</span> |
-| `icon` | [Icon](/packs/notion/pages/objects#icon) | The data source's icon. Null removes it. |
-| `properties` | map of [PropertyUpdate](#propertyupdate) | The columns to change, keyed by current name or ID. A name not already on the data source adds a column; `&#123;"name": "..."&#125;` renames one; mapping a key to null removes it. |
+| `parent` | [DataSourceParent](#datasourceparent) | The parent of the data source, when moving it to a different database. If not provided, the parent will not be updated. Left where it is when absent. |
+| `title` | [RichText](/packs/notion/pages/objects#richtext)[] | Title of data source as it appears in Notion. <span className="field-constraints">max 100 items</span> |
+| `icon` | [Icon](/packs/notion/pages/objects#icon) | Data source icon. |
+| `properties` | map of [PropertyUpdate](#propertyupdate) | The property schema of the data source. The keys are property names or IDs, and the values are property configuration objects. Properties set to null will be removed. The columns to change, keyed by current name or ID. A name not already on the data source adds a column; `&#123;"name": "..."&#125;` renames one; mapping a key to null removes it. |
 | `inTrash` | `boolean` | Whether the data source is in the trash. |
 
 </div>
@@ -111,7 +111,7 @@ One option of a select or multi-select column.
 | --- | --- | --- |
 | `name` | `string` | The name of the option, as it appears in Notion. |
 | `id` | `string` | The ID of an existing option, when updating it rather than adding one. |
-| `color` | [SelectColor](/packs/notion/databases/objects#selectcolor) | The color of the option. |
+| `color` | [SelectColor](/packs/notion/databases/objects#selectcolor) | One of: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `red` |
 | `description` | `string` | The description of the option. |
 
 </div>
@@ -138,9 +138,9 @@ One option of a status column, which also belongs to a group.
 | --- | --- | --- |
 | `name` | `string` | The name of the option, as it appears in Notion. |
 | `id` | `string` | The ID of an existing option, when updating it rather than adding one. |
-| `color` | [SelectColor](/packs/notion/databases/objects#selectcolor) | The color of the option. |
+| `color` | [SelectColor](/packs/notion/databases/objects#selectcolor) | One of: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `red` |
 | `description` | `string` | The description of the option. |
-| `group` | `"To-do" \| "In progress" \| "Complete"` | Which of the three status groups this option belongs to. |
+| `group` | `"To-do" \| "In progress" \| "Complete"` | One of: `To-do`, `In progress`, `Complete` |
 
 </div>
 
@@ -152,12 +152,12 @@ The body of a query request.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `filter` | [Filter](#filter) | Which rows to return. Omit to return all of them. |
+| `filter` | [Filter](#filter) | A property filter, timestamp filter, or compound and/or filter. Which rows to return. Omit to return all of them. |
 | `sorts` | [Sort](#sort)[] | How to order the rows. Earlier entries in the list take precedence. |
 | `startCursor` | `string` | A `next_cursor` from a previous response. |
 | `pageSize` | `integer` | How many rows to return. Maximum 100. <span className="field-constraints">≥ 1; ≤ 100</span> |
-| `isArchived` | `boolean` | Whether to return archived pages instead of live ones. Live pages when absent. |
-| `resultType` | `"page" \| "data_source"` | Restrict the results to pages or to nested data sources. Only a wiki database has data source children; absent, both come back. |
+| `isArchived` | `boolean` | Whether to return archived pages. When omitted or false, returns non-archived pages. When true, returns archived pages. |
+| `resultType` | `"page" \| "data_source"` | Optionally filter the results to only include pages or data sources. Regular, non-wiki databases only support page children. |
 
 </div>
 

@@ -25,7 +25,7 @@ from charter.packs.luma.types.common import (
     MembershipStatus,
     SortDirection,
 )
-from charter.types import Body, Gloss, Mode, Query
+from charter.types import Body, Mode, Query, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -127,13 +127,13 @@ class CalendarsEventsListRequest(PackModel):
         Optional[Literal["start_at"]],
         Field(None),
         Query(),
-        Gloss("The column to sort events by."),
+        Undocumented("The column to sort events by."),
     ]
     sort_direction: Annotated[
         Optional[SortDirection],
         Field(None),
         Query(),
-        Gloss("Sort order. The `nulls last` variants put entries with no value at the end."),
+        Undocumented("Sort order. The `nulls last` variants put entries with no value at the end."),
     ]
     status: Annotated[
         Optional[Literal["approved", "pending"]],
@@ -194,13 +194,15 @@ class CalendarsEventsLookupRequest(PackModel):
         Optional[Literal["external", "luma"]],
         Field(None),
         Query(),
-        Gloss("`luma` to look the event up by `event_id`, `external` to look it up by `url`."),
+        Undocumented(
+            "`luma` to look the event up by `event_id`, `external` to look it up by `url`."
+        ),
     ]
     url: Annotated[
         Optional[str],
         Field(None),
         Query(),
-        Gloss("The event's URL, for an event hosted outside Luma (`platform: external`)."),
+        Undocumented("The event's URL, for an event hosted outside Luma (`platform: external`)."),
     ]
     event_id: Annotated[
         Optional[str],
@@ -242,7 +244,7 @@ class CalendarsContactsListRequest(PackModel):
         Optional[str],
         Field(None),
         Query(),
-        Gloss("Only contacts in this membership tier."),
+        Undocumented("Only contacts in this membership tier."),
     ]
     membership_status: Annotated[
         Optional[MembershipStatus],
@@ -271,13 +273,13 @@ class CalendarsContactsListRequest(PackModel):
         Optional[CalendarsContactsListSortColumn],
         Field(None),
         Query(),
-        Gloss("The column to sort contacts by."),
+        Undocumented("The column to sort contacts by."),
     ]
     sort_direction: Annotated[
         Optional[SortDirection],
         Field(None),
         Query(),
-        Gloss("Sort order. The `nulls last` variants put entries with no value at the end."),
+        Undocumented("Sort order. The `nulls last` variants put entries with no value at the end."),
     ]
 
 
@@ -354,9 +356,9 @@ class CalendarsCouponsCreateRequest(PackModel):
         Discount,
         Field(...),
         Body(),
-        Gloss(
-            "A percentage off (`discount_type: percent`) or a fixed amount off in a "
-            "currency (`discount_type: amount`)."
+        Undocumented(
+            "A percentage off (`discount_type: percent`) or a fixed amount off in a"
+            " currency (`discount_type: amount`)."
         ),
     ]
 
@@ -371,13 +373,15 @@ class CalendarsCouponsUpdateRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("The coupon's code, which is how this call finds the coupon to change."),
+        Undocumented("The coupon's code, which is how this call finds the coupon to change."),
     ]
     remaining_count: Annotated[
         Optional[int],
         Field(None, ge=-9007199254740991, le=9007199254740991),
         Body(),
-        Gloss("Number of times the coupon can still be used. Set to 1000000 for unlimited uses."),
+        Undocumented(
+            "Number of times the coupon can still be used. Set to 1000000 for unlimited uses."
+        ),
     ]
     valid_start_at: Annotated[
         Optional[str],
@@ -509,13 +513,13 @@ class CalendarsContactTagsCreateRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("The tag's name."),
+        Undocumented("The tag's name."),
     ]
     color: Annotated[
         Optional[Color],
         Field(None),
         Body(),
-        Gloss("The tag's color."),
+        Undocumented("The tag's color."),
     ]
 
 
@@ -534,13 +538,13 @@ class CalendarsContactTagsUpdateRequest(PackModel):
         Optional[str],
         Field(None),
         Body(),
-        Gloss("The tag's new name. Omit to keep it."),
+        Undocumented("The tag's new name. Omit to keep it."),
     ]
     color: Annotated[
         Optional[Color],
         Field(None),
         Body(),
-        Gloss("The tag's new color. Omit to keep it."),
+        Undocumented("The tag's new color. Omit to keep it."),
     ]
 
 
@@ -617,13 +621,13 @@ class CalendarsEventTagsCreateRequest(PackModel):
         str,
         Field(...),
         Body(),
-        Gloss("The tag's name."),
+        Undocumented("The tag's name."),
     ]
     color: Annotated[
         Optional[Color],
         Field(None),
         Body(),
-        Gloss("The tag's color."),
+        Undocumented("The tag's color."),
     ]
 
 
@@ -642,13 +646,13 @@ class CalendarsEventTagsUpdateRequest(PackModel):
         Optional[str],
         Field(None),
         Body(),
-        Gloss("The tag's new name. Omit to keep it."),
+        Undocumented("The tag's new name. Omit to keep it."),
     ]
     color: Annotated[
         Optional[Color],
         Field(None),
         Body(),
-        Gloss("The tag's new color. Omit to keep it."),
+        Undocumented("The tag's new color. Omit to keep it."),
     ]
 
 
@@ -722,9 +726,10 @@ class CalendarsEventsAddRequest(PackModel):
         CalendarsEventsAddBody,
         Field(...),
         Body(),
-        Gloss(
-            "The event to add: a Luma event by `event_id` (`platform: luma`), or one "
-            "hosted elsewhere by its `url`, name and time (`platform: external`)."
+        Undocumented(
+            "The event to add: a Luma event by `event_id` (`platform: luma`), or "
+            "one hosted elsewhere by its `url`, name and time (`platform: "
+            "external`)."
         ),
     ]
 

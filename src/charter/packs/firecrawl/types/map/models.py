@@ -27,9 +27,7 @@ class MapLink(PackModel):
     """
 
     url: Annotated[
-        str,
-        Field(..., description="The URL of the mapped page."),
-        Mode("response_only"),
+        str, Field(..., description="The URL of the mapped page."), Mode("response_only")
     ]
     title: Annotated[
         Optional[str],

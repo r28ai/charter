@@ -31,7 +31,7 @@ A price created inline for this line only.
 | --- | --- | --- |
 | `currency` <span className="required" title="required">*</span> | `string` | Three-letter lowercase ISO currency code. |
 | `product` <span className="required" title="required">*</span> | `string` | The ID of the product being billed. |
-| `unitAmount` | `integer` | The amount in the smallest currency unit. Mutually exclusive with unit_amount_decimal. Cents, not dollars: $15.00 is 1500, and 15 prices this at fifteen cents. Multiply a decimal amount by 100. |
+| `unitAmount` | `integer` | The amount in the smallest currency unit. Cents, not dollars: $15.00 is 1500, and 15 prices this at fifteen cents. Multiply a decimal amount by 100. Mutually exclusive with unit_amount_decimal. |
 | `unitAmountDecimal` | `string` | Same as `unit_amount`, but accepts a decimal value in the smallest currency unit with at most 12 decimal places. Only one of `unit_amount` and `unit_amount_decimal` can be set. Cents, not dollars: $15.00 is "1500". The decimal places are fractions of a cent, so "1500.5" is fifteen dollars and half a cent. |
 | `taxBehavior` | [PriceTaxBehavior](#pricetaxbehavior) | Whether the amount includes tax. |
 

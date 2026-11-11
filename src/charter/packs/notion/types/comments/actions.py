@@ -18,7 +18,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field, model_validator
 
 from charter.packs.notion.types.common import CommentParent, PaginatedQuery, RichText
-from charter.types import Body, ConflictsWith, Path, Query
+from charter.types import Body, ConflictsWith, Gloss, Path, Query
 from charter.types.model import PackModel
 
 __all__ = [
@@ -37,13 +37,6 @@ MARKDOWN_VERSION = (
     "`validation_error`."
 )
 
-MARKDOWN = (
-    "The content of the comment as a Markdown string. Comments support inline "
-    "formatting only — bold, italic, strikethrough, code, links, inline "
-    "equations and mentions. Fenced code blocks, headings, lists, tables and "
-    "blockquotes do not become structured blocks."
-)
-
 
 class CommentAttachment(PackModel):
     """A file attached to a comment.
@@ -52,7 +45,7 @@ class CommentAttachment(PackModel):
     """
 
     file_upload_id: str = Field(
-        ..., description="The ID of a file upload whose status is `uploaded`."
+        ..., description="ID of a FileUpload object that has the status `uploaded`."
     )
     type: Optional[Literal["file_upload"]] = Field(None, description="Always `file_upload`.")
 
@@ -63,7 +56,7 @@ class CustomDisplayName(PackModel):
     API Reference: https://developers.notion.com/reference/create-a-comment
     """
 
-    name: str = Field(..., description="The display name to use.")
+    name: str = Field(..., description="The custom display name to use")
 
 
 class DisplayName(PackModel):
@@ -105,29 +98,43 @@ class CommentCreateBody(PackModel):
         Optional[CommentParent],
         Field(
             None,
-            description=("The page or block to comment on, starting a new discussion there."),
+            description="The parent of the comment. This can be a page or a block.",
         ),
         ConflictsWith(
             "discussion_id",
             reason="A reply joins an existing discussion, which already has a parent.",
         ),
+        Gloss("The page or block to comment on, starting a new discussion there."),
     ]
     discussion_id: Optional[str] = Field(
-        None, description="The ID of an existing discussion to reply to."
+        None, description="The ID of the discussion to comment on."
     )
     rich_text: Annotated[
         Optional[List[RichText]],
-        Field(None, max_length=100, description="The content of the comment, as rich text."),
+        Field(
+            None,
+            max_length=100,
+            description=(
+                "An array of rich text objects that represent the content of the comment."
+            ),
+        ),
         ConflictsWith("markdown", reason="Content comes as rich text or as Markdown, not both."),
     ]
-    markdown: Optional[str] = Field(None, description=MARKDOWN)
+    markdown: Optional[str] = Field(
+        None,
+        description=(
+            "The content of the comment as a Markdown string. Comment Markdown "
+            "supports inline formatting only (bold, italic, strikethrough, code, "
+            "links), inline equations ($expression$), and mentions."
+        ),
+    )
     markdown_version: Optional[Literal["v1", "v2"]] = Field(None, description=MARKDOWN_VERSION)
     attachments: Optional[List[CommentAttachment]] = Field(
-        None, max_length=3, description="Files to attach. At most three."
+        None,
+        max_length=3,
+        description="An array of files to attach to the comment. Maximum of 3 allowed.",
     )
-    display_name: Optional[DisplayName] = Field(
-        None, description="Who the comment appears to be from."
-    )
+    display_name: Optional[DisplayName] = Field(None, description="Display name for the comment.")
 
     @model_validator(mode="after")
     def _addressed(self):
@@ -160,7 +167,7 @@ class CommentsListRequest(PaginatedQuery):
         str,
         Field(
             ...,
-            description="The ID of the page or block whose comments to list.",
+            description="Identifier for a Notion block or page.",
         ),
         Query(),
     ]
@@ -183,10 +190,23 @@ class CommentUpdateBody(PackModel):
 
     rich_text: Annotated[
         Optional[List[RichText]],
-        Field(None, max_length=100, description="The comment's new content, as rich text."),
+        Field(
+            None,
+            max_length=100,
+            description=(
+                "An array of rich text objects that represent the updated content of the comment."
+            ),
+        ),
         ConflictsWith("markdown", reason="Content comes as rich text or as Markdown, not both."),
     ]
-    markdown: Optional[str] = Field(None, description=MARKDOWN)
+    markdown: Optional[str] = Field(
+        None,
+        description=(
+            "The updated content of the comment as a Markdown string. Comment "
+            "Markdown supports inline formatting only (bold, italic, strikethrough,"
+            " code, links), inline equations ($expression$), and mentions."
+        ),
+    )
     markdown_version: Optional[Literal["v1", "v2"]] = Field(None, description=MARKDOWN_VERSION)
 
 

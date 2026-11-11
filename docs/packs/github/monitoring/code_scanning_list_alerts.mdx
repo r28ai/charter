@@ -40,13 +40,13 @@ result = asyncio.run(github.code_scanning_list_alerts.ainvoke({"owner": ..., "re
 | `perPage` | `integer` | The number of results per page (max 100). Defaults to 30. <span className="field-constraints">≥ 1; ≤ 100; defaults to `30`</span> |
 | `page` | `integer` | The page number of the results to fetch. Defaults to 1. <span className="field-constraints">≥ 1; defaults to `1`</span> |
 | `toolName` | `string` | The name of a code scanning tool. Only results by this tool will be listed. You can specify the tool by using either `tool_name` or `tool_guid`, but not both. |
-| `toolGuid` | `string` | The GUID of a code scanning tool. Note that some code scanning tools may not include a GUID in their analysis data. Cannot be combined with `tool_name`. |
-| `ref` | `string` | The Git reference for the results you want to list. A branch can be `refs/heads/BRANCH` or simply `BRANCH`. To reference a pull request use `refs/pull/NUMBER/merge`. |
+| `toolGuid` | `string` | The GUID of a code scanning tool. Only results by this tool will be listed. Note that some code scanning tools may not include a GUID in their analysis data. Cannot be combined with `tool_name`. |
+| `ref` | `string` | The Git reference for the results you want to list. The `ref` for a branch can be formatted either as `refs/heads/&lt;branch name&gt;` or simply `&lt;branch name&gt;`. |
 | `pr` | `integer` | The number of the pull request for the results you want to list. |
 | `state` | [CodeScanningState](/packs/github/monitoring/objects#codescanningstate) | If specified, only code scanning alerts with this state will be returned. |
 | `severity` | [CodeScanningSeverity](/packs/github/monitoring/objects#codescanningseverity) | If specified, only code scanning alerts with this severity will be returned. |
-| `assignees` | `string` | Filter alerts by assignees, as a comma-separated list of user handles. Use `*` for at least one assignee or `none` for unassigned. |
-| `sort` | [CodeScanningSort](/packs/github/pulls/objects#codescanningsort) | The property by which to sort the results. GitHub uses `created` when this is absent. |
-| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction to sort the results by. GitHub uses `desc` when this is absent. |
+| `assignees` | `string` | Filter alerts by assignees. Provide a comma-separated list of user handles (e.g., `octocat` or `octocat,hubot`). |
+| `sort` | [CodeScanningSort](/packs/github/pulls/objects#codescanningsort) | The property by which to sort the results. Defaults to `created` when omitted. |
+| `direction` | [SortDirection](/packs/github/issues/objects#sortdirection) | The direction to sort the results by. Defaults to `desc` when omitted. |
 
 </div>

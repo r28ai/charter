@@ -26,13 +26,13 @@ result = asyncio.run(stripe.invoices_list.ainvoke({}))
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `limit` | `integer` | A limit on the number of objects to be returned, between 1 and 100. Defaults to 10. <span className="field-constraints">≥ 1; ≤ 100; defaults to `10`</span> |
+| `limit` | `integer` | Defaults to 10. A limit on the number of objects to be returned, between 1 and 100. <span className="field-constraints">≥ 1; ≤ 100; defaults to `10`</span> |
 | `startingAfter` | `string` | A cursor for use in pagination: an object ID that defines your place in the list. To get the next page, pass the id of the last object in the current page. |
 | `endingBefore` | `string` | A cursor for use in pagination: an object ID that defines your place in the list. Returns the page before the named object. Mutually exclusive with starting_after. |
-| `customer` | `string` | Only return invoices for this customer ID. |
-| `subscription` | `string` | Only return invoices for this subscription ID. |
-| `status` | [InvoiceStatus](/packs/stripe/invoices/objects#invoicestatus) | Only return invoices with this status. |
-| `collectionMethod` | [CollectionMethod](/packs/stripe/subscriptions/objects#collectionmethod) | Only return invoices collected this way. |
-| `created` | [CreatedFilter](/packs/stripe/payments/objects#createdfilter) | Only return invoices created in this window. |
+| `customer` | `string` | Only return invoices for the customer specified by this customer ID. |
+| `subscription` | `string` | Only return invoices for the subscription specified by this subscription ID. |
+| `status` | [InvoiceStatus](/packs/stripe/invoices/objects#invoicestatus) | The status of the invoice, one of `draft`, `open`, `paid`, `uncollectible`, or `void`. [Learn more](https://docs.stripe.com/billing/invoices/workflow#workflow-overview) |
+| `collectionMethod` | [CollectionMethod](/packs/stripe/subscriptions/objects#collectionmethod) | The collection method of the invoice to retrieve. Either `charge_automatically` or `send_invoice`. |
+| `created` | [CreatedFilter](/packs/stripe/payments/objects#createdfilter) | Only return invoices that were created during the given date interval. |
 
 </div>

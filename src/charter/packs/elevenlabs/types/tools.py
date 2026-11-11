@@ -20,7 +20,7 @@ from charter.packs.elevenlabs.types.common import (
     ToolSortBy,
     ToolTypeFilter,
 )
-from charter.types import Body, Gloss, Mode, Path, Query
+from charter.types import Body, Mode, Path, Query, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -76,7 +76,7 @@ class ToolsListRequest(PackModel):
         ),
         Mode("disabled"),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
     created_by_user_id: Annotated[
         Optional[str],
@@ -234,7 +234,7 @@ class ToolsDeleteRequest(PackModel):
             ),
         ),
         Query(),
-        Gloss("Defaults to `false` when omitted."),
+        ServerDefault(False),
     ]
 
 
