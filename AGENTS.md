@@ -240,8 +240,13 @@ Most findings are the review's own decisions and stay true for the pack's life, 
 is not in `scripts/drift_baseline.json`, or is there and no longer found. When it
 fails, fix the pack or decide the finding, then record it with `<pack> --baseline
 --accept`, in the same commit as the fix. A line in the baseline has been seen,
-not approved. A change to the generator or to the comparison can move lines
-without any vendor changing anything: rerun `--accept` and read the diff.
+not approved, except where a call can fail: there `--accept` records an empty
+reason and the job fails until one is written. Write it only after checking the
+operation's reference page, saying what it shows ("the spec marks it required;
+the page and a live call say it is optional"); never write one to make the job
+pass. What the vendor offers beyond a pack is never recorded. A change to the
+generator or to the comparison can move lines without any vendor changing
+anything: rerun `--accept` and read the diff.
 
 **Conformance.** `tests/test_conformance.py` checks the properties every pack must
 have, across all of them at once. Most of its checks exist because the property was

@@ -5,11 +5,12 @@ name: Drift
 # `llm` value that its pack refused in twelve places. Nothing ran the comparison
 # unless someone remembered to.
 #
-# It fails on a finding not in scripts/drift_baseline.json, or on one there that
-# is no longer found, and on a SPEC_URL that does not answer. Fix the pack or
-# decide the finding, then record it with
-# `scripts/compare_pack_to_spec.py <pack> --baseline --accept`. The full report
-# is the `drift` artifact.
+# It fails on a finding not in scripts/drift_baseline.json, on one there that is
+# no longer found, on one that can break a call and has no reason written beside
+# it, and on a SPEC_URL that does not answer. Fix the pack or decide the finding,
+# then record it with `scripts/compare_pack_to_spec.py <pack> --baseline --accept`.
+# What the vendor offers beyond a pack never fails it. The full report is the
+# `drift` artifact.
 
 on:
   schedule:

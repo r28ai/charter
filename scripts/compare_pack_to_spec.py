@@ -41,16 +41,21 @@ What it does not do: compare descriptions, or call the API. A spec is the vendor
 and it is wrong in places (``FINDING-THE-SOURCE.md`` lists the known ones), so the
 report is a list to review, never a list to apply.
 
-Most of what it reports stays true for as long as the pack does: a field the
-review left out, a value it refuses on purpose, a parameter it requires that the
-spec leaves optional. ``--baseline`` compares the findings with
-``scripts/drift_baseline.json``, the ones already seen, and prints only what is
-new since and what is no longer found, so a vendor's change is not buried under
-the review's decisions. ``--accept`` records the current findings there once
-each has been fixed or decided. The operations a pack does not carry are left
-out of it: a pack is a chosen subset, and the spec's other endpoints are not
-drift in what it ships. A line in the baseline has been seen, not approved;
-``FINDING-THE-SOURCE.md`` says how to read one.
+Findings come in three kinds, by what they do to a call:
+
+* **What can make a call fail** (a field the spec requires and the pack leaves
+  out or optional, one the pack sends that the spec lacks, a type, a location, a
+  selected field gone, something deprecated): accepted only with the reason
+  written beside it in the baseline, since the vendor's spec is wrong in places.
+* **What the review decided** (a value the pack refuses, a field it requires
+  that the spec leaves optional): recorded, and reported again only if it moves.
+* **What the vendor offers beyond the pack** (an optional field, an operation):
+  printed, never recorded, never a failure. A pack is a chosen subset.
+
+``--baseline`` compares the findings with ``scripts/drift_baseline.json`` and
+prints only what is new since, what is no longer found, and what can break a
+call and has no reason yet. ``--accept`` records the current findings, keeps the
+reasons already written, and exits 1 while one is missing.
 
 Usage::
 
@@ -60,8 +65,9 @@ Usage::
     uv run python scripts/compare_pack_to_spec.py luma --baseline --accept
     uv run python scripts/compare_pack_to_spec.py notion --spec ./notion.json
 
-Exits 1 when anything differs (with ``--baseline``, anything new or no longer
-found), so a scheduled job can say so, and 2 when a pack could not be compared.
+Exits 1 when anything to act on differs (with ``--baseline``, anything new, no
+longer found, or without its reason), so a scheduled job can say so, and 2 when a
+pack could not be compared.
 """
 
 from __future__ import annotations
@@ -113,44 +119,69 @@ def _graphql_literal(text: str) -> Any:
         return text
 
 
-# The sections of a report, in the order they are printed.
+# The sections of a report, in the order they are printed: what can make a call
+# fail, then what the review decided, then what the pack could add.
 VERSION = "Version"
-NEW = "New in the spec"
-SPEC_ONLY_VALUES = "Enum values the spec allows and the pack refuses"
+NEW_REQUIRED = "Required by the spec, absent from the pack"
+REQUIRED_BY_SPEC = "Required by the spec, optional in the pack"
+PACK_ONLY = "Only in the pack"
 PACK_ONLY_VALUES = "Enum values the pack allows and the spec does not list"
-REQUIRED = "Required differs"
+TYPES = "Types differ"
 LOCATION = "Location differs"
 SPELLING = "Lists spelled another way on the wire"
-TYPES = "Types differ"
 SELECTED_GONE = "Selected fields the spec does not have"
 SELECTED_DEPRECATED = "Selected fields the spec deprecates"
 SENT_DEPRECATED = "Sent fields the spec deprecates"
+UNMATCHED = "Tools no operation in the spec matches"
+SPEC_ONLY_VALUES = "Enum values the spec allows and the pack refuses"
+REQUIRED_BY_PACK = "Required by the pack, optional in the spec"
 DEFAULTS = "Defaults that differ"
 DESCRIBED = "Fields the pack calls undocumented that the spec describes"
-PACK_ONLY = "Only in the pack"
+NEW = "New in the spec"
 NEW_OPERATIONS = "Operations the pack does not have"
-UNMATCHED = "Tools no operation in the spec matches"
 SECTIONS = (
     VERSION,
-    NEW,
-    SPEC_ONLY_VALUES,
+    NEW_REQUIRED,
+    REQUIRED_BY_SPEC,
+    PACK_ONLY,
     PACK_ONLY_VALUES,
-    REQUIRED,
-    LOCATION,
     TYPES,
+    LOCATION,
     SPELLING,
     SELECTED_GONE,
     SELECTED_DEPRECATED,
     SENT_DEPRECATED,
+    UNMATCHED,
+    SPEC_ONLY_VALUES,
+    REQUIRED_BY_PACK,
     DEFAULTS,
     DESCRIBED,
-    PACK_ONLY,
+    NEW,
     NEW_OPERATIONS,
-    UNMATCHED,
 )
 
-# The sections a baseline holds: everything but the operations a pack leaves out.
-BASELINED = tuple(s for s in SECTIONS if s != NEW_OPERATIONS)
+# What the vendor offers and the pack does not breaks no call: a pack is a chosen
+# subset. It is printed, never recorded, and never fails a run. It was 726 of the
+# first baseline's 883 lines, and recording it buried the lines that matter.
+INFORMATION = (NEW, NEW_OPERATIONS)
+# What can make a call fail, now or once the vendor removes what it deprecated.
+# The vendor's spec is wrong in places, so one can be accepted, but only with the
+# reason written beside it in the baseline: accepting is then a claim a reviewer
+# can check against the reference page, not a line appended unread.
+CAN_BREAK = (
+    NEW_REQUIRED,
+    REQUIRED_BY_SPEC,
+    PACK_ONLY,
+    PACK_ONLY_VALUES,
+    TYPES,
+    LOCATION,
+    SPELLING,
+    SELECTED_GONE,
+    SELECTED_DEPRECATED,
+    SENT_DEPRECATED,
+    UNMATCHED,
+)
+BASELINED = tuple(s for s in SECTIONS if s not in INFORMATION)
 BASELINE = Path(__file__).resolve().with_name("drift_baseline.json")
 
 _MAX_DEPTH = 8
@@ -174,7 +205,7 @@ class Report:
 
     @property
     def drifted(self) -> bool:
-        return any(self.findings.values())
+        return any(lines for section, lines in self.findings.items() if section not in INFORMATION)
 
 
 # --------------------------------------------------------------------------
@@ -254,6 +285,10 @@ class Arg:
     default: Optional[str] = None
     undocumented: bool = False
     described: bool = False
+    # Has a value of its own when the model gives none, so it is sent on every
+    # call: Gmail's `userId` is `me`, and the spec requiring it is met. Not the
+    # ServerDefault above, which the server applies to what is not sent.
+    always_sent: bool = False
 
 
 def _arg(name: str, info: Any, where: str, required: bool) -> Arg:
@@ -270,6 +305,9 @@ def _arg(name: str, info: Any, where: str, required: bool) -> Arg:
         default=default,
         undocumented=any(isinstance(m, Undocumented) for m in metadata),
         described=bool((info.description or "").strip()),
+        always_sent=(
+            not info.is_required() and info.get_default(call_default_factory=True) is not None
+        ),
     )
 
 
@@ -324,15 +362,18 @@ def tool_args(tool: Tool) -> Dict[str, Arg]:
         if (
             places == ["body"]
             and len(bodies) == 1
-            and len(models) == 1
+            and models
             and not values
             and marker is not None
             and not marker.envelop
             and not marker.media_type
         ):
-            for sub, sub_info in models[0].model_fields.items():
-                required = info.is_required() and sub_info.is_required()
-                put(_arg(sub, sub_info, "body", required))
+            # A union is one of its members on the wire: Outlook's `attachment` is
+            # a file or an item attachment, compared with their fields merged.
+            members = (_fields_of(models[0]) if len(models) == 1 else _merged(models)).values()
+            for arg in members:
+                arg.required = info.is_required() and arg.required
+                put(arg)
             continue
         # One field sent to several places is, on the wire, the same as one field
         # per place: a pack that declares Cloud Storage's `bucket` once and a draft
@@ -520,14 +561,18 @@ def _merged(models: List[type]) -> Dict[str, Arg]:
                     set(arg.values),
                     list(arg.models),
                     arg.withheld,
+                    always_sent=arg.always_sent,
                 )
                 continue
             seen.values |= arg.values
             seen.models += [m for m in arg.models if m not in seen.models]
             seen.required = seen.required and arg.required
             seen.withheld = seen.withheld and arg.withheld
+            seen.always_sent = seen.always_sent and arg.always_sent
     for key, arg in merged.items():
-        arg.required = arg.required and all(key in fields for fields in members)
+        everywhere = all(key in fields for fields in members)
+        arg.required = arg.required and everywhere
+        arg.always_sent = arg.always_sent and everywhere
     return merged
 
 
@@ -568,14 +613,17 @@ class Comparison:
             where = f"{path}.{other.wire}"
             if own is None:
                 if not other.withheld:
-                    required = ", required" if other.required else ""
-                    self.report.add(NEW, f"{where} ({other.where}{required})")
+                    section = NEW_REQUIRED if other.required else NEW
+                    self.report.add(section, f"{where} ({other.where})")
                 continue
             self.field(where, own, other, depth)
         for key, own in mine.items():
+            # One the spec lists apart from the operations (Google's `fields`, `alt`)
+            # is one the API takes, so offering it can break no call.
+            if key in self.system:
+                continue
             if key not in theirs and own.where != "static" and not own.withheld:
-                apart = "; a system parameter the spec lists apart" if key in self.system else ""
-                self.report.add(PACK_ONLY, f"{path}.{own.wire} ({own.where}{apart})")
+                self.report.add(PACK_ONLY, f"{path}.{own.wire} ({own.where})")
 
     def field(self, where: str, own: Arg, other: Arg, depth: int) -> None:
         if own.withheld or other.withheld:
@@ -583,14 +631,10 @@ class Comparison:
         if "static" in (own.where, other.where):
             return
         copied = own.copy or other.copy
-        if (
-            own.required != other.required
-            and not copied
-            and (self.marks_required or not own.required)
-        ):
-            self.report.add(
-                REQUIRED, f"{where}: pack {_said(own.required)}, spec {_said(other.required)}"
-            )
+        if other.required and not (own.required or own.always_sent) and not copied:
+            self.report.add(REQUIRED_BY_SPEC, f"{where}: pack optional, spec required")
+        elif own.required and not other.required and not copied and self.marks_required:
+            self.report.add(REQUIRED_BY_PACK, f"{where}: pack required, spec optional")
         if own.where != other.where:
             self.report.add(LOCATION, f"{where}: pack {own.where}, spec {other.where}")
         # Only a default both sides state: the draft leaves one out where the spec's
@@ -630,10 +674,6 @@ class Comparison:
         self.fields(path, _fields_of(mine), _fields_of(theirs), depth)
 
 
-def _said(required: bool) -> str:
-    return "required" if required else "optional"
-
-
 def _listed(values: Set[str]) -> str:
     ordered = sorted(values)
     shown = ", ".join(repr(v) for v in ordered[:12])
@@ -642,6 +682,26 @@ def _listed(values: Set[str]) -> str:
 
 def _placeholders(template: str) -> List[str]:
     return [name.lstrip("+") for name in re.findall(r"\{([^}]*)\}", template)]
+
+
+def _named_segments(tool: Tool, template: str) -> List[str]:
+    """A route's segments under the tool's base path, placeholders named."""
+    base = tool.base_url if isinstance(tool.base_url, str) else ""
+    base_path = re.sub(r"^https?://[^/]+", "", base)
+    full = re.sub(r"/+", "/", base_path.rstrip("/") + "/" + template.lstrip("/"))
+    return [re.sub(r"\(\)$", "", segment) for segment in full.strip("/").split("/")]
+
+
+def _same_route(own: List[str], spec: List[str]) -> bool:
+    """Segment for segment, a literal matching a literal or filling a placeholder."""
+    if len(own) != len(spec):
+        return False
+    for mine, theirs in zip(own, spec, strict=True):
+        if "{" in theirs or "{" in mine:
+            continue
+        if mine.lower() != theirs.lower():
+            return False
+    return True
 
 
 def _pair_path_parameters(
@@ -656,16 +716,45 @@ def _pair_path_parameters(
     """
     if not tool.url_templates or not other.url_templates:
         return
-    own = _placeholders(tool.url_templates[0])
-    spec = _placeholders(other.url_templates[0])
-    if len(own) != len(spec):
-        return
-    for a, b in zip(own, spec, strict=True):
+    spec_segments = _named_segments(other, other.url_templates[0])
+    aligned = next(
+        (
+            list(zip(own, spec_segments, strict=True))
+            for own in (_named_segments(tool, t) for t in tool.url_templates)
+            if _same_route(own, spec_segments)
+        ),
+        None,
+    )
+    if aligned is None:
+        own_names = _placeholders(tool.url_templates[0])
+        spec_names = _placeholders(other.url_templates[0])
+        if len(own_names) != len(spec_names):
+            return
+        named = list(zip(own_names, spec_names, strict=True))
+    else:
+        named = []
+        for own_segment, spec_segment in aligned:
+            own_names, spec_names = _placeholders(own_segment), _placeholders(spec_segment)
+            if spec_names and not own_names:
+                # The pack writes the value into the route: Outlook's rules live in
+                # `inbox`, GitHub's artifact downloads as `zip`.
+                for b in spec_names:
+                    if theirs.get(_norm(b)) and theirs[_norm(b)].where == "path":
+                        del theirs[_norm(b)]
+            elif len(own_names) == len(spec_names):
+                named += zip(own_names, spec_names, strict=True)
+    for a, b in named:
         key_a, key_b = _norm(a), _norm(b)
-        if key_a == key_b or key_a not in mine or key_b not in theirs or key_a in theirs:
+        if key_a == key_b or key_a not in mine or key_b not in theirs:
             continue
-        if mine[key_a].where == "path" and theirs[key_b].where == "path":
-            theirs[key_a] = theirs.pop(key_b)
+        if mine[key_a].where != "path" or theirs[key_b].where != "path":
+            continue
+        if key_a in theirs:
+            # The spec has a field of that name elsewhere (a mail folder's body
+            # `parentFolderId`): keyed by its place, as `tool_args` keys a clash.
+            clash = theirs.pop(key_a)
+            theirs[f"{key_a}@{clash.where}"] = clash
+        theirs[key_a] = theirs.pop(key_b)
     # A tool that serves several routes (Graph's `/me/mailFolders/{id}/messages` and
     # `/me/messages`) leaves the scope optional, and leaving it out picks the
     # shorter route: each route requires its own path, the tool does not.
@@ -823,8 +912,7 @@ class GraphQLComparison:
         for name, arg in sorted(spec.args.items()):
             if name in sent.args or not arg.offered:
                 continue
-            required = ", required" if arg.required else ""
-            self.report.add(NEW, f"{where}.{name} (argument{required})")
+            self.report.add(NEW_REQUIRED if arg.required else NEW, f"{where}.{name} (argument)")
         for name, value in sent.args.items():
             arg = spec.args.get(name)
             if arg is None:
@@ -838,7 +926,7 @@ class GraphQLComparison:
             if declared.named != arg.type.named or declared.is_list != arg.type.is_list:
                 self.report.add(TYPES, f"{where}.{name}: pack {declared}, spec {arg.type}")
             elif arg.type.non_null and not declared.non_null and default is None:
-                self.report.add(REQUIRED, f"{where}.{name}: pack optional, spec required")
+                self.report.add(REQUIRED_BY_SPEC, f"{where}.{name}: pack optional, spec required")
 
     def selection(
         self,
@@ -892,14 +980,11 @@ class GraphQLComparison:
             where = f"{tool.name}.variables.{name}"
             if own is None or own.withheld:
                 if ref.non_null and default is None:
-                    self.report.add(NEW, f"{where} (variable, required)")
+                    self.report.add(NEW_REQUIRED, f"{where} (variable)")
                 continue
             sent = own.required or key in defaulted
             if sent != (ref.non_null and default is None) and not (sent and not ref.non_null):
-                self.report.add(
-                    REQUIRED,
-                    f"{where}: pack {_said(own.required)}, spec {_said(ref.non_null)}",
-                )
+                self.report.add(REQUIRED_BY_SPEC, f"{where}: pack optional, spec required")
             self.value(where, own, ref, 0)
         for key, own in mine.items():
             if key not in declared and not own.withheld:
@@ -940,8 +1025,8 @@ class GraphQLComparison:
                 path = f"{spec.name}.{name}"
                 if arg is None:
                     if spec_field.offered:
-                        required = ", required" if spec_field.required and not spec.one_of else ""
-                        self.report.add(NEW, f"{path} (input{required})")
+                        required = spec_field.required and not spec.one_of
+                        self.report.add(NEW_REQUIRED if required else NEW, f"{path} (input)")
                     continue
                 if arg.withheld:
                     continue
@@ -953,11 +1038,12 @@ class GraphQLComparison:
                         self.report.add(DEFAULTS, f"{path}: pack {arg.default!r}, spec {theirs!r}")
                 if arg.undocumented and spec_field.description.strip():
                     self.report.add(DESCRIBED, f"{path} (input)")
-                if not spec.one_of and arg.required != spec_field.required:
-                    self.report.add(
-                        REQUIRED,
-                        f"{path}: pack {_said(arg.required)}, spec {_said(spec_field.required)}",
-                    )
+                # In a @oneOf input every field is optional and one is required.
+                if not spec.one_of:
+                    if spec_field.required and not (arg.required or arg.always_sent):
+                        self.report.add(REQUIRED_BY_SPEC, f"{path}: pack optional, spec required")
+                    elif arg.required and not spec_field.required:
+                        self.report.add(REQUIRED_BY_PACK, f"{path}: pack required, spec optional")
                 self.value(path, arg, spec_field.type, depth + 1)
             known = {_norm(n) for n in spec.input_fields}
             for key, arg in sorted(mine.items()):
@@ -1065,8 +1151,10 @@ def render(report: Report, limit: Optional[int]) -> str:
         head + f"{report.matched} of {report.tools} tools matched in the spec for {version} "
         f"({report.spec})"
     ]
-    if not report.drifted:
+    if not any(report.findings.values()):
         lines.append("  nothing differs")
+    elif not report.drifted:
+        lines.append("  nothing to act on: below is only what the vendor offers beyond the pack")
     for section in SECTIONS:
         entries = report.findings.get(section) or []
         if not entries:
@@ -1082,29 +1170,45 @@ def render(report: Report, limit: Optional[int]) -> str:
 Seen = Dict[str, Dict[str, List[str]]]
 
 
-def load_baseline(path: Path) -> Seen:
-    """Pack -> section -> the findings already seen, or nothing for a missing file."""
+def load_baseline(path: Path) -> Dict[str, Any]:
+    """Pack -> section -> the findings already seen, or nothing for a missing file.
+
+    A section where a call can fail maps each finding to the reason it is
+    accepted; every other section is a list.
+    """
     if not path.exists():
         return {}
     return json.loads(path.read_text())["packs"]
 
 
-def seen_in(report: Report) -> Dict[str, List[str]]:
-    """What a baseline records of a report: its findings in the baselined sections."""
-    return {
-        section: sorted(report.findings[section])
-        for section in BASELINED
-        if report.findings.get(section)
-    }
+def _lines(entries: Any) -> List[str]:
+    return list(entries) if isinstance(entries, dict) else list(entries or [])
 
 
-def since(report: Report, seen: Dict[str, List[str]]) -> Tuple[Seen, Seen]:
+def seen_in(report: Report, previous: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """What a baseline records of a report, keeping the reasons ``previous`` gave."""
+    previous = previous or {}
+    out: Dict[str, Any] = {}
+    for section in BASELINED:
+        found = sorted(report.findings.get(section) or [])
+        if not found:
+            continue
+        if section in CAN_BREAK:
+            reasons = previous.get(section)
+            reasons = reasons if isinstance(reasons, dict) else {}
+            out[section] = {line: reasons.get(line, "") for line in found}
+        else:
+            out[section] = found
+    return out
+
+
+def since(report: Report, seen: Dict[str, Any]) -> Tuple[Seen, Seen]:
     """The findings not in ``seen``, and those in it no longer found, by section."""
     now = seen_in(report)
     new: Seen = {}
     gone: Seen = {}
     for section in BASELINED:
-        found, before = now.get(section, []), seen.get(section, [])
+        found, before = _lines(now.get(section)), _lines(seen.get(section))
         found_set, before_set = set(found), set(before)
         added = [x for x in found if x not in before_set]
         removed = [x for x in before if x not in found_set]
@@ -1115,33 +1219,52 @@ def since(report: Report, seen: Dict[str, List[str]]) -> Tuple[Seen, Seen]:
     return new, gone
 
 
-def write_baseline(path: Path, reports: List[Report], previous: Seen) -> None:
+def unreasoned(seen: Dict[str, Any]) -> Seen:
+    """The findings that can make a call fail and were recorded with no reason."""
+    out: Seen = {}
+    for section in CAN_BREAK:
+        entries = seen.get(section)
+        missing = [line for line, why in (entries or {}).items() if not str(why).strip()]
+        if missing:
+            out[section] = missing
+    return out
+
+
+def write_baseline(path: Path, reports: List[Report], previous: Dict[str, Any]) -> None:
     """Record the compared packs' findings, keeping every other pack's as it was."""
     packs = dict(previous)
     for report in reports:
         if report.skipped:
             packs.pop(report.pack, None)
             continue
-        packs[report.pack] = seen_in(report)
+        packs[report.pack] = seen_in(report, previous.get(report.pack))
     document = {
         "about": (
             "Findings of scripts/compare_pack_to_spec.py already seen for each pack, "
             "so --baseline prints only what moved since. A line here has been seen, "
-            "not approved. Rewrite with --baseline --accept."
+            "not approved, except in the sections where a call can fail: there each "
+            "line carries the reason it is accepted, written by the reviewer, and "
+            "--baseline fails while one is empty. Record with --baseline --accept."
         ),
         "packs": {name: packs[name] for name in sorted(packs) if packs[name]},
     }
     path.write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n")
 
 
-def render_since(report: Report, new: Seen, gone: Seen) -> str:
+def render_since(report: Report, new: Seen, gone: Seen, missing: Optional[Seen] = None) -> str:
     head = f"{report.pack}: "
     if report.skipped:
         return head + f"skipped, {report.skipped}"
-    if not new and not gone:
+    missing = missing or {}
+    if not new and not gone and not missing:
         return head + "nothing new since the baseline"
     lines = [head + f"{report.matched} of {report.tools} tools matched ({report.spec})"]
-    for title, found in (("New since the baseline", new), ("No longer found", gone)):
+    found_in = (
+        ("New since the baseline", new),
+        ("No longer found", gone),
+        ("Recorded without a reason", missing),
+    )
+    for title, found in found_in:
         for section in BASELINED:
             for entry in found.get(section, []):
                 lines.append(f"  {title}, {section}: {entry}")
@@ -1195,9 +1318,15 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(render(report, None if args.full else 20))
             moved = moved or report.drifted
             continue
-        new, gone = since(report, seen.get(name, {}))
-        print(render_since(report, new, gone))
-        moved = moved or bool(new or gone)
+        recorded = seen.get(name, {})
+        new, gone = since(report, recorded)
+        missing = {
+            section: kept
+            for section, lines in unreasoned(recorded).items()
+            if (kept := [x for x in lines if x not in gone.get(section, [])])
+        }
+        print(render_since(report, new, gone, missing))
+        moved = moved or bool(new or gone or missing)
     if args.json:
         Path(args.json).write_text(
             json.dumps([r.__dict__ for r in reports], indent=1, default=sorted) + "\n"
@@ -1207,6 +1336,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     if baseline is not None and args.accept:
         write_baseline(baseline, reports, seen)
         print(f"\nRecorded the findings of {len(reports)} packs in {baseline}.")
+        written = load_baseline(baseline)
+        missing = {r.pack: m for r in reports if (m := unreasoned(written.get(r.pack, {})))}
+        if missing:
+            count = sum(len(lines) for m in missing.values() for lines in m.values())
+            print(
+                f"\n{count} of them can make a call fail and have no reason. Fix the pack, "
+                f"or write in {baseline.name} why the spec is wrong there:"
+            )
+            for pack, sections in missing.items():
+                for section, lines in sections.items():
+                    for line in lines:
+                        print(f"  {pack}, {section}: {line}")
+            return 1
         return 0
     return 1 if moved else 0
 

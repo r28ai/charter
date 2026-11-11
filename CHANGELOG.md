@@ -172,9 +172,12 @@ here, with the migration in the same entry.
   `scripts/drift_baseline.json`, and those recorded there and no longer found, and
   `--accept` records them. Most findings are the review's own decisions and come
   back every run, about 1,000 across the packs, so a vendor's change was only
-  visible to someone who remembered every decision. The operations a pack does
-  not carry are left out of the baseline. A spec that does not answer is fetched
-  three times before the run fails.
+  visible to someone who remembered every decision. What the vendor offers beyond
+  a pack, an optional field or an operation, is printed and never recorded: it
+  was 726 of the 883 lines, and it hid 31 saying a field the spec requires is
+  never sent. What can make a call fail is accepted only with a reason written
+  beside it in the baseline, and the run fails while one is missing. A spec that
+  does not answer is fetched three times before the run fails.
 - **What the vendors added since the packs last caught up.** ElevenLabs:
   `gpt-6.1-terra` in every `llm` list (refused in twelve places),
   `agents_architect` among API key permissions, the audit log's `class_name` and

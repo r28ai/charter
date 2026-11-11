@@ -183,7 +183,7 @@ def test_what_a_vendor_changes_is_reported_where_a_reviewer_acts_on_it(packs_dir
         drift.NEW: ["list_orders.since (query)", "create_order.ship_to.zip (body)"],
         drift.SPEC_ONLY_VALUES: ["create_order.ship_to.kind: 'pickup'"],
         drift.PACK_ONLY_VALUES: ["list_orders.status: 'closed'"],
-        drift.REQUIRED: ["list_orders.status: pack optional, spec required"],
+        drift.REQUIRED_BY_SPEC: ["list_orders.status: pack optional, spec required"],
         drift.UNMATCHED: ["get_order: GET /v1/orders/{}"],
         drift.NEW_OPERATIONS: ["DELETE /v1/orders/{}"],
     }
@@ -258,9 +258,11 @@ def test_every_report_section_is_printed_in_order():
     report.add(drift.NEW, "t.added (query)")
     printed = drift.render(report, None).splitlines()
     sections: List[str] = [
-        line.strip() for line in printed if line.startswith("  ") and line[2] != " "
+        line.strip() for line in printed if line.startswith("  ") and line.endswith("):")
     ]
     assert sections == [f"{drift.NEW} (1):", f"{drift.NEW_OPERATIONS} (1):"]
+    # Neither breaks a call, and the report says so rather than "nothing differs".
+    assert "nothing to act on" in printed[1]
 
 
 def test_inputs_are_keyed_by_location_whatever_order_the_pack_declares_them_in():
@@ -460,24 +462,24 @@ def test_a_baseline_reports_only_what_moved_since_it_was_recorded(
     _draft(packs_dir, "genshop", SHOP)
     baseline = tmp_path / "baseline.json"
     decided = copy.deepcopy(SHOP)
-    since = {"name": "since", "in": "query", "description": "After.", "schema": {"type": "string"}}
-    decided["paths"]["/orders"]["get"]["parameters"].append(since)
+    decided["components"]["schemas"]["Address"]["properties"]["kind"]["enum"].append("pickup")
     _vendor_moves(packs_dir, monkeypatch, decided)
     assert drift.main(["genshop", "--baseline", str(baseline), "--accept"]) == 0
-    assert drift.load_baseline(baseline) == {"genshop": {drift.NEW: ["list_orders.since (query)"]}}
+    refused = "create_order.ship_to.kind: 'pickup'"
+    assert drift.load_baseline(baseline) == {"genshop": {drift.SPEC_ONLY_VALUES: [refused]}}
 
     capsys.readouterr()
     assert drift.main(["genshop", "--baseline", str(baseline)]) == 0
     assert "nothing new since the baseline" in capsys.readouterr().out
 
     moved = copy.deepcopy(decided)
-    moved["components"]["schemas"]["Address"]["properties"]["kind"]["enum"].append("pickup")
+    moved["paths"]["/orders"]["get"]["parameters"][0]["required"] = True
     _vendor_moves(packs_dir, monkeypatch, moved)
     assert drift.main(["genshop", "--baseline", str(baseline)]) == 1
     out = capsys.readouterr().out
-    assert "New since the baseline, " + drift.SPEC_ONLY_VALUES in out
-    assert "create_order.ship_to.kind: 'pickup'" in out
-    assert "since (query)" not in out
+    assert "New since the baseline, " + drift.REQUIRED_BY_SPEC in out
+    assert "list_orders.status: pack optional, spec required" in out
+    assert refused not in out
 
 
 def test_a_finding_the_spec_no_longer_produces_is_reported_too(
@@ -487,14 +489,15 @@ def test_a_finding_the_spec_no_longer_produces_is_reported_too(
     _draft(packs_dir, "genshop", SHOP)
     baseline = tmp_path / "baseline.json"
     decided = copy.deepcopy(SHOP)
-    decided["components"]["schemas"]["Address"]["properties"]["zip"] = {"type": "string"}
+    decided["components"]["schemas"]["Address"]["properties"]["kind"]["enum"].append("pickup")
     _vendor_moves(packs_dir, monkeypatch, decided)
     assert drift.main(["genshop", "--baseline", str(baseline), "--accept"]) == 0
     _vendor_moves(packs_dir, monkeypatch, SHOP)
     capsys.readouterr()
     assert drift.main(["genshop", "--baseline", str(baseline)]) == 1
-    assert "No longer found, " + drift.NEW + ": create_order.ship_to.zip (body)" in (
-        capsys.readouterr().out
+    assert (
+        "No longer found, " + drift.SPEC_ONLY_VALUES + ": create_order.ship_to.kind: 'pickup'"
+        in capsys.readouterr().out
     )
 
 
@@ -518,14 +521,87 @@ def test_operations_a_pack_leaves_out_are_not_baselined(packs_dir, monkeypatch, 
 
 def test_accepting_one_pack_keeps_every_other_pack_s_findings(tmp_path):
     baseline = tmp_path / "baseline.json"
-    luma = drift.Report("luma", "spec", "v1", findings={drift.NEW: ["b (body)", "a (query)"]})
-    stripe = drift.Report("stripe", "spec", "v1", findings={drift.REQUIRED: ["x: pack required"]})
+    refused = {drift.SPEC_ONLY_VALUES: ["b: 'x'", "a: 'y'"]}
+    luma = drift.Report("luma", "spec", "v1", findings=refused)
+    stricter = {drift.REQUIRED_BY_PACK: ["x: pack required, spec optional"]}
+    stripe = drift.Report("stripe", "spec", "v1", findings=stricter)
     drift.write_baseline(baseline, [luma, stripe], {})
     fixed = drift.Report("luma", "spec", "v1", findings={drift.NEW_OPERATIONS: ["GET /v1/new"]})
     drift.write_baseline(baseline, [fixed], drift.load_baseline(baseline))
-    assert drift.load_baseline(baseline) == {"stripe": {drift.REQUIRED: ["x: pack required"]}}
+    assert drift.load_baseline(baseline) == {"stripe": stricter}
     drift.write_baseline(baseline, [luma], drift.load_baseline(baseline))
-    assert drift.load_baseline(baseline)["luma"] == {drift.NEW: ["a (query)", "b (body)"]}
+    assert drift.load_baseline(baseline)["luma"] == {drift.SPEC_ONLY_VALUES: ["a: 'y'", "b: 'x'"]}
+
+
+def test_what_the_vendor_adds_and_no_call_needs_is_printed_and_never_recorded(
+    packs_dir, monkeypatch, tmp_path, capsys
+):
+    """726 of the first baseline's 883 lines were this, and recording it buried the
+    31 that said a field the spec requires was never sent."""
+    _draft(packs_dir, "genshop", SHOP)
+    baseline = tmp_path / "baseline.json"
+    more = copy.deepcopy(SHOP)
+    since = {"name": "since", "in": "query", "description": "After.", "schema": {"type": "string"}}
+    more["paths"]["/orders"]["get"]["parameters"].append(since)
+    _vendor_moves(packs_dir, monkeypatch, more)
+    assert drift.main(["genshop", "--baseline", str(baseline), "--accept"]) == 0
+    assert drift.load_baseline(baseline) == {}
+    assert "list_orders.since (query)" in capsys.readouterr().out
+    assert drift.main(["genshop", "--baseline", str(baseline)]) == 0
+
+    # The same field, required: every call that leaves it out fails.
+    more["paths"]["/orders"]["get"]["parameters"][-1]["required"] = True
+    _vendor_moves(packs_dir, monkeypatch, more)
+    assert drift.main(["genshop", "--baseline", str(baseline), "--accept"]) == 1
+    assert drift.load_baseline(baseline) == {
+        "genshop": {drift.NEW_REQUIRED: {"list_orders.since (query)": ""}}
+    }
+
+
+def test_what_can_break_a_call_is_accepted_only_with_a_reason(
+    packs_dir, monkeypatch, tmp_path, capsys
+):
+    """An agent reviewing drift accepts when accepting is the easy action. Here it is
+    a claim written beside the finding, which a reviewer can check."""
+    _draft(packs_dir, "genshop", SHOP)
+    baseline = tmp_path / "baseline.json"
+    stricter = copy.deepcopy(SHOP)
+    stricter["paths"]["/orders"]["get"]["parameters"][0]["required"] = True
+    _vendor_moves(packs_dir, monkeypatch, stricter)
+    assert drift.main(["genshop", "--baseline", str(baseline), "--accept"]) == 1
+    line = "list_orders.status: pack optional, spec required"
+    assert line in capsys.readouterr().out
+
+    assert drift.main(["genshop", "--baseline", str(baseline)]) == 1
+    assert "Recorded without a reason, " + drift.REQUIRED_BY_SPEC in capsys.readouterr().out
+
+    document = json.loads(baseline.read_text())
+    why = "The reference page says status is optional; the spec is wrong."
+    document["packs"]["genshop"][drift.REQUIRED_BY_SPEC][line] = why
+    baseline.write_text(json.dumps(document))
+    assert drift.main(["genshop", "--baseline", str(baseline)]) == 0
+    # Accepting again keeps the reason the reviewer wrote.
+    assert drift.main(["genshop", "--baseline", str(baseline), "--accept"]) == 0
+    assert drift.load_baseline(baseline)["genshop"][drift.REQUIRED_BY_SPEC] == {line: why}
+
+
+def test_a_field_with_a_default_is_sent_so_the_spec_requiring_it_is_met():
+    """Gmail's `userId` defaults to `me`: 28 tools reported it optional where the
+    spec requires it, though every call sends it."""
+    report = drift.Report("gmail", "spec", "v1")
+    own = drift.Arg("userId", "path", False, set(), [], False, always_sent=True)
+    other = drift.Arg("userId", "path", True, set(), [], False)
+    drift.Comparison(report).field("drafts_create.userId", own, other, 0)
+    assert report.findings == {}
+
+
+def test_a_system_parameter_the_spec_lists_apart_is_not_only_in_the_pack():
+    """Google's `fields` and `alt` are listed beside the operations, and the API
+    takes them: offering one can break no call."""
+    report = drift.Report("gdrive", "spec", "v3")
+    own = drift.Arg("fields", "query", False, set(), [], False)
+    drift.Comparison(report, system=["fields"]).fields("about_get", {"fields": own}, {}, 0)
+    assert report.findings == {}
 
 
 def test_accept_needs_a_baseline_and_the_pack_s_own_spec():
@@ -571,6 +647,75 @@ def test_a_path_parameter_renamed_is_the_same_input(packs_dir):
     spec["paths"]["/orders/{order}"] = spec["paths"].pop("/orders/{id}")
     spec["paths"]["/orders/{order}"]["get"]["parameters"][0]["name"] = "order"
     assert _against(packs_dir, "genshop", spec).findings == {}
+
+
+def _tool(name: str, template: str, schema: type) -> Any:
+    from charter import Tool
+
+    return Tool(
+        name=name,
+        method="GET",
+        url_template=template,
+        args_schema=schema,
+        base_url="https://x.test/v1.0/",
+        api_key_headers={"Authorization": "test"},
+    )
+
+
+def test_a_value_the_pack_writes_into_the_route_fills_the_spec_s_parameter():
+    """Outlook's rules live in `inbox`, which the pack writes into the route where
+    the spec has `{mailFolder-id}`. Paired by position, the rule id was compared
+    with the folder's, and nine lines said both were missing."""
+    from typing import Annotated as A
+
+    from pydantic import Field
+
+    from charter.types import Path as PathMarker
+
+    class Mine(BaseModel):
+        rule_id: A[str, Field(...), PathMarker()]
+
+    class Theirs(BaseModel):
+        mail_folder_id: A[str, Field(...), PathMarker()]
+        message_rule_id: A[str, Field(...), PathMarker()]
+
+    own = _tool("rules_get", "me/mailFolders/inbox/messageRules/{rule_id}", Mine)
+    spec = _tool(
+        "rules_get", "me/mailFolders/{mail_folder_id}/messageRules/{message_rule_id}", Theirs
+    )
+    mine, theirs = drift.tool_args(own), drift.tool_args(spec)
+    drift._pair_path_parameters(own, spec, mine, theirs)
+    assert set(theirs) == {"ruleid"}
+
+
+def test_a_union_sent_as_the_body_is_compared_as_its_members():
+    """Outlook's `attachment` is a file or an item attachment. Read as one field
+    named `attachment`, it was only in the pack and its `@odata.type` missing, though
+    each member sends its own."""
+    from typing import Annotated as A
+    from typing import Union
+
+    from pydantic import Field
+
+    from charter.types import Body, WireName
+    from charter.types import Path as PathMarker
+
+    class FileAttachment(BaseModel):
+        odata_type: A[Literal["#file"], WireName("@odata.type")] = "#file"
+        content_bytes: str
+
+    class ItemAttachment(BaseModel):
+        odata_type: A[Literal["#item"], WireName("@odata.type")] = "#item"
+        item: str
+
+    class Request(BaseModel):
+        message_id: A[str, Field(...), PathMarker()]
+        attachment: A[Union[FileAttachment, ItemAttachment], Field(...), Body()]
+
+    args = drift.tool_args(_tool("attachments_create", "me/messages/{message_id}", Request))
+    assert "attachment" not in args
+    assert {"contentbytes", "item"} <= set(args)
+    assert args["odatatype"].always_sent
 
 
 # ------------------------------------------------------------------
@@ -688,9 +833,9 @@ def test_what_a_graphql_vendor_changes_is_reported_where_a_reviewer_acts_on_it()
         .replace("eq: String }", '"[DEPRECATED] Use is." eq: String }')
     )
     assert _graphql_report(changed).findings == {
-        drift.NEW: [
-            "issues_list.sort (argument, required)",
-            "IssueCreateInput.priority (input, required)",
+        drift.NEW_REQUIRED: [
+            "issues_list.sort (argument)",
+            "IssueCreateInput.priority (input)",
         ],
         drift.SPEC_ONLY_VALUES: ["IssueFilter.state: 'TRIAGE'"],
         drift.SELECTED_GONE: ["issue_create.issueCreate.success"],

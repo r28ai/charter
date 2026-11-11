@@ -419,9 +419,19 @@ uv run python scripts/compare_pack_to_spec.py luma --baseline --accept
 
 `.github/workflows/drift.yml` runs the first weekly. When it reports a line, the
 vendor moved: fix the pack, or decide to leave it, and record either with
-`--accept`. A line in the baseline has been seen, not approved, and the first
-baseline (2026-11-10) records everything found that day, decided or not. The
-operations a pack does not carry are left out of it: a pack is a chosen subset.
+`--accept`. What it reports comes in three kinds, by what it does to a call:
+
+- **What can make a call fail**: a field the spec requires that the pack leaves
+  out or optional, one the pack sends that the spec lacks, a type or location
+  that differs, a selected field that is gone, something deprecated. Fix the
+  pack. Where the spec is wrong instead, `--accept` records the line with an
+  empty reason and the job fails until you write one, saying what the reference
+  page shows. A reason is a claim a reviewer will check; do not write one you
+  have not checked.
+- **What the review decided**: a value the pack refuses, a field it requires
+  that the spec leaves optional. Recorded, and reported again only if it moves.
+- **What the vendor offers beyond the pack**: an optional field, an operation.
+  Printed, never recorded, never a failure: a pack is a chosen subset.
 
 ## `llms.txt` is a starting point, not a path list
 
