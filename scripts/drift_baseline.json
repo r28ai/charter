@@ -8,8 +8,8 @@
   },
   "github": {
    "Only in the pack": {
-    "git_trees_create.tree.delete (body)": "",
-    "releases_upload_asset.content (body)": ""
+    "git_trees_create.tree.delete (body)": "Never sent. compile_tree_deletions, the tool's build_request, turns `delete: true` into the explicit `\"sha\": null` that GitHub's reference page names for removing a path, which a dump without nulls cannot send (test_a_tree_deletion_reaches_the_wire_as_an_explicit_null).",
+    "releases_upload_asset.content (body)": "The raw request body, not a JSON property: unwrap_asset_body sends it as the application/octet-stream bytes the spec's upload body is (test_uploading_a_release_asset_posts_bytes_to_the_other_host)."
    },
    "Enum values the spec allows and the pack refuses": [
     "pulls_create_review_comment.start_side: 'side'"
@@ -34,10 +34,10 @@
   },
   "gmail": {
    "Required by the spec, optional in the pack": {
-    "labels_create.label_list_visibility: pack optional, spec required": "",
-    "labels_create.message_list_visibility: pack optional, spec required": "",
-    "labels_update.label_list_visibility: pack optional, spec required": "",
-    "labels_update.message_list_visibility: pack optional, spec required": ""
+    "labels_create.label_list_visibility: pack optional, spec required": "Google's discovery document marks it required on create and update; its reference page does not, and both calls succeed without it: a live labels.create and labels.update sending only a name, on the test account on 2026-11-11, created and renamed the label (then deleted).",
+    "labels_create.message_list_visibility: pack optional, spec required": "Google's discovery document marks it required on create and update; its reference page does not, and both calls succeed without it: a live labels.create and labels.update sending only a name, on the test account on 2026-11-11, created and renamed the label (then deleted).",
+    "labels_update.label_list_visibility: pack optional, spec required": "Google's discovery document marks it required on create and update; its reference page does not, and both calls succeed without it: a live labels.create and labels.update sending only a name, on the test account on 2026-11-11, created and renamed the label (then deleted).",
+    "labels_update.message_list_visibility: pack optional, spec required": "Google's discovery document marks it required on create and update; its reference page does not, and both calls succeed without it: a live labels.create and labels.update sending only a name, on the test account on 2026-11-11, created and renamed the label (then deleted)."
    }
   },
   "linear": {
@@ -159,7 +159,7 @@
   },
   "stripe": {
    "Enum values the pack allows and the spec does not list": {
-    "checkout_sessions_create.ui_mode: 'form'": ""
+    "checkout_sessions_create.ui_mode: 'form'": "Stripe's reference page lists `form` (\"displayed using the Checkout form on your website\"), and the live API under the pinned version answered `ui_mode: form` with a 400 about the redirect URLs, not an unknown value (checkout.py). The pinned spec's enum lags its prose."
    },
    "Enum values the spec allows and the pack refuses": [
     "customer_payment_methods_list.type: the spec closes it to 'acss_debit', 'affirm', 'afterpay_clearpay', 'alipay', 'alma', 'amazon_pay', 'au_becs_debit', 'bacs_debit', 'bancontact', 'billie', 'bizum', 'blik' and 44 more",
@@ -199,7 +199,7 @@
   },
   "tavily": {
    "Required by the spec, optional in the pack": {
-    "research_create.output_schema.properties.description: pack optional, spec required": ""
+    "research_create.output_schema.properties.description: pack optional, spec required": "Required on top-level properties only. The property model is shared with nested `items`, where it is optional, so OutputSchema._top_level_properties_are_described refuses one without it before any request (tests/test_pack_tavily.py)."
    },
    "Required by the pack, optional in the spec": [
     "research_create.output_schema.properties: pack required, spec optional"

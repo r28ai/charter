@@ -177,6 +177,21 @@ def test_research_output_schema_allows_items_without_description():
     )
 
 
+def test_research_output_schema_refuses_a_top_level_property_without_description():
+    """Tavily's spec requires it at the top level only, and the property model is
+    shared with nested `items`, so the request checks it rather than the field."""
+    from charter.packs.tavily.types.research.actions import ResearchCreateRequest
+
+    with pytest.raises(ValueError, match="needs a description: colors"):
+        ResearchCreateRequest(
+            input="colors",
+            output_schema={
+                "properties": {"colors": {"type": "array", "items": {"type": "string"}}},
+                "required": ["colors"],
+            },
+        )
+
+
 def test_search_rejects_an_undocumented_country():
     from charter.packs.tavily.types.search.actions import SearchRequest
 
