@@ -69,7 +69,7 @@ from charter.auth import StaticTokenProvider
 from charter.execution.schema import LLMBase, should_include_field
 from charter.tool import Tool
 from charter.types import Mode
-from charter.types.markers import Body, Gloss, Query
+from charter.types.markers import Body, Gloss, Query, ServerDefault, Undocumented
 
 PACK_NAMES = [
     "gmail",
@@ -796,6 +796,8 @@ def _glosses(
     model: Type[BaseModel],
     seen: Set[Any] | None = None,
     modes: Optional[FrozenSet[str]] = None,
+    pruned: FrozenSet[str] = frozenset(),
+    path: str = "",
 ) -> Set[str]:
     """Every `Gloss` text declared anywhere in a schema tree.
 
@@ -803,18 +805,27 @@ def _glosses(
     custom ``Mode`` keeps out of that tool's view is not offered, so neither is
     its gloss: Outlook's file attachment glosses its ``contentBytes``, and the
     draft update that withholds attachments (``mode="update"``) does not lose a
-    gloss by not showing it.
+    gloss by not showing it. ``pruned`` does the same for a projection, by field
+    path as the runtime matches it: Linear's curated `teams_list` cuts the filter
+    fields that gloss its string-array comparator.
     """
     seen = seen if seen is not None else set()
     if model in seen:
         return set()
     seen.add(model)
     found: Set[str] = set()
-    for field in model.model_fields.values():
+    for name, field in model.model_fields.items():
+        field_path = f"{path}.{name}" if path else name
+        if field_path in pruned:
+            continue
         if modes is not None and not should_include_field(field, modes):
             continue
+        # Everything the pack adds to what the model reads: its lessons, the API's
+        # defaults, and its description of a field the API leaves undescribed.
         found.update(
-            marker.text for marker in getattr(field, "metadata", []) if isinstance(marker, Gloss)
+            marker.text
+            for marker in getattr(field, "metadata", [])
+            if isinstance(marker, (Gloss, ServerDefault, Undocumented))
         )
         if _withheld(field):
             continue
@@ -822,7 +833,7 @@ def _glosses(
         for candidate in [annotation, *getattr(annotation, "__args__", ())]:
             for item in [candidate, *getattr(candidate, "__args__", ())]:
                 if isinstance(item, type) and issubclass(item, BaseModel):
-                    found.update(_glosses(item, seen, modes))
+                    found.update(_glosses(item, seen, modes, pruned, field_path))
     return found
 
 
@@ -842,7 +853,10 @@ def test_every_gloss_a_pack_declares_reaches_the_model(pack_name):
     module = importlib.import_module(f"charter.packs.{pack_name}")
     lost = []
     for tool in module.TOOLS:
-        declared = _glosses(tool.args_schema, modes=tool.modes)
+        # What the runtime takes out of the view: the projection, and the fields
+        # the host fills from `context`.
+        pruned = frozenset(tool._prune) | frozenset(tool._context)
+        declared = _glosses(tool.args_schema, modes=tool.modes, pruned=pruned)
         if not declared:
             continue
         published = json.dumps(tool.to_json_schema())

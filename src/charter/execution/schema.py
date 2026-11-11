@@ -13,7 +13,8 @@ module derives the LLM-facing view from the wire schema:
   narrows a tool it did not declare (see :mod:`charter.derive`);
 - fields marked ``Format(...)`` are retyped to the transform's *semantic* type,
   so the model fills in an ``EmailContent``, not a base64 MIME blob;
-- fields marked ``Gloss(...)`` gain that sentence at the end of their description,
+- fields marked ``Gloss(...)``, ``ServerDefault(...)`` or ``Undocumented(...)`` gain
+  that text in their description,
   which is what lets the wire schema's description stay the API's own words;
 - every generated model accepts snake_case, camelCase and PascalCase keys
   interchangeably, and repairs a nested object handed over as a JSON string.
@@ -72,6 +73,8 @@ from charter.types.markers import (
     FromContext,
     Gloss,
     Mode,
+    ServerDefault,
+    Undocumented,
     WireName,
     raw_body_exclusions,
     refuse_nested_context,
@@ -162,15 +165,20 @@ def check_shown_names(schema: Type[BaseModel]) -> None:
 
 
 def _gloss_text(field_info: Any) -> str:
-    """Every :class:`~charter.types.markers.Gloss` on one field, in order.
+    """What the model is told about one field beyond its documented description.
 
-    Joined rather than first-wins: two glosses on a field is a pack author
-    saying two things, and dropping one silently is the failure a reader cannot
-    see.
+    In this order: the pack's description of a field the API leaves undescribed
+    (:class:`~charter.types.markers.Undocumented`), the API's default
+    (:class:`~charter.types.markers.ServerDefault`), then every
+    :class:`~charter.types.markers.Gloss`. Joined rather than first-wins: two
+    glosses on a field is a pack author saying two things, and dropping one
+    silently is the failure a reader cannot see.
     """
-    return " ".join(
-        marker.text for marker in getattr(field_info, "metadata", []) if isinstance(marker, Gloss)
-    )
+    metadata = getattr(field_info, "metadata", [])
+    parts = [m.text for m in metadata if isinstance(m, Undocumented)]
+    parts += [m.text for m in metadata if isinstance(m, ServerDefault)]
+    parts += [m.text for m in metadata if isinstance(m, Gloss)]
+    return " ".join(parts)
 
 
 def _conflict_validator(
@@ -1265,10 +1273,18 @@ def _create_llm_schema(
     # leaves every other attribute on it in force. It runs after the alias pass
     # because that one reads markers off the FieldInfo this one demotes.
     for field_name, (annotation, field_info) in list(fields.items()):
-        gloss = _gloss_text(original_schema.model_fields[field_name])
+        source_field = original_schema.model_fields[field_name]
+        gloss = _gloss_text(source_field)
         if not gloss:
             continue
         documented = (field_info.description or "").strip()
+        if documented and any(isinstance(m, Undocumented) for m in source_field.metadata):
+            raise DeclarationError(
+                f"{original_schema.__name__}.{field_name} declares Undocumented beside "
+                "the API's own description. Undocumented is the pack's description of "
+                "a field the API does not describe; beside one, the pack's sentence is "
+                "a Gloss, or nothing."
+            )
         fields[field_name] = (
             Annotated[(annotation, field_info)],
             Field(description=f"{documented} {gloss}" if documented else gloss),

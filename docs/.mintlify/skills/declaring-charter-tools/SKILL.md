@@ -34,8 +34,8 @@ read off the spec). Transcription is the slow, lossy part of this checklist, and
 a script does it in seconds without dropping an enum member.
 
 What it cannot decide it prints, and that list plus steps 8 to 12 is the review:
-edit the draft directly, as you would any pack — a `Gloss` for a parameter the
-spec left blank, a `ConflictsWith` for a rule written in prose, a validator, a
+edit the draft directly, as you would any pack — an `Undocumented` for a parameter
+the spec left blank, a `ConflictsWith` for a rule written in prose, a validator, a
 better tool description, the pack docstring. The draft sets `API_VERSION` and
 `SPEC_URL` from the spec; check both. When the vendor's spec changes later,
 [`scripts/compare_pack_to_spec.py`](https://github.com/r28ai/charter/blob/main/scripts/compare_pack_to_spec.py)
@@ -134,14 +134,22 @@ Write the schema to match the documentation, not to be convenient:
   the only things the model has to go on when filling it in.
 - Put the documentation's own description on every field, in its words rather than
   a summary of them. It is the model's only guide, and it is free.
-- **Anything you want to tell the model that the docs do not say is a `Gloss`, not
-  an edit to the description.** A description that is the API's own text can be
-  diffed against the reference page; once a sentence of your own is mixed into
-  it, the next person to regenerate the field deletes your sentence without
-  seeing it go. `Gloss("Cents, not dollars: $15.00 is 1500.")` is appended to the
-  description in `llm_schema()` and absent from the wire schema. Reach for a
-  constraint first: `ge`/`le`/`pattern` and `ConflictsWith` are checked, and a
-  gloss is only read.
+- **Never edit a description to tell the model something.** A description that is
+  the API's own text can be diffed against the reference page; once a sentence of
+  your own is mixed into it, the next person to regenerate the field deletes your
+  sentence without seeing it go. What you add has one place per kind, and each is
+  appended to the description in `llm_schema()` and absent from the wire schema:
+
+  | What it is | Where it goes |
+  |---|---|
+  | The API's text | `description`, word for word |
+  | The API's documented default | `ServerDefault("full")`: the value, never sent |
+  | Your description of a field the API leaves undescribed | `Undocumented("...")`, only where there is no `description` |
+  | A lesson: a mistake models make with the field, or behaviour the docs do not state | `Gloss("Cents, not dollars: $15.00 is 1500.")` |
+
+  A `Gloss` is rare and earned. A rewording of the API's text is none of these:
+  leave it out. Reach for a constraint before any of them: `ge`/`le`/`pattern`
+  and `ConflictsWith` are checked, and text is only read.
 - Include the API reference URL in each model's docstring.
 - **Declare every model on `PackModel` (`charter.types.model`), not pydantic's
   `BaseModel`.** It is built the first time it is used rather than when the pack

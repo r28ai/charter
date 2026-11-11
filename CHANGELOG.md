@@ -74,6 +74,16 @@ here, with the migration in the same entry.
 
 ### Added
 
+- **`ServerDefault` and `Undocumented`, beside `Gloss`.** What a pack tells the
+  model beyond the API's description now has one marker per kind. `ServerDefault`
+  is the API's documented default, told to the model as "Defaults to `x` when
+  omitted." and never sent; the draft script writes it from the spec, and the
+  drift comparison reports one the spec no longer matches. `Undocumented` is the
+  pack's description of a field the API leaves undescribed, refused beside a
+  description, and reported once the spec describes the field. `Gloss` is left
+  for lessons: a mistake models make, or behaviour the docs do not state. The
+  packs' 1,704 glosses became 785 defaults, 372 descriptions and 349 lessons; 195
+  that only reworded the API's own description were dropped.
 - **What the packs were missing beside what the vendors added.** Google Calendar:
   `event_label_id`, refused unless `event_label_version` is 1 (Google drops it
   otherwise), and a `color_id` refused at version 1, where Google ignores it;

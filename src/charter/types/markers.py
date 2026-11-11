@@ -11,6 +11,7 @@ and how they are transformed or filtered.
 
 from __future__ import annotations
 
+import json
 import re
 from typing import (
     TYPE_CHECKING,
@@ -253,6 +254,90 @@ class Gloss:
 
     def __repr__(self) -> str:
         return f"Gloss({self.text!r})"
+
+
+class ServerDefault:
+    """The value the API uses for a field left out: told to the model, never sent.
+
+    Charter omits an unset field rather than sending ``null``, so copying the
+    API's default onto the field would send it on every call and change what an
+    absent field means. The model still reads better knowing what absent does::
+
+        format: Annotated[
+            Optional[Literal["full", "minimal", "raw", "metadata"]],
+            Field(None, description="The format to return the message in."),
+            Query(),
+            ServerDefault("full"),
+        ] = None
+
+    which the model reads as "... Defaults to `full` when omitted." It is the
+    API's fact, not the pack's sentence, so it is not a :class:`Gloss`: a spec
+    states it as data (``default:``), the draft script copies it from there, and
+    ``scripts/compare_pack_to_spec.py`` reports one that no longer matches.
+
+    Args:
+        value: The default, as the spec states it.
+    """
+
+    def __init__(self, value: Any) -> None:
+        if value is None or value == "":
+            raise DeclarationError(
+                "ServerDefault needs the value the API uses when the field is left "
+                "out, e.g. ServerDefault('full'). Drop the marker if there is none."
+            )
+        self.value: Any = value
+
+    @property
+    def rendered(self) -> str:
+        """The value as the model reads it: a string as it is, anything else as JSON."""
+        return self.value if isinstance(self.value, str) else json.dumps(self.value)
+
+    @property
+    def text(self) -> str:
+        return f"Defaults to `{self.rendered}` when omitted."
+
+    def __repr__(self) -> str:
+        return f"ServerDefault({self.value!r})"
+
+
+class Undocumented:
+    """The pack's description of a field the API leaves undescribed.
+
+    ``description`` holds the API's own words, and some APIs give none: a
+    parameter with only a name and a type, which a model fills blind. The pack
+    writes the description there, and marks it as the pack's::
+
+        email: Annotated[
+            str,
+            Field(...),
+            Body(),
+            Undocumented("Email of the person to add to the tier."),
+        ]
+
+    The model reads it as the field's description; the documented schema keeps
+    the API's empty one, so a diff against the reference still means what it
+    meant, and the drift comparison can say when the API starts describing the
+    field itself. It is not a :class:`Gloss`, which is a lesson: a mistake models
+    make with a field, or behaviour the docs do not state. A field can carry both.
+
+    Only on a field the API does not describe: beside the API's own text, the
+    pack's sentence is a ``Gloss`` or nothing, and a schema that declares
+    ``Undocumented`` next to a ``description`` is refused when it is built.
+
+    Args:
+        text: The description, as the model should read it.
+    """
+
+    def __init__(self, text: str) -> None:
+        if not text or not text.strip():
+            raise DeclarationError(
+                "Undocumented needs the description to give a field the API leaves "
+                "undescribed, e.g. Undocumented('Email of the person to add.')."
+            )
+        self.text: str = text.strip()
+
+    def __repr__(self) -> str:
+        return f"Undocumented({self.text!r})"
 
 
 # -----------------------------------------------------

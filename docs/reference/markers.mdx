@@ -1,6 +1,6 @@
 ---
 title: "Schema markers"
-description: "Path, Query, Body, Header, FromContext, Upload, Format, Mode, Case, ConflictsWith, WireName, Gloss, KeyCase and TransportOverride: what each takes and where it is legal."
+description: "Path, Query, Body, Header, FromContext, Upload, Format, Mode, Case, ConflictsWith, WireName, Gloss, ServerDefault, Undocumented, KeyCase and TransportOverride: what each takes and where it is legal."
 ---
 
 Markers are `Annotated` metadata on the fields of an `args_schema`. They are
@@ -726,6 +726,89 @@ and the API answers `200`.
   its conversion, the value a model reaches for that the API reads as something
   else, the field that looks optional and is not.
 </Note>
+
+A gloss is a lesson, not a place for every sentence a pack writes. The API's
+default is a [`ServerDefault`](#serverdefault), a description for a field the API
+leaves undescribed is an [`Undocumented`](#undocumented), and a rewording of the
+API's own text is left out.
+
+## `ServerDefault`
+
+```python
+class ServerDefault:
+    def __init__(self, value: Any) -> None: ...
+```
+
+The value the API uses for a field left out: told to the model, never sent.
+
+<ParamField path="value" type="Any" required>
+  The default, as the API documents it. A string is shown as it is, anything
+  else as JSON.
+</ParamField>
+
+Charter omits an unset field rather than sending `null`, so a default copied
+onto the field would go out on every call and change what leaving it out means.
+The model still decides better knowing what absent does:
+
+```python
+from typing import Annotated, Literal, Optional
+
+from pydantic import BaseModel, Field
+from charter import Query, ServerDefault
+
+
+class GetMessage(BaseModel):
+    format: Annotated[
+        Optional[Literal["full", "minimal", "raw", "metadata"]],
+        Field(None, description="The format to return the message in."),
+        Query(),
+        ServerDefault("full"),
+    ] = None
+```
+
+The model reads `The format to return the message in. Defaults to `full` when
+omitted.` It is the API's fact rather than the pack's sentence, so it is not a
+gloss: `scripts/openapi_to_pack.py` copies it from the spec's `default`, and
+`scripts/compare_pack_to_spec.py` reports one the spec no longer matches.
+
+## `Undocumented`
+
+```python
+class Undocumented:
+    def __init__(self, text: str) -> None: ...
+```
+
+The pack's description of a field the API leaves undescribed.
+
+<ParamField path="text" type="str" required>
+  The description, as the model should read it.
+</ParamField>
+
+Some APIs give a field only a name and a type, which a model fills blind. The
+pack writes the description and marks it as its own:
+
+```python
+from typing import Annotated
+
+from pydantic import BaseModel, Field
+from charter import Body, Undocumented
+
+
+class AddMember(BaseModel):
+    email: Annotated[
+        str,
+        Field(...),
+        Body(),
+        Undocumented("Email of the person to add to the tier."),
+    ]
+```
+
+The model reads it as the field's description, and the documented schema keeps
+the API's empty one, so the comparison with the spec can say when the API starts
+describing the field itself. Beside the API's own description it is refused with
+a [`DeclarationError`](/reference/errors#declarationerror) when the schema is
+built: there, the pack's sentence is a [`Gloss`](#gloss) or nothing. A field can
+carry an `Undocumented` and a `Gloss` both.
 
 ## `KeyCase`
 

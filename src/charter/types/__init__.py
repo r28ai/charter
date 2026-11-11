@@ -42,7 +42,9 @@ from charter.types.markers import (
     Mode,
     Path,
     Query,
+    ServerDefault,
     TransportOverride,
+    Undocumented,
     WireName,
 )
 from charter.types.pagination import Pagination
@@ -67,6 +69,8 @@ __all__ = [
     "Case",
     "ConflictsWith",
     "Gloss",
+    "ServerDefault",
+    "Undocumented",
     "KeyCase",
     "TransportOverride",
     "WireName",

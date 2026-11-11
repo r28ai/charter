@@ -186,7 +186,11 @@ operation requires and another cannot see (`drafts.send` reading only a
 **A model that keeps getting one field wrong.** Declare a `Gloss` on the field.
 Descriptions hold the API's own words so they can be diffed against the reference
 page; a `Gloss` is the pack's own sentence, appended to the description in
-`llm_schema()` only. Stripe's refund `amount` is the case: a 3B model read
+`llm_schema()` only, and it is for a lesson: a mistake models make, or behaviour
+the docs do not state. The API's documented default is a `ServerDefault`, and the
+pack's description of a field the API leaves undescribed is an `Undocumented`;
+a rewording of the API's text is nothing at all. A gloss for every sentence a
+review wrote once took the packs to 1,704, of which about 45 were lessons. Stripe's refund `amount` is the case: a 3B model read
 `15.00` off a spreadsheet and sent `15`, which is a valid request for fifteen
 cents. Prefer a constraint where one fits, since `ge`/`le`/`pattern` are checked
 and a gloss is only read.

@@ -5,8 +5,9 @@
 the list of tool names. This writes the layer under it: for every tool, each
 argument it accepts with the description the tool publishes and the constraints
 that survived, and for every object and enum those arguments reach, one table
-naming its fields. The description is the provider's own text plus any ``Gloss``
-the pack declares, because it is read from the schema the model receives.
+naming its fields. The description is the provider's own text plus what the
+pack declares beside it (``Undocumented``, ``ServerDefault``, ``Gloss``), because
+it is read from the schema the model receives.
 
 Three things shape the output, and each of them is a decision worth stating.
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pathlib
-from typing import Annotated, Dict, List, Optional, get_args
+from typing import Annotated, Dict, List, Literal, Optional, get_args
 
 import pytest
 from pydantic import (
@@ -25,6 +25,8 @@ from charter import (
     Mode,
     Path,
     Query,
+    ServerDefault,
+    Undocumented,
     Value,
 )
 from charter.execution.schema import (
@@ -1013,10 +1015,75 @@ def test_two_glosses_on_one_field_are_both_kept():
 
 
 def test_a_gloss_stands_alone_when_the_field_has_no_description():
-    class Undocumented(BaseModel):
+    class NoDescription(BaseModel):
         x: Annotated[Optional[str], Body(), Gloss("Cents, not dollars.")] = None
 
-    assert create_llm_schema(Undocumented).model_fields["x"].description == ("Cents, not dollars.")
+    assert create_llm_schema(NoDescription).model_fields["x"].description == ("Cents, not dollars.")
+
+
+# -----------------------------------------------------
+# ServerDefault and Undocumented — the API's default, the pack's description
+# -----------------------------------------------------
+
+
+class _Message(BaseModel):
+    format: Annotated[
+        Optional[Literal["full", "minimal"]],
+        Field(None, description="The format to return the message in."),
+        Query(),
+        ServerDefault("full"),
+        Gloss("Ask for 'minimal' to list without bodies."),
+    ] = None
+    folder: Annotated[Optional[str], Field(None), Query(), Undocumented("The folder to read.")] = (
+        None
+    )
+
+
+def test_a_server_default_is_told_to_the_model_and_never_sent():
+    """Charter omits an unset field, so a default copied onto the field would be
+    sent on every call. The value goes in the text the model reads instead."""
+    view = create_llm_schema(_Message)
+    assert view.model_fields["format"].description == (
+        "The format to return the message in. Defaults to `full` when omitted. "
+        "Ask for 'minimal' to list without bodies."
+    )
+    assert _Message.model_fields["format"].default is None
+    assert _Message.model_fields["format"].description == "The format to return the message in."
+    assert "format" not in _Message().model_dump(exclude_none=True)
+
+
+def test_a_server_default_renders_a_value_that_is_not_a_string_as_json():
+    assert ServerDefault(10).text == "Defaults to `10` when omitted."
+    assert ServerDefault(True).text == "Defaults to `true` when omitted."
+    assert ServerDefault("full").text == "Defaults to `full` when omitted."
+
+
+def test_undocumented_is_the_description_the_model_reads_and_only_that():
+    view = create_llm_schema(_Message)
+    assert view.model_fields["folder"].description == "The folder to read."
+    assert _Message.model_fields["folder"].description is None
+
+
+def test_undocumented_beside_the_apis_description_is_refused():
+    """Beside the API's own text the pack's sentence is a Gloss: a schema that
+    calls it undocumented has misfiled it, and the diff against the reference
+    would no longer say whose words are whose."""
+
+    class Misfiled(BaseModel):
+        x: Annotated[
+            Optional[str], Field(None, description="The API's text."), Undocumented("Ours.")
+        ] = None
+
+    with pytest.raises(DeclarationError, match="Undocumented beside"):
+        create_llm_schema(Misfiled)
+
+
+@pytest.mark.parametrize(
+    "make", [lambda: ServerDefault(None), lambda: ServerDefault(""), lambda: Undocumented(" ")]
+)
+def test_an_empty_marker_is_refused(make):
+    with pytest.raises(DeclarationError):
+        make()
 
 
 def test_repeated_builds_do_not_append_the_gloss_twice():

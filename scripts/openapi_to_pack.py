@@ -24,8 +24,9 @@ What it writes, under ``src/charter/packs/<pack>/`` by default:
 What it decides mechanically, and why each rule is the skill's rule:
 
 * Descriptions are the spec's, verbatim. Nothing of the script's own is mixed
-  in; where it adds a sentence (a documented server default), it is a
-  ``Gloss``.
+  in: a documented server default is a ``ServerDefault``, which Charter renders
+  for the model, and a parameter the spec leaves undescribed is listed for the
+  review to give an ``Undocumented``.
 * Not required means ``Optional[...] = None``. A documented ``default`` is
   never copied onto the field, because a default on the schema goes out on
   every call.
@@ -143,6 +144,8 @@ _RESERVED_CLASS_NAMES = {
     "Field",
     "Format",
     "Gloss",
+    "ServerDefault",
+    "Undocumented",
     "Header",
     "List",
     "Literal",
@@ -1764,13 +1767,12 @@ class Generator:
             # A file is never the model's to fill in: the host passes it, whether
             # the field names `Upload` or an alias that holds one.
             markers.append("FromContext()")
-        # The spec's default, told to the model rather than sent: a Gloss, so the
-        # description stays the spec's own words.
+        # The spec's default, told to the model rather than sent: a ServerDefault,
+        # the spec's own value, so the description stays the spec's own words.
         # An empty string is not worth a sentence: "Defaults to `` when omitted".
         default = prop.get("default", resolved.get("default"))
         if default not in (None, "") and not required and not (desc and "default" in desc.lower()):
-            rendered = default if isinstance(default, str) else json.dumps(default)
-            markers.append(call("Gloss", f"Defaults to `{rendered}` when omitted."))
+            markers.append(f"ServerDefault({default!r})")
         if nullable and desc and _NULL_HINT.search(desc) and not required:
             self.note(
                 "Says to send null, which Charter never sends (unset fields are omitted)",
@@ -1780,7 +1782,7 @@ class Generator:
             self.note("Required but nullable (sent as required, never null)", f"{parent}.{wire}")
         if location and not (desc or "").strip() and "$ref" not in prop:
             self.note(
-                "Undescribed parameters (the model fills these blind; add a Gloss)",
+                "Undescribed parameters (the model fills these blind; add an Undocumented)",
                 f"{parent}.{wire}",
             )
         if desc and re.search(
@@ -2109,7 +2111,7 @@ class Generator:
                 described = body.get("description") or resolved.get("description")
                 if not described:
                     self.note(
-                        "Undescribed parameters (the model fills these blind; add a Gloss)",
+                        "Undescribed parameters (the model fills these blind; add an Undocumented)",
                         f"{request}.body",
                     )
             else:
@@ -2503,6 +2505,8 @@ def _imports(text: str, local: Set[str]) -> str:
             "Gloss",
             "Header",
             "Mode",
+            "ServerDefault",
+            "Undocumented",
             "Path",
             "Query",
             "WireName",
