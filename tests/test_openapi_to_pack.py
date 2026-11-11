@@ -1372,113 +1372,25 @@ def test_the_version_a_spec_states_is_read_and_a_revision_is_not(spec, version):
 
 
 # -----------------------------------------------------
-# Finding the spec from a docs site
+# The source is the spec itself
 # -----------------------------------------------------
 
 
-class _NotFound(Exception):
-    reason = "Not Found"
-
-
-def _site(monkeypatch, pages: Dict[str, str]) -> list:
-    """Serve ``pages`` in place of the network, and record what was asked for."""
+def test_what_is_not_a_spec_is_refused_with_where_to_look(monkeypatch, tmp_path):
+    """The script once looked for the spec from a docs site and found 6 of the 16
+    REST packs' that way. Finding it is the agent's, with FINDING-THE-SOURCE.md."""
     asked: list = []
 
     def fetch(url: str, timeout: int = 60) -> str:
         asked.append(url)
-        if url not in pages:
-            raise _NotFound(url)
-        return pages[url]
+        return "<html>Docs</html>"
 
     monkeypatch.setattr(generator, "_fetch_text", fetch)
-    return asked
-
-
-def _served_spec(paths: int) -> str:
-    return json.dumps(
-        {
-            "openapi": "3.0.3",
-            "info": {"title": "X", "version": "1"},
-            "paths": {f"/p{i}": {"get": {"operationId": f"p{i}"}} for i in range(paths)},
-        }
-    )
-
-
-def test_a_spec_url_is_read_and_nothing_else_is_asked_for(monkeypatch):
-    asked = _site(monkeypatch, {"https://docs.x.test/openapi.json": _served_spec(1)})
-    url, _, others = generator.locate("https://docs.x.test/openapi.json")
-    assert (url, others, asked) == ("https://docs.x.test/openapi.json", [], [url])
-
-
-def test_a_site_that_links_its_spec_from_llms_txt_leads_to_it(monkeypatch):
-    """Tavily's: the spec is under `documentation/`, which no convention reaches."""
-    _site(
-        monkeypatch,
-        {
-            "https://docs.x.test": "<html>Docs</html>",
-            "https://docs.x.test/llms.txt": "- [API](https://docs.x.test/documentation/openapi.json)",
-            "https://docs.x.test/documentation/openapi.json": _served_spec(1),
-        },
-    )
-    assert generator.locate("docs.x.test")[0] == "https://docs.x.test/documentation/openapi.json"
-
-
-def test_a_spec_linked_from_nowhere_is_found_where_docs_sites_keep_it(monkeypatch):
-    """Granola's: in no `llms.txt`, at the path a Mintlify site renders from."""
-    _site(monkeypatch, {"https://docs.x.test/api-reference/openapi.json": _served_spec(1)})
-    assert generator.locate("docs.x.test")[0] == "https://docs.x.test/api-reference/openapi.json"
-
-
-def test_of_several_specs_a_reference_page_names_the_largest_is_taken(monkeypatch):
-    """Firecrawl's reference pages name its API spec and its webhooks spec, and
-    serve each in every locale: one file under two paths is one spec."""
-    page = '"openapi":"api-reference/v2-openapi.json" "api-reference/webhooks-openapi.json"'
-    _site(
-        monkeypatch,
-        {
-            "https://docs.x.test/api-reference/introduction": page
-            + ' "fr/api-reference/v2-openapi.json"',
-            "https://docs.x.test/api-reference/v2-openapi.json": _served_spec(3),
-            "https://docs.x.test/fr/api-reference/v2-openapi.json": _served_spec(3),
-            "https://docs.x.test/api-reference/webhooks-openapi.json": _served_spec(0),
-        },
-    )
-    url, _, others = generator.locate("docs.x.test")
-    assert url == "https://docs.x.test/api-reference/v2-openapi.json"
-    assert others == ["https://docs.x.test/api-reference/webhooks-openapi.json"]
-
-
-def test_a_google_api_host_leads_to_its_discovery_document(monkeypatch):
-    _site(
-        monkeypatch, {"https://tasks.googleapis.test/$discovery/rest": json.dumps(TASKS_DISCOVERY)}
-    )
-    monkeypatch.setattr(generator, "_GOOGLE_HOST", ".googleapis.test")
-    url, doc, _ = generator.locate("tasks.googleapis.test")
-    assert (url, doc["name"]) == ("https://tasks.googleapis.test/$discovery/rest", "tasks")
-
-
-def test_no_spec_anywhere_says_what_was_tried_and_where_to_go_instead(monkeypatch):
-    """Slack's case: the next step is the prose, which is a model's work."""
-    _site(
-        monkeypatch,
-        {
-            "https://docs.x.test": "<html>Docs</html>",
-            "https://docs.x.test/llms.txt": "- [Guide](https://docs.x.test/guide)",
-        },
-    )
-    with pytest.raises(SystemExit) as stopped:
-        generator.locate("docs.x.test")
-    message = str(stopped.value)
-    # "Not found here" is not "none published": most specs it misses are in the
-    # vendor's GitHub organisation, and the message says so before the skill.
-    assert message.startswith(
-        "No spec found at https://docs.x.test, which is not the same as none published."
-    )
-    assert "GitHub" in message and message.index("GitHub") < message.index(generator.SKILL_URL)
-    assert "https://docs.x.test/llms.txt: links no spec" in message
-    assert "https://docs.x.test/api-reference/openapi.json: Not Found" in message
-    assert generator.SKILL_URL in message
-    assert "this script uses no model" in message
+    with pytest.raises(SystemExit, match="No such file: .*spec.json.*FINDING-THE-SOURCE.md"):
+        generator.read_source(str(tmp_path / "spec.json"))
+    with pytest.raises(SystemExit, match="is not a spec.*FINDING-THE-SOURCE.md"):
+        generator.read_source("https://docs.x.test")
+    assert asked == ["https://docs.x.test"]
 
 
 def _clash_spec(params: list, body: Any = None) -> Dict[str, Any]:
@@ -1554,18 +1466,6 @@ async def test_every_input_the_model_would_see_under_one_name_reaches_its_own_pl
     assert dict(request.url.params) == query
     assert {k: v for k, v in request.headers.items() if k == "prefer"} == header
     assert (json.loads(request.content) if request.content else None) == sent
-
-
-def test_a_spec_file_name_is_a_file_even_when_it_is_missing(monkeypatch):
-    """`spec.json` also looks like a host: read as one, a typo became a request to
-    https://spec.json and a list of failed fetches."""
-    asked = _site(monkeypatch, {})
-    with pytest.raises(SystemExit, match="No such file: spec.json"):
-        generator.locate("spec.json")
-    assert asked == []
-    with pytest.raises(SystemExit):
-        generator.locate("localhost:8000")
-    assert asked[0] == "http://localhost:8000"
 
 
 def _named_task_patch() -> Dict[str, Any]:

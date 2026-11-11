@@ -205,19 +205,19 @@ apply to it automatically.
 
 **A pack from a spec.** Draft it with `scripts/openapi_to_pack.py` rather than
 transcribing fields: it reads OpenAPI, Swagger 2.0 and Google discovery documents,
-and given a docs site or API host it looks for the spec itself. Then review the
-draft by editing it like any other pack, starting from the list the script prints;
-the script refuses to write over one. Luma and ElevenLabs were built this way.
-Where the vendor publishes no spec, the script says so and stops: the pack is then
-built from the prose with the skill, in a coding agent. Charter itself uses no
-model. After changing the generator, run `scripts/stress_generator.py`: it drafts
+given as a path or a URL. Then review the draft by editing it like any other pack,
+starting from the list the script prints; the script refuses to write over one. Luma
+and ElevenLabs were built this way. Finding the spec is not the script's job:
+[`FINDING-THE-SOURCE.md`](skills/declaring-charter-tools/FINDING-THE-SOURCE.md) is
+the procedure, for a coding agent. A finder that guessed was built and removed: from
+the docs site a person would type, it found 6 of the 16 REST packs' specs, and a miss
+read as there being none. Where the vendor publishes no spec, the pack is built from
+the prose with the skill, in a coding agent. Charter itself uses no model. After changing the generator, run `scripts/stress_generator.py`: it drafts
 the vendors' real specs (every shipped pack's, fourteen of Google's, Graph's with
 `--graph`) and fails unless each draft imports, sends nothing as Python's text and
 compares with its own spec as equal. Its tests run on small specs; this is where
 the crashes were.
 
-**A pack's version, and checking it for drift.** Every pack declares `API_VERSION`
-(`None` for an unversioned API) and `SPEC_URL`, the source of exactly that version
 **A pack from a GraphQL schema.** Draft it with `scripts/graphql_to_pack.py`: one tool
 per root field, each sending a fixed document (`static_body`) whose variables are
 all the model fills, as the Linear and Shopify packs do. Review the selection sets
@@ -226,6 +226,8 @@ queries by complexity charges for every field. `compare_pack_to_spec.py` reads t
 schema through `scripts/graphql_schema.py`, so a GraphQL pack is checked for drift
 like any other.
 
+**A pack's version, and checking it for drift.** Every pack declares `API_VERSION`
+(`None` for an unversioned API) and `SPEC_URL`, the source of exactly that version
 (`None` where there is none, with a comment saying why); the conformance suite
 requires both. `scripts/compare_pack_to_spec.py <pack>` compares the pack with that
 spec and lists what moved. Never compare against a vendor's default spec: it

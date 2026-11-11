@@ -78,10 +78,9 @@ the vendor has changed since, ``scripts/compare_pack_to_spec.py <pack>`` compare
 the pack with the spec of the version it declares (``API_VERSION`` and
 ``SPEC_URL``, which the draft sets).
 
-The source can be a docs site or an API host rather than the spec itself
-(``docs.granola.ai``), and the script looks for the spec there: see
-:func:`locate`. When the vendor publishes none, it says what it tried and stops;
-building the pack from the prose is then a coding agent's work, with the skill.
+The source is the spec itself, a path or a URL. Finding it is a coding agent's
+work, with ``skills/declaring-charter-tools/FINDING-THE-SOURCE.md``; so is building
+the pack from the prose when the vendor publishes none.
 
 Supports OpenAPI 3.0 and 3.1, and Swagger 2.0 and Google discovery documents by
 converting them to the 3.0 shape first (see :func:`discovery_to_openapi3` for
@@ -95,14 +94,14 @@ Usage::
         --more-field has_more \\
         --reference-url 'https://docs.luma.com/reference/{method}_{slug}'
 
-    uv run python scripts/openapi_to_pack.py gmail.googleapis.com --pack gmail
+    uv run python scripts/openapi_to_pack.py \\
+        'https://gmail.googleapis.com/$discovery/rest?version=v1' --pack gmail
 """
 
 from __future__ import annotations
 
 import argparse
 import functools
-import hashlib
 import json
 import keyword
 import re
@@ -110,7 +109,6 @@ import sys
 import textwrap
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
@@ -144,10 +142,10 @@ _RESERVED_CLASS_NAMES = {
     "Field",
     "Format",
     "Gloss",
-    "ServerDefault",
-    "Undocumented",
     "Header",
     "List",
+    "ServerDefault",
+    "Undocumented",
     "Literal",
     "Mode",
     "Optional",
@@ -2505,10 +2503,10 @@ def _imports(text: str, local: Set[str]) -> str:
             "Gloss",
             "Header",
             "Mode",
-            "ServerDefault",
-            "Undocumented",
             "Path",
             "Query",
+            "ServerDefault",
+            "Undocumented",
             "WireName",
         )
         if re.search(rf"\b{n}\(", text)
@@ -2955,160 +2953,27 @@ def convert(spec: Any) -> Dict[str, Any]:
     return spec
 
 
-SKILL_URL = "https://github.com/r28ai/charter/blob/main/skills/declaring-charter-tools/SKILL.md"
-
-# Where a site keeps its spec when nothing links to it, in the order tried. Each is
-# tried under the URL given and under its origin. `api-reference/openapi.json` is
-# where a Mintlify site keeps the spec its reference pages are rendered from
-# (Granola's is linked from nowhere); `v3/api-docs` is Spring's.
-_CONVENTIONAL = (
-    "openapi.json",
-    "openapi.yaml",
-    "api-reference/openapi.json",
-    "api-reference/openapi.yaml",
-    "swagger.json",
-    "v3/api-docs",
-    "api/openapi.json",
-    "docs/openapi.json",
+# Finding the spec is not this script's work: a guess at it found 6 of the 16
+# REST packs' specs from their docs sites, and a miss read as there being none.
+_WHERE_TO_LOOK = (
+    "Pass the spec itself, as a path or URL: an OpenAPI 3.x, Swagger 2.0 or Google "
+    "discovery document. Where vendors keep theirs is "
+    "skills/declaring-charter-tools/FINDING-THE-SOURCE.md."
 )
 
 
-# A Google API's host serves its own discovery document.
-_GOOGLE_HOST = ".googleapis.com"
-
-# A link to a spec, absolute or relative, anywhere in a page's text: an `href`, or a
-# path in the configuration a docs site embeds (Firecrawl's reference pages name
-# `api-reference/v2-openapi.json`; ElevenLabs' index page, `openapi/...-2.json`).
-_SPEC_LINK = re.compile(r"[\w./:-]*(?:openapi|swagger)[\w./-]*\.(?:json|ya?ml)\b", re.I)
-
-
-def _operations(doc: Any) -> int:
-    if doc.get("kind") == "discovery#restDescription":
-
-        def count(node: Dict[str, Any]) -> int:
-            return len(node.get("methods") or {}) + sum(
-                count(r) for r in (node.get("resources") or {}).values()
-            )
-
-        return count(doc)
-    return sum(1 for item in (doc.get("paths") or {}).values() for m in item if m in METHODS)
-
-
-def locate(source: str) -> Tuple[str, Any, List[str]]:
-    """The spec at ``source``, or found from it: ``(url, document, also_found)``.
-
-    ``source`` may be the spec itself, or a docs site or API host
-    (``docs.granola.ai``). From a site, the places tried are its ``llms.txt``
-    (Tavily links its spec there), the paths in :data:`_CONVENTIONAL`, a Google
-    API's ``$discovery/rest``, and the spec links in the pages fetched on the way,
-    including the reference root a docs site renders (``api-reference``). Nothing is
-    guessed: a candidate is kept only if it parses as a spec. Of several, the one
-    with the most operations is taken and the others are named: ElevenLabs serves
-    the whole API and its agents platform alone, Firecrawl its API and its webhooks.
-
-    When none parses, the script says what it tried and stops. The alternative is
-    reading the prose reference, which is a model's work, and this script uses none.
-    """
-    if not re.match(r"https?://", source):
-        # A spec file's name (`spec.json`) also looks like a host, so a name that
-        # ends like one, or starts like a path, is a file even when it is missing.
-        host = re.match(r"^(localhost|[\w-]+(?:\.[\w-]+)+)(:\d+)?(/|$)", source)
-        is_file = re.search(r"\.(json|ya?ml)$", source, re.I) or source.startswith((".", "/", "~"))
-        if Path(source).expanduser().exists() or is_file or not host:
-            path = Path(source).expanduser()
-            if not path.exists():
-                sys.exit(
-                    f"No such file: {source}. Pass a spec's path or URL, or a docs site "
-                    "or API host to look for one on (docs.example.com)."
-                )
-            return source, load_spec(str(path)), []
-        # A local server (FastAPI's `localhost:8000`) answers plain HTTP.
-        source = f"{'http' if host.group(1) == 'localhost' else 'https'}://{source}"
-    tried: List[Tuple[str, str]] = []
-    found: Dict[str, Any] = {}
-    digests: Set[str] = set()
-    pages: Dict[str, str] = {}
-
-    def fetch(url: str) -> Tuple[str, Optional[str], str]:
-        try:
-            return url, _fetch_text(url, timeout=30), ""
-        except Exception as exc:  # a 404, a timeout, a refused connection
-            return url, None, str(getattr(exc, "reason", None) or type(exc).__name__)
-
-    def attempt(urls: Iterable[str]) -> None:
-        """Fetch a phase's candidates at once, and read them in order."""
-        todo = [u for u in dict.fromkeys(urls) if u not in pages and u not in found]
-        todo = [u for u in todo if not any(u == seen for seen, _ in tried)]
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            results = list(pool.map(fetch, todo))
-        for url, text, reason in results:
-            if text is None:
-                tried.append((url, reason))
-                continue
-            try:
-                doc = parse_spec(text)
-            except Exception:
-                doc = None
-            if not is_spec(doc):
-                pages[url] = text
-                tried.append((url, "not a spec"))
-                continue
-            # One file served under several paths, or in every locale, is one spec.
-            digest = hashlib.sha256(text.encode()).hexdigest()
-            if digest not in digests:
-                digests.add(digest)
-                found[url] = doc
-
-    attempt([source])
-    if source in found:
-        return source, found[source], []
-    base = source.split("?")[0].split("#")[0].rstrip("/")
-    match = re.match(r"https?://[^/]+", base)
-    origin = match.group(0) if match else base
-    roots = list(dict.fromkeys([base, origin]))
-    listed = [f"{root}/llms.txt" for root in roots]
-    candidates = [f"{root}/{path}" for path in _CONVENTIONAL for root in roots]
-    if origin.endswith(_GOOGLE_HOST):
-        candidates.append(f"{origin}/$discovery/rest")
-    attempt(listed + candidates)
-    for url in listed:
-        if url in pages:
-            links = [u for u in _SPEC_LINK.findall(pages[url]) if re.match(r"https?://", u)]
-            if links:
-                attempt(links)
-            else:
-                tried[[t[0] for t in tried].index(url)] = (url, "links no spec")
-    if not found:
-        attempt(f"{origin}/{page}" for page in ("api-reference", "api-reference/introduction"))
-        # One level of links, from pages this has already fetched: no crawl.
-        linked: List[str] = []
-        for page_url, text in list(pages.items()):
-            for link in dict.fromkeys(_SPEC_LINK.findall(text)):
-                if re.match(r"https?://", link):
-                    linked.append(link)
-                else:
-                    linked += [
-                        urllib.parse.urljoin(page_url, link),
-                        urllib.parse.urljoin(origin + "/", link),
-                    ]
-        attempt(linked)
-    if found:
-        ranked = sorted(found, key=lambda u: -_operations(found[u]))
-        return ranked[0], found[ranked[0]], ranked[1:]
-    lines = [f"No spec found at {source}, which is not the same as none published. Tried:"]
-    lines += [f"  {url}: {reason}" for url, reason in tried]
-    lines += [
-        "",
-        "Most specs this misses are elsewhere: in a repository of the vendor's GitHub",
-        "organisation (Stripe's, GitHub's, Twilio's, OpenAI's), or on the API host rather",
-        "than the docs host. FINDING-THE-SOURCE.md lists where to look; pass the URL or a",
-        "local file once found.",
-        "Only once those are ruled out, declare the tools from the documentation with the",
-        f"skill, in your coding agent: {SKILL_URL}",
-        "That reads the reference pages a person would, so it runs on your agent's usage;",
-        "this script uses no model.",
-    ]
-    sys.exit("\n".join(lines))
+def read_source(source: str) -> Any:
+    """The document at ``source``, a path or a URL, refused unless it is a spec."""
+    is_url = re.match(r"https?://", source)
+    if not is_url and not Path(source).expanduser().exists():
+        sys.exit(f"No such file: {source}. {_WHERE_TO_LOOK}")
+    try:
+        document = load_spec(source if is_url else str(Path(source).expanduser()))
+    except Exception as exc:  # a 404, a timeout, a page that is neither JSON nor YAML
+        sys.exit(f"Could not read {source} ({type(exc).__name__}: {exc}). {_WHERE_TO_LOOK}")
+    if not is_spec(document):
+        sys.exit(f"{source} is not a spec. {_WHERE_TO_LOOK}")
+    return document
 
 
 def generate(
@@ -3143,8 +3008,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument(
         "source",
-        help="Path or URL of the OpenAPI, Swagger 2.0 or Google discovery document, or a docs "
-        "site or API host to look for one on.",
+        help="Path or URL of the OpenAPI, Swagger 2.0 or Google discovery document.",
     )
     parser.add_argument("--pack", required=True, help="The pack's name, e.g. luma.")
     parser.add_argument("--out", help="Output directory (default src/charter/packs/<pack>).")
@@ -3217,26 +3081,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             "scripts/compare_pack_to_spec.py; --force overwrites it."
         )
 
-    url, document, others = locate(args.source)
-    spec = convert(document)
-    if url != args.source:
-        # Said, because a host's default can be a beta: Vertex AI's `$discovery/rest`
-        # answers v1beta1 unless `?version=v1` is asked for.
-        # Said with what it is, so a wrong pick shows before anything is drafted:
-        # from cal.com's v2 reference this once found the site's own 3-operation
-        # spec, titled "cal.com website".
-        version = stated_version(spec)
-        title = (spec.get("info") or {}).get("title") or "untitled"
-        print(
-            f"Found {title!r} at {url}, {_operations(document)} operations"
-            + (f", for version {version}" if version else "")
-            + ". Check it is the vendor's whole API before reviewing the draft."
-        )
-        for other in others[:3]:
-            print(f"  (also found {other}, with fewer operations)")
-        if len(others) > 3:
-            print(f"  (and {len(others) - 3} more)")
-        args.source = url
+    spec = convert(read_source(args.source))
     gen = generate(args, out, spec=spec)
     print(
         f"Wrote {len(gen.tools)} tools and {len(gen.models) - len(gen.tools)} shared models "

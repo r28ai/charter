@@ -1,8 +1,9 @@
 # Finding the source of truth
 
-Step 1 of [`SKILL.md`](SKILL.md) says to close the documentation graph. This page is
-about where to start, because the prose reference is rarely the best source available
-and is never the only one.
+Step 1 of [`SKILL.md`](SKILL.md) starts from a machine-readable source. This page is
+how to find one, how to check it is the right one, and what to do when there is
+none. It is written to be followed in order, by a coding agent or a person: each
+step says where to look, how to look, and what a hit looks like.
 
 The rule underneath everything here: **prefer a machine-readable source, then settle
 the details against the prose.** A spec is complete about paths and field names and
@@ -13,31 +14,227 @@ members, which is exactly the failure that costs you a 400 you cannot reproduce.
 Neither source is authoritative alone. The traps below are the ones that have actually
 bitten a pack in this repo.
 
-## Look for a spec before you read a page
+## The procedure
 
-In rough order of how often it pays off:
+Work down the steps and stop at the first hit, then check it (next section). A miss
+at one step says nothing about the next: most published specs are not where the docs
+site points. From their docs sites alone, step 3 finds the spec of 6 of this repo's
+16 REST packs; Google's come from step 2, and Stripe's, GitHub's and Microsoft
+Graph's from step 5.
 
-- **`openapi.json` / `openapi.yaml`.** Try the documentation host and the API host.
-  It is frequently published without being linked from anywhere a reader would look.
-- **A GraphQL schema.** If the API is GraphQL, the SDL exists by definition. See below.
-- **`llms.txt`.** A list of documentation URLs, meant for exactly this. Useful, and
-  incomplete often enough that it cannot be your only path list.
-- **A discovery document.** Google publishes one per API, and it is the source its own
-  client libraries are generated from.
+### 1. Is it GraphQL?
 
-If none of those exist, crawl the prose, and expect to follow every link: one endpoint
-routinely spans ten pages, because the request body references a resource, the resource
-references an enum, and the enum is documented somewhere else entirely.
+One endpoint (`/graphql`, or Shopify's `.../graphql.json`), and a reference that
+talks about queries, mutations, types and an explorer. If so, go to
+[GraphQL](#graphql-find-the-schema-then-build-from-it).
 
-## GraphQL: build from the SDL, not from the docs
+### 2. Is it a Google API?
 
-Introspect the schema and work from it. Then **validate every document you write
-against it** before shipping — a field that does not exist is a runtime error the
-schema would have caught for free.
+Its host is `<api>.googleapis.com`. Google publishes no OpenAPI; each API has a
+discovery document, the source its client libraries are generated from, and the
+generator reads it directly. Ask Google's directory for its URL rather than guessing:
 
-This is not a preference. A GraphQL API's prose documentation is a curated subset of
-its schema, and the parts it omits are the parts an agent eventually needs. Both
-GraphQL packs here were built this way.
+```
+curl -s 'https://www.googleapis.com/discovery/v1/apis?name=drive' | python3 -c \
+  "import json,sys; [print(i['id'], i['discoveryRestUrl'], i['preferred']) for i in json.load(sys.stdin)['items']]"
+# drive:v2 https://www.googleapis.com/discovery/v1/apis/drive/v2/rest False
+# drive:v3 https://www.googleapis.com/discovery/v1/apis/drive/v3/rest True
+```
+
+Many APIs also answer at `https://<api>.googleapis.com/$discovery/rest?version=<v>`,
+but not all: Drive's host answers 404 there. Always name the version, since with none
+a host answers the API's default, which can be a beta (Vertex AI's is `v1beta1`).
+Never use a third party's OpenAPI conversion: APIs.guru's were last updated in April
+2023, when Drive's had 48 of today's 64 methods.
+
+### 3. The docs site's own files
+
+Docs platforms keep the spec they render from, often linked from nowhere. Under the
+reference URL you were given, and under its origin, try:
+
+- **`llms.txt`**, and any link in it ending in `openapi` or `swagger` and `.json` or
+  `.yaml`. Tavily's spec is linked there.
+- **The paths a spec is usually kept at**: `openapi.json`, `openapi.yaml`,
+  `api-reference/openapi.json` and `api-reference/openapi.yaml` (where a Mintlify
+  site keeps it: Granola's is linked from nowhere else), `swagger.json`,
+  `v3/api-docs` (Spring), `api/openapi.json`, `docs/openapi.json`.
+- **The spec paths a reference page embeds.** Firecrawl's pages name
+  `api-reference/v2-openapi.json`; ElevenLabs' index page names
+  `openapi/api-reference-2.json`:
+
+  ```
+  curl -sL https://docs.firecrawl.dev/api-reference/introduction \
+    | grep -oE '[A-Za-z0-9_./:-]*(openapi|swagger)[A-Za-z0-9_./-]*\.(json|ya?ml)' | sort -u
+  ```
+
+A host that answers 403 may be refusing your client's default `User-Agent` (ElevenLabs'
+refuses Python's): send one.
+
+### 4. The API host, not the docs host
+
+Try step 3's paths on the API's base URL. Attio's spec is `api.attio.com/openapi/api`,
+Replicate's `api.replicate.com/openapi.json`; Mux's docs are at `docs.mux.com` and its
+spec at `www.mux.com/api-spec.json`.
+
+### 5. The vendor's GitHub organisation
+
+This is where most specs a docs site does not point to are: 24 of the 30 that a search
+of docs sites missed, in a survey of 84 vendors (2026-11-10). Stripe's
+`stripe/openapi`, GitHub's `github/rest-api-description`, Twilio's
+`twilio/twilio-oai`, OpenAI's `openai/openai-openapi`, Microsoft Graph's
+`microsoftgraph/msgraph-metadata`, and Discord's, Figma's, Sentry's, PagerDuty's,
+Square's, Plaid's and Okta's.
+
+Find the repository, then list its largest JSON, YAML and GraphQL files:
+
+```
+gh search repos openapi --owner <org>     # also swagger, api-spec, sdk
+gh api 'repos/<org>/<repo>/git/trees/HEAD?recursive=1' --jq \
+  '.tree[] | select(.path | test("\\.(json|ya?ml|graphqls?)$")) | "\(.size)\t\(.path)"' | sort -n | tail
+```
+
+The spec is among them, beside variants that are not it: Stripe's `preview/` and
+`canary/` files, GitHub's `dereferenced/` copies and its Enterprise (`ghec`, `ghes`)
+descriptions, Twilio's one file per product. The repository's README says which is
+which. Code search misses specs: it found neither GitHub's (14MB) nor Linear's schema
+(1.4MB), because GitHub does not index files that large. Take the file at the
+commit or tag of the version the pack pins, not the moving branch: Stripe's at the
+commit titled "Update OpenAPI for <version>", GitHub's from the file named for its
+version (`api.github.com.2022-11-28.json`).
+
+### 6. The SDK generator's config
+
+A Stainless SDK's `.stats.yml` may name its `openapi_spec_url`; Anthropic's and Groq's
+no longer do.
+
+### 7. A catalogue, as a lead
+
+Jentic's `jentic/jentic-public-apis` and APIs.guru record each spec's original URL
+(`import.source.resolvedOriginalUrl` in a version's `meta/meta.json`; `x-origin` in
+APIs.guru's `list.json`). In the same survey they gave a live official spec for 14 of
+the 30 missed. Use the original, fetched live, and only when it is the vendor's own:
+their copies go stale (Jentic's Stripe is `2025-03-31.basil`), some originals are a
+stranger's gist (Zoom's) or a random SwaggerHub user's (Zoho's), and where a vendor
+publishes nothing the "original" is a docs page the catalogue rebuilt a spec from.
+
+### 8. None of these
+
+Use the next most machine-readable source the vendor maintains:
+
+1. **A typed official SDK.** Its request types are maintained by the vendor and are
+   complete where prose is not. Read them before the reference pages.
+2. **The prose reference**, crawled as step 1 of [`SKILL.md`](SKILL.md) describes,
+   following every link.
+
+Then set `SPEC_URL = None` with a comment saying which of these the pack was built
+from, and put the reference root in the docstring, so the next check starts there.
+Slack's pack is built this way: `slackapi/slack-api-specs` was archived in September
+2021.
+
+## Check what you found
+
+Before drafting from it:
+
+- **It is a spec**: an `openapi: 3.x`, `swagger: "2.0"` or
+  `kind: discovery#restDescription` document. A page that only mentions one is not.
+- **It is the whole API**, not one of the pieces some vendors split it into. Compare
+  its operations with the reference's navigation. A search of cal.com's v2 reference
+  once took the site's own 3-operation spec instead of the 426-operation v2 one;
+  ElevenLabs serves its agents platform alone (193 operations) beside the whole API
+  (395); Twilio, Brevo and Mixpanel publish one spec per product.
+
+  ```
+  python3 -c "import json,sys; d=json.load(open(sys.argv[1])); i=d.get('info',{}); \
+  print(i.get('title'), i.get('version'), sum(m in ('get','post','put','patch','delete') \
+  for p in d.get('paths',{}).values() for m in p))" openapi.json
+  ```
+
+  Or draft it into a scratch directory (`--out /tmp/<pack>`): the script prints how
+  many tools it wrote, for any of the three formats.
+- **It is the version the pack pins.** `info.version`, a version in the file name, or
+  the only value a version header takes (Notion's `Notion-Version`). A file on a
+  moving branch describes the newest release.
+- **It is the vendor's own** and current, not a conversion, a community copy or an
+  archive (Slack's, from 2021).
+
+`openapi_to_pack.py` takes the spec itself, as a path or a URL, and refuses anything
+else; it does not look for one.
+
+## GraphQL: find the schema, then build from it
+
+A GraphQL API's prose documentation is a curated subset of its schema, and the parts
+it omits are the parts an agent eventually needs. So build from the schema, and
+**validate every document you write against it** before shipping: a field that does
+not exist is a runtime error the schema would have caught for free. Both GraphQL
+packs here were built this way.
+
+Where the schema is, in order:
+
+1. **A schema file the vendor publishes**, usually in its SDK's repository, because
+   the SDK is generated from it. Linear's is `packages/sdk/src/schema.graphql` in
+   `linear/linear`.
+
+   ```
+   gh search repos sdk --owner <org>
+   gh api 'repos/<org>/<repo>/git/trees/HEAD?recursive=1' --jq \
+     '.tree[] | select(.path | test("\\.(json|ya?ml|graphqls?)$")) | "\(.size)\t\(.path)"' | sort -n | tail
+   ```
+
+   For `linear/linear` that lists `packages/sdk/src/schema.graphql` and, beside it,
+   `schema.json`, the same schema as an introspection result. A repository search
+   for `graphql` does not find Linear's; one for `sdk` does.
+2. **Introspection on the endpoint.** Ask it first whether it answers:
+
+   ```
+   curl -s -X POST https://api.linear.app/graphql -H 'Content-Type: application/json' \
+     --data '{"query":"{ __schema { queryType { name } } }"}'
+   ```
+
+   A `data.__schema` in the answer means introspection is open, and
+   `scripts/graphql_to_pack.py <endpoint>` sends the full introspection query
+   itself. Linear's answers without a key. Many need the token any call needs, and
+   some turn introspection off in production; then look for the file.
+3. **The endpoint the docs' own explorer queries.** An interactive explorer has to
+   introspect something. shopify.dev's queries
+   `https://shopify.dev/admin-graphql-direct-proxy/<version>`, which answers without
+   a store or a token. Open the explorer and read the request it sends.
+
+A versioned API puts the version in the URL (Shopify's `admin/api/2026-07/graphql.json`):
+fetch the schema of the version the pack pins.
+
+A full introspection result can be large and slow. Shopify's is 6.7MB, and one request
+answered in about a minute while another on the same day timed out after fifteen. Save
+it once and pass the file, a `.json` holding the answer as returned. This runs from a
+Charter checkout; elsewhere, fetch
+[`scripts/graphql_schema.py`](https://github.com/r28ai/charter/blob/main/scripts/graphql_schema.py)
+into `scripts/` first (it needs only the standard library):
+
+```
+python3 - <<'PY'
+import json, sys, urllib.request
+sys.path.insert(0, "scripts")
+from graphql_schema import INTROSPECTION_QUERY
+url = "https://shopify.dev/admin-graphql-direct-proxy/2026-07"
+body = json.dumps({"query": INTROSPECTION_QUERY}).encode()
+request = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+open("shopify.json", "wb").write(urllib.request.urlopen(request, timeout=1800).read())
+PY
+```
+
+`scripts/graphql_to_pack.py` drafts a pack from a schema file, a saved introspection
+result or the endpoint: one tool per root field, each sending a fixed document whose
+variables are the only thing the model fills. The selection set is the choice the
+schema does not make: the draft takes up to fifteen fields of each type, leads with
+the identifying ones, and names what it left out. Then
+`scripts/compare_pack_to_spec.py` checks the pack against the schema as it does an
+OpenAPI one, including that every field a document selects still exists, and that
+nothing it selects or sends is deprecated.
+
+A schema can say in prose what it does not publish. Linear opens some 900
+descriptions with `[Internal]` or `[DEPRECATED]` rather than using the directive;
+both scripts read that as the directive, so the draft leaves those fields out and
+the comparison never asks for them. A pack that sends one anyway, as Linear's does
+with a document's `teamId`, has made that choice on purpose.
 
 ## Google: append `.md.txt`
 
@@ -131,8 +328,8 @@ uv run python scripts/openapi_to_pack.py https://public-api.luma.com/openapi.jso
 ```
 
 To see what changed since, run `scripts/compare_pack_to_spec.py luma`. It compares
-what reaches the wire, so the review's own edits stay out of it: the glosses on
-about sixty parameters the spec leaves undescribed, the conflict rules, two
+what reaches the wire, so the review's own edits stay out of it: the
+descriptions of about sixty parameters the spec leaves undescribed, the conflict rules, two
 validators, and the tool descriptions and docstring.
 
 ## ElevenLabs: two documents, and the larger one
@@ -163,7 +360,7 @@ Three traps, none of them visible in the spec's prose:
 The spec leaves about 150 parameters undescribed. ElevenLabs' guides (batch
 calling, WhatsApp outbound) describe many of them, and the same field is often
 described on a sibling operation (`speech_engine_create` for
-`speech_engine_update`): quote those in a `Gloss` before writing your own.
+`speech_engine_update`): quote those in an `Undocumented` before writing your own.
 
 ```
 uv run python scripts/openapi_to_pack.py \
@@ -181,7 +378,7 @@ below). These are the sources, and the trap in each.
 
 | Pack | `SPEC_URL` | The trap |
 |---|---|---|
-| Google (six) | The discovery document for the version, `https://<api>.googleapis.com/$discovery/rest?version=<v>`. Google publishes no OpenAPI; this is the source its client libraries are generated from, and the generator reads it directly. | Never a third party's OpenAPI conversion: APIs.guru's were last updated in April 2023, when Drive's had 48 of today's 64 methods. The discovery document lists Google's system parameters (`alt`, `fields`, `key`...) apart, and they are left out. A field required by one method only (Calendar's `Event.start`, on `insert`) is in `annotations.required`, which the draft reads. Uploads go to another path in `multipart/related`, which Charter does not send. A host's `$discovery/rest` with no `?version=` answers the API's default, which can be a beta (Vertex AI's is `v1beta1`). Many methods take a resource's name in the path and again in the body (Cloud Storage's `bucket`, 40 times); one value, drafted as one field sent to both. |
+| Google (six) | The discovery document for the version, from step 2: `https://<api>.googleapis.com/$discovery/rest?version=<v>`, or Drive's `https://www.googleapis.com/discovery/v1/apis/drive/v3/rest`. | The discovery document lists Google's system parameters (`alt`, `fields`, `key`...) apart, and they are left out. A field required by one method only (Calendar's `Event.start`, on `insert`) is in `annotations.required`, which the draft reads. Uploads go to another path in `multipart/related`, which Charter does not send. Many methods take a resource's name in the path and again in the body (Cloud Storage's `bucket`, 40 times); one value, drafted as one field sent to both. |
 | Slack | None. `slackapi/slack-api-specs` was archived in September 2021 and describes the API as it was in October 2020. | The pack is built from the prose reference, and checking it means reading that. |
 | GitHub | `api.github.com.<version>.json` in `github/rest-api-description`: one file per REST version (14MB, 1,259 operations). | The unversioned `api.github.com.json` beside it follows the newest version, not the pack's. `start_side` lists `side` beside `LEFT` and `RIGHT`, which is a typo, not a value. |
 | Stripe | `latest/openapi.spec3.json` in `stripe/openapi`, at the commit titled "Update OpenAPI for <version>". | The files on `master` describe the newest release, not the pinned one, and `openapi/spec3.json` is the older layout, v1 only. Settle enums against the prose, as above. |
@@ -191,70 +388,8 @@ below). These are the sources, and the trap in each.
 | Tavily | `https://docs.tavily.com/documentation/api-reference/openapi.json`, linked from `llms.txt`. | |
 | Granola | `https://docs.granola.ai/api-reference/openapi.json`, linked from nowhere: it is where a Mintlify site keeps its spec. | `https://docs.granola.ai/openapi.json` is a 404. |
 | Luma, ElevenLabs | Above. | |
-| Linear | `packages/sdk/src/schema.graphql` in `linear/linear`; `https://api.linear.app/graphql` also answers introspection without a key. | GraphQL, which the comparison does not read yet. |
-| Shopify | `https://shopify.dev/admin-graphql-direct-proxy/<version>`, the endpoint shopify.dev's own GraphiQL explorer queries, which answers introspection without a store or a token. | GraphQL, as above. Shopify's REST Admin API has been a legacy API since October 1, 2024. |
-
-## Pointing the generator at a site
-
-`openapi_to_pack.py` takes a docs site or an API host as well as a spec
-(`docs.granola.ai`, `gmail.googleapis.com`) and looks for the spec itself: the
-site's `llms.txt`, the paths a spec is usually kept at, a Google host's
-`$discovery/rest`, and the spec links in the pages it fetched on the way, including
-the reference root a docs site renders. Each candidate is kept only if it parses as
-a spec, identical copies count once, and of several the one with the most operations
-is used, with the others named. From their docs hosts it finds Granola's,
-Tavily's, Notion's, Luma's, Firecrawl's, ElevenLabs' and Google's, in one to
-fifteen seconds.
-
-It finds less than exists. Run from the docs page of 84 vendors (2026-11-10), it found
-31 specs, and 30 more vendors publish one it missed. When it reports nothing, look
-here, in this order, before deciding there is none:
-
-1. **A repository in the vendor's GitHub organisation.** 24 of the 30 were there:
-   Stripe's `stripe/openapi`, GitHub's `github/rest-api-description`, Twilio's
-   `twilio/twilio-oai`, OpenAI's `openai/openai-openapi`, Discord's, Figma's,
-   Sentry's, PagerDuty's, Square's, Plaid's, Okta's, Microsoft Graph's
-   `msgraph-metadata`. Search the org for `openapi`, `swagger` or `api-spec`.
-2. **The API host, not the docs host.** Attio's is `api.attio.com/openapi/api`,
-   Replicate's `api.replicate.com/openapi.json`; Mux's docs are at `docs.mux.com`
-   and its spec at `www.mux.com/api-spec.json`. A Google API's is its
-   `<api>.googleapis.com/$discovery/rest?version=<v>`, whatever its docs host.
-3. **The docs platform's own path.** Mintlify keeps a spec at
-   `/api-reference/openapi.json`, often linked from nowhere (Granola's).
-4. **The SDK generator's config.** A Stainless SDK's `.stats.yml` may name its
-   `openapi_spec_url`; Anthropic's and Groq's no longer do.
-5. **A catalogue, as a lead.** Jentic's `jentic/jentic-public-apis` and APIs.guru
-   record each spec's original URL (`import.source.resolvedOriginalUrl` in a
-   version's `meta/meta.json`; `x-origin` in APIs.guru's `list.json`). Use the
-   original, fetched live, and only when it is the vendor's own: their copies go
-   stale (Jentic's Stripe is `2025-03-31.basil`), some originals are a stranger's
-   gist, and where a vendor publishes nothing the "original" is a docs page the
-   catalogue rebuilt a spec from.
-
-Then check what you found: the vendor's, the version the pack pins, the whole API
-rather than one of the pieces some vendors split it into (Twilio per product,
-Brevo, Mixpanel), and not an archived copy (Slack's, from 2021). The script prints
-the title and the operation count of what it found, so a wrong pick shows: from
-cal.com's v2 reference it once took the site's own 3-operation spec.
-
-When none of those exists, as for Slack, the next step is the prose, and reading
-prose is a model's work, so it belongs in your coding agent with
-[`SKILL.md`](SKILL.md), not in the script.
-
-## When there is no spec
-
-Use the next most machine-readable source the vendor maintains, in this order:
-
-1. **An official spec somewhere the finder did not look**: a repository in the
-   vendor's GitHub organisation, or the spec its SDK generator was run on. Pass its
-   URL to the script.
-2. **A typed official SDK.** Its request types are maintained by the vendor and are
-   complete where prose is not. Read them before the reference pages.
-3. **The prose reference**, crawled as step 1 of `SKILL.md` describes, following
-   every link.
-
-Then set `SPEC_URL = None` with a comment saying which of these the pack was built
-from, and put the reference root in the docstring, so the next check starts there.
+| Linear | `packages/sdk/src/schema.graphql` in `linear/linear`; `https://api.linear.app/graphql` also answers introspection without a key. | Unversioned, so the file on `master` moves under the pack; the weekly comparison is what says when. |
+| Shopify | `https://shopify.dev/admin-graphql-direct-proxy/<version>`, the endpoint shopify.dev's own GraphiQL explorer queries, which answers introspection without a store or a token. | It can take minutes to answer; save the result. Shopify's REST Admin API has been a legacy API since October 1, 2024. |
 
 ## Checking a pack against its spec
 
@@ -311,4 +446,5 @@ and put the reference root in the module docstring. Two reasons:
 Extend this page. The knowledge here is per-provider and accumulates; the rules in
 [`SKILL.md`](SKILL.md) are provider-agnostic and should stay that way. If you found a
 vendor's machine-readable source, or found the trap in it, that belongs here so the
-next author does not pay for it twice.
+next author does not pay for it twice: which step found it, and what the steps before
+it missed.

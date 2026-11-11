@@ -24,8 +24,10 @@ it is the difference between an afternoon and a week.
 
 **If there is a spec, generate the draft instead of typing it.**
 [`scripts/openapi_to_pack.py`](https://github.com/r28ai/charter/blob/main/scripts/openapi_to_pack.py)
-reads OpenAPI 3.0, 3.1, Swagger 2.0 and Google discovery documents, and given a docs
-site or API host instead of a spec it looks for one. It writes the whole pack: every parameter,
+reads OpenAPI 3.0, 3.1, Swagger 2.0 and Google discovery documents, given as a path
+or a URL. A GraphQL schema is
+[`scripts/graphql_to_pack.py`](https://github.com/r28ai/charter/blob/main/scripts/graphql_to_pack.py)'s,
+which drafts one tool per root field with a fixed document. It writes the whole pack: every parameter,
 enum member, constraint and description, word for word, with the mechanical
 rules below already applied (`Optional[...] = None` for anything not required, no
 documented default copied onto a field, `WireName` where casing cannot reach a
@@ -43,10 +45,11 @@ compares the pack with the spec of its version and lists what moved; the
 generator will not write over a pack that exists. The `luma` pack is the worked
 example.
 
-**A spec the script does not find may still exist.** Measured on 84 vendors, it
-missed 30 published specs, most in a repository of the vendor's GitHub organisation;
-[`FINDING-THE-SOURCE.md`](https://github.com/r28ai/charter/blob/main/skills/declaring-charter-tools/FINDING-THE-SOURCE.md) says where to look. When it does
-find one, check it is the vendor's whole API: it prints the title and the count.
+**Finding the spec is your step, not the script's.** Follow
+[`FINDING-THE-SOURCE.md`](https://github.com/r28ai/charter/blob/main/skills/declaring-charter-tools/FINDING-THE-SOURCE.md) in order: most published specs are
+not where the docs site points, but in the vendor's GitHub organisation or on its API
+host, and a GraphQL schema is introspected or found beside the SDK. Check what you
+find is the vendor's whole API at the version you pin before drafting from it.
 **Only when there is none, this checklist is the way.** Read the vendor's typed SDK
 before its prose if it has one, set `SPEC_URL = None` with a comment saying what the
 pack was built from, and record the reference root in the docstring.

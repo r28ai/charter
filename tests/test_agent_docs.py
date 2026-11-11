@@ -126,3 +126,13 @@ def test_agents_and_people_read_the_same_definition():
     assert _flat(llms_definition.group(1)) == expected, (
         "docs/llms.txt opens with a different definition"
     )
+
+
+def test_every_install_command_fetches_the_copy_that_works_alone():
+    """The repo's skill links to FINDING-THE-SOURCE.md and the docs relatively, so
+    the file `curl`ed out of `skills/` on its own pointed at seven files that were
+    not there. The served copy is the one whose links are absolute."""
+    repo_file = "raw.githubusercontent.com/r28ai/charter/main/skills/declaring-charter-tools/"
+    pages = [*ROOT.glob("docs/**/*.md*"), *ROOT.glob("skills/**/*.md"), ROOT / "README.md"]
+    stale = [str(p.relative_to(ROOT)) for p in pages if repo_file in p.read_text()]
+    assert not stale, f"installs the skill that links relatively: {stale}"

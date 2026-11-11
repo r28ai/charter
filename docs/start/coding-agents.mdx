@@ -27,25 +27,25 @@ Eighteen packs will not cover the API you use. A pack is declarations, so an age
 
 ```bash Claude Code
 mkdir -p ~/.claude/skills/declaring-charter-tools
-curl -fsSL https://raw.githubusercontent.com/r28ai/charter/main/skills/declaring-charter-tools/SKILL.md \
+curl -fsSL https://docs.r28.ai/charter/skill.md \
   -o ~/.claude/skills/declaring-charter-tools/SKILL.md
 ```
 
 ```bash Cursor
 mkdir -p ~/.cursor/skills/declaring-charter-tools
-curl -fsSL https://raw.githubusercontent.com/r28ai/charter/main/skills/declaring-charter-tools/SKILL.md \
+curl -fsSL https://docs.r28.ai/charter/skill.md \
   -o ~/.cursor/skills/declaring-charter-tools/SKILL.md
 ```
 
 ```bash Codex and others
 mkdir -p ~/.agents/skills/declaring-charter-tools
-curl -fsSL https://raw.githubusercontent.com/r28ai/charter/main/skills/declaring-charter-tools/SKILL.md \
+curl -fsSL https://docs.r28.ai/charter/skill.md \
   -o ~/.agents/skills/declaring-charter-tools/SKILL.md
 ```
 
 </CodeGroup>
 
-For a project-scoped install, put it in `.claude/skills/` inside the repo, so it travels with the code and your teammates get it from a checkout. It is a document, not a package: you can also open [the file](https://github.com/r28ai/charter/blob/main/skills/declaring-charter-tools/SKILL.md) and paste it into whatever your agent reads.
+For a project-scoped install, put it in `.claude/skills/` inside the repo, so it travels with the code and your teammates get it from a checkout. It is a document, not a package: you can also open [the file](https://docs.r28.ai/charter/skill.md) and paste it into whatever your agent reads. That copy links to the pages it cites by URL, so it works on its own; the one in the repo's `skills/` links to its neighbours, and installed alone its links lead nowhere.
 
 <Note>
 The skill is deliberately not delivered through [Charter's MCP server](/using/mcp). The server serves tools at runtime; the skill is guidance at authoring time, often on a different machine and always at a different moment. Bundling them would put a server install, a config edit and a restart in front of a file you can `curl`.

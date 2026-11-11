@@ -21,6 +21,10 @@ here, with the migration in the same entry.
   sentence is the pack's elsewhere, since an older version of the vendor's own
   wording looks the same. Schemas grew 2% across the packs, most in Tavily (+23%)
   and Shopify (+17%); Google Docs' write tool is 7,590 tokens, from 7,302.
+- **`FINDING-THE-SOURCE.md` is a procedure a coding agent can follow**: where to look
+  for a spec, in order and with the command for each step, how to check that what
+  was found is the vendor's whole API at the pinned version, and where a GraphQL
+  schema is. `openapi_to_pack.py` takes the spec itself, as a path or a URL.
 - **Breaking: Linear's filters take the shapes Linear accepts.** Found by the new
   GraphQL comparison; each was refused by Linear, not by the pack.
   - A set of teams (a project's `accessible_teams`, an initiative's `teams`, a
@@ -231,12 +235,6 @@ here, with the migration in the same entry.
   system parameters are left out without `--drop-param`, a field one method
   requires (`annotations.required`) is required on that method only, and `{+name}`
   drafts as `Path(allow_slash=True)`.
-- **`openapi_to_pack.py` finds the spec from a docs site or API host**
-  (`docs.granola.ai`, `gmail.googleapis.com`): `llms.txt`, the paths specs are kept
-  at, a Google host's `$discovery/rest`, and the spec links in the pages it fetched.
-  Of several, it takes the one with the most operations and names the others. When
-  there is none, it says what it tried and points at the skill, for a coding agent
-  to build the pack from the prose. It uses no model itself.
 - **Every pack declares `API_VERSION` and `SPEC_URL`**, the source of exactly the
   version it declares — GitHub's per-version description, the Stripe commit for
   `2026-08-26.dahlia`, Google's discovery document — or `None` with the reason.
@@ -302,11 +300,6 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
   `today`); and a tool serving several routes may leave its scope optional.
 - **The wire check took Postmark's `None` for Python's.** A value the tool's schema
   lists itself is the API's spelling, whatever it looks like.
-- **The spec finder said less than it knew.** Not finding a spec read as there being
-  none, though 30 of the 84 vendors it was run on publish one it missed; it now says
-  where those were (the vendor's GitHub organisation, the API host) before pointing
-  at the skill, and prints the title and operation count of what it does find, so a
-  wrong pick shows. `FINDING-THE-SOURCE.md` lists where to look, in order.
 - **`compare_pack_to_spec.py` reported a Google pack's findings in a different
   place on every run.** Google serves a discovery document's properties in another
   order on each fetch, and a model several fields share is reported under the first
