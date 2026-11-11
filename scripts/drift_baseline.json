@@ -3,7 +3,7 @@
  "packs": {
   "gcalendar": {
    "Required by the spec, optional in the pack": {
-    "events_import.iCalUID: pack optional, spec required": ""
+    "events_import.iCalUID: pack optional, spec required": "Required by import only, as the reference page lists it. Event is shared with events_insert, where id and iCalUID are alternatives, so EventsImportRequest._import_requires_ical_uid refuses an import without one before any request (tests/test_pack_gcalendar.py)."
    }
   },
   "github": {
