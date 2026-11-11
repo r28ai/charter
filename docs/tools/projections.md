@@ -157,7 +157,7 @@ lean = linear.search_issues_full.derived(
 The pack applies this treatment already, which is why the un-narrowed schema is
 reached here as `search_issues_full`: every filter-bearing Linear tool ships
 curated, and keeps an undiminished twin under `*_full` for a caller who needs the
-complete filter. `linear.search_issues` itself is 7,748 tokens.
+complete filter. `linear.search_issues` itself is 8,521 tokens.
 
 The figure is measured, not estimated. Each path is pruned for real and the
 schema regenerated, so what `by_cost` reports is what `drop` produces. Sizes

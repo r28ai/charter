@@ -17,11 +17,11 @@ Variables for the ``initiatives`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [InitiativeFilter](#initiativefilter) | Narrow the initiatives returned. |
-| `includeArchived` | `boolean` | Include archived initiatives in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [InitiativeFilter](#initiativefilter) | Filter returned initiatives. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -33,24 +33,24 @@ A filter over initiatives.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by initiative UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by name. |
-| `status` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by status: 'Planned', 'Proposed', 'Active', 'Completed' or 'Canceled'. |
-| `creator` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filter by who created the initiative. |
-| `owner` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filter by the initiative's owner. |
-| `targetDate` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Filter by the initiative's target date. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the initiative was created. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the initiative was last updated. |
-| `slugId` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the initiative's slug. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the initiative name. |
+| `status` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the initiative status: Proposed, Planned, Active, Completed, Canceled |
+| `creator` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filters that the initiative creator must satisfy. |
+| `owner` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filters that the initiative owner must satisfy. |
+| `targetDate` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the initiative target date. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
+| `slugId` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the initiative slug ID. |
 | `customIdentifier` | [NullableStringComparator](/packs/linear/workspace/objects#nullablestringcomparator) | Comparator for the initiative's custom identifier. |
-| `priority` | [NullableNumberComparator](/packs/linear/issues/objects#nullablenumbercomparator) | Comparator for the initiative's priority. |
-| `health` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the initiative's health. |
-| `healthWithAge` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the initiative's health, with age. |
-| `activityType` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the initiative's activity type. |
-| `startedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the initiative's started date. |
-| `completedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the initiative's completed date. |
-| `canceledAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the initiative's canceled date. |
-| `leadTeam` | [TeamFilter](/packs/linear/workspace/objects#teamfilter) | Filters that the initiative's lead team must satisfy. |
+| `priority` | [NullableNumberComparator](/packs/linear/issues/objects#nullablenumbercomparator) | Comparator for the initiative priority. |
+| `health` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the initiative health: onTrack, atRisk, offTrack |
+| `healthWithAge` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the initiative health (with age): onTrack, atRisk, offTrack, outdated, noUpdate |
+| `activityType` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the initiative activity type. |
+| `startedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the initiative started at date. |
+| `completedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the initiative completed at date. |
+| `canceledAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | [Internal] Comparator for the initiative canceled at date. |
+| `leadTeam` | [TeamFilter](/packs/linear/workspace/objects#teamfilter) | Filters that the initiative lead team must satisfy. |
 | `labels` | [InitiativeLabelCollectionFilter](#initiativelabelcollectionfilter) | Filters that the initiative labels must satisfy. |
 
 </div>
@@ -102,16 +102,16 @@ The input to ``initiativeCreate``.
 | --- | --- | --- |
 | `name` <span className="required" title="required">*</span> | `string` | The name of the initiative. |
 | `description` | `string` | The description of the initiative. |
-| `content` | `string` | The initiative content as markdown. |
-| `status` | [InitiativeStatus](#initiativestatus) | The status of the initiative. |
+| `content` | `string` | The initiative's content in markdown format. |
+| `status` | [InitiativeStatus](#initiativestatus) | The initiative's status. |
 | `ownerId` | `string` | The owner of the initiative. |
-| `leadTeamId` | `string` | The identifier of the team leading the initiative. |
-| `labelIds` | `string`[] | The identifiers of the labels associated with this initiative. |
+| `leadTeamId` | `string` | The team that leads the initiative. |
+| `labelIds` | `string`[] | The identifiers of the initiative labels associated with this initiative. |
 | `priority` | `integer` | The priority of the initiative. 0 = No priority, 1 = Urgent, 2 = High, 3 = Medium, 4 = Low. <span className="field-constraints">≥ 0; ≤ 4</span> |
-| `targetDate` | `string` | The estimated completion date of the initiative, as `YYYY-MM-DD`. |
+| `targetDate` | `string` | The estimated completion date of the initiative. |
 | `targetDateResolution` | [DateResolutionType](/packs/linear/projects/objects#dateresolutiontype) | The resolution of the initiative's estimated completion date. |
 | `icon` | `string` | The icon of the initiative. |
-| `color` | `string` | The color of the initiative, as a hex string. |
+| `color` | `string` | The initiative's color. |
 | `sortOrder` | `number` | The sort order of the initiative within the workspace. |
 | `prioritySortOrder` | `number` | The sort order of the initiative within the workspace, when ordered by priority. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |
@@ -126,8 +126,8 @@ Variables for the ``initiativeUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The initiative's UUID. |
-| `input` <span className="required" title="required">*</span> | [InitiativeUpdateInput](#initiativeupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the initiative to update. |
+| `input` <span className="required" title="required">*</span> | [InitiativeUpdateInput](#initiativeupdateinput) | The properties of the initiative to update. |
 
 </div>
 
@@ -141,16 +141,16 @@ The fields the ``initiativeUpdate`` mutation changes. All optional.
 | --- | --- | --- |
 | `name` | `string` | The name of the initiative. |
 | `description` | `string` | The description of the initiative. |
-| `content` | `string` | The initiative content as markdown. |
-| `status` | [InitiativeStatus](#initiativestatus) | The status of the initiative. |
+| `content` | `string` | The initiative's content in markdown format. |
+| `status` | [InitiativeStatus](#initiativestatus) | The initiative's status. |
 | `ownerId` | `string` | The owner of the initiative. |
-| `leadTeamId` | `string` | The identifier of the team leading the initiative. |
-| `labelIds` | `string`[] | The identifiers of the labels associated with this initiative. |
+| `leadTeamId` | `string` | The team that leads the initiative. Set to null to clear. |
+| `labelIds` | `string`[] | The identifiers of the initiative labels associated with this initiative. |
 | `priority` | `integer` | The priority of the initiative. 0 = No priority, 1 = Urgent, 2 = High, 3 = Medium, 4 = Low. <span className="field-constraints">≥ 0; ≤ 4</span> |
-| `targetDate` | `string` | The estimated completion date of the initiative, as `YYYY-MM-DD`. |
+| `targetDate` | `string` | The estimated completion date of the initiative. Set to null to clear. |
 | `targetDateResolution` | [DateResolutionType](/packs/linear/projects/objects#dateresolutiontype) | The resolution of the initiative's estimated completion date. |
 | `icon` | `string` | The icon of the initiative. |
-| `color` | `string` | The color of the initiative, as a hex string. |
+| `color` | `string` | The initiative's color. |
 | `trashed` | `boolean` | Whether the initiative has been trashed. |
 | `sortOrder` | `number` | The sort order of the initiative within the workspace. |
 | `prioritySortOrder` | `number` | The sort order of the initiative within the workspace, when ordered by priority. |
@@ -170,7 +170,7 @@ Variables for the initiative mutations that take only an id.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The initiative's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the initiative to delete. |
 
 </div>
 
@@ -182,7 +182,7 @@ Variables for the ``initiativeToProjectCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [InitiativeToProjectCreateInput](#initiativetoprojectcreateinput) | The project to add to the initiative. |
+| `input` <span className="required" title="required">*</span> | [InitiativeToProjectCreateInput](#initiativetoprojectcreateinput) | The properties of the initiativeToProject to create. |
 
 </div>
 
@@ -196,7 +196,7 @@ The input to ``initiativeToProjectCreate`` — puts a project in an initiative.
 | --- | --- | --- |
 | `initiativeId` <span className="required" title="required">*</span> | `string` | The identifier of the initiative. |
 | `projectId` <span className="required" title="required">*</span> | `string` | The identifier of the project. |
-| `sortOrder` | `number` | The sort order of the project within the initiative. |
+| `sortOrder` | `number` | The sort order for the project within the initiative. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |
 
 </div>
@@ -209,7 +209,7 @@ Variables for the ``initiativeToProjectDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The UUID of the initiative-to-project link, not of the project. It comes back from `initiative_get`. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the initiativeToProject to delete. The UUID of the initiative-to-project link, not of the project. It comes back from `initiative_get`. |
 
 </div>
 
@@ -221,10 +221,10 @@ Variables for the ``initiativeUpdates`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `includeArchived` | `boolean` | Include archived updates in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -236,7 +236,7 @@ Variables for the ``initiativeUpdateCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [InitiativeUpdateCreateInput](#initiativeupdatecreateinput) | The status update to post. |
+| `input` <span className="required" title="required">*</span> | [InitiativeUpdateCreateInput](#initiativeupdatecreateinput) | The initiative update object to create. |
 
 </div>
 
@@ -249,7 +249,7 @@ The input to ``initiativeUpdateCreate`` — a status post on an initiative.
 | Field | Type | Description |
 | --- | --- | --- |
 | `initiativeId` <span className="required" title="required">*</span> | `string` | The initiative to associate the update with. |
-| `body` | `string` | The content of the initiative update in markdown format. |
+| `body` | `string` | The content of the update in markdown format. |
 | `health` | [ProjectHealth](/packs/linear/projects/objects#projecthealth) | The health of the initiative at the time of the update. |
 | `isDiffHidden` | `boolean` | Whether the diff between the current update and the previous one should be hidden. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |

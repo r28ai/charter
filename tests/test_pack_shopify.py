@@ -898,9 +898,20 @@ def test_the_sixty_day_order_window_is_named_where_the_model_reads_it():
     assert "60 days" in shopify.orders_list.description
     assert "read_all_orders" in shopify.orders_list.description
 
-    from charter.packs.shopify.types import OrdersListVariables
+    # The field's description is Shopify's own text; the window is the pack's
+    # sentence, a Gloss, which the published schema appends for the model.
+    def query_texts(node):
+        if isinstance(node, dict):
+            query = (node.get("properties") or {}).get("query")
+            if isinstance(query, dict):
+                yield query.get("description") or ""
+            for value in node.values():
+                yield from query_texts(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from query_texts(value)
 
-    assert "60 days" in (OrdersListVariables.model_fields["query"].description or "")
+    assert any("60 days" in text for text in query_texts(shopify.orders_list.to_json_schema()))
 
 
 def test_the_window_is_named_for_orders_only():

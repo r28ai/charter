@@ -264,11 +264,11 @@ issues_list_triage = linear.issues_list_full.derived(
     },
 )
 
-schema_tokens(issues_list_triage)    # 3458
+schema_tokens(issues_list_triage)    # 3933
 ```
 
-Keep `team.key`, not `team`: a whole relation brings the recursive filter back and lands you at 46,313 tokens.
-The shipped `linear.issues_list` is curated at 7,652 tokens.
+Keep `team.key`, not `team`: a whole relation brings the recursive filter back and lands you at 47,621 tokens.
+The shipped `linear.issues_list` is curated at 8,428 tokens.
 
 See also [`06_cut_a_tool.py`](https://github.com/r28ai/charter/blob/main/examples/basics/06_cut_a_tool.py), and
 [`09_rules_on_fields.py`](https://github.com/r28ai/charter/blob/main/examples/basics/09_rules_on_fields.py) for hints on a single field

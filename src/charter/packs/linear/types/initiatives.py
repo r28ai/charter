@@ -30,7 +30,7 @@ from charter.packs.linear.types.common import (
 )
 from charter.packs.linear.types.filters import InitiativeFilter
 from charter.packs.linear.types.projects import DateResolutionType, ProjectHealth
-from charter.types import Body
+from charter.types import Body, Gloss, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -57,13 +57,17 @@ class InitiativesListVariables(PageVariables):
     """Variables for the ``initiatives`` connection."""
 
     filter: Optional[InitiativeFilter] = Field(
-        default=None, description="Narrow the initiatives returned."
+        default=None, description="Filter returned initiatives."
     )
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived initiatives in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -98,14 +102,13 @@ class InitiativeCreateInput(PackModel):
 
     name: str = Field(..., description="The name of the initiative.")
     description: Optional[str] = Field(None, description="The description of the initiative.")
-    content: Optional[str] = Field(None, description="The initiative content as markdown.")
-    status: Optional[InitiativeStatus] = Field(None, description="The status of the initiative.")
+    content: Optional[str] = Field(None, description="The initiative's content in markdown format.")
+    status: Optional[InitiativeStatus] = Field(None, description="The initiative's status.")
     owner_id: Optional[str] = Field(None, description="The owner of the initiative.")
-    lead_team_id: Optional[str] = Field(
-        None, description="The identifier of the team leading the initiative."
-    )
+    lead_team_id: Optional[str] = Field(None, description="The team that leads the initiative.")
     label_ids: Optional[List[str]] = Field(
-        None, description="The identifiers of the labels associated with this initiative."
+        None,
+        description=("The identifiers of the initiative labels associated with this initiative."),
     )
     priority: Optional[int] = Field(
         None,
@@ -117,13 +120,13 @@ class InitiativeCreateInput(PackModel):
         ),
     )
     target_date: Optional[str] = Field(
-        None, description="The estimated completion date of the initiative, as `YYYY-MM-DD`."
+        None, description="The estimated completion date of the initiative."
     )
     target_date_resolution: Optional[DateResolutionType] = Field(
         None, description="The resolution of the initiative's estimated completion date."
     )
     icon: Optional[str] = Field(None, description="The icon of the initiative.")
-    color: Optional[str] = Field(None, description="The color of the initiative, as a hex string.")
+    color: Optional[str] = Field(None, description="The initiative's color.")
     sort_order: Optional[float] = Field(
         None, description="The sort order of the initiative within the workspace."
     )
@@ -166,14 +169,15 @@ class InitiativeUpdateInput(PackModel):
 
     name: Optional[str] = Field(None, description="The name of the initiative.")
     description: Optional[str] = Field(None, description="The description of the initiative.")
-    content: Optional[str] = Field(None, description="The initiative content as markdown.")
-    status: Optional[InitiativeStatus] = Field(None, description="The status of the initiative.")
+    content: Optional[str] = Field(None, description="The initiative's content in markdown format.")
+    status: Optional[InitiativeStatus] = Field(None, description="The initiative's status.")
     owner_id: Optional[str] = Field(None, description="The owner of the initiative.")
     lead_team_id: Optional[str] = Field(
-        None, description="The identifier of the team leading the initiative."
+        None, description="The team that leads the initiative. Set to null to clear."
     )
     label_ids: Optional[List[str]] = Field(
-        None, description="The identifiers of the labels associated with this initiative."
+        None,
+        description=("The identifiers of the initiative labels associated with this initiative."),
     )
     priority: Optional[int] = Field(
         None,
@@ -185,13 +189,13 @@ class InitiativeUpdateInput(PackModel):
         ),
     )
     target_date: Optional[str] = Field(
-        None, description="The estimated completion date of the initiative, as `YYYY-MM-DD`."
+        None, description="The estimated completion date of the initiative. Set to null to clear."
     )
     target_date_resolution: Optional[DateResolutionType] = Field(
         None, description="The resolution of the initiative's estimated completion date."
     )
     icon: Optional[str] = Field(None, description="The icon of the initiative.")
-    color: Optional[str] = Field(None, description="The color of the initiative, as a hex string.")
+    color: Optional[str] = Field(None, description="The initiative's color.")
     trashed: Optional[bool] = Field(None, description="Whether the initiative has been trashed.")
     sort_order: Optional[float] = Field(
         None, description="The sort order of the initiative within the workspace."
@@ -242,8 +246,10 @@ class InitiativeUpdateInput(PackModel):
 class InitiativeUpdateVariables(PackModel):
     """Variables for the ``initiativeUpdate`` mutation."""
 
-    id: str = Field(..., description="The initiative's UUID.")
-    input: InitiativeUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the initiative to update.")
+    input: InitiativeUpdateInput = Field(
+        ..., description="The properties of the initiative to update."
+    )
 
 
 class InitiativeUpdateRequest(PackModel):
@@ -259,7 +265,7 @@ class InitiativeUpdateRequest(PackModel):
 class InitiativeIdVariables(PackModel):
     """Variables for the initiative mutations that take only an id."""
 
-    id: str = Field(..., description="The initiative's UUID.")
+    id: str = Field(..., description="The identifier of the initiative to delete.")
 
 
 class InitiativeDeleteRequest(PackModel):
@@ -298,7 +304,7 @@ class InitiativeToProjectCreateInput(PackModel):
     initiative_id: str = Field(..., description="The identifier of the initiative.")
     project_id: str = Field(..., description="The identifier of the project.")
     sort_order: Optional[float] = Field(
-        None, description="The sort order of the project within the initiative."
+        None, description="The sort order for the project within the initiative."
     )
     id: Optional[str] = Field(
         None,
@@ -312,7 +318,7 @@ class InitiativeToProjectCreateVariables(PackModel):
     """Variables for the ``initiativeToProjectCreate`` mutation."""
 
     input: InitiativeToProjectCreateInput = Field(
-        ..., description="The project to add to the initiative."
+        ..., description="The properties of the initiativeToProject to create."
     )
 
 
@@ -329,13 +335,17 @@ class InitiativeToProjectCreateRequest(PackModel):
 class InitiativeToProjectDeleteVariables(PackModel):
     """Variables for the ``initiativeToProjectDelete`` mutation."""
 
-    id: str = Field(
-        ...,
-        description=(
+    id: Annotated[
+        str,
+        Field(
+            ...,
+            description="The identifier of the initiativeToProject to delete.",
+        ),
+        Gloss(
             "The UUID of the initiative-to-project link, not of the project. It "
             "comes back from `initiative_get`."
         ),
-    )
+    ]
 
 
 class InitiativeToProjectDeleteRequest(PackModel):
@@ -352,10 +362,14 @@ class InitiativeUpdatesListVariables(PageVariables):
     """Variables for the ``initiativeUpdates`` connection."""
 
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived updates in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -373,9 +387,7 @@ class InitiativeUpdateCreateInput(PackModel):
     """The input to ``initiativeUpdateCreate`` — a status post on an initiative."""
 
     initiative_id: str = Field(..., description="The initiative to associate the update with.")
-    body: Optional[str] = Field(
-        None, description="The content of the initiative update in markdown format."
-    )
+    body: Optional[str] = Field(None, description="The content of the update in markdown format.")
     health: Optional[ProjectHealth] = Field(
         None, description="The health of the initiative at the time of the update."
     )
@@ -396,7 +408,9 @@ class InitiativeUpdateCreateInput(PackModel):
 class InitiativeUpdateCreateVariables(PackModel):
     """Variables for the ``initiativeUpdateCreate`` mutation."""
 
-    input: InitiativeUpdateCreateInput = Field(..., description="The status update to post.")
+    input: InitiativeUpdateCreateInput = Field(
+        ..., description="The initiative update object to create."
+    )
 
 
 class InitiativeUpdateCreateRequest(PackModel):
@@ -404,6 +418,7 @@ class InitiativeUpdateCreateRequest(PackModel):
 
     variables: Annotated[
         InitiativeUpdateCreateVariables,
-        Field(..., description="The status update to post."),
+        Field(...),
         Body(envelop=True),
+        Undocumented("The status update to post."),
     ]

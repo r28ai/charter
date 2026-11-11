@@ -21,9 +21,9 @@ from typing import Annotated, List, Optional
 
 from pydantic import Field, model_validator
 
-from charter.packs.linear.types.common import PageVariables
+from charter.packs.linear.types.common import PageVariables, PaginationOrderBy
 from charter.packs.linear.types.filters import CommentFilter
-from charter.types import Body
+from charter.types import Body, Gloss, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -54,15 +54,23 @@ _COMMENT_PARENTS = (
 class CommentsListVariables(PageVariables):
     """Variables for the ``comments`` connection."""
 
-    filter: Optional[CommentFilter] = Field(
+    filter: Annotated[
+        Optional[CommentFilter],
+        Field(
+            default=None,
+            description="Filter returned comments.",
+        ),
+        Gloss("To read one issue's thread, filter on `issue.id.eq` with the issue's UUID."),
+    ] = None
+    include_archived: Optional[bool] = Field(
+        default=None, description="Should archived resources be included (default: false)"
+    )
+    order_by: Optional[PaginationOrderBy] = Field(
         default=None,
         description=(
-            "Narrow the comments returned. To read one issue's thread, filter on "
-            "`issue.id.eq` with the issue's UUID."
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
         ),
-    )
-    include_archived: Optional[bool] = Field(
-        default=None, description="Include comments on archived issues."
     )
 
 
@@ -79,10 +87,12 @@ class CommentsListRequest(PackModel):
 class CommentGetVariables(PackModel):
     """Variables for the ``comment`` query."""
 
-    id: Optional[str] = Field(None, description="The comment's UUID.")
-    hash: Optional[str] = Field(
-        None, description="The comment's hash, as it appears in a Linear comment URL."
-    )
+    id: Optional[str] = Field(None, description="The identifier of the comment to retrieve.")
+    hash: Annotated[
+        Optional[str],
+        Field(None, description="The hash of the comment to retrieve."),
+        Gloss("The comment's hash, as it appears in a Linear comment URL."),
+    ] = None
 
     @model_validator(mode="after")
     def _one_way_of_naming_the_comment(self) -> CommentGetVariables:
@@ -131,17 +141,18 @@ class CommentCreateInput(PackModel):
     post_id: Optional[str] = Field(None, description="The post to associate the comment with.")
     parent_id: Optional[str] = Field(
         None,
-        description="The parent comment under which to nest this comment, for a threaded reply.",
+        description="The parent comment under which to nest a current comment.",
     )
     quoted_text: Optional[str] = Field(
-        None, description="The text that this comment references, for an inline reply."
+        None,
+        description=("The text that this comment references. Only defined for inline comments."),
     )
     subscriber_ids: Optional[List[str]] = Field(
         None, description="The identifiers of the users subscribing to this comment."
     )
     do_not_subscribe_to_issue: Optional[bool] = Field(
         None,
-        description="Whether to not subscribe the comment's author to the issue.",
+        description=("Flag to prevent auto subscription to the issue the comment is created on."),
     )
     create_on_synced_slack_thread: Optional[bool] = Field(
         None,
@@ -182,7 +193,7 @@ class CommentCreateInput(PackModel):
 class CommentCreateVariables(PackModel):
     """Variables for the ``commentCreate`` mutation."""
 
-    input: CommentCreateInput = Field(..., description="The comment to post.")
+    input: CommentCreateInput = Field(..., description="The comment object to create.")
 
 
 class CommentCreateRequest(PackModel):
@@ -190,8 +201,9 @@ class CommentCreateRequest(PackModel):
 
     variables: Annotated[
         CommentCreateVariables,
-        Field(..., description="The comment to post."),
+        Field(...),
         Body(envelop=True),
+        Undocumented("The comment to post."),
     ]
 
 
@@ -200,9 +212,11 @@ class CommentUpdateInput(PackModel):
 
     body: Optional[str] = Field(None, description="The comment content in markdown format.")
     quoted_text: Optional[str] = Field(None, description="The text that this comment references.")
-    resolving_user_id: Optional[str] = Field(None, description="The user who resolved the comment.")
+    resolving_user_id: Optional[str] = Field(
+        None, description="[INTERNAL] The user who resolved this thread."
+    )
     resolving_comment_id: Optional[str] = Field(
-        None, description="The comment that resolved this thread."
+        None, description="[INTERNAL] The child comment that resolves this thread."
     )
     subscriber_ids: Optional[List[str]] = Field(
         None, description="The identifiers of the users subscribing to this comment."
@@ -218,8 +232,10 @@ class CommentUpdateInput(PackModel):
 class CommentUpdateVariables(PackModel):
     """Variables for the ``commentUpdate`` mutation."""
 
-    id: str = Field(..., description="The comment's UUID.")
-    input: CommentUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the comment to update.")
+    input: CommentUpdateInput = Field(
+        ..., description="A partial comment object to update the comment with."
+    )
 
 
 class CommentUpdateRequest(PackModel):
@@ -235,7 +251,7 @@ class CommentUpdateRequest(PackModel):
 class CommentDeleteVariables(PackModel):
     """Variables for the ``commentDelete`` mutation."""
 
-    id: str = Field(..., description="The comment's UUID.")
+    id: str = Field(..., description="The identifier of the comment to delete.")
 
 
 class CommentDeleteRequest(PackModel):
@@ -251,9 +267,13 @@ class CommentDeleteRequest(PackModel):
 class CommentResolveVariables(PackModel):
     """Variables for the ``commentResolve`` mutation."""
 
-    id: str = Field(..., description="The UUID of the comment thread to resolve.")
+    id: str = Field(..., description="The identifier of the comment to resolve.")
     resolving_comment_id: Optional[str] = Field(
-        None, description="The UUID of the comment that resolved the thread."
+        None,
+        description=(
+            "The identifier of the child comment that resolves the thread. If not "
+            "provided, the thread is resolved without a specific resolving comment."
+        ),
     )
 
 
@@ -270,7 +290,7 @@ class CommentResolveRequest(PackModel):
 class CommentUnresolveVariables(PackModel):
     """Variables for the ``commentUnresolve`` mutation."""
 
-    id: str = Field(..., description="The UUID of the comment thread to reopen.")
+    id: str = Field(..., description="The identifier of the comment to unresolve.")
 
 
 class CommentUnresolveRequest(PackModel):
@@ -304,10 +324,16 @@ class ReactionCreateInput(PackModel):
     API Reference: https://linear.app/developers/graphql
     """
 
-    emoji: str = Field(
-        ...,
-        description="The emoji the reaction represents, by name and without colons, e.g. '+1' or 'tada'.",
-    )
+    emoji: Annotated[
+        str,
+        Field(
+            ...,
+            description="The emoji the user reacted with.",
+        ),
+        Gloss(
+            "The emoji the reaction represents, by name and without colons, e.g. '+1' or 'tada'."
+        ),
+    ]
     id: Optional[str] = Field(
         None,
         description=(
@@ -322,7 +348,7 @@ class ReactionCreateInput(PackModel):
         None, description="The project update to associate the reaction with."
     )
     initiative_update_id: Optional[str] = Field(
-        None, description="The initiative update to associate the reaction with."
+        None, description="The update to associate the reaction with."
     )
 
     @model_validator(mode="after")
@@ -340,7 +366,7 @@ class ReactionCreateInput(PackModel):
 class ReactionCreateVariables(PackModel):
     """Variables for the ``reactionCreate`` mutation."""
 
-    input: ReactionCreateInput = Field(..., description="The reaction to add.")
+    input: ReactionCreateInput = Field(..., description="The reaction object to create.")
 
 
 class ReactionCreateRequest(PackModel):
@@ -348,15 +374,16 @@ class ReactionCreateRequest(PackModel):
 
     variables: Annotated[
         ReactionCreateVariables,
-        Field(..., description="The reaction to add."),
+        Field(...),
         Body(envelop=True),
+        Undocumented("The reaction to add."),
     ]
 
 
 class ReactionDeleteVariables(PackModel):
     """Variables for the ``reactionDelete`` mutation."""
 
-    id: str = Field(..., description="The reaction's UUID.")
+    id: str = Field(..., description="The identifier of the reaction to delete.")
 
 
 class ReactionDeleteRequest(PackModel):

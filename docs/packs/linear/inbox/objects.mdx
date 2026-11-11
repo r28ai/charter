@@ -17,10 +17,10 @@ Variables for the ``notifications`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `includeArchived` | `boolean` | Include archived notifications in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -32,7 +32,7 @@ Variables for the ``notification`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The notification's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the notification to retrieve. |
 
 </div>
 
@@ -44,8 +44,8 @@ Variables for the ``notificationUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The notification's UUID. |
-| `input` <span className="required" title="required">*</span> | [NotificationUpdateInput](#notificationupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the notification to update. |
+| `input` <span className="required" title="required">*</span> | [NotificationUpdateInput](#notificationupdateinput) | A partial notification object to update the notification with. |
 
 </div>
 
@@ -57,8 +57,8 @@ The fields ``notificationUpdate`` changes. All optional.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `readAt` | `string` | The time at which the notification was marked as read, as an ISO 8601 timestamp. |
-| `snoozedUntilAt` | `string` | The time until which the notification is snoozed, as an ISO 8601 timestamp. |
+| `readAt` | `string` | The time when notification was marked as read. The time at which the notification was marked as read, as an ISO 8601 timestamp. |
+| `snoozedUntilAt` | `string` | The time until a notification will be snoozed. After that it will appear in the inbox again. The time until which the notification is snoozed, as an ISO 8601 timestamp. |
 | `initiativeUpdateId` | `string` | The id of the initiative update related to the notification. |
 | `projectUpdateId` | `string` | The id of the project update related to the notification. |
 
@@ -72,7 +72,7 @@ Variables for the notification mutations that take only an id.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The notification's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The id of the notification to archive. |
 
 </div>
 
@@ -84,8 +84,8 @@ Variables for the ``notificationMarkReadAll`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [NotificationEntityInput](#notificationentityinput) | Whose notifications to mark as read. |
-| `readAt` <span className="required" title="required">*</span> | `string` | The time to record as the read time, as an ISO 8601 timestamp. Notifications created after it stay unread. |
+| `input` <span className="required" title="required">*</span> | [NotificationEntityInput](#notificationentityinput) | The type and id of the entity to archive notifications for. |
+| `readAt` <span className="required" title="required">*</span> | `string` | The time when notification was marked as read. The time to record as the read time, as an ISO 8601 timestamp. Notifications created after it stay unread. |
 
 </div>
 
@@ -99,7 +99,6 @@ Which thing's notifications to act on.
 | --- | --- | --- |
 | `id` | `string` | The id of the notification. |
 | `issueId` | `string` | The id of the issue. |
-| `projectId` | `string` | The id of the project. |
 | `projectUpdateId` | `string` | The id of the project update. |
 | `initiativeId` | `string` | The id of the initiative. |
 | `initiativeUpdateId` | `string` | The id of the initiative update. |
@@ -115,7 +114,7 @@ Variables for the ``favoriteCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [FavoriteCreateInput](#favoritecreateinput) | What to favorite. |
+| `input` <span className="required" title="required">*</span> | [FavoriteCreateInput](#favoritecreateinput) | The favorite object to create. |
 
 </div>
 
@@ -134,12 +133,12 @@ The input to ``favoriteCreate``.
 | `initiativeId` | `string` | The identifier of the initiative to favorite. |
 | `customViewId` | `string` | The identifier of the custom view to favorite. |
 | `customerId` | `string` | The identifier of the customer to favorite. |
-| `labelId` | `string` | The identifier of the issue label to favorite. |
+| `labelId` | `string` | The identifier of the label to favorite. |
 | `projectLabelId` | `string` | The identifier of the project label to favorite. |
 | `teamId` | `string` | The identifier of the team to favorite. |
 | `userId` | `string` | The identifier of the user to favorite. |
-| `folderName` | `string` | The name of a favorite folder to create. |
-| `parentId` | `string` | The identifier of the favorite folder to file this under. |
+| `folderName` | `string` | The name of the favorite folder. |
+| `parentId` | `string` | The parent folder of the favorite. |
 | `sortOrder` | `number` | The position of the item in the favorites list. |
 | `dashboardId` | `string` | The identifier of the dashboard to favorite. |
 | `facetId` | `string` | The identifier of the facet to favorite. |
@@ -166,8 +165,8 @@ Variables for the ``favoriteUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The favorite's UUID. |
-| `input` <span className="required" title="required">*</span> | [FavoriteUpdateInput](#favoriteupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the favorite to update. |
+| `input` <span className="required" title="required">*</span> | [FavoriteUpdateInput](#favoriteupdateinput) | A partial favorite object to update the favorite with. |
 
 </div>
 
@@ -180,7 +179,7 @@ The fields ``favoriteUpdate`` changes. All optional.
 | Field | Type | Description |
 | --- | --- | --- |
 | `folderName` | `string` | The name of the favorite folder. |
-| `parentId` | `string` | The identifier of the favorite folder to file this under. |
+| `parentId` | `string` | The identifier (in UUID v4 format) of the folder to move the favorite under. |
 | `sortOrder` | `number` | The position of the item in the favorites list. |
 
 </div>
@@ -193,7 +192,7 @@ Variables for the ``favoriteDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The favorite's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the favorite reference to delete. |
 
 </div>
 
@@ -205,10 +204,10 @@ Variables for the ``customViews`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `includeArchived` | `boolean` | Include archived views in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -220,7 +219,7 @@ Variables for the ``customView`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The view's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the custom view to retrieve. |
 
 </div>
 
@@ -232,7 +231,7 @@ Variables for the ``customViewCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [CustomViewCreateInput](#customviewcreateinput) | The view to create. |
+| `input` <span className="required" title="required">*</span> | [CustomViewCreateInput](#customviewcreateinput) | The properties of the custom view to create. |
 
 </div>
 
@@ -248,12 +247,12 @@ The input to ``customViewCreate``.
 | `description` | `string` | The description of the custom view. |
 | `filterData` | [IssueFilter](/packs/linear/issues/objects#issuefilter) | The filter applied to issues in the custom view. |
 | `projectFilterData` | [ProjectFilter](/packs/linear/projects/objects#projectfilter) | The filter applied to projects in the custom view. |
-| `teamId` | `string` | The team associated with the custom view. Omit it for a view the whole workspace shares. |
+| `teamId` | `string` | The id of the team associated with the custom view. Omit it for a view the whole workspace shares. |
 | `projectId` | `string` | The project associated with the custom view. |
 | `ownerId` | `string` | The owner of the custom view. |
 | `shared` | `boolean` | Whether the custom view is shared with everyone in the organization. |
 | `icon` | `string` | The icon of the custom view. |
-| `color` | `string` | The color of the icon, as a hex string. |
+| `color` | `string` | The color of the icon of the custom view. |
 | `initiativeId` | `string` | The id of the initiative associated with the custom view. |
 | `initiativeFilterData` | [InitiativeFilter](/packs/linear/initiatives/objects#initiativefilter) | [ALPHA] The initiative filter applied to issues in the custom view. |
 | `feedItemFilterData` | [FeedItemFilter](#feeditemfilter) | The feed item filter applied to issues in the custom view. |
@@ -287,7 +286,7 @@ Variables for the ``customViewDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The view's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the custom view to delete. |
 
 </div>
 

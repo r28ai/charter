@@ -27,7 +27,7 @@ API Reference: https://linear.app/developers/filtering
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
 from pydantic import Field
 
@@ -48,9 +48,11 @@ from charter.packs.linear.types.common import (
     ReleaseStageTypeComparator,
     SlaStatusComparator,
     SourceMetadataComparator,
+    StringArrayComparator,
     StringComparator,
     TeamVisibilityComparator,
 )
+from charter.types import Gloss
 from charter.types.model import PackModel, resolve_forward_refs
 
 __all__ = [
@@ -110,28 +112,30 @@ class UserFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by user UUID.")
-    name: Optional[StringComparator] = Field(None, description="Filter by name.")
-    display_name: Optional[StringComparator] = Field(None, description="Filter by display name.")
-    email: Optional[StringComparator] = Field(None, description="Filter by email address.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    name: Optional[StringComparator] = Field(None, description="Comparator for the user's name.")
+    display_name: Optional[StringComparator] = Field(
+        None, description="Comparator for the user's display name."
+    )
+    email: Optional[StringComparator] = Field(None, description="Comparator for the user's email.")
     active: Optional[BooleanComparator] = Field(
-        None, description="Filter by whether the user's account is active."
+        None, description="Comparator for the user's activity status."
     )
     admin: Optional[BooleanComparator] = Field(
-        None, description="Filter by whether the user is an admin of the workspace."
+        None, description="Comparator for the user's admin status."
     )
     is_me: Optional[BooleanComparator] = Field(
         None,
         description=(
-            "Filter by whether the user is the authenticated user. This is how to "
-            "say 'assigned to me' without resolving your own UUID first."
+            "Filter based on the currently authenticated user. Set to true to "
+            "filter for the authenticated user, false for any other user."
         ),
     )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the user was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the user was last updated."
+        None, description="Comparator for the updated at date."
     )
     app: Optional[BooleanComparator] = Field(
         None, description="Comparator for the user's app status."
@@ -149,10 +153,10 @@ class UserFilter(PackModel):
         None, description="Filters that the users assigned issues must satisfy."
     )
     and_: Optional[List[UserFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the user."
     )
     or_: Optional[List[UserFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the user."
     )
 
 
@@ -162,17 +166,17 @@ class TeamFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by team UUID.")
-    name: Optional[StringComparator] = Field(None, description="Filter by team name.")
-    key: Optional[StringComparator] = Field(None, description="Filter by team key, e.g. 'ENG'.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    name: Optional[StringComparator] = Field(None, description="Comparator for the team name.")
+    key: Optional[StringComparator] = Field(None, description="Comparator for the team key. 'ENG'.")
     description: Optional[NullableStringComparator] = Field(
-        None, description="Filter by the team's description."
+        None, description="Comparator for the team description."
     )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the team was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the team was last updated."
+        None, description="Comparator for the updated at date."
     )
     visibility: Optional[TeamVisibilityComparator] = Field(
         None, description="Comparator for the team visibility."
@@ -199,10 +203,10 @@ class TeamFilter(PackModel):
         None, description="Filters that the team's release pipelines must satisfy."
     )
     and_: Optional[List[TeamFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the team."
     )
     or_: Optional[List[TeamFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the team."
     )
 
 
@@ -212,38 +216,43 @@ class WorkflowStateFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by state UUID.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
     name: Optional[StringComparator] = Field(
-        None, description="Filter by state name, e.g. 'In Progress'."
+        None, description="Comparator for the workflow state name. 'In Progress'."
     )
-    description: Optional[NullableStringComparator] = Field(
-        None, description="Filter by the state's description."
+    description: Optional[StringComparator] = Field(
+        None, description="Comparator for the workflow state description."
     )
     type: Optional[StringComparator] = Field(
         None,
         description=(
-            "Filter by state category: 'triage', 'backlog', 'unstarted', "
-            "'started', 'completed', 'canceled' or 'duplicate'."
+            'Comparator for the workflow state type. Possible values are "triage", '
+            '"backlog", "unstarted", "started", "completed", "canceled", '
+            '"duplicate".'
         ),
     )
     position: Optional[NumberComparator] = Field(
-        None, description="Filter by the state's position in the team's workflow."
+        None, description="Comparator for the workflow state position."
     )
-    team: Optional[TeamFilter] = Field(None, description="Filter by the team the state belongs to.")
+    team: Optional[TeamFilter] = Field(
+        None, description="Filters that the workflow states team must satisfy."
+    )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the state was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the state was last updated."
+        None, description="Comparator for the updated at date."
     )
     issues: Optional[IssueCollectionFilter] = Field(
         None, description="Filters that the workflow states issues must satisfy."
     )
     and_: Optional[List[WorkflowStateFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None,
+        description=("Compound filters, all of which need to be matched by the workflow state."),
     )
     or_: Optional[List[WorkflowStateFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None,
+        description=("Compound filters, one of which need to be matched by the workflow state."),
     )
 
 
@@ -253,34 +262,32 @@ class IssueLabelFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by label UUID.")
-    name: Optional[StringComparator] = Field(None, description="Filter by label name.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    name: Optional[StringComparator] = Field(None, description="Comparator for the name.")
     is_group: Optional[BooleanComparator] = Field(
-        None, description="Filter by whether the label is a group of other labels."
+        None, description="Comparator for whether the label is a group label."
     )
     creator: Optional[NullableUserFilter] = Field(
         None, description="Filters that the issue labels creator must satisfy."
     )
     team: Optional[NullableTeamFilter] = Field(
         None,
-        description=(
-            "Filter by the team the label belongs to. Workspace-wide labels have no team."
-        ),
+        description="Filters that the issue labels team must satisfy.",
     )
     parent: Optional[IssueLabelFilter] = Field(
         None, description="Filters that the issue label's parent label must satisfy."
     )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the label was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the label was last updated."
+        None, description="Comparator for the updated at date."
     )
     and_: Optional[List[IssueLabelFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the label."
     )
     or_: Optional[List[IssueLabelFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the label."
     )
 
 
@@ -290,32 +297,36 @@ class CycleFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by cycle UUID.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
     name: Optional[StringComparator] = Field(None, description="Comparator for the cycle name.")
-    number: Optional[NumberComparator] = Field(None, description="Filter by the cycle's number.")
+    number: Optional[NumberComparator] = Field(None, description="Comparator for the cycle number.")
     starts_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the cycle starts."
+        None, description="Comparator for the cycle start date."
     )
-    ends_at: Optional[DateComparator] = Field(None, description="Filter by when the cycle ends.")
+    ends_at: Optional[DateComparator] = Field(
+        None, description="Comparator for the cycle ends at date."
+    )
     completed_at: Optional[DateComparator] = Field(
         None, description="Comparator for the cycle completed at date."
     )
     is_active: Optional[BooleanComparator] = Field(
-        None, description="Filter by whether the cycle is the team's current one."
+        None, description="Comparator for the filtering active cycle."
     )
     is_next: Optional[BooleanComparator] = Field(
-        None, description="Filter by whether the cycle is the team's next one."
+        None, description="Comparator for the filtering next cycle."
     )
     is_previous: Optional[BooleanComparator] = Field(
-        None, description="Filter by whether the cycle is the team's previous one."
+        None, description="Comparator for the filtering previous cycle."
     )
     is_future: Optional[BooleanComparator] = Field(
-        None, description="Filter by whether the cycle is in the future."
+        None, description="Comparator for the filtering future cycles."
     )
     is_past: Optional[BooleanComparator] = Field(
-        None, description="Filter by whether the cycle is in the past."
+        None, description="Comparator for the filtering past cycles."
     )
-    team: Optional[TeamFilter] = Field(None, description="Filter by the team the cycle belongs to.")
+    team: Optional[TeamFilter] = Field(
+        None, description="Filters that the cycles team must satisfy."
+    )
     created_at: Optional[DateComparator] = Field(
         None, description="Comparator for the created at date."
     )
@@ -333,10 +344,10 @@ class CycleFilter(PackModel):
         None, description="Filters that the cycles issues must satisfy."
     )
     and_: Optional[List[CycleFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the cycle."
     )
     or_: Optional[List[CycleFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the cycle."
     )
 
 
@@ -346,25 +357,29 @@ class ProjectMilestoneFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by milestone UUID.")
-    name: Optional[StringComparator] = Field(None, description="Filter by name.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    name: Optional[StringComparator] = Field(
+        None, description="Comparator for the project milestone name."
+    )
     target_date: Optional[NullableDateComparator] = Field(
-        None, description="Filter by the milestone's target date."
+        None, description="Comparator for the project milestone target date."
     )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the milestone was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the milestone was last updated."
+        None, description="Comparator for the updated at date."
     )
     project: Optional[ProjectFilter] = Field(
         None, description="Filters that the project milestone's project must satisfy."
     )
     and_: Optional[List[ProjectMilestoneFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None,
+        description=("Compound filters, all of which need to be matched by the project milestone."),
     )
     or_: Optional[List[ProjectMilestoneFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None,
+        description=("Compound filters, one of which need to be matched by the project milestone."),
     )
 
 
@@ -377,43 +392,42 @@ class ProjectFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by project UUID.")
-    name: Optional[StringComparator] = Field(None, description="Filter by project name.")
-    slug_id: Optional[StringComparator] = Field(None, description="Filter by the project's slug.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    name: Optional[StringComparator] = Field(None, description="Comparator for the project name.")
+    slug_id: Optional[StringComparator] = Field(
+        None, description="Comparator for the project slug ID."
+    )
     priority: Optional[NullableNumberComparator] = Field(
-        None, description="Filter by the project's priority."
+        None, description="Comparator for the project priority."
     )
     health: Optional[StringComparator] = Field(
         None,
-        description=("Filter by the project's health: 'onTrack', 'atRisk' or 'offTrack'."),
-    )
-    state: Optional[StringComparator] = Field(
-        None,
-        description=(
-            "Filter by the project's state, such as 'planned', 'started', "
-            "'completed' or 'canceled'."
-        ),
+        description="Comparator for the project health: onTrack, atRisk, offTrack",
     )
     start_date: Optional[NullableDateComparator] = Field(
-        None, description="Filter by the project's start date."
+        None, description="Comparator for the project start date."
     )
     target_date: Optional[NullableDateComparator] = Field(
-        None, description="Filter by the project's target date."
+        None, description="Comparator for the project target date."
     )
     completed_at: Optional[NullableDateComparator] = Field(
-        None, description="Filter by when the project was completed."
+        None, description="Comparator for the project completion date."
     )
     canceled_at: Optional[NullableDateComparator] = Field(
-        None, description="Filter by when the project was canceled."
+        None, description="Comparator for the project cancelation date."
     )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the project was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the project was last updated."
+        None, description="Comparator for the updated at date."
     )
-    lead: Optional[UserFilter] = Field(None, description="Filter by the project's lead.")
-    creator: Optional[UserFilter] = Field(None, description="Filter by who created the project.")
+    lead: Optional[UserFilter] = Field(
+        None, description="Filters that the projects lead must satisfy."
+    )
+    creator: Optional[UserFilter] = Field(
+        None, description="Filters that the projects creator must satisfy."
+    )
     members: Optional[UserCollectionFilter] = Field(
         None, description="Filters that the project's members must satisfy."
     )
@@ -451,9 +465,16 @@ class ProjectFilter(PackModel):
     has_violated_relations: Optional[RelationExistsComparator] = Field(
         None, description="Comparator for filtering projects with violated dependencies."
     )
-    status: Optional[ProjectStatusFilter] = Field(
-        None, description="Filters that the project status must satisfy."
-    )
+    status: Annotated[
+        Optional[ProjectStatusFilter],
+        Field(
+            None,
+            description=("Filters that the project status must satisfy."),
+        ),
+        Gloss(
+            "Its `type` is 'backlog', 'planned', 'started', 'paused', 'completed' or 'canceled'."
+        ),
+    ] = None
     lead_team: Optional[TeamFilter] = Field(
         None, description="Filters that the project's lead team must satisfy."
     )
@@ -473,7 +494,7 @@ class ProjectFilter(PackModel):
         None, description="Filters that the project's completed milestones must satisfy."
     )
     project_updates: Optional[ProjectUpdatesCollectionFilter] = Field(
-        None, description="Filters that the project's updates must satisfy."
+        None, description="Comparator for the project updates."
     )
     labels: Optional[ProjectLabelCollectionFilter] = Field(
         None, description="Filters that project labels must satisfy."
@@ -488,10 +509,10 @@ class ProjectFilter(PackModel):
         None, description="Filters that the project's customer needs must satisfy."
     )
     and_: Optional[List[ProjectFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the project."
     )
     or_: Optional[List[ProjectFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the project."
     )
 
 
@@ -515,7 +536,7 @@ class IssueFilter(PackModel):
     )
     title: Optional[StringComparator] = Field(None, description="Comparator for the issues title.")
     description: Optional[NullableStringComparator] = Field(
-        None, description="Filter by issue description."
+        None, description="Comparator for the issues description."
     )
     priority: Optional[NullableNumberComparator] = Field(
         None,
@@ -525,31 +546,31 @@ class IssueFilter(PackModel):
         ),
     )
     estimate: Optional[EstimateComparator] = Field(
-        None, description="Filter by the issue's estimate."
+        None, description="Comparator for the issues estimate."
     )
     due_date: Optional[NullableTimelessDateComparator] = Field(
-        None, description="Filter by the issue's due date."
+        None, description="Comparator for the issues due date."
     )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the issue was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the issue was last updated."
+        None, description="Comparator for the updated at date."
     )
     started_at: Optional[NullableDateComparator] = Field(
         None, description="Comparator for the issues started at date."
     )
     completed_at: Optional[NullableDateComparator] = Field(
-        None, description="Filter by when the issue was completed."
+        None, description="Comparator for the issues completed at date."
     )
     canceled_at: Optional[NullableDateComparator] = Field(
-        None, description="Filter by when the issue was canceled."
+        None, description="Comparator for the issues canceled at date."
     )
     triaged_at: Optional[NullableDateComparator] = Field(
         None, description="Comparator for the issues triaged at date."
     )
     archived_at: Optional[NullableDateComparator] = Field(
-        None, description="Filter by when the issue was archived."
+        None, description="Comparator for the issues archived at date."
     )
     snoozed_until_at: Optional[NullableDateComparator] = Field(
         None, description="Comparator for the issues snoozed until date."
@@ -580,13 +601,13 @@ class IssueFilter(PackModel):
         None, description="Filters that the issues state must satisfy."
     )
     assignee: Optional[NullableUserFilter] = Field(
-        None, description="Filter by the issue's assignee."
+        None, description="Filters that the issues assignee must satisfy."
     )
     creator: Optional[NullableUserFilter] = Field(
-        None, description="Filter by who created the issue."
+        None, description="Filters that the issues creator must satisfy."
     )
     delegate: Optional[NullableUserFilter] = Field(
-        None, description="Filter by the agent the issue is delegated to."
+        None, description="Filters that the issue's delegated agent must satisfy."
     )
     snoozed_by: Optional[NullableUserFilter] = Field(
         None, description="Filters that the issues snoozer must satisfy."
@@ -617,7 +638,7 @@ class IssueFilter(PackModel):
         None, description="Filters that the issue parent must satisfy."
     )
     children: Optional[IssueCollectionFilter] = Field(
-        None, description="Filter by the issue's sub-issues."
+        None, description="Filters that the child issues must satisfy."
     )
     comments: Optional[CommentCollectionFilter] = Field(
         None, description="Filters that the issues comments must satisfy."
@@ -664,8 +685,12 @@ class IssueFilter(PackModel):
             "Comparator for filtering issues which have been shared with users outside of the team."
         ),
     )
-    and_: Optional[List[IssueFilter]] = Field(None, description=_AND)
-    or_: Optional[List[IssueFilter]] = Field(None, description=_OR)
+    and_: Optional[List[IssueFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the issue."
+    )
+    or_: Optional[List[IssueFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the issue."
+    )
 
 
 class CommentFilter(PackModel):
@@ -674,24 +699,23 @@ class CommentFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by comment UUID.")
-    body: Optional[StringComparator] = Field(None, description="Match on the comment's text.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    body: Optional[StringComparator] = Field(None, description="Comparator for the comment's body.")
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the comment was posted."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the comment was last edited."
+        None, description="Comparator for the updated at date."
     )
-    user: Optional[UserFilter] = Field(None, description="Filter by who wrote the comment.")
+    user: Optional[UserFilter] = Field(
+        None, description="Filters that the comment's creator must satisfy."
+    )
     issue: Optional[NullableIssueFilter] = Field(
         None,
-        description=(
-            "Filter by the issue the comment is on. To read one issue's thread, "
-            "use `issue.id.eq` with the issue's UUID."
-        ),
+        description="Filters that the comment's issue must satisfy.",
     )
     project: Optional[NullableProjectFilter] = Field(
-        None, description="Filter by the project the comment is on."
+        None, description="[Internal] Filters that the comment's project must satisfy."
     )
     parent: Optional[NullableCommentFilter] = Field(
         None, description="Filters that the comment parent must satisfy."
@@ -712,10 +736,10 @@ class CommentFilter(PackModel):
         None, description="Filters that the comment's customer needs must satisfy."
     )
     and_: Optional[List[CommentFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the comment."
     )
     or_: Optional[List[CommentFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the comment."
     )
 
 
@@ -725,60 +749,70 @@ class InitiativeFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by initiative UUID.")
-    name: Optional[StringComparator] = Field(None, description="Filter by name.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    name: Optional[StringComparator] = Field(
+        None, description="Comparator for the initiative name."
+    )
     status: Optional[StringComparator] = Field(
         None,
         description=(
-            "Filter by status: 'Planned', 'Proposed', 'Active', 'Completed' or 'Canceled'."
+            "Comparator for the initiative status: Proposed, Planned, Active, Completed, Canceled"
         ),
     )
-    creator: Optional[UserFilter] = Field(None, description="Filter by who created the initiative.")
-    owner: Optional[UserFilter] = Field(None, description="Filter by the initiative's owner.")
+    creator: Optional[UserFilter] = Field(
+        None, description="Filters that the initiative creator must satisfy."
+    )
+    owner: Optional[UserFilter] = Field(
+        None, description="Filters that the initiative owner must satisfy."
+    )
     target_date: Optional[NullableDateComparator] = Field(
-        None, description="Filter by the initiative's target date."
+        None, description="Comparator for the initiative target date."
     )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the initiative was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the initiative was last updated."
+        None, description="Comparator for the updated at date."
     )
     slug_id: Optional[StringComparator] = Field(
-        None, description="Comparator for the initiative's slug."
+        None, description="Comparator for the initiative slug ID."
     )
     custom_identifier: Optional[NullableStringComparator] = Field(
         None, description="Comparator for the initiative's custom identifier."
     )
     priority: Optional[NullableNumberComparator] = Field(
-        None, description="Comparator for the initiative's priority."
+        None, description="Comparator for the initiative priority."
     )
     health: Optional[StringComparator] = Field(
-        None, description="Comparator for the initiative's health."
+        None, description="Comparator for the initiative health: onTrack, atRisk, offTrack"
     )
     health_with_age: Optional[StringComparator] = Field(
-        None, description="Comparator for the initiative's health, with age."
+        None,
+        description=(
+            "Comparator for the initiative health (with age): onTrack, atRisk, "
+            "offTrack, outdated, noUpdate"
+        ),
     )
     activity_type: Optional[StringComparator] = Field(
-        None, description="Comparator for the initiative's activity type."
+        None, description="Comparator for the initiative activity type."
     )
     started_at: Optional[NullableDateComparator] = Field(
-        None, description="Comparator for the initiative's started date."
+        None, description="Comparator for the initiative started at date."
     )
     completed_at: Optional[NullableDateComparator] = Field(
-        None, description="Comparator for the initiative's completed date."
+        None, description="Comparator for the initiative completed at date."
     )
     canceled_at: Optional[NullableDateComparator] = Field(
-        None, description="Comparator for the initiative's canceled date."
+        None, description="[Internal] Comparator for the initiative canceled at date."
     )
     lead_team: Optional[TeamFilter] = Field(
-        None, description="Filters that the initiative's lead team must satisfy."
+        None, description="Filters that the initiative lead team must satisfy."
     )
     ancestors: Optional[InitiativeCollectionFilter] = Field(
-        None, description="Filters that the initiative's ancestors must satisfy."
+        None, description="Filters that the initiative must be an ancestor of."
     )
     teams: Optional[TeamCollectionFilter] = Field(
-        None, description="Filters that the initiative's teams must satisfy."
+        None, description="Filters that the initiative teams must satisfy."
     )
     labels: Optional[InitiativeLabelCollectionFilter] = Field(
         None, description="Filters that the initiative labels must satisfy."
@@ -787,10 +821,10 @@ class InitiativeFilter(PackModel):
         None, description="Filters that the initiative updates must satisfy."
     )
     and_: Optional[List[InitiativeFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the initiative."
     )
     or_: Optional[List[InitiativeFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the initiative."
     )
 
 
@@ -800,21 +834,27 @@ class DocumentFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by document UUID.")
-    title: Optional[StringComparator] = Field(None, description="Filter by title.")
-    slug_id: Optional[StringComparator] = Field(None, description="Filter by the document's slug.")
-    creator: Optional[UserFilter] = Field(None, description="Filter by who created the document.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    title: Optional[StringComparator] = Field(
+        None, description="Comparator for the document title."
+    )
+    slug_id: Optional[StringComparator] = Field(
+        None, description="Comparator for the document slug ID."
+    )
+    creator: Optional[UserFilter] = Field(
+        None, description="Filters that the document's creator must satisfy."
+    )
     project: Optional[ProjectFilter] = Field(
-        None, description="Filter by the project the document belongs to."
+        None, description="Filters that the document's project must satisfy."
     )
     initiative: Optional[InitiativeFilter] = Field(
-        None, description="Filter by the initiative the document belongs to."
+        None, description="Filters that the document's initiative must satisfy."
     )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the document was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the document was last updated."
+        None, description="Comparator for the updated at date."
     )
     cycle: Optional[CycleFilter] = Field(
         None, description="Filters that the document's cycle must satisfy."
@@ -835,10 +875,10 @@ class DocumentFilter(PackModel):
         None, description="Filters that the document's release must satisfy."
     )
     and_: Optional[List[DocumentFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the document."
     )
     or_: Optional[List[DocumentFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the document."
     )
 
 
@@ -848,28 +888,30 @@ class AttachmentFilter(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by attachment UUID.")
-    title: Optional[StringComparator] = Field(None, description="Filter by title.")
-    subtitle: Optional[NullableStringComparator] = Field(None, description="Filter by subtitle.")
-    url: Optional[StringComparator] = Field(None, description="Filter by the attachment's URL.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    title: Optional[StringComparator] = Field(None, description="Comparator for the title.")
+    subtitle: Optional[NullableStringComparator] = Field(
+        None, description="Comparator for the subtitle."
+    )
+    url: Optional[StringComparator] = Field(None, description="Comparator for the url.")
     source_type: Optional[StringComparator] = Field(
         None,
-        description=(
-            "Filter by which integration created the attachment, e.g. 'github' or 'slack'."
-        ),
+        description="Comparator for the source type.",
     )
-    creator: Optional[UserFilter] = Field(None, description="Filter by who created the attachment.")
+    creator: Optional[UserFilter] = Field(
+        None, description="Filters that the attachments creator must satisfy."
+    )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the attachment was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the attachment was last updated."
+        None, description="Comparator for the updated at date."
     )
     and_: Optional[List[AttachmentFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the attachment."
     )
     or_: Optional[List[AttachmentFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the attachment."
     )
 
 
@@ -879,29 +921,29 @@ class CustomerFilter(PackModel):
     API Reference: https://linear.app/developers/managing-customers
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by customer UUID.")
-    name: Optional[StringComparator] = Field(None, description="Filter by name.")
-    domains: Optional[StringComparator] = Field(
-        None, description="Filter by one of the customer's domains."
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    name: Optional[StringComparator] = Field(None, description="Comparator for the customer name.")
+    domains: Optional[StringArrayComparator] = Field(
+        None, description="Comparator for the customer's domains."
     )
-    external_ids: Optional[StringComparator] = Field(
-        None, description="Filter by an external id the customer was synced with."
+    external_ids: Optional[StringArrayComparator] = Field(
+        None, description="Comparator for the customer's external IDs."
     )
-    revenue: Optional[NullableNumberComparator] = Field(
-        None, description="Filter by the customer's recorded revenue."
+    revenue: Optional[NumberComparator] = Field(
+        None, description="Comparator for the customer generated revenue."
     )
-    size: Optional[NullableNumberComparator] = Field(
-        None, description="Filter by the customer's recorded size."
+    size: Optional[NumberComparator] = Field(None, description="Comparator for the customer size.")
+    owner: Optional[UserFilter] = Field(
+        None, description="Filters that the customer owner must satisfy."
     )
-    owner: Optional[UserFilter] = Field(None, description="Filter by the customer's owner.")
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the customer was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the customer was last updated."
+        None, description="Comparator for the updated at date."
     )
-    slack_channel_id: Optional[NullableStringComparator] = Field(
-        None, description="Comparator for the customer's linked Slack channel."
+    slack_channel_id: Optional[StringComparator] = Field(
+        None, description="Comparator for the customer slack channel ID."
     )
     status: Optional[CustomerStatusFilter] = Field(
         None, description="Filters that the customer's status must satisfy."
@@ -910,13 +952,13 @@ class CustomerFilter(PackModel):
         None, description="Filters that the customer's tier must satisfy."
     )
     needs: Optional[CustomerNeedCollectionFilter] = Field(
-        None, description="Filters that the customer's requests must satisfy."
+        None, description="Filters that the customer's needs must satisfy."
     )
     and_: Optional[List[CustomerFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the customer."
     )
     or_: Optional[List[CustomerFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the customer."
     )
 
 
@@ -926,33 +968,35 @@ class CustomerNeedFilter(PackModel):
     API Reference: https://linear.app/developers/managing-customers
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by request UUID.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
     priority: Optional[NumberComparator] = Field(
-        None, description="Filter by the request's priority."
+        None, description="Comparator for the customer need priority."
     )
     customer: Optional[CustomerFilter] = Field(
-        None, description="Filter by the customer who made the request."
+        None, description="Filters that the need's customer must satisfy."
     )
     issue: Optional[IssueFilter] = Field(
-        None, description="Filter by the issue the request is attached to."
+        None, description="Filters that the need's issue must satisfy."
     )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the request was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the request was last updated."
+        None, description="Comparator for the updated at date."
     )
     project: Optional[ProjectFilter] = Field(
-        None, description="Filters that the request's project must satisfy."
+        None, description="Filters that the need's project must satisfy."
     )
     comment: Optional[CommentFilter] = Field(
-        None, description="Filters that the request's comment must satisfy."
+        None, description="Filters that the need's comment must satisfy."
     )
     and_: Optional[List[CustomerNeedFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None,
+        description=("Compound filters, all of which need to be matched by the customer need."),
     )
     or_: Optional[List[CustomerNeedFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None,
+        description=("Compound filters, one of which need to be matched by the customer need."),
     )
 
 
@@ -962,13 +1006,15 @@ class TemplateFilter(PackModel):
     API Reference: https://linear.app/developers/graphql
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by template UUID.")
-    name: Optional[StringComparator] = Field(None, description="Filter by name.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    name: Optional[StringComparator] = Field(
+        None, description="Comparator for the template's name."
+    )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the template was created."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the template was last updated."
+        None, description="Comparator for the updated at date."
     )
     type: Optional[StringComparator] = Field(
         None, description="Comparator for the template's type."
@@ -980,10 +1026,10 @@ class TemplateFilter(PackModel):
         None, description="Comparator for the inherited template's ID."
     )
     and_: Optional[List[TemplateFilter]] = Field(
-        None, description="Every filter in this list must match."
+        None, description="Compound filters, all of which need to be matched by the template."
     )
     or_: Optional[List[TemplateFilter]] = Field(
-        None, description="At least one filter in this list must match."
+        None, description="Compound filters, one of which need to be matched by the template."
     )
 
 
@@ -993,22 +1039,30 @@ class ProjectUpdateFilter(PackModel):
     API Reference: https://linear.app/developers/graphql
     """
 
-    id: Optional[IdComparator] = Field(None, description="Filter by update UUID.")
-    user: Optional[UserFilter] = Field(None, description="Filter by who posted the update.")
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    user: Optional[UserFilter] = Field(
+        None, description="Filters that the project update creator must satisfy."
+    )
     project: Optional[ProjectFilter] = Field(
-        None, description="Filter by the project the update belongs to."
+        None, description="Filters that the project update project must satisfy."
     )
     created_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the update was posted."
+        None, description="Comparator for the created at date."
     )
     updated_at: Optional[DateComparator] = Field(
-        None, description="Filter by when the update was last edited."
+        None, description="Comparator for the updated at date."
     )
     reactions: Optional[ReactionCollectionFilter] = Field(
-        None, description="Filters that the update's reactions must satisfy."
+        None, description="Filters that the project updates reactions must satisfy."
     )
-    and_: Optional[List[ProjectUpdateFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ProjectUpdateFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ProjectUpdateFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the ProjectUpdate."),
+    )
+    or_: Optional[List[ProjectUpdateFilter]] = Field(
+        None,
+        description=("Compound filters, one of which need to be matched by the ProjectUpdate."),
+    )
 
 
 class ProjectStatusFilter(PackModel):
@@ -1046,8 +1100,14 @@ class ProjectStatusFilter(PackModel):
     projects: Optional[ProjectCollectionFilter] = Field(
         None, description="Filters that the project status projects must satisfy."
     )
-    and_: Optional[List[ProjectStatusFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ProjectStatusFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ProjectStatusFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the project status."),
+    )
+    or_: Optional[List[ProjectStatusFilter]] = Field(
+        None,
+        description=("Compound filters, one of which needs to be matched by the project status."),
+    )
 
 
 class CustomerStatusFilter(PackModel):
@@ -1078,8 +1138,14 @@ class CustomerStatusFilter(PackModel):
     updated_at: Optional[DateComparator] = Field(
         None, description="Comparator for the updated at date."
     )
-    and_: Optional[List[CustomerStatusFilter]] = Field(None, description=_AND)
-    or_: Optional[List[CustomerStatusFilter]] = Field(None, description=_OR)
+    and_: Optional[List[CustomerStatusFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the customer status."),
+    )
+    or_: Optional[List[CustomerStatusFilter]] = Field(
+        None,
+        description=("Compound filters, one of which needs to be matched by the customer status."),
+    )
 
 
 class CustomerTierFilter(PackModel):
@@ -1107,8 +1173,14 @@ class CustomerTierFilter(PackModel):
     updated_at: Optional[DateComparator] = Field(
         None, description="Comparator for the updated at date."
     )
-    and_: Optional[List[CustomerTierFilter]] = Field(None, description=_AND)
-    or_: Optional[List[CustomerTierFilter]] = Field(None, description=_OR)
+    and_: Optional[List[CustomerTierFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the customer tier."),
+    )
+    or_: Optional[List[CustomerTierFilter]] = Field(
+        None,
+        description=("Compound filters, one of which needs to be matched by the customer tier."),
+    )
 
 
 class ReactionFilter(PackModel):
@@ -1130,8 +1202,12 @@ class ReactionFilter(PackModel):
     updated_at: Optional[DateComparator] = Field(
         None, description="Comparator for the updated at date."
     )
-    and_: Optional[List[ReactionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ReactionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ReactionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the reaction."
+    )
+    or_: Optional[List[ReactionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the reaction."
+    )
 
 
 class ActivityFilter(PackModel):
@@ -1150,8 +1226,12 @@ class ActivityFilter(PackModel):
     user: Optional[UserFilter] = Field(
         None, description="Filters that the activity's user must satisfy."
     )
-    and_: Optional[List[ActivityFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ActivityFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ActivityFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the activity."
+    )
+    or_: Optional[List[ActivityFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the activity."
+    )
 
 
 class InitiativeLabelFilter(PackModel):
@@ -1177,8 +1257,12 @@ class InitiativeLabelFilter(PackModel):
     updated_at: Optional[DateComparator] = Field(
         None, description="Comparator for the updated at date."
     )
-    and_: Optional[List[InitiativeLabelFilter]] = Field(None, description=_AND)
-    or_: Optional[List[InitiativeLabelFilter]] = Field(None, description=_OR)
+    and_: Optional[List[InitiativeLabelFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the label."
+    )
+    or_: Optional[List[InitiativeLabelFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the label."
+    )
 
 
 class InitiativeUpdatesFilter(PackModel):
@@ -1194,8 +1278,18 @@ class InitiativeUpdatesFilter(PackModel):
     updated_at: Optional[DateComparator] = Field(
         None, description="Comparator for the updated at date."
     )
-    and_: Optional[List[InitiativeUpdatesFilter]] = Field(None, description=_AND)
-    or_: Optional[List[InitiativeUpdatesFilter]] = Field(None, description=_OR)
+    and_: Optional[List[InitiativeUpdatesFilter]] = Field(
+        None,
+        description=(
+            "Compound filters, all of which need to be matched by the initiative updates."
+        ),
+    )
+    or_: Optional[List[InitiativeUpdatesFilter]] = Field(
+        None,
+        description=(
+            "Compound filters, one of which need to be matched by the initiative updates."
+        ),
+    )
 
 
 class ProjectLabelFilter(PackModel):
@@ -1221,8 +1315,12 @@ class ProjectLabelFilter(PackModel):
     updated_at: Optional[DateComparator] = Field(
         None, description="Comparator for the updated at date."
     )
-    and_: Optional[List[ProjectLabelFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ProjectLabelFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ProjectLabelFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the label."
+    )
+    or_: Optional[List[ProjectLabelFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the label."
+    )
 
 
 class ProjectUpdatesFilter(PackModel):
@@ -1243,8 +1341,14 @@ class ProjectUpdatesFilter(PackModel):
     updated_at: Optional[DateComparator] = Field(
         None, description="Comparator for the updated at date."
     )
-    and_: Optional[List[ProjectUpdatesFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ProjectUpdatesFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ProjectUpdatesFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the project updates."),
+    )
+    or_: Optional[List[ProjectUpdatesFilter]] = Field(
+        None,
+        description=("Compound filters, one of which need to be matched by the project updates."),
+    )
 
 
 class ReleaseStageFilter(PackModel):
@@ -1264,8 +1368,12 @@ class ReleaseStageFilter(PackModel):
     updated_at: Optional[DateComparator] = Field(
         None, description="Comparator for the updated at date."
     )
-    and_: Optional[List[ReleaseStageFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ReleaseStageFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ReleaseStageFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the stage."
+    )
+    or_: Optional[List[ReleaseStageFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the stage."
+    )
 
 
 class ReleasePipelineFilter(PackModel):
@@ -1291,8 +1399,12 @@ class ReleasePipelineFilter(PackModel):
     teams: Optional[TeamCollectionFilter] = Field(
         None, description="Filters that the release pipeline's teams must satisfy."
     )
-    and_: Optional[List[ReleasePipelineFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ReleasePipelineFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ReleasePipelineFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the pipeline."
+    )
+    or_: Optional[List[ReleasePipelineFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the pipeline."
+    )
 
 
 class ReleaseFilter(PackModel):
@@ -1331,8 +1443,12 @@ class ReleaseFilter(PackModel):
     stage: Optional[ReleaseStageFilter] = Field(
         None, description="Filters that the release's stage must satisfy."
     )
-    and_: Optional[List[ReleaseFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ReleaseFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ReleaseFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the release."
+    )
+    or_: Optional[List[ReleaseFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the release."
+    )
 
 
 class DocumentContentFilter(PackModel):
@@ -1405,8 +1521,12 @@ class FeedItemFilter(PackModel):
     update_type: Optional[StringComparator] = Field(
         None, description="Comparator for the update type: initiative, project, team."
     )
-    and_: Optional[List[FeedItemFilter]] = Field(None, description=_AND)
-    or_: Optional[List[FeedItemFilter]] = Field(None, description=_OR)
+    and_: Optional[List[FeedItemFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the feed item."
+    )
+    or_: Optional[List[FeedItemFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the feed item."
+    )
 
 
 # Collection filters are the corresponding Filter plus some/every/length.
@@ -1424,13 +1544,35 @@ class UserCollectionFilter(UserFilter):
         None, description="Filters that needs to be matched by all users."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[UserCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[UserCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[UserCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the user."
+    )
+    or_: Optional[List[UserCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the user."
+    )
 
 
-class TeamCollectionFilter(TeamFilter):
-    """TeamFilter plus collection operators."""
+class TeamCollectionFilter(PackModel):
+    """A filter over a set of teams.
 
+    Unlike the other collection filters, Linear's is not the item filter plus
+    collection operators: a condition on a team's name or key goes under `some`
+    or `every`, and Linear refuses it at this level.
+    """
+
+    id: Optional[IdComparator] = Field(None, description="Comparator for the identifier.")
+    created_at: Optional[DateComparator] = Field(
+        None, description="Comparator for the created at date."
+    )
+    updated_at: Optional[DateComparator] = Field(
+        None, description="Comparator for the updated at date."
+    )
+    parent: Optional[NullableTeamFilter] = Field(
+        None, description="Filters that the teams parent must satisfy."
+    )
+    ancestors: Optional[TeamCollectionFilter] = Field(
+        None, description="Filters that the team's ancestors must satisfy."
+    )
     some: Optional[TeamFilter] = Field(
         None, description="Filters that needs to be matched by some teams."
     )
@@ -1438,8 +1580,12 @@ class TeamCollectionFilter(TeamFilter):
         None, description="Filters that needs to be matched by all teams."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[TeamCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[TeamCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[TeamCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the team."
+    )
+    or_: Optional[List[TeamCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the team."
+    )
 
 
 class IssueCollectionFilter(IssueFilter):
@@ -1452,8 +1598,12 @@ class IssueCollectionFilter(IssueFilter):
         None, description="Filters that needs to be matched by all issues."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[IssueCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[IssueCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[IssueCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the issue."
+    )
+    or_: Optional[List[IssueCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the issue."
+    )
 
 
 class ProjectCollectionFilter(ProjectFilter):
@@ -1466,8 +1616,12 @@ class ProjectCollectionFilter(ProjectFilter):
         None, description="Filters that needs to be matched by all projects."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[ProjectCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ProjectCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ProjectCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the project."
+    )
+    or_: Optional[List[ProjectCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the project."
+    )
 
 
 class ProjectMilestoneCollectionFilter(ProjectMilestoneFilter):
@@ -1480,8 +1634,12 @@ class ProjectMilestoneCollectionFilter(ProjectMilestoneFilter):
         None, description="Filters that needs to be matched by all milestones."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[ProjectMilestoneCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ProjectMilestoneCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ProjectMilestoneCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the milestone."
+    )
+    or_: Optional[List[ProjectMilestoneCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the milestone."
+    )
 
 
 class CommentCollectionFilter(CommentFilter):
@@ -1494,8 +1652,12 @@ class CommentCollectionFilter(CommentFilter):
         None, description="Filters that needs to be matched by all comments."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[CommentCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[CommentCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[CommentCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the comment."
+    )
+    or_: Optional[List[CommentCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the comment."
+    )
 
 
 class AttachmentCollectionFilter(AttachmentFilter):
@@ -1508,8 +1670,12 @@ class AttachmentCollectionFilter(AttachmentFilter):
         None, description="Filters that needs to be matched by all attachments."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[AttachmentCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[AttachmentCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[AttachmentCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the attachment."
+    )
+    or_: Optional[List[AttachmentCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the attachment."
+    )
 
 
 class CustomerNeedCollectionFilter(CustomerNeedFilter):
@@ -1522,8 +1688,14 @@ class CustomerNeedCollectionFilter(CustomerNeedFilter):
         None, description="Filters that needs to be matched by all customer needs."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[CustomerNeedCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[CustomerNeedCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[CustomerNeedCollectionFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the customer needs."),
+    )
+    or_: Optional[List[CustomerNeedCollectionFilter]] = Field(
+        None,
+        description=("Compound filters, one of which need to be matched by the customer needs."),
+    )
 
 
 class InitiativeCollectionFilter(InitiativeFilter):
@@ -1536,8 +1708,12 @@ class InitiativeCollectionFilter(InitiativeFilter):
         None, description="Filters that needs to be matched by all initiatives."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[InitiativeCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[InitiativeCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[InitiativeCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the initiative."
+    )
+    or_: Optional[List[InitiativeCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the initiative."
+    )
 
 
 class ProjectUpdateCollectionFilter(ProjectUpdateFilter):
@@ -1564,8 +1740,13 @@ class ProjectUpdatesCollectionFilter(ProjectUpdatesFilter):
         None, description="Filters that needs to be matched by all updates."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[ProjectUpdatesCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ProjectUpdatesCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ProjectUpdatesCollectionFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the project update."),
+    )
+    or_: Optional[List[ProjectUpdatesCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the update."
+    )
 
 
 class IssueLabelCollectionFilter(IssueLabelFilter):
@@ -1579,8 +1760,12 @@ class IssueLabelCollectionFilter(IssueLabelFilter):
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[IssueLabelCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[IssueLabelCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[IssueLabelCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the label."
+    )
+    or_: Optional[List[IssueLabelCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the label."
+    )
 
 
 class ReactionCollectionFilter(ReactionFilter):
@@ -1593,8 +1778,12 @@ class ReactionCollectionFilter(ReactionFilter):
         None, description="Filters that needs to be matched by all reactions."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[ReactionCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ReactionCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ReactionCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the reaction."
+    )
+    or_: Optional[List[ReactionCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the reaction."
+    )
 
 
 class ReleaseCollectionFilter(ReleaseFilter):
@@ -1607,8 +1796,12 @@ class ReleaseCollectionFilter(ReleaseFilter):
         None, description="Filters that needs to be matched by all releases."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[ReleaseCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ReleaseCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ReleaseCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the release."
+    )
+    or_: Optional[List[ReleaseCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the release."
+    )
 
 
 class ReleasePipelineCollectionFilter(ReleasePipelineFilter):
@@ -1621,8 +1814,14 @@ class ReleasePipelineCollectionFilter(ReleasePipelineFilter):
         None, description="Filters that needs to be matched by all release pipelines."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[ReleasePipelineCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ReleasePipelineCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ReleasePipelineCollectionFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the release pipeline."),
+    )
+    or_: Optional[List[ReleasePipelineCollectionFilter]] = Field(
+        None,
+        description=("Compound filters, one of which need to be matched by the release pipeline."),
+    )
 
 
 class InitiativeLabelCollectionFilter(InitiativeLabelFilter):
@@ -1636,8 +1835,12 @@ class InitiativeLabelCollectionFilter(InitiativeLabelFilter):
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[InitiativeLabelCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[InitiativeLabelCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[InitiativeLabelCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the label."
+    )
+    or_: Optional[List[InitiativeLabelCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the label."
+    )
 
 
 class InitiativeUpdatesCollectionFilter(InitiativeUpdatesFilter):
@@ -1650,8 +1853,13 @@ class InitiativeUpdatesCollectionFilter(InitiativeUpdatesFilter):
         None, description="Filters that needs to be matched by all initiative updates."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[InitiativeUpdatesCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[InitiativeUpdatesCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[InitiativeUpdatesCollectionFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the initiative update."),
+    )
+    or_: Optional[List[InitiativeUpdatesCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the update."
+    )
 
 
 class ProjectLabelCollectionFilter(ProjectLabelFilter):
@@ -1665,8 +1873,12 @@ class ProjectLabelCollectionFilter(ProjectLabelFilter):
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[ProjectLabelCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ProjectLabelCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ProjectLabelCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the label."
+    )
+    or_: Optional[List[ProjectLabelCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the label."
+    )
 
 
 class ActivityCollectionFilter(ActivityFilter):
@@ -1679,8 +1891,12 @@ class ActivityCollectionFilter(ActivityFilter):
         None, description="Filters that needs to be matched by all activities."
     )
     length: Optional[NumberComparator] = Field(None, description=_LENGTH)
-    and_: Optional[List[ActivityCollectionFilter]] = Field(None, description=_AND)
-    or_: Optional[List[ActivityCollectionFilter]] = Field(None, description=_OR)
+    and_: Optional[List[ActivityCollectionFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the activity."
+    )
+    or_: Optional[List[ActivityCollectionFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the activity."
+    )
 
 
 # Nullable wrappers add `null` so a relation can be matched as unset.
@@ -1690,72 +1906,112 @@ class NullableUserFilter(UserFilter):
     """UserFilter that can also match an unset relation."""
 
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableUserFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableUserFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableUserFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the user."
+    )
+    or_: Optional[List[NullableUserFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the user."
+    )
 
 
 class NullableTeamFilter(TeamFilter):
     """TeamFilter that can also match an unset relation."""
 
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableTeamFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableTeamFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableTeamFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the team."
+    )
+    or_: Optional[List[NullableTeamFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the team."
+    )
 
 
 class NullableIssueFilter(IssueFilter):
     """IssueFilter that can also match an unset relation."""
 
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableIssueFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableIssueFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableIssueFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the issue."
+    )
+    or_: Optional[List[NullableIssueFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the issue."
+    )
 
 
 class NullableProjectFilter(ProjectFilter):
     """ProjectFilter that can also match an unset relation."""
 
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableProjectFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableProjectFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableProjectFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the project."
+    )
+    or_: Optional[List[NullableProjectFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the project."
+    )
 
 
 class NullableCycleFilter(CycleFilter):
     """CycleFilter that can also match an unset relation."""
 
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableCycleFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableCycleFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableCycleFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the cycle."
+    )
+    or_: Optional[List[NullableCycleFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the cycle."
+    )
 
 
 class NullableProjectMilestoneFilter(ProjectMilestoneFilter):
     """ProjectMilestoneFilter that can also match an unset relation."""
 
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableProjectMilestoneFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableProjectMilestoneFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableProjectMilestoneFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the project milestone."),
+    )
+    or_: Optional[List[NullableProjectMilestoneFilter]] = Field(
+        None,
+        description=("Compound filters, one of which need to be matched by the project milestone."),
+    )
 
 
 class NullableTemplateFilter(TemplateFilter):
     """TemplateFilter that can also match an unset relation."""
 
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableTemplateFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableTemplateFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableTemplateFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the template."
+    )
+    or_: Optional[List[NullableTemplateFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the template."
+    )
 
 
 class NullableCommentFilter(CommentFilter):
     """CommentFilter that can also match an unset relation."""
 
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableCommentFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableCommentFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableCommentFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the comment."
+    )
+    or_: Optional[List[NullableCommentFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the comment."
+    )
 
 
 class NullableProjectUpdateFilter(ProjectUpdateFilter):
     """ProjectUpdateFilter that can also match an unset relation."""
 
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableProjectUpdateFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableProjectUpdateFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableProjectUpdateFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the project update."),
+    )
+    or_: Optional[List[NullableProjectUpdateFilter]] = Field(
+        None,
+        description=("Compound filters, one of which need to be matched by the project update."),
+    )
 
 
 class NullableInitiativeUpdateFilter(PackModel):
@@ -1778,16 +2034,26 @@ class NullableInitiativeUpdateFilter(PackModel):
         None, description="Filters that the initiative updates reactions must satisfy."
     )
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableInitiativeUpdateFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableInitiativeUpdateFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableInitiativeUpdateFilter]] = Field(
+        None,
+        description=("Compound filters, all of which need to be matched by the initiative update."),
+    )
+    or_: Optional[List[NullableInitiativeUpdateFilter]] = Field(
+        None,
+        description=("Compound filters, one of which need to be matched by the initiative update."),
+    )
 
 
 class NullableDocumentContentFilter(DocumentContentFilter):
     """DocumentContentFilter that can also match an unset relation."""
 
     null: Optional[bool] = Field(None, description=_NULL_REL)
-    and_: Optional[List[NullableDocumentContentFilter]] = Field(None, description=_AND)
-    or_: Optional[List[NullableDocumentContentFilter]] = Field(None, description=_OR)
+    and_: Optional[List[NullableDocumentContentFilter]] = Field(
+        None, description="Compound filters, all of which need to be matched by the user."
+    )
+    or_: Optional[List[NullableDocumentContentFilter]] = Field(
+        None, description="Compound filters, one of which need to be matched by the user."
+    )
 
 
 # The filters above reference themselves and each other, so the forward

@@ -17,11 +17,11 @@ Variables for the ``cycles`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [CycleFilter](#cyclefilter) | Narrow the cycles returned. Filter on `is_active.eq` for a team's current cycle. |
-| `includeArchived` | `boolean` | Include archived cycles in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [CycleFilter](#cyclefilter) | Filter returned cycles. Filter on `is_active.eq` for a team's current cycle. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -33,18 +33,18 @@ A filter over cycles, or over an issue's ``cycle``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by cycle UUID. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
 | `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the cycle name. |
-| `number` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Filter by the cycle's number. |
-| `startsAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the cycle starts. |
-| `endsAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the cycle ends. |
+| `number` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Comparator for the cycle number. |
+| `startsAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the cycle start date. |
+| `endsAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the cycle ends at date. |
 | `completedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the cycle completed at date. |
-| `isActive` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Filter by whether the cycle is the team's current one. |
-| `isNext` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Filter by whether the cycle is the team's next one. |
-| `isPrevious` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Filter by whether the cycle is the team's previous one. |
-| `isFuture` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Filter by whether the cycle is in the future. |
-| `isPast` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Filter by whether the cycle is in the past. |
-| `team` | [TeamFilter](/packs/linear/workspace/objects#teamfilter) | Filter by the team the cycle belongs to. |
+| `isActive` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Comparator for the filtering active cycle. |
+| `isNext` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Comparator for the filtering next cycle. |
+| `isPrevious` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Comparator for the filtering previous cycle. |
+| `isFuture` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Comparator for the filtering future cycles. |
+| `isPast` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Comparator for the filtering past cycles. |
+| `team` | [TeamFilter](/packs/linear/workspace/objects#teamfilter) | Filters that the cycles team must satisfy. |
 | `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
 | `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
 | `inheritedFromId` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the inherited cycle ID. |
@@ -60,7 +60,7 @@ Variables for the ``cycle`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The cycle's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the cycle to retrieve. |
 
 </div>
 
@@ -72,8 +72,8 @@ Variables for the ``cycleUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The cycle's UUID. |
-| `input` <span className="required" title="required">*</span> | [CycleUpdateInput](#cycleupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the cycle to update. |
+| `input` <span className="required" title="required">*</span> | [CycleUpdateInput](#cycleupdateinput) | A partial cycle object to update the cycle with. |
 
 </div>
 
@@ -86,10 +86,10 @@ The fields ``cycleUpdate`` changes. All optional.
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` | `string` | The custom name of the cycle. |
-| `description` | `string` | The cycle description. |
-| `startsAt` | `string` | The start date of the cycle, as an ISO 8601 timestamp. |
-| `endsAt` | `string` | The end date of the cycle, as an ISO 8601 timestamp. |
-| `completedAt` | `string` | The completion time of the cycle, as an ISO 8601 timestamp. |
+| `description` | `string` | The description of the cycle. |
+| `startsAt` | `string` | The start time of the cycle. The start date of the cycle, as an ISO 8601 timestamp. |
+| `endsAt` | `string` | The end time of the cycle. The end date of the cycle, as an ISO 8601 timestamp. |
+| `completedAt` | `string` | The completion time of the cycle. If null, the cycle hasn't been completed. The completion time of the cycle, as an ISO 8601 timestamp. |
 
 </div>
 
@@ -101,7 +101,7 @@ Variables for the ``cycleArchive`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The cycle's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the cycle to archive. |
 
 </div>
 
@@ -113,6 +113,6 @@ Variables for the ``cycleStartUpcomingCycleToday`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The UUID of the upcoming cycle to start today. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the cycle to start as of midnight today. Must be the upcoming cycle. |
 
 </div>

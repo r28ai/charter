@@ -17,10 +17,10 @@ Variables for the ``webhooks`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `includeArchived` | `boolean` | Include archived webhooks in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -32,7 +32,7 @@ Variables for the ``webhook`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The webhook's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the webhook to retrieve. |
 
 </div>
 
@@ -44,7 +44,7 @@ Variables for the ``webhookCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [WebhookCreateInput](#webhookcreateinput) | The webhook to create. |
+| `input` <span className="required" title="required">*</span> | [WebhookCreateInput](#webhookcreateinput) | The webhook object to create. |
 
 </div>
 
@@ -56,13 +56,13 @@ The input to ``webhookCreate``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `url` <span className="required" title="required">*</span> | `string` | The URL that will be called on data change. |
-| `resourceTypes` <span className="required" title="required">*</span> | `string`[] | List of resources the webhook should subscribe to, such as 'Issue', 'Comment', 'Project' or 'Cycle'. <span className="field-constraints">min 1 items</span> |
+| `url` <span className="required" title="required">*</span> | `string` | The URL that will be called on data changes. |
+| `resourceTypes` <span className="required" title="required">*</span> | `string`[] | List of resources the webhook should subscribe to. List of resources the webhook should subscribe to, such as 'Issue', 'Comment', 'Project' or 'Cycle'. <span className="field-constraints">min 1 items</span> |
 | `teamId` | `string` | The identifier or key of the team associated with the webhook. |
-| `allPublicTeams` | `boolean` | Whether to subscribe to all public teams. |
-| `label` | `string` | A label for the webhook. |
+| `allPublicTeams` | `boolean` | Whether this webhook is enabled for all public teams. |
+| `label` | `string` | Label for the webhook. |
 | `secret` | `string` | A secret token used to sign the webhook payload. |
-| `enabled` | `boolean` | Whether this webhook is enabled. Absent, Linear enables it. |
+| `enabled` | `boolean` | Whether this webhook is enabled. Defaults to `true` when omitted. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |
 
 </div>
@@ -75,8 +75,8 @@ Variables for the ``webhookUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The webhook's UUID. |
-| `input` <span className="required" title="required">*</span> | [WebhookUpdateInput](#webhookupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the Webhook. |
+| `input` <span className="required" title="required">*</span> | [WebhookUpdateInput](#webhookupdateinput) | The properties of the Webhook. |
 
 </div>
 
@@ -88,9 +88,9 @@ The fields ``webhookUpdate`` changes. All optional.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `url` | `string` | The URL that will be called on data change. |
+| `url` | `string` | The URL that will be called on data changes. |
 | `resourceTypes` | `string`[] | List of resources the webhook should subscribe to. |
-| `label` | `string` | A label for the webhook. |
+| `label` | `string` | Label for the webhook. |
 | `secret` | `string` | A secret token used to sign the webhook payload. |
 | `enabled` | `boolean` | Whether this webhook is enabled. |
 
@@ -104,6 +104,6 @@ Variables for the ``webhookDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The webhook's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the Webhook to delete. |
 
 </div>

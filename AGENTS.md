@@ -245,7 +245,7 @@ fail, that is a finding, not an obstacle.
 
 ## Recursive schemas, and where the cost actually is
 
-Linear's GraphQL filters are mutually referential: 56 of the 77 models generated
+Linear's GraphQL filters are mutually referential: 56 of the 78 models generated
 for one tool sit in a cycle. Seventeen of that pack's 128 tools reach it, each
 coming to roughly 47,000 tokens of schema, and the other 111 are all under 1,793.
 Anything that walks a schema has to survive that, and two different things go
@@ -264,7 +264,7 @@ after 45 seconds and had allocated 1.92 GB.
 per-branch guard in `walk_paths` is correct and a global one would be a bug. A
 model reached from two fields is addressable under both, and collapsing that
 makes the second unselectable by a projection. The path set is genuinely that
-large — `search_issues` has 2,271,553 paths — so the fix is to stop asking for
+large — `search_issues` has 1,998,446 paths — so the fix is to stop asking for
 all of them:
 
 - `schema_paths(schema, under=..., depth=...)` starts the walk where you asked
@@ -288,7 +288,7 @@ all of them:
 - `resolve_path` confirms a full dotted path with `_field_at`, one dict lookup
   per segment, rather than searching a list for it.
 - `find_paths` answers the short-name and class forms by working out on the model
-  *graph* (77 nodes) which models can reach a match, then walking only those.
+  *graph* (78 nodes) which models can reach a match, then walking only those.
   Pruning a branch that holds no match cannot lose one, so the paths that come
   back, and their order, are what a full walk would have produced.
 

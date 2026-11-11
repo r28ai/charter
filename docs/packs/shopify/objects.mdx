@@ -25,9 +25,9 @@ Variables for the ``products`` connection.
 | --- | --- | --- |
 | `first` | `integer` | How many results to return, at most 250. Larger pages cost more against the store's query-cost budget. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
 | `after` | `string` | The `endCursor` from the previous page's `pageInfo`. |
-| `reverse` | `boolean` | Reverse the sort order. Defaults to false. |
-| `query` | `string` | A Shopify search string. Supported qualifiers include `title:`, `vendor:`, `product_type:`, `tag:`, `status:` (active/archived/draft), `created_at:`, `updated_at:` and `inventory_total:`. Terms combine with AND; use OR explicitly. Example: `status:active vendor:Acme`. A record created moments ago may not appear here yet; search is eventually consistent, so confirm a write with the id it returned. Use only the qualifiers listed: Shopify ignores one it does not recognise instead of rejecting it, so a typo like `vendorr:` returns the whole unfiltered set rather than an error. |
-| `sortKey` | [ProductSortKeys](#productsortkeys) | Which field to sort by. Shopify sorts by ID by default. |
+| `reverse` | `boolean` | Defaults to false. |
+| `query` | `string` | A filter made up of terms, connectives, modifiers, and comparators. A record created moments ago may not appear here yet; search is eventually consistent, so confirm a write with the id it returned. Use only the qualifiers listed: Shopify ignores one it does not recognise instead of rejecting it, so a typo like `vendorr:` returns the whole unfiltered set rather than an error. |
+| `sortKey` | [ProductSortKeys](#productsortkeys) | Sort the underlying list using a key. Defaults to `ID` when omitted. |
 
 </div>
 
@@ -39,7 +39,7 @@ Variables for the ``product`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | A Shopify global ID, of the form `gid://shopify/Product/1234567890`. |
+| `id` <span className="required" title="required">*</span> | `string` | The ID of the `Product` to return. A Shopify global ID, of the form `gid://shopify/Product/1234567890`. |
 
 </div>
 
@@ -64,12 +64,12 @@ The input to ``productCreate``.
 | Field | Type | Description |
 | --- | --- | --- |
 | `title` <span className="required" title="required">*</span> | `string` | The product's title. Required. |
-| `descriptionHtml` | `string` | The product description, as HTML. |
-| `vendor` | `string` | The product's vendor name. |
-| `productType` | `string` | A custom product type, used for filtering and reporting. |
-| `tags` | `string`[] | Tags to attach to the product. |
-| `status` | [ProductStatus](#productstatus) | The product's status. Defaults to ACTIVE. DRAFT keeps it out of the storefront. |
-| `handle` | `string` | The URL slug for the product. Derived from the title when omitted. |
+| `descriptionHtml` | `string` | The description of the product, with HTML tags. For example, the description might include bold `&lt;strong&gt;&lt;/strong&gt;` and italic `&lt;i&gt;&lt;/i&gt;` text. |
+| `vendor` | `string` | The name of the product's vendor. |
+| `productType` | `string` | The [product type](https://help.shopify.com/manual/products/details/product-type) that merchants define. |
+| `tags` | `string`[] | A list of searchable keywords that are associated with the product. For example, a merchant might apply the `sports` and `summer` tags to products that are associated with sportwear for summer. |
+| `status` | [ProductStatus](#productstatus) | The [product status](https://help.shopify.com/manual/products/details/product-details-page#product-status), which controls visibility across all sales channels. Defaults to ACTIVE. DRAFT keeps it out of the storefront; UNLISTED is active but reachable only by a direct link. |
+| `handle` | `string` | A unique, human-readable string that's used to identify the product in URLs. A handle can contain letters, hyphens (`-`), and numbers, but no spaces. The URL slug for the product. Derived from the title when omitted. |
 
 </div>
 
@@ -93,14 +93,14 @@ The input to ``productUpdate``. Only ``id`` is required.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | A Shopify global ID, of the form `gid://shopify/Product/1234567890`. |
-| `title` | `string` | A new title. |
-| `descriptionHtml` | `string` | A new description, as HTML. |
-| `vendor` | `string` | A new vendor name. |
-| `productType` | `string` | A new product type. |
-| `tags` | `string`[] | Tags. This *replaces* the product's tags rather than adding to them. |
-| `status` | [ProductStatus](#productstatus) | A new status. |
-| `handle` | `string` | A new URL slug. |
+| `id` <span className="required" title="required">*</span> | `string` | The product's ID. A Shopify global ID, of the form `gid://shopify/Product/1234567890`. |
+| `title` | `string` | The name for the product that displays to customers. If no handle is explicitly provided, then the title is used to construct the product's handle. |
+| `descriptionHtml` | `string` | The description of the product, with HTML tags. For example, the description might include bold `&lt;strong&gt;&lt;/strong&gt;` and italic `&lt;i&gt;&lt;/i&gt;` text. |
+| `vendor` | `string` | The name of the product's vendor. |
+| `productType` | `string` | The [product type](https://help.shopify.com/manual/products/details/product-type) that merchants define. |
+| `tags` | `string`[] | A list of searchable keywords that are associated with the product. For example, a merchant might apply the `sports` and `summer` tags to products that are associated with sportwear for summer. This *replaces* the product's tags rather than adding to them. |
+| `status` | [ProductStatus](#productstatus) | The [product status](https://help.shopify.com/manual/products/details/product-details-page#product-status), which controls visibility across all sales channels. |
+| `handle` | `string` | A unique, human-readable string that's used to identify the product in URLs. A handle can contain letters, hyphens (`-`), and numbers, but no spaces. |
 
 </div>
 
@@ -114,9 +114,9 @@ Variables for the ``orders`` connection.
 | --- | --- | --- |
 | `first` | `integer` | How many results to return, at most 250. Larger pages cost more against the store's query-cost budget. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
 | `after` | `string` | The `endCursor` from the previous page's `pageInfo`. |
-| `reverse` | `boolean` | Reverse the sort order. Defaults to false. |
-| `query` | `string` | A Shopify search string. Supported qualifiers include `financial_status:` (paid/pending/refunded/voided), `fulfillment_status:` (shipped/unshipped/partial), `created_at:`, `updated_at:`, `email:`, `name:` and `tag:`. Example: `financial_status:paid fulfillment_status:unshipped`. Use only the qualifiers listed: Shopify ignores one it does not recognise instead of rejecting it, so a typo like `vendorr:` returns the whole unfiltered set rather than an error. Note that a `created_at:` window reaching further back than 60 days returns nothing unless the app holds the `read_all_orders` scope. |
-| `sortKey` | [OrderSortKeys](#ordersortkeys) | Which field to sort by. Shopify sorts by PROCESSED_AT by default. |
+| `reverse` | `boolean` | Defaults to false. |
+| `query` | `string` | A filter made up of terms, connectives, modifiers, and comparators. Use only the qualifiers listed: Shopify ignores one it does not recognise instead of rejecting it, so a typo like `vendorr:` returns the whole unfiltered set rather than an error. Note that a `created_at:` window reaching further back than 60 days returns nothing unless the app holds the `read_all_orders` scope. |
+| `sortKey` | [OrderSortKeys](#ordersortkeys) | Sort the underlying list using a key. Defaults to `PROCESSED_AT` when omitted. |
 
 </div>
 
@@ -128,7 +128,7 @@ Variables for the ``order`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | A Shopify global ID, of the form `gid://shopify/Order/1234567890`. |
+| `id` <span className="required" title="required">*</span> | `string` | The ID of the `Order` to return. A Shopify global ID, of the form `gid://shopify/Order/1234567890`. |
 
 </div>
 
@@ -142,9 +142,9 @@ Variables for the ``customers`` connection.
 | --- | --- | --- |
 | `first` | `integer` | How many results to return, at most 250. Larger pages cost more against the store's query-cost budget. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
 | `after` | `string` | The `endCursor` from the previous page's `pageInfo`. |
-| `reverse` | `boolean` | Reverse the sort order. Defaults to false. |
-| `query` | `string` | A Shopify search string. Supported qualifiers include `email:`, `first_name:`, `last_name:`, `phone:`, `tag:`, `orders_count:` and `total_spent:`. Example: `orders_count:&gt;5`. A record created moments ago may not appear here yet; search is eventually consistent, so confirm a write with the id it returned. Use only the qualifiers listed: Shopify ignores one it does not recognise instead of rejecting it, so a typo like `vendorr:` returns the whole unfiltered set rather than an error. |
-| `sortKey` | [CustomerSortKeys](#customersortkeys) | Which field to sort by. |
+| `reverse` | `boolean` | Defaults to false. |
+| `query` | `string` | A filter made up of terms, connectives, modifiers, and comparators. A record created moments ago may not appear here yet; search is eventually consistent, so confirm a write with the id it returned. Use only the qualifiers listed: Shopify ignores one it does not recognise instead of rejecting it, so a typo like `vendorr:` returns the whole unfiltered set rather than an error. |
+| `sortKey` | [CustomerSortKeys](#customersortkeys) | Sort the underlying list using a key. |
 
 </div>
 
@@ -156,7 +156,7 @@ Variables for the ``customer`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | A Shopify global ID, of the form `gid://shopify/Customer/1234567890`. |
+| `id` <span className="required" title="required">*</span> | `string` | The ID of the `Customer` to return. A Shopify global ID, of the form `gid://shopify/Customer/1234567890`. |
 
 </div>
 
@@ -168,7 +168,7 @@ Variables for the ``customerCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [CustomerInput](#customerinput) | The customer to create. |
+| `input` <span className="required" title="required">*</span> | [CustomerInput](#customerinput) | The input fields to create a customer. |
 
 </div>
 
@@ -180,12 +180,12 @@ The input to ``customerCreate``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `email` | `string` | The customer's email address. Either this or `phone` is needed for Shopify to accept the customer. |
-| `phone` | `string` | The customer's phone number, in E.164 format. |
+| `email` | `string` | The unique email address of the customer. Either this or `phone` is needed for Shopify to accept the customer. |
+| `phone` | `string` | The unique phone number for the customer. |
 | `firstName` | `string` | The customer's first name. |
 | `lastName` | `string` | The customer's last name. |
 | `note` | `string` | A note about the customer. |
-| `tags` | `string`[] | Tags to attach to the customer. |
+| `tags` | `string`[] | A list of tags to associate with the customer. Can be an array or a comma-separated list. |
 
 </div>
 
@@ -197,7 +197,7 @@ Variables for the ``customerUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [CustomerUpdateInput](#customerupdateinput) | The customer's `id` plus the fields to change. |
+| `input` <span className="required" title="required">*</span> | [CustomerUpdateInput](#customerupdateinput) | Provides updated fields for the customer. To set marketing consent, use the `customerEmailMarketingConsentUpdate` or `customerSmsMarketingConsentUpdate` mutations instead. The customer's `id` plus the fields to change. |
 
 </div>
 
@@ -209,13 +209,13 @@ The input to ``customerUpdate``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The customer's global ID, `gid://shopify/Customer/...`. |
+| `id` <span className="required" title="required">*</span> | `string` | The ID of the customer to update. The customer's global ID, `gid://shopify/Customer/...`. |
 | `email` | `string` | The customer's email address. |
-| `phone` | `string` | The customer's phone number, in E.164 format. |
+| `phone` | `string` | The unique phone number for the customer. |
 | `firstName` | `string` | The customer's first name. |
 | `lastName` | `string` | The customer's last name. |
 | `note` | `string` | A note about the customer. |
-| `tags` | `string`[] | Tags for the customer. This replaces the existing tags rather than adding to them. |
+| `tags` | `string`[] | A list of tags to associate with the customer. Can be an array or a comma-separated list. This replaces the existing tags rather than adding to them. |
 
 </div>
 
@@ -227,7 +227,7 @@ Variables for reading an order's fulfillment orders.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The order's global ID, `gid://shopify/Order/...`. |
+| `id` <span className="required" title="required">*</span> | `string` | The ID of the `Order` to return. The order's global ID, `gid://shopify/Order/...`. |
 | `first` | `integer` | How many fulfillment orders to read. <span className="field-constraints">≥ 1; ≤ 50; defaults to `10`</span> |
 
 </div>
@@ -240,8 +240,8 @@ Variables for the ``fulfillmentCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `fulfillment` <span className="required" title="required">*</span> | [FulfillmentInput](#fulfillmentinput) | What to fulfil. |
-| `message` | `string` | A message recorded against the fulfillment. |
+| `fulfillment` <span className="required" title="required">*</span> | [FulfillmentInput](#fulfillmentinput) | The input fields used to create a fulfillment from fulfillment orders. |
+| `message` | `string` | An optional message for the fulfillment request. |
 
 </div>
 
@@ -253,9 +253,9 @@ What to fulfil, and whether to tell the customer.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `lineItemsByFulfillmentOrder` <span className="required" title="required">*</span> | [FulfillmentOrderLineItems](#fulfillmentorderlineitems)[] | The fulfillment orders being fulfilled. <span className="field-constraints">min 1 items</span> |
-| `notifyCustomer` | `boolean` | Email the customer. Absent, Shopify does not. |
-| `trackingInfo` | [FulfillmentTracking](#fulfillmenttracking) | Carrier and tracking number. |
+| `lineItemsByFulfillmentOrder` <span className="required" title="required">*</span> | [FulfillmentOrderLineItems](#fulfillmentorderlineitems)[] | Pairs of `fulfillment_order_id` and `fulfillment_order_line_items` that represent the fulfillment order line items that have to be fulfilled for each fulfillment order. <span className="field-constraints">min 1 items</span> |
+| `notifyCustomer` | `boolean` | Whether the customer is notified. If `true`, then a notification is sent when the fulfillment is created. The default value is `false`. Defaults to `false` when omitted. |
+| `trackingInfo` | [FulfillmentTracking](#fulfillmenttracking) | The fulfillment's tracking information, including a tracking URL, a tracking number, and the company associated with the fulfillment. |
 
 </div>
 
@@ -267,8 +267,8 @@ One fulfillment order, whole or in part.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `fulfillmentOrderId` <span className="required" title="required">*</span> | `string` | The fulfillment order's global ID, from the resolve step. |
-| `fulfillmentOrderLineItems` | [FulfillmentOrderLineItem](#fulfillmentorderlineitem)[] | Specific lines to fulfil. Absent, the whole fulfillment order. |
+| `fulfillmentOrderId` <span className="required" title="required">*</span> | `string` | The ID of the fulfillment order. The fulfillment order's global ID, from the resolve step. |
+| `fulfillmentOrderLineItems` | [FulfillmentOrderLineItem](#fulfillmentorderlineitem)[] | The fulfillment order line items to be fulfilled. If left blank, all line items of the fulfillment order will be fulfilled. Accepts a maximum of 512 line items. Absent, the whole fulfillment order. |
 
 </div>
 
@@ -280,8 +280,8 @@ One line of a fulfillment order, when fulfilling it only in part.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The line's global ID, `gid://shopify/FulfillmentOrderLineItem/...`. |
-| `quantity` <span className="required" title="required">*</span> | `integer` | How many units to fulfil. <span className="field-constraints">≥ 1</span> |
+| `id` <span className="required" title="required">*</span> | `string` | The ID of the fulfillment order line item. |
+| `quantity` <span className="required" title="required">*</span> | `integer` | The quantity of the fulfillment order line item. <span className="field-constraints">≥ 1</span> |
 
 </div>
 
@@ -293,7 +293,7 @@ Where the customer can follow the parcel.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `company` | `string` | The carrier's name. |
+| `company` | `string` | The name of the tracking company. |
 | `number` | `string` | The tracking number. |
 | `url` | `string` | A tracking URL. |
 
@@ -307,7 +307,7 @@ Variables for ``inventoryAdjustQuantities``, including its idempotency key.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [InventoryAdjustInput](#inventoryadjustinput) | The adjustment to apply. |
+| `input` <span className="required" title="required">*</span> | [InventoryAdjustInput](#inventoryadjustinput) | The information required to adjust inventory quantities. |
 | `idempotencyKey` | `string` | Deduplicates this adjustment for 24 hours. A fresh one is generated per call; pass your own to make a retry safe to repeat. |
 
 </div>
@@ -320,10 +320,10 @@ A relative stock adjustment.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` <span className="required" title="required">*</span> | [InventoryStateName](#inventorystatename) | Which stock state to move. |
-| `reason` <span className="required" title="required">*</span> | [InventoryAdjustReason](#inventoryadjustreason) | Why the stock moved. `correction` is the general case. |
-| `changes` <span className="required" title="required">*</span> | [InventoryChange](#inventorychange)[] | The movements to apply. <span className="field-constraints">min 1 items</span> |
-| `referenceDocumentUri` | `string` | A URI for the document this adjustment came from. |
+| `name` <span className="required" title="required">*</span> | [InventoryStateName](#inventorystatename) | The quantity [name](https://shopify.dev/docs/apps/fulfillment/inventory-management-apps#inventory-states) to be adjusted. |
+| `reason` <span className="required" title="required">*</span> | [InventoryAdjustReason](#inventoryadjustreason) | The reason for the quantity changes. Why the stock moved. `correction` is the general case. |
+| `changes` <span className="required" title="required">*</span> | [InventoryChange](#inventorychange)[] | The quantity changes of items at locations to be made. <span className="field-constraints">min 1 items</span> |
+| `referenceDocumentUri` | `string` | A URI that represents why the inventory change happened, identifying the source system and document that caused this adjustment. |
 
 </div>
 
@@ -335,11 +335,11 @@ One stock movement, relative to what is there now.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `delta` <span className="required" title="required">*</span> | `integer` | How much to add or remove. Negative reduces the count. |
-| `inventoryItemId` <span className="required" title="required">*</span> | `string` | The item's global ID, `gid://shopify/InventoryItem/...`. |
-| `locationId` <span className="required" title="required">*</span> | `string` | The location's global ID, `gid://shopify/Location/...`. |
-| `changeFromQuantity` <span className="required" title="required">*</span> | `integer` | The quantity you expect to be there now, from `variant_inventory_level`. Shopify refuses the change if the count has moved since, so read it immediately before adjusting. |
-| `ledgerDocumentUri` | `string` | A URI recording why the stock moved. Shopify requires one for every state except `available`, and it must not be a gid. |
+| `delta` <span className="required" title="required">*</span> | `integer` | The amount by which the inventory quantity will be changed. How much to add or remove. Negative reduces the count. |
+| `inventoryItemId` <span className="required" title="required">*</span> | `string` | Specifies the inventory item to which the change will be applied. The item's global ID, `gid://shopify/InventoryItem/...`. |
+| `locationId` <span className="required" title="required">*</span> | `string` | Specifies the location at which the change will be applied. The location's global ID, `gid://shopify/Location/...`. |
+| `changeFromQuantity` <span className="required" title="required">*</span> | `integer` | The quantity currently expected at this location, before the delta is applied. This field enables a compare-and-swap (CAS) safety check. The quantity you expect to be there now, from `variant_inventory_level`. Shopify refuses the change if the count has moved since, so read it immediately before adjusting. |
+| `ledgerDocumentUri` | `string` | A non-Shopify URI that identifies what specific inventory transaction or ledger entry was changed. |
 
 </div>
 
@@ -351,7 +351,7 @@ Variables for reading one variant's stock at one location.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The variant's global ID, `gid://shopify/ProductVariant/...`. |
+| `id` <span className="required" title="required">*</span> | `string` | The ID of the `ProductVariant` to return. The variant's global ID, `gid://shopify/ProductVariant/...`. |
 | `locationId` <span className="required" title="required">*</span> | `string` | The location's global ID, `gid://shopify/Location/...`. |
 | `names` | `string`[] | Which stock states to read: available, committed, incoming, on_hand, reserved, damaged, safety_stock, quality_control. <span className="field-constraints">min 1 items</span> |
 
@@ -367,9 +367,9 @@ Variables for the ``locations`` connection.
 | --- | --- | --- |
 | `first` | `integer` | How many results to return, at most 250. Larger pages cost more against the store's query-cost budget. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
 | `after` | `string` | The `endCursor` from the previous page's `pageInfo`. |
-| `reverse` | `boolean` | Reverse the sort order. Defaults to false. |
-| `query` | `string` | A Shopify search string. |
-| `includeInactive` | `boolean` | Include deactivated locations. Absent, only active ones. |
+| `reverse` | `boolean` | Defaults to false. |
+| `query` | `string` | A filter made up of terms, connectives, modifiers, and comparators. |
+| `includeInactive` | `boolean` | Whether to include the locations that are deactivated. Defaults to `false` when omitted. |
 
 </div>
 
@@ -381,7 +381,7 @@ Variables for ``orderClose`` and ``orderOpen``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [OrderIdInput](#orderidinput) | The order to change. |
+| `input` <span className="required" title="required">*</span> | [OrderIdInput](#orderidinput) | The input for the mutation. |
 
 </div>
 
@@ -393,7 +393,7 @@ The single-field input `orderClose` and `orderOpen` share.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The order's global ID, `gid://shopify/Order/...`. |
+| `id` <span className="required" title="required">*</span> | `string` | The ID of the order to close. The order's global ID, `gid://shopify/Order/...`. |
 
 </div>
 
@@ -405,11 +405,11 @@ Variables for ``orderCancel``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `orderId` <span className="required" title="required">*</span> | `string` | The order's global ID. |
-| `reason` <span className="required" title="required">*</span> | [OrderCancelReason](#ordercancelreason) | Why the order is being cancelled. |
-| `restock` <span className="required" title="required">*</span> | `boolean` | Whether to return the items to inventory. |
-| `notifyCustomer` | `boolean` | Email the customer. Absent, Shopify does not. |
-| `staffNote` | `string` | An internal note on the cancellation. <span className="field-constraints">max length 255</span> |
+| `orderId` <span className="required" title="required">*</span> | `string` | The ID of the order to be canceled. |
+| `reason` <span className="required" title="required">*</span> | [OrderCancelReason](#ordercancelreason) | The reason for canceling the order. |
+| `restock` <span className="required" title="required">*</span> | `boolean` | Whether to restock the inventory committed to the order. |
+| `notifyCustomer` | `boolean` | Whether to send a notification to the customer about the order cancellation. Defaults to `false` when omitted. |
+| `staffNote` | `string` | A staff-facing note about the order cancellation. This is not visible to the customer. Maximum length of 255 characters. <span className="field-constraints">max length 255</span> |
 
 </div>
 
@@ -421,7 +421,7 @@ Variables for ``draftOrderCreate``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | `object` | The draft order. Useful keys: `lineItems` (each with `variantId` and `quantity`, or `title` and `originalUnitPrice` for a custom line), `customerId`, `email`, `note`, `tags`, `shippingAddress`. |
+| `input` <span className="required" title="required">*</span> | `object` | The fields used to create the draft order. Useful keys: `lineItems` (each with `variantId` and `quantity`, or `title` and `originalUnitPrice` for a custom line), `customerId`, `email`, `note`, `tags`, `shippingAddress`. |
 
 </div>
 
@@ -433,9 +433,9 @@ Variables for ``draftOrderComplete``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The draft order's global ID. |
-| `paymentGatewayId` | `string` | The gateway to charge through, when taking payment now. |
-| `sourceName` | `string` | Where the resulting order came from. |
+| `id` <span className="required" title="required">*</span> | `string` | The draft order to complete. |
+| `paymentGatewayId` | `string` | The gateway for the completed draft order. The gateway to charge through, when taking payment now. |
+| `sourceName` | `string` | A channel definition handle used for sales channel attribution. |
 
 </div>
 
@@ -447,9 +447,9 @@ Variables for ``productVariantsBulkCreate``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `productId` <span className="required" title="required">*</span> | `string` | The product's global ID, `gid://shopify/Product/...`. |
+| `productId` <span className="required" title="required">*</span> | `string` | The ID of the product on which to create the variants. The product's global ID, `gid://shopify/Product/...`. |
 | `variants` <span className="required" title="required">*</span> | [ProductVariantBulkInput](#productvariantbulkinput)[] | The variants to add. <span className="field-constraints">min 1 items</span> |
-| `strategy` | [ProductVariantsBulkCreateStrategy](#productvariantsbulkcreatestrategy) | Use 'REMOVE_STANDALONE_VARIANT' when adding the first real variant to a product that still carries its default placeholder. |
+| `strategy` | [ProductVariantsBulkCreateStrategy](#productvariantsbulkcreatestrategy) | The strategy defines which behavior the mutation should observe, such as whether to keep or delete the standalone variant (when product has only a single or default variant) when creating new variants in bulk. What happens to a product's only existing variant. 'DEFAULT' deletes it if it is the 'Default Title' placeholder and keeps a custom one; 'REMOVE_STANDALONE_VARIANT' deletes it either way, 'PRESERVE_STANDALONE_VARIANT' keeps it either way. |
 
 </div>
 
@@ -461,12 +461,12 @@ One variant to add to a product.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `optionValues` <span className="required" title="required">*</span> | [VariantOptionValue](#variantoptionvalue)[] | What distinguishes this variant. <span className="field-constraints">min 1 items</span> |
-| `price` | `string` | The price, as a decimal string. Dollars as written, not a count of cents: "15.00" is fifteen dollars and "1500" is fifteen hundred. |
-| `compareAtPrice` | `string` | The struck-through price, as a decimal string. Dollars as written, not a count of cents: "15.00" is fifteen dollars and "1500" is fifteen hundred. |
-| `barcode` | `string` | The variant's barcode. |
-| `taxable` | `boolean` | Whether tax applies. |
-| `inventoryItem` | [VariantInventoryItem](#variantinventoryitem) | SKU and stock tracking. |
+| `optionValues` <span className="required" title="required">*</span> | [VariantOptionValue](#variantoptionvalue)[] | The custom properties that a shop owner uses to define product variants. <span className="field-constraints">min 1 items</span> |
+| `price` | `string` | The price of the variant. Dollars as written, not a count of cents: "15.00" is fifteen dollars and "1500" is fifteen hundred. The price, as a decimal string. |
+| `compareAtPrice` | `string` | The compare-at price of the variant. Dollars as written, not a count of cents: "15.00" is fifteen dollars and "1500" is fifteen hundred. The struck-through price, as a decimal string. |
+| `barcode` | `string` | The value of the barcode associated with the product variant. |
+| `taxable` | `boolean` | Whether the variant is taxable. |
+| `inventoryItem` | [VariantInventoryItem](#variantinventoryitem) | The inventory item associated with the variant, used for unit cost. |
 
 </div>
 
@@ -478,8 +478,8 @@ One option value that distinguishes a variant, such as Size / Large.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` <span className="required" title="required">*</span> | `string` | The value, such as 'Large'. |
-| `optionName` <span className="required" title="required">*</span> | `string` | The option it belongs to, such as 'Size'. |
+| `name` <span className="required" title="required">*</span> | `string` | Specifies the product option value by name. The value, such as 'Large'. |
+| `optionName` <span className="required" title="required">*</span> | `string` | Specifies the product option by name. The option it belongs to, such as 'Size'. |
 
 </div>
 
@@ -491,8 +491,8 @@ The variant fields Shopify moved onto the inventory item.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sku` | `string` | The variant's SKU. |
-| `tracked` | `boolean` | Whether Shopify tracks stock for this variant. |
+| `sku` | `string` | The SKU (stock keeping unit) of the inventory item. |
+| `tracked` | `boolean` | Whether the inventory item is tracked. |
 
 </div>
 
@@ -505,6 +505,7 @@ The variant fields Shopify moved onto the inventory item.
 | `ACTIVE` |
 | `ARCHIVED` |
 | `DRAFT` |
+| `UNLISTED` |
 
 </div>
 
@@ -627,5 +628,6 @@ The variant fields Shopify moved onto the inventory item.
 | --- |
 | `DEFAULT` |
 | `REMOVE_STANDALONE_VARIANT` |
+| `PRESERVE_STANDALONE_VARIANT` |
 
 </div>

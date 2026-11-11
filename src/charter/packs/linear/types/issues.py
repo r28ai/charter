@@ -24,7 +24,7 @@ from charter.packs.linear.types.common import (
     SlaDayCountType,
 )
 from charter.packs.linear.types.filters import IssueFilter
-from charter.types import Body
+from charter.types import Body, Gloss
 from charter.types.model import PackModel
 
 __all__ = [
@@ -62,15 +62,20 @@ IssueRelationType = Literal["blocks", "duplicate", "related", "similar"]
 class IssuesListVariables(PageVariables):
     """Variables for the ``issues`` connection."""
 
-    filter: Optional[IssueFilter] = Field(
-        default=None, description="Narrow the issues returned. Conditions combine with AND."
-    )
+    filter: Annotated[
+        Optional[IssueFilter],
+        Field(default=None, description="Filter returned issues."),
+        Gloss("Conditions combine with AND."),
+    ] = None
     order_by: Optional[PaginationOrderBy] = Field(
         default=None,
-        description=("Sort by 'createdAt' or 'updatedAt'. Linear sorts by 'updatedAt' by default."),
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived issues in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
 
 
@@ -90,12 +95,16 @@ class IssuesListRequest(PackModel):
 class IssueGetVariables(PackModel):
     """Variables for the ``issue`` query."""
 
-    id: str = Field(
-        ...,
-        description=(
+    id: Annotated[
+        str,
+        Field(
+            ...,
+            description="The identifier of the issue to retrieve.",
+        ),
+        Gloss(
             "The issue's UUID, or its human identifier such as 'ENG-123'. Both are accepted here."
         ),
-    )
+    ]
 
 
 class IssueGetRequest(PackModel):
@@ -119,31 +128,41 @@ class IssueCreateInput(PackModel):
     API Reference: https://linear.app/developers/graphql
     """
 
-    team_id: str = Field(
-        ...,
-        description=(
-            "UUID of the team the issue belongs to. Required. Use `teams_list` to "
-            "resolve a team key such as 'ENG' to its UUID."
+    team_id: Annotated[
+        str,
+        Field(
+            ...,
+            description="The identifier of the team associated with the issue. Required.",
         ),
-    )
+        Gloss(
+            "UUID of the team the issue belongs to. Use `teams_list` to resolve a "
+            "team key such as 'ENG' to its UUID."
+        ),
+    ]
     title: str = Field(..., description="The issue title.")
     description: Optional[str] = Field(
         None, description="The issue description in markdown format."
     )
-    assignee_id: Optional[str] = Field(
-        None,
-        description=(
-            "The identifier of the user to assign the issue to. Use `users_list` to resolve a name."
+    assignee_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The identifier of the user to assign the issue to.",
         ),
-    )
+        Gloss("Use `users_list` to resolve a name."),
+    ] = None
     priority: Optional[Priority] = Field(None, description=PRIORITY_DESCRIPTION)
-    state_id: Optional[str] = Field(
-        None,
-        description=(
-            "The team state of the issue. Use `workflow_states_list` to resolve a "
-            "state name such as 'In Progress'. Omit to use the team's default."
+    state_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The team state of the issue.",
         ),
-    )
+        Gloss(
+            "Use `workflow_states_list` to resolve a state name such as 'In "
+            "Progress'. Omit to use the team's default."
+        ),
+    ] = None
     label_ids: Optional[List[str]] = Field(
         None, description="The identifiers of the issue labels associated with this ticket."
     )
@@ -155,17 +174,15 @@ class IssueCreateInput(PackModel):
     parent_id: Optional[str] = Field(
         None,
         description=(
-            "The identifier of the parent issue, to create this as a sub-issue. "
-            "Can be a UUID or issue identifier (e.g., 'LIN-123')."
+            "The identifier of the parent issue. Can be a UUID or issue identifier "
+            "(e.g., 'LIN-123')."
         ),
     )
     subscriber_ids: Optional[List[str]] = Field(
         None, description="The identifiers of the users subscribing to this ticket."
     )
     estimate: Optional[int] = Field(None, description="The estimated complexity of the issue.")
-    due_date: Optional[str] = Field(
-        None, description="The date at which the issue is due, as `YYYY-MM-DD`."
-    )
+    due_date: Optional[str] = Field(None, description="The date at which the issue is due.")
     sort_order: Optional[float] = Field(
         None, description="The position of the issue related to other issues."
     )
@@ -244,7 +261,7 @@ class IssueCreateInput(PackModel):
 class IssueCreateVariables(PackModel):
     """Variables for the ``issueCreate`` mutation."""
 
-    input: IssueCreateInput = Field(..., description="The issue to create.")
+    input: IssueCreateInput = Field(..., description="The issue object to create.")
 
 
 class IssueCreateRequest(PackModel):
@@ -277,20 +294,25 @@ class IssueUpdateInput(PackModel):
         None, description="The identifier of the user to assign the issue to."
     )
     priority: Optional[Priority] = Field(None, description=PRIORITY_DESCRIPTION)
-    state_id: Optional[str] = Field(
-        None,
-        description=(
-            "The team state of the issue. This is how an issue is closed: move it "
-            "to a state whose type is 'completed' or 'canceled'."
+    state_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The team state of the issue.",
         ),
-    )
-    label_ids: Optional[List[str]] = Field(
-        None,
-        description=(
-            "The complete set of label identifiers for the issue. This *replaces* "
-            "the issue's labels; use `added_label_ids` to add to them instead."
+        Gloss(
+            "This is how an issue is closed: move it to a state whose type is "
+            "'completed' or 'canceled'."
         ),
-    )
+    ] = None
+    label_ids: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description="The identifiers of the issue labels associated with this ticket.",
+        ),
+        Gloss("This *replaces* the issue's labels; use `added_label_ids` to add to them instead."),
+    ] = None
     added_label_ids: Optional[List[str]] = Field(
         None, description="The identifiers of the issue labels to be added to this issue."
     )
@@ -299,7 +321,7 @@ class IssueUpdateInput(PackModel):
         description="The identifiers of the issue labels to be removed from this issue.",
     )
     team_id: Optional[str] = Field(
-        None, description="The identifier of the team to move the issue to."
+        None, description="The identifier of the team associated with the issue."
     )
     project_id: Optional[str] = Field(None, description="The project associated with the issue.")
     project_milestone_id: Optional[str] = Field(
@@ -311,12 +333,12 @@ class IssueUpdateInput(PackModel):
         None, description="The identifiers of the users subscribing to this ticket."
     )
     estimate: Optional[int] = Field(None, description="The estimated complexity of the issue.")
-    due_date: Optional[str] = Field(
-        None, description="The date at which the issue is due, as `YYYY-MM-DD`."
-    )
-    snoozed_until_at: Optional[str] = Field(
-        None, description="The time until which the issue is snoozed, as an ISO 8601 timestamp."
-    )
+    due_date: Optional[str] = Field(None, description="The date at which the issue is due.")
+    snoozed_until_at: Annotated[
+        Optional[str],
+        Field(None, description="The time until which the issue will be snoozed in Triage view."),
+        Gloss("The time until which the issue is snoozed, as an ISO 8601 timestamp."),
+    ] = None
     snoozed_by_id: Optional[str] = Field(
         None, description="The identifier of the user who snoozed the issue."
     )
@@ -324,7 +346,10 @@ class IssueUpdateInput(PackModel):
         None, description="The identifier of the agent user to delegate the issue to."
     )
     trashed: Optional[bool] = Field(
-        None, description="Whether the issue has been moved to the trash."
+        None,
+        description=(
+            "Whether the issue has been trashed. Set to true to trash, or null to restore."
+        ),
     )
     sort_order: Optional[float] = Field(
         None, description="The position of the issue related to other issues."
@@ -380,8 +405,10 @@ class IssueUpdateInput(PackModel):
 class IssueUpdateVariables(PackModel):
     """Variables for the ``issueUpdate`` mutation."""
 
-    id: str = Field(..., description="UUID or identifier of the issue to update.")
-    input: IssueUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the issue to update.")
+    input: IssueUpdateInput = Field(
+        ..., description="A partial issue object to update the issue with."
+    )
 
 
 class IssueUpdateRequest(PackModel):
@@ -397,13 +424,17 @@ class IssueUpdateRequest(PackModel):
 class IssueBatchUpdateVariables(PackModel):
     """Variables for the ``issueBatchUpdate`` mutation."""
 
-    ids: List[str] = Field(
-        ...,
-        min_length=1,
-        description="The UUIDs of the issues to update. These must be UUIDs, not identifiers such as 'ENG-123'.",
-    )
+    ids: Annotated[
+        List[str],
+        Field(
+            ...,
+            min_length=1,
+            description="The id's of the issues to update. Can't be more than 50 at a time.",
+        ),
+        Gloss("These must be UUIDs, not identifiers such as 'ENG-123'."),
+    ]
     input: IssueUpdateInput = Field(
-        ..., description="The fields to change, applied to every issue in `ids`."
+        ..., description="A partial issue object to update the issues with."
     )
 
 
@@ -431,14 +462,21 @@ class IssueDeleteVariables(PackModel):
     documented value.
     """
 
-    id: str = Field(..., description="The issue's UUID.")
-    permanently_delete: Optional[bool] = Field(
-        None,
-        description=(
+    id: str = Field(..., description="The identifier of the issue to delete.")
+    permanently_delete: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Whether to permanently delete the issue and skip the grace period of "
+                "30 days. Available only to admins!"
+            ),
+        ),
+        Gloss(
             "Permanently delete the issue instead of moving it to the trash. This "
             "cannot be undone. Absent, the issue is trashed and can be restored."
         ),
-    )
+    ] = None
 
 
 class IssueDeleteRequest(PackModel):
@@ -454,14 +492,18 @@ class IssueDeleteRequest(PackModel):
 class IssueArchiveVariables(PackModel):
     """Variables for the ``issueArchive`` mutation."""
 
-    id: str = Field(..., description="The issue's UUID.")
-    trash: Optional[bool] = Field(
-        None,
-        description=(
+    id: str = Field(..., description="The identifier of the issue to archive.")
+    trash: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description="Whether to trash the issue and its sub-issues.",
+        ),
+        Gloss(
             "Send the issue to the trash as well as archiving it. Absent, it is "
             "archived and stays findable."
         ),
-    )
+    ] = None
 
 
 class IssueArchiveRequest(PackModel):
@@ -477,7 +519,7 @@ class IssueArchiveRequest(PackModel):
 class IssueUnarchiveVariables(PackModel):
     """Variables for the ``issueUnarchive`` mutation."""
 
-    id: str = Field(..., description="The issue's UUID.")
+    id: str = Field(..., description="The identifier of the issue to unarchive.")
 
 
 class IssueUnarchiveRequest(PackModel):
@@ -498,8 +540,8 @@ class IssueUnarchiveRequest(PackModel):
 class IssueLabelLinkVariables(PackModel):
     """Variables for ``issueAddLabel`` and ``issueRemoveLabel``."""
 
-    id: str = Field(..., description="The issue's UUID.")
-    label_id: str = Field(..., description="The label's UUID.")
+    id: str = Field(..., description="The identifier of the issue to add the label to.")
+    label_id: str = Field(..., description="The identifier of the label to add.")
 
 
 class IssueAddLabelRequest(PackModel):
@@ -529,16 +571,17 @@ class IssueSubscriptionVariables(PackModel):
     authenticated user.
     """
 
-    id: str = Field(..., description="The issue's UUID.")
-    user_id: Optional[str] = Field(
-        None,
-        description=(
-            "The UUID of the user to subscribe. Omit both this and `user_email` "
-            "to act on the authenticated user."
+    id: str = Field(..., description="The identifier of the issue to subscribe to.")
+    user_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The identifier of the user to subscribe, default is the current user.",
         ),
-    )
+        Gloss("Omit both this and `user_email` to act on the authenticated user."),
+    ] = None
     user_email: Optional[str] = Field(
-        None, description="The email address of the user to subscribe."
+        None, description="The email of the user to subscribe, default is the current user."
     )
 
     @model_validator(mode="after")
@@ -577,10 +620,14 @@ class IssueRelationsListVariables(PageVariables):
     """Variables for the ``issueRelations`` connection."""
 
     include_archived: Optional[bool] = Field(
-        default=None, description="Include relations on archived issues."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -597,7 +644,7 @@ class IssueRelationsListRequest(PackModel):
 class IssueRelationGetVariables(PackModel):
     """Variables for the ``issueRelation`` query."""
 
-    id: str = Field(..., description="The relation's UUID.")
+    id: str = Field(..., description="The identifier of the issue relation to retrieve.")
 
 
 class IssueRelationGetRequest(PackModel):
@@ -619,7 +666,9 @@ class IssueRelationCreateInput(PackModel):
 
     issue_id: str = Field(..., description="The identifier of the issue that is related.")
     related_issue_id: str = Field(..., description="The identifier of the related issue.")
-    type: IssueRelationType = Field(..., description="The type of relation between the two issues.")
+    type: IssueRelationType = Field(
+        ..., description="The type of relation of the issue to the related issue."
+    )
     id: Optional[str] = Field(
         None,
         description=(
@@ -631,7 +680,7 @@ class IssueRelationCreateInput(PackModel):
 class IssueRelationCreateVariables(PackModel):
     """Variables for the ``issueRelationCreate`` mutation."""
 
-    input: IssueRelationCreateInput = Field(..., description="The relation to create.")
+    input: IssueRelationCreateInput = Field(..., description="The issue relation to create.")
 
 
 class IssueRelationCreateRequest(PackModel):
@@ -654,7 +703,7 @@ class IssueRelationUpdateInput(PackModel):
         None, description="The identifier of the related issue."
     )
     type: Optional[IssueRelationType] = Field(
-        None, description="The type of relation between the two issues."
+        None, description="The type of relation of the issue to the related issue."
     )
 
     @model_validator(mode="after")
@@ -667,8 +716,10 @@ class IssueRelationUpdateInput(PackModel):
 class IssueRelationUpdateVariables(PackModel):
     """Variables for the ``issueRelationUpdate`` mutation."""
 
-    id: str = Field(..., description="The relation's UUID.")
-    input: IssueRelationUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the issue relation to update.")
+    input: IssueRelationUpdateInput = Field(
+        ..., description="The properties of the issue relation to update."
+    )
 
 
 class IssueRelationUpdateRequest(PackModel):
@@ -684,7 +735,7 @@ class IssueRelationUpdateRequest(PackModel):
 class IssueRelationDeleteVariables(PackModel):
     """Variables for the ``issueRelationDelete`` mutation."""
 
-    id: str = Field(..., description="The relation's UUID.")
+    id: str = Field(..., description="The identifier of the issue relation to delete.")
 
 
 class IssueRelationDeleteRequest(PackModel):

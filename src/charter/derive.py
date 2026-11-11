@@ -118,8 +118,8 @@ def walk_paths(
 
     Lazy because the eager list is not always affordable. The path set is a tree
     unrolling of the model *graph*, so where the graph has cycles the tree is
-    enormous even though the graph is small: Linear's ``search_issues_full`` has 77
-    generated models and 2,271,553 paths. Every one of them is genuinely
+    enormous even though the graph is small: Linear's ``search_issues_full`` has 78
+    generated models and 1,998,446 paths. Every one of them is genuinely
     addressable, so the list is not wrong, only unaffordable to build when the
     caller wanted one level or one match.
 
@@ -372,8 +372,8 @@ def find_paths(
 
     Two things make it cheap. Branches that cannot reach a match are never
     entered, worked out on the model *graph* where each model appears once
-    rather than on the path tree where it appears once per route: 77 nodes
-    against 2,271,553 paths. And the walk stops at ``limit``.
+    rather than on the path tree where it appears once per route: 78 nodes
+    against 1,998,446 paths. And the walk stops at ``limit``.
 
     ``limit`` is set where it is (:data:`_AMBIGUITY_LIMIT`) so that a schema
     which terminates is counted exactly and one that does not is merely bounded.

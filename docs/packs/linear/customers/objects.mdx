@@ -7,7 +7,7 @@ description: "Every object and enum the Customers tools accept."
 
 ## Model tree
 
-<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#customerslistvariables">CustomersListVariables</a><div className="tree-children"><div className="tree-node"><a href="#customerfilter">CustomerFilter</a><div className="tree-children"><div className="tree-node"><a href="#customerstatusfilter">CustomerStatusFilter</a><div className="tree-children"><div className="tree-node"><a href="#customerstatusfilter">CustomerStatusFilter</a> <span className="tree-note">above</span></div></div></div><div className="tree-node"><a href="#customertierfilter">CustomerTierFilter</a><div className="tree-children"><div className="tree-node"><a href="#customertierfilter">CustomerTierFilter</a> <span className="tree-note">above</span></div></div></div><div className="tree-node"><a href="#customerfilter">CustomerFilter</a> <span className="tree-note">above</span></div></div></div></div></div><div className="tree-node"><a href="#customergetvariables">CustomerGetVariables</a></div><div className="tree-node"><a href="#customercreatevariables">CustomerCreateVariables</a><div className="tree-children"><div className="tree-node"><a href="#customercreateinput">CustomerCreateInput</a></div></div></div><div className="tree-node"><a href="#customerupdatevariables">CustomerUpdateVariables</a><div className="tree-children"><div className="tree-node"><a href="#customerupdateinput">CustomerUpdateInput</a></div></div></div><div className="tree-node"><a href="#customerdeletevariables">CustomerDeleteVariables</a></div><div className="tree-node"><a href="#customerneedslistvariables">CustomerNeedsListVariables</a><div className="tree-children"><div className="tree-node"><a href="#customerneedfilter">CustomerNeedFilter</a><div className="tree-children"><div className="tree-node"><a href="#customerfilter">CustomerFilter</a> <span className="tree-note">above</span></div><div className="tree-node"><a href="#customerneedfilter">CustomerNeedFilter</a> <span className="tree-note">above</span></div></div></div></div></div><div className="tree-node"><a href="#customerneedcreatevariables">CustomerNeedCreateVariables</a><div className="tree-children"><div className="tree-node"><a href="#customerneedcreateinput">CustomerNeedCreateInput</a></div></div></div><div className="tree-node"><a href="#customerneedupdatevariables">CustomerNeedUpdateVariables</a><div className="tree-children"><div className="tree-node"><a href="#customerneedupdateinput">CustomerNeedUpdateInput</a></div></div></div><div className="tree-node"><a href="#customerneeddeletevariables">CustomerNeedDeleteVariables</a></div></div></div>
+<div className="model-tree"><div className="model-tree-scroll"><div className="tree-node"><a href="#customerslistvariables">CustomersListVariables</a><div className="tree-children"><div className="tree-node"><a href="#customerfilter">CustomerFilter</a><div className="tree-children"><div className="tree-node"><a href="#stringarraycomparator">StringArrayComparator</a></div><div className="tree-node"><a href="#customerstatusfilter">CustomerStatusFilter</a><div className="tree-children"><div className="tree-node"><a href="#customerstatusfilter">CustomerStatusFilter</a> <span className="tree-note">above</span></div></div></div><div className="tree-node"><a href="#customertierfilter">CustomerTierFilter</a><div className="tree-children"><div className="tree-node"><a href="#customertierfilter">CustomerTierFilter</a> <span className="tree-note">above</span></div></div></div><div className="tree-node"><a href="#customerfilter">CustomerFilter</a> <span className="tree-note">above</span></div></div></div></div></div><div className="tree-node"><a href="#customergetvariables">CustomerGetVariables</a></div><div className="tree-node"><a href="#customercreatevariables">CustomerCreateVariables</a><div className="tree-children"><div className="tree-node"><a href="#customercreateinput">CustomerCreateInput</a></div></div></div><div className="tree-node"><a href="#customerupdatevariables">CustomerUpdateVariables</a><div className="tree-children"><div className="tree-node"><a href="#customerupdateinput">CustomerUpdateInput</a></div></div></div><div className="tree-node"><a href="#customerdeletevariables">CustomerDeleteVariables</a></div><div className="tree-node"><a href="#customerneedslistvariables">CustomerNeedsListVariables</a><div className="tree-children"><div className="tree-node"><a href="#customerneedfilter">CustomerNeedFilter</a><div className="tree-children"><div className="tree-node"><a href="#customerfilter">CustomerFilter</a> <span className="tree-note">above</span></div><div className="tree-node"><a href="#customerneedfilter">CustomerNeedFilter</a> <span className="tree-note">above</span></div></div></div></div></div><div className="tree-node"><a href="#customerneedcreatevariables">CustomerNeedCreateVariables</a><div className="tree-children"><div className="tree-node"><a href="#customerneedcreateinput">CustomerNeedCreateInput</a></div></div></div><div className="tree-node"><a href="#customerneedupdatevariables">CustomerNeedUpdateVariables</a><div className="tree-children"><div className="tree-node"><a href="#customerneedupdateinput">CustomerNeedUpdateInput</a></div></div></div><div className="tree-node"><a href="#customerneeddeletevariables">CustomerNeedDeleteVariables</a></div></div></div>
 
 ## CustomersListVariables
 
@@ -17,11 +17,11 @@ Variables for the ``customers`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [CustomerFilter](#customerfilter) | Narrow the customers returned. |
-| `includeArchived` | `boolean` | Include archived customers in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [CustomerFilter](#customerfilter) | Filter returned customers. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -33,18 +33,32 @@ A filter over customers.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by customer UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by name. |
-| `domains` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by one of the customer's domains. |
-| `externalIds` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by an external id the customer was synced with. |
-| `revenue` | [NullableNumberComparator](/packs/linear/issues/objects#nullablenumbercomparator) | Filter by the customer's recorded revenue. |
-| `size` | [NullableNumberComparator](/packs/linear/issues/objects#nullablenumbercomparator) | Filter by the customer's recorded size. |
-| `owner` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filter by the customer's owner. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the customer was created. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the customer was last updated. |
-| `slackChannelId` | [NullableStringComparator](/packs/linear/workspace/objects#nullablestringcomparator) | Comparator for the customer's linked Slack channel. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the customer name. |
+| `domains` | [StringArrayComparator](#stringarraycomparator) | Comparator for the customer's domains. |
+| `externalIds` | [StringArrayComparator](#stringarraycomparator) | Comparator for the customer's external IDs. |
+| `revenue` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Comparator for the customer generated revenue. |
+| `size` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Comparator for the customer size. |
+| `owner` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filters that the customer owner must satisfy. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
+| `slackChannelId` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the customer slack channel ID. |
 | `status` | [CustomerStatusFilter](#customerstatusfilter) | Filters that the customer's status must satisfy. |
 | `tier` | [CustomerTierFilter](#customertierfilter) | Filters that the customer's tier must satisfy. |
+
+</div>
+
+## StringArrayComparator
+
+Comparators for a list of strings, such as a customer's ``domains``.
+
+<div className="reference-table">
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `some` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Compound filters, one of which needs to be matched. |
+| `every` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Compound filters, all of which need to be matched. |
+| `length` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Length of the array. Matches any values that have the given length. |
 
 </div>
 
@@ -83,7 +97,7 @@ Variables for the ``customer`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The customer's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier or slug of the customer to retrieve. |
 
 </div>
 
@@ -108,13 +122,13 @@ The input to ``customerCreate``.
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` <span className="required" title="required">*</span> | `string` | The name of the customer. |
-| `domains` | `string`[] | The domains associated with the customer. Absent, Linear records none. |
-| `externalIds` | `string`[] | The ids of the customer in external systems. Absent, Linear records none. |
-| `ownerId` | `string` | The identifier of the user who owns the customer. |
-| `statusId` | `string` | The identifier of the customer's status. |
-| `tierId` | `string` | The identifier of the customer's tier. |
-| `revenue` | `integer` | The annual revenue associated with the customer. |
-| `size` | `integer` | The number of employees of the customer. |
+| `domains` | `string`[] | The email domains associated with this customer (e.g., 'acme.com'). Public email domains are not allowed. Defaults to an empty array. |
+| `externalIds` | `string`[] | Identifiers for this customer in external systems (e.g., CRM IDs). Defaults to an empty array. |
+| `ownerId` | `string` | The identifier of the user to assign as the owner of the customer. |
+| `statusId` | `string` | The identifier of the customer status to set. |
+| `tierId` | `string` | The identifier of the customer tier to assign. |
+| `revenue` | `integer` | The annual revenue generated by the customer, in dollars. |
+| `size` | `integer` | The size of the customer organization (e.g., number of employees). |
 | `logoUrl` | `string` | The URL of the customer's logo. |
 | `slackChannelId` | `string` | The ID of the Slack channel to link to this customer. |
 | `mainSourceId` | `string` | The primary external source ID for customers with multiple sources. Must be one of the values provided in externalIds. |
@@ -130,8 +144,8 @@ Variables for the ``customerUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The customer's UUID. |
-| `input` <span className="required" title="required">*</span> | [CustomerUpdateInput](#customerupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the customer to update. |
+| `input` <span className="required" title="required">*</span> | [CustomerUpdateInput](#customerupdateinput) | The properties of the customer to update. |
 
 </div>
 
@@ -144,15 +158,15 @@ The fields ``customerUpdate`` changes. All optional.
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` | `string` | The name of the customer. |
-| `domains` | `string`[] | The domains associated with the customer. |
-| `externalIds` | `string`[] | The ids of the customer in external systems. |
-| `ownerId` | `string` | The identifier of the user who owns the customer. |
-| `statusId` | `string` | The identifier of the customer's status. |
-| `tierId` | `string` | The identifier of the customer's tier. |
-| `revenue` | `integer` | The annual revenue associated with the customer. |
-| `size` | `integer` | The number of employees of the customer. |
+| `domains` | `string`[] | The updated list of email domains associated with this customer. Replaces the existing domains. |
+| `externalIds` | `string`[] | The updated list of external system identifiers for this customer. New IDs will be appended with source metadata. |
+| `ownerId` | `string` | The identifier of the user to assign as the owner of the customer. |
+| `statusId` | `string` | The identifier of the customer status to set. |
+| `tierId` | `string` | The identifier of the customer tier to assign. |
+| `revenue` | `integer` | The annual revenue generated by the customer, in dollars. |
+| `size` | `integer` | The size of the customer organization (e.g., number of employees). |
 | `logoUrl` | `string` | The URL of the customer's logo. |
-| `slackChannelId` | `string` | The ID of the Slack channel to link to this customer. This schema cannot send null to unlink — absent means unchanged. |
+| `slackChannelId` | `string` | The ID of the Slack channel to link to this customer. Set to null to unlink the current channel. This schema cannot send null to unlink — absent means unchanged. |
 | `mainSourceId` | `string` | The primary external source ID for customers with multiple sources. Must be one of the values in externalIds. |
 
 </div>
@@ -165,7 +179,7 @@ Variables for the ``customerDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The customer's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the customer to delete. |
 
 </div>
 
@@ -177,11 +191,11 @@ Variables for the ``customerNeeds`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [CustomerNeedFilter](#customerneedfilter) | Narrow the requests returned. |
-| `includeArchived` | `boolean` | Include archived requests in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [CustomerNeedFilter](#customerneedfilter) | Filter returned customer needs. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -193,14 +207,14 @@ A filter over customer requests.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by request UUID. |
-| `priority` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Filter by the request's priority. |
-| `customer` | [CustomerFilter](#customerfilter) | Filter by the customer who made the request. |
-| `issue` | [IssueFilter](/packs/linear/issues/objects#issuefilter) | Filter by the issue the request is attached to. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the request was created. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the request was last updated. |
-| `project` | [ProjectFilter](/packs/linear/projects/objects#projectfilter) | Filters that the request's project must satisfy. |
-| `comment` | [CommentFilter](/packs/linear/comments/objects#commentfilter) | Filters that the request's comment must satisfy. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `priority` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Comparator for the customer need priority. |
+| `customer` | [CustomerFilter](#customerfilter) | Filters that the need's customer must satisfy. |
+| `issue` | [IssueFilter](/packs/linear/issues/objects#issuefilter) | Filters that the need's issue must satisfy. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
+| `project` | [ProjectFilter](/packs/linear/projects/objects#projectfilter) | Filters that the need's project must satisfy. |
+| `comment` | [CommentFilter](/packs/linear/comments/objects#commentfilter) | Filters that the need's comment must satisfy. |
 
 </div>
 
@@ -212,7 +226,7 @@ Variables for the ``customerNeedCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [CustomerNeedCreateInput](#customerneedcreateinput) | The request to record. |
+| `input` <span className="required" title="required">*</span> | [CustomerNeedCreateInput](#customerneedcreateinput) | The customer need to create. |
 
 </div>
 
@@ -224,14 +238,14 @@ The input to ``customerNeedCreate``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `customerId` | `string` | The ID of the customer this need belongs to. |
-| `customerExternalId` | `string` | The external ID of the customer this need belongs to. |
-| `body` | `string` | The content of the need in markdown format. |
-| `issueId` | `string` | The ID of the issue this need is attached to. |
-| `projectId` | `string` | The ID of the project this need is attached to. |
-| `attachmentId` | `string` | The ID of the attachment this need is associated with. |
-| `attachmentUrl` | `string` | The URL of the attachment this need is associated with. |
-| `commentId` | `string` | The ID of the comment this need is associated with. |
+| `customerId` | `string` | The UUID of the customer this need belongs to. Cannot be used together with customerExternalId. |
+| `customerExternalId` | `string` | The external system ID of the customer this need belongs to. Cannot be used together with customerId. |
+| `body` | `string` | The body content of the need in Markdown format. Cannot be used together with bodyData. |
+| `issueId` | `string` | The issue to link this need to. Accepts a UUID or issue identifier (e.g., 'LIN-123'). Either issueId or projectId must be provided. |
+| `projectId` | `string` | [INTERNAL] The project to link this need to. Accepts a UUID or project identifier (e.g., 'P-LIN-123'). Either issueId or projectId must be provided. |
+| `attachmentId` | `string` | The UUID of an existing attachment to associate with this need as its source. |
+| `attachmentUrl` | `string` | A URL to create an attachment from and associate with this customer need as its source. |
+| `commentId` | `string` | The UUID of an existing comment to associate with this need for additional context. |
 | `priority` | `number` | The priority of the need. |
 | `createdAt` | `string` | The time at which the customer need was created (e.g. if importing from another system). Must be a time in the past. If none is provided, the backend will generate the time as now. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |
@@ -246,8 +260,8 @@ Variables for the ``customerNeedUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The request's UUID. |
-| `input` <span className="required" title="required">*</span> | [CustomerNeedUpdateInput](#customerneedupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the customer need to update. |
+| `input` <span className="required" title="required">*</span> | [CustomerNeedUpdateInput](#customerneedupdateinput) | The properties of the customer need to update. |
 
 </div>
 
@@ -259,15 +273,15 @@ The fields ``customerNeedUpdate`` changes. All optional.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `body` | `string` | The content of the need in markdown format. |
-| `issueId` | `string` | The ID of the issue this need is attached to. |
-| `projectId` | `string` | The ID of the project this need is attached to. |
+| `body` | `string` | The updated body content of the need in Markdown format. Set to null to clear the body. Cannot be used together with bodyData. |
+| `issueId` | `string` | The issue to move this need to. Accepts a UUID or issue identifier (e.g., 'LIN-123'). The need's attachment will also be moved to the target issue. |
+| `projectId` | `string` | [INTERNAL] The project to move this need to. Accepts a UUID or project identifier (e.g., 'P-LIN-123'). |
 | `priority` | `number` | The priority of the need. |
 | `customerId` | `string` | The UUID of the customer to reassign this need to. Cannot be used together with customerExternalId. |
 | `customerExternalId` | `string` | The external system ID of the customer to reassign this need to. Cannot be used together with customerId. |
 | `attachmentUrl` | `string` | A URL to create a new attachment from and set as the source for this customer need. Replaces any existing manually-added attachment. |
 | `applyPriorityToRelatedNeeds` | `boolean` | When true and priority is also set, applies the same priority update to all other needs from the same customer on the same issue or project. |
-| `id` | `string` | An optional identifier in UUID v4 format. If provided, will be set as the customer need's ID. |
+| `id` | `string` | Ignored. The mutation's id argument selects the customer need to update. |
 
 </div>
 
@@ -279,6 +293,6 @@ Variables for the ``customerNeedDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The request's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the customer need to delete. |
 
 </div>

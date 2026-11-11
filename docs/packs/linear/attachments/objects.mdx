@@ -17,11 +17,11 @@ Variables for the ``attachments`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [AttachmentFilter](#attachmentfilter) | Narrow the attachments returned. |
-| `includeArchived` | `boolean` | Include attachments on archived issues. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [AttachmentFilter](#attachmentfilter) | Filter returned attachments. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -33,14 +33,14 @@ A filter over attachments.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by attachment UUID. |
-| `title` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by title. |
-| `subtitle` | [NullableStringComparator](/packs/linear/workspace/objects#nullablestringcomparator) | Filter by subtitle. |
-| `url` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by the attachment's URL. |
-| `sourceType` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by which integration created the attachment, e.g. 'github' or 'slack'. |
-| `creator` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filter by who created the attachment. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the attachment was created. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the attachment was last updated. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `title` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the title. |
+| `subtitle` | [NullableStringComparator](/packs/linear/workspace/objects#nullablestringcomparator) | Comparator for the subtitle. |
+| `url` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the url. |
+| `sourceType` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the source type. |
+| `creator` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filters that the attachments creator must satisfy. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
 
 </div>
 
@@ -64,9 +64,9 @@ Variables for the ``attachmentsForURL`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `url` <span className="required" title="required">*</span> | `string` | The external URL to look up. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `url` <span className="required" title="required">*</span> | `string` | The attachment URL. |
 
 </div>
 
@@ -78,7 +78,7 @@ Variables for the ``attachmentCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [AttachmentCreateInput](#attachmentcreateinput) | The attachment to create. |
+| `input` <span className="required" title="required">*</span> | [AttachmentCreateInput](#attachmentcreateinput) | The attachment object to create. |
 
 </div>
 
@@ -94,9 +94,9 @@ The input to ``attachmentCreate``.
 | `title` <span className="required" title="required">*</span> | `string` | The attachment title. |
 | `url` <span className="required" title="required">*</span> | `string` | The attachment URL. |
 | `subtitle` | `string` | The attachment subtitle. |
-| `iconUrl` | `string` | An icon to display with the attachment. |
-| `commentBody` | `string` | Create a comment with the given markdown body alongside the attachment. |
-| `groupBySource` | `boolean` | Whether to group attachments from the same source. |
+| `iconUrl` | `string` | An icon url to display with the attachment. Should be of jpg or png format. Maximum of 1MB in size. Dimensions should be 20x20px for optimal display quality. |
+| `commentBody` | `string` | Create a linked comment with markdown body. |
+| `groupBySource` | `boolean` | Indicates if attachments for the same source application should be grouped in the Linear UI. |
 | `metadata` | map of `string` \| `integer` \| `number` | Attachment metadata object with string and number values. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |
 
@@ -110,8 +110,8 @@ Variables for the ``attachmentUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The attachment's UUID. |
-| `input` <span className="required" title="required">*</span> | [AttachmentUpdateInput](#attachmentupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the attachment to update. |
+| `input` <span className="required" title="required">*</span> | [AttachmentUpdateInput](#attachmentupdateinput) | A partial attachment object to update the attachment with. |
 
 </div>
 
@@ -125,7 +125,7 @@ The fields ``attachmentUpdate`` changes.
 | --- | --- | --- |
 | `title` <span className="required" title="required">*</span> | `string` | The attachment title. |
 | `subtitle` | `string` | The attachment subtitle. |
-| `iconUrl` | `string` | An icon to display with the attachment. |
+| `iconUrl` | `string` | An icon url to display with the attachment. Should be of jpg or png format. Maximum of 1MB in size. Dimensions should be 20x20px for optimal display quality. |
 | `metadata` | map of `string` \| `integer` \| `number` | Attachment metadata object with string and number values. |
 
 </div>
@@ -138,6 +138,6 @@ Variables for the ``attachmentDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The attachment's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the attachment to delete. |
 
 </div>

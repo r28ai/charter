@@ -41,7 +41,7 @@ from charter.packs.linear.types.filters import (
     ProjectMilestoneFilter,
     ProjectUpdateFilter,
 )
-from charter.types import Body
+from charter.types import Body, Gloss, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -84,14 +84,16 @@ DateResolutionType = Literal["halfYear", "month", "quarter", "year"]
 class ProjectsListVariables(PageVariables):
     """Variables for the ``projects`` connection."""
 
-    filter: Optional[ProjectFilter] = Field(
-        default=None, description="Narrow the projects returned."
-    )
+    filter: Optional[ProjectFilter] = Field(default=None, description="Filter returned projects.")
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived projects in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -132,13 +134,14 @@ class ProjectCreateInput(PackModel):
     )
     description: Optional[str] = Field(None, description="The description for the project.")
     content: Optional[str] = Field(None, description="The project content as markdown.")
-    status_id: Optional[str] = Field(
-        None,
-        description=(
-            "The ID of the project status. Use `project_statuses_list` to resolve "
-            "a name such as 'In Progress' to its UUID."
+    status_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The ID of the project status.",
         ),
-    )
+        Gloss("Use `project_statuses_list` to resolve a name such as 'In Progress' to its UUID."),
+    ] = None
     lead_id: Optional[str] = Field(None, description="The identifier of the project lead.")
     member_ids: Optional[List[str]] = Field(
         None, description="The identifiers of the members of this project."
@@ -155,20 +158,16 @@ class ProjectCreateInput(PackModel):
             "3 = Medium, 4 = Low."
         ),
     )
-    start_date: Optional[str] = Field(
-        None, description="The planned start date of the project, as `YYYY-MM-DD`."
-    )
+    start_date: Optional[str] = Field(None, description="The planned start date of the project.")
     start_date_resolution: Optional[DateResolutionType] = Field(
         None, description="The resolution of the project's start date."
     )
-    target_date: Optional[str] = Field(
-        None, description="The planned target date of the project, as `YYYY-MM-DD`."
-    )
+    target_date: Optional[str] = Field(None, description="The planned target date of the project.")
     target_date_resolution: Optional[DateResolutionType] = Field(
         None, description="The resolution of the project's estimated completion date."
     )
     icon: Optional[str] = Field(None, description="The icon of the project.")
-    color: Optional[str] = Field(None, description="The color of the project, as a hex string.")
+    color: Optional[str] = Field(None, description="The color of the project.")
     converted_from_issue_id: Optional[str] = Field(
         None, description="The ID of the issue that was converted into this project."
     )
@@ -230,14 +229,18 @@ class ProjectUpdateInput(PackModel):
     name: Optional[str] = Field(None, description="The name of the project.")
     description: Optional[str] = Field(None, description="The description for the project.")
     content: Optional[str] = Field(None, description="The project content as markdown.")
-    status_id: Optional[str] = Field(
-        None,
-        description=(
-            "The ID of the project status. Use `project_statuses_list` to resolve "
-            "a name such as 'Completed' to its UUID. This is how a project is "
-            "closed; there is no separate operation for it."
+    status_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The ID of the project status.",
         ),
-    )
+        Gloss(
+            "Use `project_statuses_list` to resolve a name such as 'Completed' to "
+            "its UUID. This is how a project is closed; there is no separate "
+            "operation for it."
+        ),
+    ] = None
     lead_id: Optional[str] = Field(None, description="The identifier of the project lead.")
     member_ids: Optional[List[str]] = Field(
         None, description="The identifiers of the members of this project."
@@ -257,26 +260,22 @@ class ProjectUpdateInput(PackModel):
             "3 = Medium, 4 = Low."
         ),
     )
-    start_date: Optional[str] = Field(
-        None, description="The planned start date of the project, as `YYYY-MM-DD`."
-    )
+    start_date: Optional[str] = Field(None, description="The planned start date of the project.")
     start_date_resolution: Optional[DateResolutionType] = Field(
         None, description="The resolution of the project's start date."
     )
-    target_date: Optional[str] = Field(
-        None, description="The planned target date of the project, as `YYYY-MM-DD`."
-    )
+    target_date: Optional[str] = Field(None, description="The planned target date of the project.")
     target_date_resolution: Optional[DateResolutionType] = Field(
         None, description="The resolution of the project's estimated completion date."
     )
     completed_at: Optional[str] = Field(
-        None, description="The time at which the project was moved into completed state."
+        None, description="The time at which the project was completed."
     )
     canceled_at: Optional[str] = Field(
-        None, description="The time at which the project was moved into canceled state."
+        None, description="The time at which the project was canceled."
     )
     icon: Optional[str] = Field(None, description="The icon of the project.")
-    color: Optional[str] = Field(None, description="The color of the project, as a hex string.")
+    color: Optional[str] = Field(None, description="The color of the project.")
     trashed: Optional[bool] = Field(None, description="Whether the project has been trashed.")
     converted_from_issue_id: Optional[str] = Field(
         None, description="The ID of the issue from which that project is created."
@@ -329,14 +328,17 @@ class ProjectUpdateInput(PackModel):
         le=23,
         description="The hour of the day (0-23) at which to prompt for project updates.",
     )
-    project_update_reminders_paused_until_at: Optional[str] = Field(
-        None,
-        description=(
-            "The time until which project update reminders are paused, as an ISO "
-            "8601 timestamp. This schema cannot send null to resume reminders — "
-            "absent means unchanged."
+    project_update_reminders_paused_until_at: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The time until which project update reminders are paused. Set to null "
+                "to resume reminders."
+            ),
         ),
-    )
+        Gloss("This schema cannot send null to resume reminders — absent means unchanged."),
+    ] = None
 
     @model_validator(mode="after")
     def _at_least_one_change(self) -> ProjectUpdateInput:
@@ -348,8 +350,20 @@ class ProjectUpdateInput(PackModel):
 class ProjectUpdateVariables(PackModel):
     """Variables for the ``projectUpdate`` mutation."""
 
-    id: str = Field(..., description="The project's UUID, or the slug from its URL.")
-    input: ProjectUpdateInput = Field(..., description="The fields to change.")
+    id: Annotated[
+        str,
+        Field(
+            ...,
+            description=(
+                "The identifier of the project to update. Also the identifier from the "
+                "URL is accepted."
+            ),
+        ),
+        Gloss("The project's UUID, or the slug from its URL."),
+    ]
+    input: ProjectUpdateInput = Field(
+        ..., description="A partial project object to update the project with."
+    )
 
 
 class ProjectUpdateRequest(PackModel):
@@ -365,7 +379,7 @@ class ProjectUpdateRequest(PackModel):
 class ProjectDeleteVariables(PackModel):
     """Variables for the ``projectDelete`` mutation."""
 
-    id: str = Field(..., description="The project's UUID.")
+    id: str = Field(..., description="The identifier of the project to delete.")
 
 
 class ProjectDeleteRequest(PackModel):
@@ -381,7 +395,13 @@ class ProjectDeleteRequest(PackModel):
 class ProjectUnarchiveVariables(PackModel):
     """Variables for the ``projectUnarchive`` mutation."""
 
-    id: str = Field(..., description="The project's UUID.")
+    id: str = Field(
+        ...,
+        description=(
+            "The identifier of the project to restore. Also the identifier from the"
+            " URL is accepted."
+        ),
+    )
 
 
 class ProjectUnarchiveRequest(PackModel):
@@ -397,8 +417,8 @@ class ProjectUnarchiveRequest(PackModel):
 class ProjectLabelLinkVariables(PackModel):
     """Variables for ``projectAddLabel`` and ``projectRemoveLabel``."""
 
-    id: str = Field(..., description="The project's UUID.")
-    label_id: str = Field(..., description="The project label's UUID.")
+    id: str = Field(..., description="The identifier of the project to add the label to.")
+    label_id: str = Field(..., description="The identifier of the label to add.")
 
 
 class ProjectAddLabelRequest(PackModel):
@@ -440,13 +460,17 @@ class ProjectMilestonesListVariables(PageVariables):
     """Variables for the ``projectMilestones`` connection."""
 
     filter: Optional[ProjectMilestoneFilter] = Field(
-        default=None, description="Narrow the milestones returned, usually to one project."
+        default=None, description="Filter returned project milestones."
     )
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived milestones in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -485,7 +509,7 @@ class ProjectMilestoneCreateInput(PackModel):
         None, description="The description of the project milestone."
     )
     target_date: Optional[str] = Field(
-        None, description="The planned target date of the project milestone, as `YYYY-MM-DD`."
+        None, description="The planned target date of the project milestone."
     )
     sort_order: Optional[float] = Field(
         None, description="The sort order for the project milestone within a project."
@@ -501,7 +525,7 @@ class ProjectMilestoneCreateInput(PackModel):
 class ProjectMilestoneCreateVariables(PackModel):
     """Variables for the ``projectMilestoneCreate`` mutation."""
 
-    input: ProjectMilestoneCreateInput = Field(..., description="The milestone to create.")
+    input: ProjectMilestoneCreateInput = Field(..., description="The project milestone to create.")
 
 
 class ProjectMilestoneCreateRequest(PackModel):
@@ -525,7 +549,7 @@ class ProjectMilestoneUpdateInput(PackModel):
         None, description="Related project for the project milestone."
     )
     target_date: Optional[str] = Field(
-        None, description="The planned target date of the project milestone, as `YYYY-MM-DD`."
+        None, description="The planned target date of the project milestone."
     )
     sort_order: Optional[float] = Field(
         None, description="The sort order for the project milestone within a project."
@@ -541,8 +565,16 @@ class ProjectMilestoneUpdateInput(PackModel):
 class ProjectMilestoneUpdateVariables(PackModel):
     """Variables for the ``projectMilestoneUpdate`` mutation."""
 
-    id: str = Field(..., description="The milestone's UUID.")
-    input: ProjectMilestoneUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(
+        ...,
+        description=(
+            "The identifier of the project milestone to update. Also the identifier"
+            " from the URL is accepted."
+        ),
+    )
+    input: ProjectMilestoneUpdateInput = Field(
+        ..., description="A partial object to update the project milestone with."
+    )
 
 
 class ProjectMilestoneUpdateRequest(PackModel):
@@ -558,7 +590,7 @@ class ProjectMilestoneUpdateRequest(PackModel):
 class ProjectMilestoneDeleteVariables(PackModel):
     """Variables for the ``projectMilestoneDelete`` mutation."""
 
-    id: str = Field(..., description="The milestone's UUID.")
+    id: str = Field(..., description="The identifier of the project milestone to delete.")
 
 
 class ProjectMilestoneDeleteRequest(PackModel):
@@ -580,13 +612,17 @@ class ProjectUpdatesListVariables(PageVariables):
     """Variables for the ``projectUpdates`` connection."""
 
     filter: Optional[ProjectUpdateFilter] = Field(
-        default=None, description="Narrow the updates returned, usually to one project."
+        default=None, description="Filter returned project updates."
     )
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived updates in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -603,7 +639,7 @@ class ProjectUpdatesListRequest(PackModel):
 class ProjectUpdateGetVariables(PackModel):
     """Variables for the ``projectUpdate`` *query*."""
 
-    id: str = Field(..., description="The status update's UUID.")
+    id: str = Field(..., description="The identifier of the project update to retrieve.")
 
 
 class ProjectUpdateGetRequest(PackModel):
@@ -628,7 +664,9 @@ class ProjectUpdateCreateInput(PackModel):
     )
     is_diff_hidden: Optional[bool] = Field(
         None,
-        description="Whether the diff between the current update and the previous one is hidden.",
+        description=(
+            "Whether the diff between the current update and the previous one should be hidden."
+        ),
     )
     id: Optional[str] = Field(
         None,
@@ -639,7 +677,9 @@ class ProjectUpdateCreateInput(PackModel):
 class ProjectUpdateCreateVariables(PackModel):
     """Variables for the ``projectUpdateCreate`` mutation."""
 
-    input: ProjectUpdateCreateInput = Field(..., description="The status update to post.")
+    input: ProjectUpdateCreateInput = Field(
+        ..., description="Data for the project update to create."
+    )
 
 
 class ProjectUpdateCreateRequest(PackModel):
@@ -647,8 +687,9 @@ class ProjectUpdateCreateRequest(PackModel):
 
     variables: Annotated[
         ProjectUpdateCreateVariables,
-        Field(..., description="The status update to post."),
+        Field(...),
         Body(envelop=True),
+        Undocumented("The status update to post."),
     ]
 
 
@@ -676,8 +717,10 @@ class ProjectUpdateUpdateInput(PackModel):
 class ProjectUpdateUpdateVariables(PackModel):
     """Variables for the ``projectUpdateUpdate`` mutation."""
 
-    id: str = Field(..., description="The status update's UUID.")
-    input: ProjectUpdateUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the project update to update.")
+    input: ProjectUpdateUpdateInput = Field(
+        ..., description="The properties of the project update to update."
+    )
 
 
 class ProjectUpdateUpdateRequest(PackModel):
@@ -693,7 +736,7 @@ class ProjectUpdateUpdateRequest(PackModel):
 class ProjectUpdateArchiveVariables(PackModel):
     """Variables for the ``projectUpdateArchive`` mutation."""
 
-    id: str = Field(..., description="The status update's UUID.")
+    id: str = Field(..., description="The identifier of the project update to archive.")
 
 
 class ProjectUpdateArchiveRequest(PackModel):

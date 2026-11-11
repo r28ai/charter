@@ -19,7 +19,7 @@ from pydantic import Field, model_validator
 
 from charter.packs.linear.types.common import PageVariables, PaginationOrderBy
 from charter.packs.linear.types.filters import DocumentFilter
-from charter.types import Body
+from charter.types import Body, Gloss
 from charter.types.model import PackModel
 
 __all__ = [
@@ -35,14 +35,16 @@ __all__ = [
 class DocumentsListVariables(PageVariables):
     """Variables for the ``documents`` connection."""
 
-    filter: Optional[DocumentFilter] = Field(
-        default=None, description="Narrow the documents returned."
-    )
+    filter: Optional[DocumentFilter] = Field(default=None, description="Filter returned documents.")
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived documents in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -59,7 +61,11 @@ class DocumentsListRequest(PackModel):
 class DocumentGetVariables(PackModel):
     """Variables for the ``document`` query."""
 
-    id: str = Field(..., description="The document's UUID, or the slug from its URL.")
+    id: Annotated[
+        str,
+        Field(..., description="The identifier or slug of the document to retrieve."),
+        Gloss("The document's UUID, or the slug from its URL."),
+    ]
 
 
 class DocumentGetRequest(PackModel):
@@ -87,7 +93,7 @@ class DocumentCreateInput(PackModel):
         None, description="The identifiers of the users subscribing to this document."
     )
     icon: Optional[str] = Field(None, description="The icon of the document.")
-    color: Optional[str] = Field(None, description="The color of the icon, as a hex string.")
+    color: Optional[str] = Field(None, description="The color of the icon.")
     last_applied_template_id: Optional[str] = Field(
         None, description="The ID of the last template applied to the document."
     )
@@ -123,9 +129,11 @@ class DocumentUpdateInput(PackModel):
     """The fields ``documentUpdate`` changes. All optional."""
 
     title: Optional[str] = Field(None, description="The title of the document.")
-    content: Optional[str] = Field(
-        None, description="The document content as markdown. Replaces the existing content."
-    )
+    content: Annotated[
+        Optional[str],
+        Field(None, description="The document content as markdown."),
+        Gloss("Replaces the existing content."),
+    ] = None
     project_id: Optional[str] = Field(None, description="Related project for the document.")
     initiative_id: Optional[str] = Field(None, description="Related initiative for the document.")
     issue_id: Optional[str] = Field(None, description="Related issue for the document.")
@@ -136,7 +144,7 @@ class DocumentUpdateInput(PackModel):
         None, description="The identifiers of the users subscribing to this document."
     )
     icon: Optional[str] = Field(None, description="The icon of the document.")
-    color: Optional[str] = Field(None, description="The color of the icon, as a hex string.")
+    color: Optional[str] = Field(None, description="The color of the icon.")
     trashed: Optional[bool] = Field(None, description="Whether the document has been trashed.")
     last_applied_template_id: Optional[str] = Field(
         None, description="The ID of the last template applied to the document."
@@ -145,13 +153,17 @@ class DocumentUpdateInput(PackModel):
     sort_order: Optional[float] = Field(
         None, description="The order of the item in the resources list."
     )
-    hidden_at: Optional[str] = Field(
-        None,
-        description=(
+    hidden_at: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The time at which the document was hidden. Set to null to unhide.",
+        ),
+        Gloss(
             "The time at which the document was hidden, as an ISO 8601 timestamp. "
             "This schema cannot send null to unhide — absent means unchanged."
         ),
-    )
+    ] = None
 
     @model_validator(mode="after")
     def _at_least_one_change(self) -> DocumentUpdateInput:
@@ -163,8 +175,16 @@ class DocumentUpdateInput(PackModel):
 class DocumentUpdateVariables(PackModel):
     """Variables for the ``documentUpdate`` mutation."""
 
-    id: str = Field(..., description="The document's UUID.")
-    input: DocumentUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(
+        ...,
+        description=(
+            "The identifier of the document to update. Also the identifier from the"
+            " URL is accepted."
+        ),
+    )
+    input: DocumentUpdateInput = Field(
+        ..., description="A partial document object to update the document with."
+    )
 
 
 class DocumentUpdateRequest(PackModel):
@@ -180,7 +200,7 @@ class DocumentUpdateRequest(PackModel):
 class DocumentIdVariables(PackModel):
     """Variables for the document mutations that take only an id."""
 
-    id: str = Field(..., description="The document's UUID.")
+    id: str = Field(..., description="The identifier of the document to delete.")
 
 
 class DocumentDeleteRequest(PackModel):

@@ -17,11 +17,11 @@ Variables for the ``documents`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [DocumentFilter](#documentfilter) | Narrow the documents returned. |
-| `includeArchived` | `boolean` | Include archived documents in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [DocumentFilter](#documentfilter) | Filter returned documents. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -33,14 +33,14 @@ A filter over documents.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by document UUID. |
-| `title` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by title. |
-| `slugId` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by the document's slug. |
-| `creator` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filter by who created the document. |
-| `project` | [ProjectFilter](/packs/linear/projects/objects#projectfilter) | Filter by the project the document belongs to. |
-| `initiative` | [InitiativeFilter](/packs/linear/initiatives/objects#initiativefilter) | Filter by the initiative the document belongs to. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the document was created. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the document was last updated. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `title` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the document title. |
+| `slugId` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the document slug ID. |
+| `creator` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filters that the document's creator must satisfy. |
+| `project` | [ProjectFilter](/packs/linear/projects/objects#projectfilter) | Filters that the document's project must satisfy. |
+| `initiative` | [InitiativeFilter](/packs/linear/initiatives/objects#initiativefilter) | Filters that the document's initiative must satisfy. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
 | `cycle` | [CycleFilter](/packs/linear/cycles/objects#cyclefilter) | Filters that the document's cycle must satisfy. |
 | `issue` | [IssueFilter](/packs/linear/issues/objects#issuefilter) | Filters that the document's issue must satisfy. |
 | `team` | [TeamFilter](/packs/linear/workspace/objects#teamfilter) | Filters that the document's team must satisfy. |
@@ -71,8 +71,8 @@ Substring comparators for a searchable-content field.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `contains` | `string` | Contains the given substring. |
-| `notContains` | `string` | Does not contain the given substring. |
+| `contains` | `string` | [Internal] Contains constraint. |
+| `notContains` | `string` | [Internal] Not-contains constraint. |
 
 </div>
 
@@ -84,7 +84,7 @@ Variables for the ``document`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The document's UUID, or the slug from its URL. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier or slug of the document to retrieve. The document's UUID, or the slug from its URL. |
 
 </div>
 
@@ -118,7 +118,7 @@ The input to ``documentCreate``.
 | `ownerId` | `string` | The owner of the document. |
 | `subscriberIds` | `string`[] | The identifiers of the users subscribing to this document. |
 | `icon` | `string` | The icon of the document. |
-| `color` | `string` | The color of the icon, as a hex string. |
+| `color` | `string` | The color of the icon. |
 | `lastAppliedTemplateId` | `string` | The ID of the last template applied to the document. |
 | `releaseId` | `string` | Related release for the document. |
 | `sortOrder` | `number` | The order of the item in the resources list. |
@@ -134,8 +134,8 @@ Variables for the ``documentUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The document's UUID. |
-| `input` <span className="required" title="required">*</span> | [DocumentUpdateInput](#documentupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the document to update. Also the identifier from the URL is accepted. |
+| `input` <span className="required" title="required">*</span> | [DocumentUpdateInput](#documentupdateinput) | A partial document object to update the document with. |
 
 </div>
 
@@ -157,12 +157,12 @@ The fields ``documentUpdate`` changes. All optional.
 | `ownerId` | `string` | The owner of the document. |
 | `subscriberIds` | `string`[] | The identifiers of the users subscribing to this document. |
 | `icon` | `string` | The icon of the document. |
-| `color` | `string` | The color of the icon, as a hex string. |
+| `color` | `string` | The color of the icon. |
 | `trashed` | `boolean` | Whether the document has been trashed. |
 | `lastAppliedTemplateId` | `string` | The ID of the last template applied to the document. |
 | `releaseId` | `string` | Related release for the document. |
 | `sortOrder` | `number` | The order of the item in the resources list. |
-| `hiddenAt` | `string` | The time at which the document was hidden, as an ISO 8601 timestamp. This schema cannot send null to unhide — absent means unchanged. |
+| `hiddenAt` | `string` | The time at which the document was hidden. Set to null to unhide. The time at which the document was hidden, as an ISO 8601 timestamp. This schema cannot send null to unhide — absent means unchanged. |
 
 </div>
 
@@ -174,6 +174,6 @@ Variables for the document mutations that take only an id.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The document's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the document to delete. |
 
 </div>

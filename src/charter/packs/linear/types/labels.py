@@ -21,7 +21,7 @@ from pydantic import Field, model_validator
 
 from charter.packs.linear.types.common import PageVariables, PaginationOrderBy
 from charter.packs.linear.types.filters import IssueLabelFilter
-from charter.types import Body
+from charter.types import Body, Gloss
 from charter.types.model import PackModel
 
 __all__ = [
@@ -38,13 +38,17 @@ class IssueLabelsListVariables(PageVariables):
     """Variables for the ``issueLabels`` connection."""
 
     filter: Optional[IssueLabelFilter] = Field(
-        default=None, description="Narrow the labels returned."
+        default=None, description="Filter returned issue labels."
     )
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived labels in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -61,7 +65,7 @@ class IssueLabelsListRequest(PackModel):
 class IssueLabelGetVariables(PackModel):
     """Variables for the ``issueLabel`` query."""
 
-    id: str = Field(..., description="The label's UUID.")
+    id: str = Field(..., description="The identifier of the label to retrieve.")
 
 
 class IssueLabelGetRequest(PackModel):
@@ -78,27 +82,35 @@ class IssueLabelCreateInput(PackModel):
     """The input to ``issueLabelCreate``."""
 
     name: str = Field(..., description="The name of the label.")
-    color: Optional[str] = Field(
-        None, description="The color of the label, as a hex string such as '#4ea7fc'."
-    )
+    color: Annotated[
+        Optional[str],
+        Field(None, description="The color of the label."),
+        Gloss("The color of the label, as a hex string such as '#4ea7fc'."),
+    ] = None
     description: Optional[str] = Field(None, description="The description of the label.")
-    team_id: Optional[str] = Field(
-        None,
-        description=(
-            "The team associated with the label. Omit it for a label the whole workspace can use."
+    team_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The team associated with the label. If not given, the label will be "
+                "associated with the entire workspace."
+            ),
         ),
-    )
-    parent_id: Optional[str] = Field(None, description="The identifier of the parent label group.")
-    is_group: Optional[bool] = Field(
-        None, description="Whether the label is considered to be a group."
-    )
-    retired_at: Optional[str] = Field(
-        None,
-        description=(
-            "The time at which the label was retired. Set to null to restore a "
-            "retired label. This schema cannot send null — absent means unchanged."
+        Gloss("Omit it for a label the whole workspace can use."),
+    ] = None
+    parent_id: Optional[str] = Field(None, description="The identifier of the parent label.")
+    is_group: Optional[bool] = Field(None, description="Whether the label is a group.")
+    retired_at: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The time at which the label was retired. Set to null to restore a retired label."
+            ),
         ),
-    )
+        Gloss("This schema cannot send null — absent means unchanged."),
+    ] = None
     id: Optional[str] = Field(
         None,
         description=(
@@ -110,7 +122,7 @@ class IssueLabelCreateInput(PackModel):
 class IssueLabelCreateVariables(PackModel):
     """Variables for the ``issueLabelCreate`` mutation."""
 
-    input: IssueLabelCreateInput = Field(..., description="The label to create.")
+    input: IssueLabelCreateInput = Field(..., description="The issue label to create.")
 
 
 class IssueLabelCreateRequest(PackModel):
@@ -127,22 +139,28 @@ class IssueLabelUpdateInput(PackModel):
     """The fields ``issueLabelUpdate`` changes. All optional."""
 
     name: Optional[str] = Field(None, description="The name of the label.")
-    color: Optional[str] = Field(
-        None, description="The color of the label, as a hex string such as '#4ea7fc'."
-    )
+    color: Annotated[
+        Optional[str],
+        Field(None, description="The color of the label."),
+        Gloss("The color of the label, as a hex string such as '#4ea7fc'."),
+    ] = None
     description: Optional[str] = Field(None, description="The description of the label.")
-    parent_id: Optional[str] = Field(None, description="The identifier of the parent label group.")
-    is_group: Optional[bool] = Field(
-        None, description="Whether the label is considered to be a group."
-    )
-    retired_at: Optional[str] = Field(
-        None,
-        description=(
+    parent_id: Optional[str] = Field(None, description="The identifier of the parent label.")
+    is_group: Optional[bool] = Field(None, description="Whether the label is a group.")
+    retired_at: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The time at which the label was retired. Set to null to restore a retired label."
+            ),
+        ),
+        Gloss(
             "The time at which the label was retired, as an ISO 8601 timestamp. "
             "Retiring keeps the label on the issues that already carry it while "
             "taking it out of the picker."
         ),
-    )
+    ] = None
 
     @model_validator(mode="after")
     def _at_least_one_change(self) -> IssueLabelUpdateInput:
@@ -154,8 +172,8 @@ class IssueLabelUpdateInput(PackModel):
 class IssueLabelUpdateVariables(PackModel):
     """Variables for the ``issueLabelUpdate`` mutation."""
 
-    id: str = Field(..., description="The label's UUID.")
-    input: IssueLabelUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the label to update.")
+    input: IssueLabelUpdateInput = Field(..., description="A partial label object to update.")
 
 
 class IssueLabelUpdateRequest(PackModel):
@@ -171,7 +189,7 @@ class IssueLabelUpdateRequest(PackModel):
 class IssueLabelDeleteVariables(PackModel):
     """Variables for the ``issueLabelDelete`` mutation."""
 
-    id: str = Field(..., description="The label's UUID.")
+    id: str = Field(..., description="The identifier of the label to delete.")
 
 
 class IssueLabelDeleteRequest(PackModel):
@@ -188,10 +206,14 @@ class ProjectLabelsListVariables(PageVariables):
     """Variables for the ``projectLabels`` connection."""
 
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived labels in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 

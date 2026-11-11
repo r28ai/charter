@@ -19,14 +19,14 @@ and a response is whatever the API felt like sending.
 
 Most tools are small enough that this never comes up. A handful are not, and they
 are not the ones you would guess. In the Linear pack, `comment_create` costs 791
-tokens of schema and `search_issues_full` costs 45,168. They look alike from the
+tokens of schema and `search_issues_full` costs 46,447. They look alike from the
 outside: both take one object, both read issues.
 
 This page uses the Linear pack as it was before it was narrowed, because that is
 the state you will find your own pack in. Every filter-bearing tool in it ships
 curated today and keeps its original schema as a `*_full` twin, so the figures
-below are all reachable — `search_issues` is 7,748 tokens and
-`search_issues_full` is the 45,168 it was.
+below are all reachable — `search_issues` is 8,521 tokens and
+`search_issues_full` is the 46,447 it was.
 
 ## Measure before narrowing
 
@@ -127,7 +127,7 @@ search = linear.search_issues_full.derived(
 ```
 
 ```
-linear.search_issues_full    45,168 tokens  ->  341    (132x)
+linear.search_issues_full    46,447 tokens  ->  339    (137x)
 ```
 
 `keep` when the cost is a union and you want a few of its members:
@@ -191,11 +191,11 @@ Three Linear list tools — `teams_list_full`, `issues_list_full`,
 `projects_list_full` — measured through the adapters this library ships:
 
 ```
-OpenAI    541,404 bytes    77 $defs per tool, 79 distinct across the whole payload
-MCP       540,743 bytes    77 $defs per tool
+OpenAI    556,879 bytes    78 $defs per tool, 80 distinct across the whole payload
+MCP       556,218 bytes    78 $defs per tool
 ```
 
-231 definition entries for 79 distinct types. Narrowing one recursive tool
+234 definition entries for 80 distinct types. Narrowing one recursive tool
 therefore does not save its cost once. It saves it once per tool that reaches the
 same type graph.
 
@@ -204,7 +204,7 @@ pack is generated from GraphQL, not from an OpenAPI document, and the duplicatio
 is identical either way. It is a property of the protocol.
 
 There is no dead weight in it to remove. Every definition in every tool measured
-here is reachable from that tool's own properties: `teams_list_full` 77 of 77,
+here is reachable from that tool's own properties: `teams_list_full` 78 of 78,
 `gsheets.spreadsheets_batch_update` 201 of 201, `gdocs.documents_batch_update` 51
 of 51. Nothing is emitted that the tool does not use, so the copies cannot be
 trimmed, only made small.
@@ -213,11 +213,11 @@ Making them small is the whole of it, and it compounds the same way the cost
 does. The same three tools with `drop={"filter"}` applied:
 
 ```
-as shipped    541,404 bytes    77 $defs per tool
-projected       3,527 bytes     1 $def  per tool
+as shipped    556,879 bytes    78 $defs per tool
+projected       3,717 bytes     1 $def  per tool
 ```
 
-154x, because the saving lands once per tool rather than once. Progressive
+150x, because the saving lands once per tool rather than once. Progressive
 disclosure is the other half of the same lever: it decides how many copies are in
 the payload, while a projection decides what each copy weighs.
 
@@ -230,8 +230,8 @@ size it converges to.
 `langchain_core` 1.6.1 does this in `convert_to_openai_function`, which calls
 `dereference_refs` and then discards `$defs`. Its cycle guard is per branch, so a
 definition reached along ten paths is expanded ten times. On small Linear tools
-the result is about twice the input. On the uncurated `teams_list_full` — 176 KB
-and 77 definitions today — it had not returned after 45 seconds and had allocated
+the result is about twice the input. On the uncurated `teams_list_full` — 181 KB
+and 78 definitions today — it had not returned after 45 seconds and had allocated
 1.92 GB.
 
 That is the shape of the problem rather than one library's bug. Expanding the

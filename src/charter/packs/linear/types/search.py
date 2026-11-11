@@ -22,7 +22,7 @@ from pydantic import Field
 
 from charter.packs.linear.types.common import PageVariables, PaginationOrderBy
 from charter.packs.linear.types.filters import IssueFilter
-from charter.types import Body
+from charter.types import Body, Gloss
 from charter.types.model import PackModel
 
 __all__ = [
@@ -54,9 +54,11 @@ class _SearchVariables(PageVariables):
 class SearchIssuesVariables(_SearchVariables):
     """Variables for ``searchIssues``."""
 
-    filter: Optional[IssueFilter] = Field(
-        None, description="Narrow the search further, on top of the text match."
-    )
+    filter: Annotated[
+        Optional[IssueFilter],
+        Field(None, description="Filter returned issues."),
+        Gloss("Narrow the search further, on top of the text match."),
+    ] = None
 
 
 class SearchIssuesRequest(PackModel):

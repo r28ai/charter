@@ -29,7 +29,7 @@ from uuid import uuid4
 
 from pydantic import Field, model_validator
 
-from charter.types import Body, Gloss
+from charter.types import Body, Gloss, ServerDefault, Undocumented
 from charter.types.model import PackModel
 
 __all__ = [
@@ -65,7 +65,7 @@ __all__ = [
 ]
 
 
-ProductStatus = Literal["ACTIVE", "ARCHIVED", "DRAFT"]
+ProductStatus = Literal["ACTIVE", "ARCHIVED", "DRAFT", "UNLISTED"]
 
 # The full enums, not a convenient subset: a closed Literal that omits a value
 # the API accepts rejects a valid call, and the model has no way to know the
@@ -100,8 +100,6 @@ OrderSortKeys = Literal[
 ]
 CustomerSortKeys = Literal["CREATED_AT", "ID", "LOCATION", "NAME", "RELEVANCE", "UPDATED_AT"]
 
-_GID = "A Shopify global ID, of the form `gid://shopify/{kind}/1234567890`."
-
 
 class ConnectionVariables(PackModel):
     """The arguments every Shopify connection accepts.
@@ -119,12 +117,9 @@ class ConnectionVariables(PackModel):
         ),
     )
     after: Optional[str] = Field(
-        default=None,
-        description="The `endCursor` from the previous page's `pageInfo`.",
+        default=None, description="The `endCursor` from the previous page's `pageInfo`."
     )
-    reverse: Optional[bool] = Field(
-        default=None, description="Reverse the sort order. Defaults to false."
-    )
+    reverse: Optional[bool] = Field(default=None, description="Defaults to false.")
 
 
 # -----------------------------------------------------
@@ -154,20 +149,28 @@ class ShopGetRequest(PackModel):
 class ProductsListVariables(ConnectionVariables):
     """Variables for the ``products`` connection."""
 
-    query: Optional[str] = Field(
-        default=None,
-        description=(
-            "A Shopify search string. Supported qualifiers include `title:`, "
-            "`vendor:`, `product_type:`, `tag:`, `status:` (active/archived/draft), "
-            "`created_at:`, `updated_at:` and `inventory_total:`. Terms combine "
-            "with AND; use OR explicitly. Example: `status:active vendor:Acme`. "
-            "A record created moments ago may not appear here yet; search is eventually consistent, so confirm a write with the id it returned. "
-            "Use only the qualifiers listed: Shopify ignores one it does not recognise instead of rejecting it, so a typo like `vendorr:` returns the whole unfiltered set rather than an error. "
+    query: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="A filter made up of terms, connectives, modifiers, and comparators.",
         ),
-    )
-    sort_key: Optional[ProductSortKeys] = Field(
-        default=None, description="Which field to sort by. Shopify sorts by ID by default."
-    )
+        Gloss(
+            "A record created moments ago may not appear here yet; search is "
+            "eventually consistent, so confirm a write with the id it returned. Use"
+            " only the qualifiers listed: Shopify ignores one it does not recognise"
+            " instead of rejecting it, so a typo like `vendorr:` returns the whole "
+            "unfiltered set rather than an error."
+        ),
+    ] = None
+    sort_key: Annotated[
+        Optional[ProductSortKeys],
+        Field(
+            default=None,
+            description="Sort the underlying list using a key.",
+        ),
+        ServerDefault("ID"),
+    ] = None
 
 
 class ProductsListRequest(PackModel):
@@ -183,16 +186,18 @@ class ProductsListRequest(PackModel):
 class ProductGetVariables(PackModel):
     """Variables for the ``product`` query."""
 
-    id: str = Field(..., description=_GID.format(kind="Product"))
+    id: Annotated[
+        str,
+        Field(..., description="The ID of the `Product` to return."),
+        Gloss("A Shopify global ID, of the form `gid://shopify/Product/1234567890`."),
+    ]
 
 
 class ProductGetRequest(PackModel):
     """Get one product, with its variants."""
 
     variables: Annotated[
-        ProductGetVariables,
-        Field(..., description="Which product to fetch."),
-        Body(envelop=True),
+        ProductGetVariables, Field(..., description="Which product to fetch."), Body(envelop=True)
     ]
 
 
@@ -207,22 +212,59 @@ class ProductCreateInput(PackModel):
     """
 
     title: str = Field(..., description="The product's title. Required.")
-    description_html: Optional[str] = Field(None, description="The product description, as HTML.")
-    vendor: Optional[str] = Field(None, description="The product's vendor name.")
-    product_type: Optional[str] = Field(
-        None, description="A custom product type, used for filtering and reporting."
-    )
-    tags: Optional[List[str]] = Field(None, description="Tags to attach to the product.")
-    status: Optional[ProductStatus] = Field(
+    description_html: Optional[str] = Field(
         None,
         description=(
-            "The product's status. Defaults to ACTIVE. DRAFT keeps it out of the storefront."
+            "The description of the product, with HTML tags. For example, the "
+            "description might include bold `<strong></strong>` and italic "
+            "`<i></i>` text."
         ),
     )
-    handle: Optional[str] = Field(
+    vendor: Optional[str] = Field(None, description="The name of the product's vendor.")
+    product_type: Optional[str] = Field(
         None,
-        description=("The URL slug for the product. Derived from the title when omitted."),
+        description=(
+            "The [product "
+            "type](https://help.shopify.com/manual/products/details/product-type)\n"
+            "that merchants define."
+        ),
     )
+    tags: Optional[List[str]] = Field(
+        None,
+        description=(
+            "A list of searchable keywords that are\nassociated with the product. "
+            "For example, a merchant might apply the `sports`\nand `summer` tags to "
+            "products that are associated with sportwear for summer."
+        ),
+    )
+    status: Annotated[
+        Optional[ProductStatus],
+        Field(
+            None,
+            description=(
+                "The [product "
+                "status](https://help.shopify.com/manual/products/details/product-"
+                "details-page#product-status), which controls visibility across all "
+                "sales channels."
+            ),
+        ),
+        Gloss(
+            "Defaults to ACTIVE. DRAFT keeps it out of the storefront; UNLISTED is "
+            "active but reachable only by a direct link."
+        ),
+    ] = None
+    handle: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "A unique, human-readable string that's used to identify the product in"
+                " URLs. A handle can contain letters, hyphens (`-`), and numbers, but "
+                "no spaces."
+            ),
+        ),
+        Gloss("The URL slug for the product. Derived from the title when omitted."),
+    ] = None
 
 
 class ProductCreateVariables(PackModel):
@@ -251,17 +293,65 @@ class ProductUpdateInput(PackModel):
     API Reference: https://shopify.dev/docs/api/admin-graphql/latest/mutations/productUpdate
     """
 
-    id: str = Field(..., description=_GID.format(kind="Product"))
-    title: Optional[str] = Field(None, description="A new title.")
-    description_html: Optional[str] = Field(None, description="A new description, as HTML.")
-    vendor: Optional[str] = Field(None, description="A new vendor name.")
-    product_type: Optional[str] = Field(None, description="A new product type.")
-    tags: Optional[List[str]] = Field(
+    id: Annotated[
+        str,
+        Field(..., description="The product's ID."),
+        Gloss("A Shopify global ID, of the form `gid://shopify/Product/1234567890`."),
+    ]
+    title: Optional[str] = Field(
         None,
-        description="Tags. This *replaces* the product's tags rather than adding to them.",
+        description=(
+            "The name for the product that displays to customers. If no handle is "
+            "explicitly provided, then the title is used to construct the product's"
+            " handle."
+        ),
     )
-    status: Optional[ProductStatus] = Field(None, description="A new status.")
-    handle: Optional[str] = Field(None, description="A new URL slug.")
+    description_html: Optional[str] = Field(
+        None,
+        description=(
+            "The description of the product, with HTML tags. For example, the "
+            "description might include bold `<strong></strong>` and italic "
+            "`<i></i>` text."
+        ),
+    )
+    vendor: Optional[str] = Field(None, description="The name of the product's vendor.")
+    product_type: Optional[str] = Field(
+        None,
+        description=(
+            "The [product "
+            "type](https://help.shopify.com/manual/products/details/product-type)\n"
+            "that merchants define."
+        ),
+    )
+    tags: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description=(
+                "A list of searchable keywords that are\nassociated with the product. "
+                "For example, a merchant might apply the `sports`\nand `summer` tags to "
+                "products that are associated with sportwear for summer."
+            ),
+        ),
+        Gloss("This *replaces* the product's tags rather than adding to them."),
+    ] = None
+    status: Optional[ProductStatus] = Field(
+        None,
+        description=(
+            "The [product "
+            "status](https://help.shopify.com/manual/products/details/product-"
+            "details-page#product-status),\nwhich controls visibility across all "
+            "sales channels."
+        ),
+    )
+    handle: Optional[str] = Field(
+        None,
+        description=(
+            "A unique, human-readable string that's used to identify the product in"
+            " URLs. A handle can contain letters, hyphens (`-`), and numbers, but "
+            "no spaces."
+        ),
+    )
 
     @model_validator(mode="after")
     def _at_least_one_change(self) -> ProductUpdateInput:
@@ -306,23 +396,28 @@ class OrdersListVariables(ConnectionVariables):
     API Reference: https://shopify.dev/docs/api/admin-graphql/latest/queries/orders
     """
 
-    query: Optional[str] = Field(
-        default=None,
-        description=(
-            "A Shopify search string. Supported qualifiers include "
-            "`financial_status:` (paid/pending/refunded/voided), "
-            "`fulfillment_status:` (shipped/unshipped/partial), `created_at:`, "
-            "`updated_at:`, `email:`, `name:` and `tag:`. Example: "
-            "`financial_status:paid fulfillment_status:unshipped`. "
-            "Use only the qualifiers listed: Shopify ignores one it does not recognise instead of rejecting it, so a typo like `vendorr:` returns the whole unfiltered set rather than an error. "
-            "Note that a `created_at:` window reaching further back than 60 days "
-            "returns nothing unless the app holds the `read_all_orders` scope."
+    query: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="A filter made up of terms, connectives, modifiers, and comparators.",
         ),
-    )
-    sort_key: Optional[OrderSortKeys] = Field(
-        default=None,
-        description="Which field to sort by. Shopify sorts by PROCESSED_AT by default.",
-    )
+        Gloss(
+            "Use only the qualifiers listed: Shopify ignores one it does not "
+            "recognise instead of rejecting it, so a typo like `vendorr:` returns "
+            "the whole unfiltered set rather than an error. Note that a "
+            "`created_at:` window reaching further back than 60 days returns "
+            "nothing unless the app holds the `read_all_orders` scope."
+        ),
+    ] = None
+    sort_key: Annotated[
+        Optional[OrderSortKeys],
+        Field(
+            default=None,
+            description="Sort the underlying list using a key.",
+        ),
+        ServerDefault("PROCESSED_AT"),
+    ] = None
 
 
 class OrdersListRequest(PackModel):
@@ -338,16 +433,18 @@ class OrdersListRequest(PackModel):
 class OrderGetVariables(PackModel):
     """Variables for the ``order`` query."""
 
-    id: str = Field(..., description=_GID.format(kind="Order"))
+    id: Annotated[
+        str,
+        Field(..., description="The ID of the `Order` to return."),
+        Gloss("A Shopify global ID, of the form `gid://shopify/Order/1234567890`."),
+    ]
 
 
 class OrderGetRequest(PackModel):
     """Get one order, with its line items and shipping address."""
 
     variables: Annotated[
-        OrderGetVariables,
-        Field(..., description="Which order to fetch."),
-        Body(envelop=True),
+        OrderGetVariables, Field(..., description="Which order to fetch."), Body(envelop=True)
     ]
 
 
@@ -359,18 +456,23 @@ class OrderGetRequest(PackModel):
 class CustomersListVariables(ConnectionVariables):
     """Variables for the ``customers`` connection."""
 
-    query: Optional[str] = Field(
-        default=None,
-        description=(
-            "A Shopify search string. Supported qualifiers include `email:`, "
-            "`first_name:`, `last_name:`, `phone:`, `tag:`, `orders_count:` and "
-            "`total_spent:`. Example: `orders_count:>5`. "
-            "A record created moments ago may not appear here yet; search is eventually consistent, so confirm a write with the id it returned. "
-            "Use only the qualifiers listed: Shopify ignores one it does not recognise instead of rejecting it, so a typo like `vendorr:` returns the whole unfiltered set rather than an error. "
+    query: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="A filter made up of terms, connectives, modifiers, and comparators.",
         ),
-    )
+        Gloss(
+            "A record created moments ago may not appear here yet; search is "
+            "eventually consistent, so confirm a write with the id it returned. Use"
+            " only the qualifiers listed: Shopify ignores one it does not recognise"
+            " instead of rejecting it, so a typo like `vendorr:` returns the whole "
+            "unfiltered set rather than an error."
+        ),
+    ] = None
     sort_key: Optional[CustomerSortKeys] = Field(
-        default=None, description="Which field to sort by."
+        default=None,
+        description="Sort the underlying list using a key.",
     )
 
 
@@ -387,16 +489,18 @@ class CustomersListRequest(PackModel):
 class CustomerGetVariables(PackModel):
     """Variables for the ``customer`` query."""
 
-    id: str = Field(..., description=_GID.format(kind="Customer"))
+    id: Annotated[
+        str,
+        Field(..., description="The ID of the `Customer` to return."),
+        Gloss("A Shopify global ID, of the form `gid://shopify/Customer/1234567890`."),
+    ]
 
 
 class CustomerGetRequest(PackModel):
     """Get one customer, with lifetime spend and default address."""
 
     variables: Annotated[
-        CustomerGetVariables,
-        Field(..., description="Which customer to fetch."),
-        Body(envelop=True),
+        CustomerGetVariables, Field(..., description="Which customer to fetch."), Body(envelop=True)
     ]
 
 
@@ -406,18 +510,25 @@ class CustomerInput(PackModel):
     API Reference: https://shopify.dev/docs/api/admin-graphql/latest/mutations/customerCreate
     """
 
-    email: Optional[str] = Field(
-        None,
-        description=(
-            "The customer's email address. Either this or `phone` is needed for "
-            "Shopify to accept the customer."
+    email: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The unique email address of the customer.",
         ),
-    )
-    phone: Optional[str] = Field(None, description="The customer's phone number, in E.164 format.")
+        Gloss("Either this or `phone` is needed for Shopify to accept the customer."),
+    ] = None
+    phone: Optional[str] = Field(None, description="The unique phone number for the customer.")
     first_name: Optional[str] = Field(None, description="The customer's first name.")
     last_name: Optional[str] = Field(None, description="The customer's last name.")
     note: Optional[str] = Field(None, description="A note about the customer.")
-    tags: Optional[List[str]] = Field(None, description="Tags to attach to the customer.")
+    tags: Optional[List[str]] = Field(
+        None,
+        description=(
+            "A list of tags to associate with the customer. Can be an array or a "
+            "comma-separated list."
+        ),
+    )
 
     @model_validator(mode="after")
     def _needs_a_contact(self) -> CustomerInput:
@@ -432,7 +543,7 @@ class CustomerInput(PackModel):
 class CustomerCreateVariables(PackModel):
     """Variables for the ``customerCreate`` mutation."""
 
-    input: CustomerInput = Field(..., description="The customer to create.")
+    input: CustomerInput = Field(..., description="The input fields to create a customer.")
 
 
 class CustomerCreateRequest(PackModel):
@@ -463,26 +574,44 @@ class CustomerUpdateInput(PackModel):
     API Reference: https://shopify.dev/docs/api/admin-graphql/latest/mutations/customerUpdate
     """
 
-    id: str = Field(..., description="The customer's global ID, `gid://shopify/Customer/...`.")
+    id: Annotated[
+        str,
+        Field(..., description="The ID of the customer to update."),
+        Gloss("The customer's global ID, `gid://shopify/Customer/...`."),
+    ]
     email: Optional[str] = Field(None, description="The customer's email address.")
-    phone: Optional[str] = Field(None, description="The customer's phone number, in E.164 format.")
+    phone: Optional[str] = Field(None, description="The unique phone number for the customer.")
     first_name: Optional[str] = Field(None, description="The customer's first name.")
     last_name: Optional[str] = Field(None, description="The customer's last name.")
     note: Optional[str] = Field(None, description="A note about the customer.")
-    tags: Optional[List[str]] = Field(
-        None,
-        description=(
-            "Tags for the customer. This replaces the existing tags rather than adding to them."
+    tags: Annotated[
+        Optional[List[str]],
+        Field(
+            None,
+            description=(
+                "A list of tags to associate with the customer. Can be an array or a "
+                "comma-separated list."
+            ),
         ),
-    )
+        Gloss("This replaces the existing tags rather than adding to them."),
+    ] = None
 
 
 class CustomerUpdateVariables(PackModel):
     """Variables for the ``customerUpdate`` mutation."""
 
-    input: CustomerUpdateInput = Field(
-        ..., description="The customer's `id` plus the fields to change."
-    )
+    input: Annotated[
+        CustomerUpdateInput,
+        Field(
+            ...,
+            description=(
+                "Provides updated fields for the customer. To set marketing consent, "
+                "use the `customerEmailMarketingConsentUpdate` or "
+                "`customerSmsMarketingConsentUpdate` mutations instead."
+            ),
+        ),
+        Gloss("The customer's `id` plus the fields to change."),
+    ]
 
 
 class CustomerUpdateRequest(PackModel):
@@ -498,7 +627,11 @@ class CustomerUpdateRequest(PackModel):
 class OrderFulfillmentOrdersVariables(PackModel):
     """Variables for reading an order's fulfillment orders."""
 
-    id: str = Field(..., description="The order's global ID, `gid://shopify/Order/...`.")
+    id: Annotated[
+        str,
+        Field(..., description="The ID of the `Order` to return."),
+        Gloss("The order's global ID, `gid://shopify/Order/...`."),
+    ]
     first: int = Field(10, ge=1, le=50, description="How many fulfillment orders to read.")
 
 
@@ -515,10 +648,8 @@ class OrderFulfillmentOrdersRequest(PackModel):
 class FulfillmentOrderLineItem(PackModel):
     """One line of a fulfillment order, when fulfilling it only in part."""
 
-    id: str = Field(
-        ..., description="The line's global ID, `gid://shopify/FulfillmentOrderLineItem/...`."
-    )
-    quantity: int = Field(..., ge=1, description="How many units to fulfil.")
+    id: str = Field(..., description="The ID of the fulfillment order line item.")
+    quantity: int = Field(..., ge=1, description="The quantity of the fulfillment order line item.")
 
 
 class FulfillmentOrderLineItems(PackModel):
@@ -528,19 +659,32 @@ class FulfillmentOrderLineItems(PackModel):
     order, which is what most callers mean.
     """
 
-    fulfillment_order_id: str = Field(
-        ..., description="The fulfillment order's global ID, from the resolve step."
-    )
-    fulfillment_order_line_items: Optional[List[FulfillmentOrderLineItem]] = Field(
-        None,
-        description="Specific lines to fulfil. Absent, the whole fulfillment order.",
-    )
+    fulfillment_order_id: Annotated[
+        str,
+        Field(..., description="The ID of the fulfillment order."),
+        Gloss("The fulfillment order's global ID, from the resolve step."),
+    ]
+    fulfillment_order_line_items: Annotated[
+        Optional[List[FulfillmentOrderLineItem]],
+        Field(
+            None,
+            description=(
+                "The fulfillment order line items to be fulfilled. If left blank, all "
+                "line items of the fulfillment order will be fulfilled. Accepts a "
+                "maximum of 512 line items."
+            ),
+        ),
+        Gloss("Absent, the whole fulfillment order."),
+    ] = None
 
 
 class FulfillmentTracking(PackModel):
     """Where the customer can follow the parcel."""
 
-    company: Optional[str] = Field(None, description="The carrier's name.")
+    company: Optional[str] = Field(
+        None,
+        description="The name of the tracking company.",
+    )
     number: Optional[str] = Field(None, description="The tracking number.")
     url: Optional[str] = Field(None, description="A tracking URL.")
 
@@ -554,21 +698,44 @@ class FulfillmentInput(PackModel):
     """
 
     line_items_by_fulfillment_order: List[FulfillmentOrderLineItems] = Field(
-        ..., min_length=1, description="The fulfillment orders being fulfilled."
+        ...,
+        min_length=1,
+        description=(
+            "Pairs of `fulfillment_order_id` and `fulfillment_order_line_items` "
+            "that represent the fulfillment\norder line items that have to be "
+            "fulfilled for each fulfillment order."
+        ),
     )
-    notify_customer: Optional[bool] = Field(
-        None, description="Email the customer. Absent, Shopify does not."
-    )
+    notify_customer: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Whether the customer is notified. If `true`, then a notification is "
+                "sent when the fulfillment is created. The default value is `false`."
+            ),
+        ),
+        ServerDefault(False),
+    ] = None
     tracking_info: Optional[FulfillmentTracking] = Field(
-        None, description="Carrier and tracking number."
+        None,
+        description=(
+            "The fulfillment's tracking information, including a tracking URL, a "
+            "tracking number,\nand the company associated with the fulfillment."
+        ),
     )
 
 
 class FulfillmentCreateVariables(PackModel):
     """Variables for the ``fulfillmentCreate`` mutation."""
 
-    fulfillment: FulfillmentInput = Field(..., description="What to fulfil.")
-    message: Optional[str] = Field(None, description="A message recorded against the fulfillment.")
+    fulfillment: FulfillmentInput = Field(
+        ...,
+        description="The input fields used to create a fulfillment from fulfillment orders.",
+    )
+    message: Optional[str] = Field(
+        None, description="An optional message for the fulfillment request."
+    )
 
 
 class FulfillmentCreateRequest(PackModel):
@@ -618,26 +785,41 @@ class InventoryChange(PackModel):
     https://shopify.dev/docs/api/admin-graphql/latest/mutations/inventoryAdjustQuantities
     """
 
-    delta: int = Field(..., description="How much to add or remove. Negative reduces the count.")
-    inventory_item_id: str = Field(
-        ..., description="The item's global ID, `gid://shopify/InventoryItem/...`."
-    )
-    location_id: str = Field(
-        ..., description="The location's global ID, `gid://shopify/Location/...`."
-    )
-    change_from_quantity: int = Field(
-        ...,
-        description=(
-            "The quantity you expect to be there now, from "
-            "`variant_inventory_level`. Shopify refuses the change if the count "
-            "has moved since, so read it immediately before adjusting."
+    delta: Annotated[
+        int,
+        Field(..., description="The amount by which the inventory quantity will be changed."),
+        Gloss("How much to add or remove. Negative reduces the count."),
+    ]
+    inventory_item_id: Annotated[
+        str,
+        Field(..., description="Specifies the inventory item to which the change will be applied."),
+        Gloss("The item's global ID, `gid://shopify/InventoryItem/...`."),
+    ]
+    location_id: Annotated[
+        str,
+        Field(..., description="Specifies the location at which the change will be applied."),
+        Gloss("The location's global ID, `gid://shopify/Location/...`."),
+    ]
+    change_from_quantity: Annotated[
+        int,
+        Field(
+            ...,
+            description=(
+                "The quantity currently expected at this location, before the delta is "
+                "applied. This field enables a compare-and-swap (CAS) safety check."
+            ),
         ),
-    )
+        Gloss(
+            "The quantity you expect to be there now, from "
+            "`variant_inventory_level`. Shopify refuses the change if the count has"
+            " moved since, so read it immediately before adjusting."
+        ),
+    ]
     ledger_document_uri: Optional[str] = Field(
         None,
         description=(
-            "A URI recording why the stock moved. Shopify requires one for every "
-            "state except `available`, and it must not be a gid."
+            "A non-Shopify URI that identifies what specific inventory transaction "
+            "or ledger entry was changed."
         ),
     )
 
@@ -652,20 +834,40 @@ class InventoryAdjustInput(PackModel):
     derives it from orders.
     """
 
-    name: InventoryStateName = Field(..., description="Which stock state to move.")
-    reason: InventoryAdjustReason = Field(
-        ..., description="Why the stock moved. `correction` is the general case."
+    name: InventoryStateName = Field(
+        ...,
+        description=(
+            "The quantity "
+            "[name](https://shopify.dev/docs/apps/fulfillment/inventory-management-"
+            "apps#inventory-states)\nto be adjusted."
+        ),
     )
-    changes: List[InventoryChange] = Field(..., min_length=1, description="The movements to apply.")
+    reason: Annotated[
+        InventoryAdjustReason,
+        Field(
+            ...,
+            description="The reason for the quantity changes.",
+        ),
+        Gloss("Why the stock moved. `correction` is the general case."),
+    ]
+    changes: List[InventoryChange] = Field(
+        ..., min_length=1, description="The quantity changes of items at locations to be made."
+    )
     reference_document_uri: Optional[str] = Field(
-        None, description="A URI for the document this adjustment came from."
+        None,
+        description=(
+            "A URI that represents why the inventory change happened, identifying "
+            "the source system and document that caused this adjustment."
+        ),
     )
 
 
 class InventoryAdjustVariables(PackModel):
     """Variables for ``inventoryAdjustQuantities``, including its idempotency key."""
 
-    input: InventoryAdjustInput = Field(..., description="The adjustment to apply.")
+    input: InventoryAdjustInput = Field(
+        ..., description="The information required to adjust inventory quantities."
+    )
     idempotency_key: str = Field(
         default_factory=lambda: str(uuid4()),
         description=(
@@ -680,15 +882,20 @@ class InventoryAdjustRequest(PackModel):
 
     variables: Annotated[
         InventoryAdjustVariables,
-        Field(..., description="The adjustment to apply."),
+        Field(...),
         Body(envelop=True),
+        Undocumented("The adjustment to apply."),
     ]
 
 
 class VariantInventoryLevelVariables(PackModel):
     """Variables for reading one variant's stock at one location."""
 
-    id: str = Field(..., description="The variant's global ID, `gid://shopify/ProductVariant/...`.")
+    id: Annotated[
+        str,
+        Field(..., description="The ID of the `ProductVariant` to return."),
+        Gloss("The variant's global ID, `gid://shopify/ProductVariant/...`."),
+    ]
     location_id: str = Field(
         ..., description="The location's global ID, `gid://shopify/Location/...`."
     )
@@ -715,11 +922,18 @@ class VariantInventoryLevelRequest(PackModel):
 class LocationsVariables(ConnectionVariables):
     """Variables for the ``locations`` connection."""
 
-    query: Optional[str] = Field(default=None, description="A Shopify search string.")
-    include_inactive: Optional[bool] = Field(
+    query: Optional[str] = Field(
         default=None,
-        description="Include deactivated locations. Absent, only active ones.",
+        description="A filter made up of terms, connectives, modifiers, and comparators.",
     )
+    include_inactive: Annotated[
+        Optional[bool],
+        Field(
+            default=None,
+            description="Whether to include the locations that are deactivated.",
+        ),
+        ServerDefault(False),
+    ] = None
 
 
 class LocationsRequest(PackModel):
@@ -735,13 +949,17 @@ class LocationsRequest(PackModel):
 class OrderIdInput(PackModel):
     """The single-field input `orderClose` and `orderOpen` share."""
 
-    id: str = Field(..., description="The order's global ID, `gid://shopify/Order/...`.")
+    id: Annotated[
+        str,
+        Field(..., description="The ID of the order to close."),
+        Gloss("The order's global ID, `gid://shopify/Order/...`."),
+    ]
 
 
 class OrderStateVariables(PackModel):
     """Variables for ``orderClose`` and ``orderOpen``."""
 
-    input: OrderIdInput = Field(..., description="The order to change.")
+    input: OrderIdInput = Field(..., description="The input for the mutation.")
 
 
 class OrderCloseRequest(PackModel):
@@ -758,9 +976,7 @@ class OrderOpenRequest(PackModel):
     """Reopen a closed order."""
 
     variables: Annotated[
-        OrderStateVariables,
-        Field(..., description="The order to reopen."),
-        Body(envelop=True),
+        OrderStateVariables, Field(..., description="The order to reopen."), Body(envelop=True)
     ]
 
 
@@ -774,14 +990,29 @@ class OrderCancelVariables(PackModel):
     what happens to the stock rather than leaving it to a default.
     """
 
-    order_id: str = Field(..., description="The order's global ID.")
-    reason: OrderCancelReason = Field(..., description="Why the order is being cancelled.")
-    restock: bool = Field(..., description="Whether to return the items to inventory.")
-    notify_customer: Optional[bool] = Field(
-        None, description="Email the customer. Absent, Shopify does not."
+    order_id: str = Field(..., description="The ID of the order to be canceled.")
+    reason: OrderCancelReason = Field(..., description="The reason for canceling the order.")
+    restock: bool = Field(
+        ...,
+        description="Whether to restock the inventory committed to the order.",
     )
+    notify_customer: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description=(
+                "Whether to send a notification to the customer about the order cancellation."
+            ),
+        ),
+        ServerDefault(False),
+    ] = None
     staff_note: Optional[str] = Field(
-        None, max_length=255, description="An internal note on the cancellation."
+        None,
+        max_length=255,
+        description=(
+            "A staff-facing note about the order cancellation. This is not visible "
+            "to the customer. Maximum length of 255 characters."
+        ),
     )
 
 
@@ -789,23 +1020,25 @@ class OrderCancelRequest(PackModel):
     """Cancel an order."""
 
     variables: Annotated[
-        OrderCancelVariables,
-        Field(..., description="The order to cancel."),
-        Body(envelop=True),
+        OrderCancelVariables, Field(..., description="The order to cancel."), Body(envelop=True)
     ]
 
 
 class DraftOrderCreateVariables(PackModel):
     """Variables for ``draftOrderCreate``."""
 
-    input: Dict[str, Any] = Field(
-        ...,
-        description=(
-            "The draft order. Useful keys: `lineItems` (each with `variantId` and "
-            "`quantity`, or `title` and `originalUnitPrice` for a custom line), "
-            "`customerId`, `email`, `note`, `tags`, `shippingAddress`."
+    input: Annotated[
+        Dict[str, Any],
+        Field(
+            ...,
+            description="The fields used to create the draft order.",
         ),
-    )
+        Gloss(
+            "Useful keys: `lineItems` (each with `variantId` and `quantity`, or "
+            "`title` and `originalUnitPrice` for a custom line), `customerId`, "
+            "`email`, `note`, `tags`, `shippingAddress`."
+        ),
+    ]
 
 
 class DraftOrderCreateRequest(PackModel):
@@ -821,11 +1054,15 @@ class DraftOrderCreateRequest(PackModel):
 class DraftOrderCompleteVariables(PackModel):
     """Variables for ``draftOrderComplete``."""
 
-    id: str = Field(..., description="The draft order's global ID.")
-    payment_gateway_id: Optional[str] = Field(
-        None, description="The gateway to charge through, when taking payment now."
+    id: str = Field(..., description="The draft order to complete.")
+    payment_gateway_id: Annotated[
+        Optional[str],
+        Field(None, description="The gateway for the completed draft order."),
+        Gloss("The gateway to charge through, when taking payment now."),
+    ] = None
+    source_name: Optional[str] = Field(
+        None, description="A channel definition handle used for sales channel attribution."
     )
-    source_name: Optional[str] = Field(None, description="Where the resulting order came from.")
 
 
 class DraftOrderCompleteRequest(PackModel):
@@ -841,8 +1078,16 @@ class DraftOrderCompleteRequest(PackModel):
 class VariantOptionValue(PackModel):
     """One option value that distinguishes a variant, such as Size / Large."""
 
-    name: str = Field(..., description="The value, such as 'Large'.")
-    option_name: str = Field(..., description="The option it belongs to, such as 'Size'.")
+    name: Annotated[
+        str,
+        Field(..., description="Specifies the product option value by name."),
+        Gloss("The value, such as 'Large'."),
+    ]
+    option_name: Annotated[
+        str,
+        Field(..., description="Specifies the product option by name."),
+        Gloss("The option it belongs to, such as 'Size'."),
+    ]
 
 
 class VariantInventoryItem(PackModel):
@@ -852,60 +1097,80 @@ class VariantInventoryItem(PackModel):
     get wrong when porting from older Shopify code.
     """
 
-    sku: Optional[str] = Field(None, description="The variant's SKU.")
-    tracked: Optional[bool] = Field(
-        None, description="Whether Shopify tracks stock for this variant."
+    sku: Optional[str] = Field(
+        None, description="The SKU (stock keeping unit) of the inventory item."
     )
+    tracked: Optional[bool] = Field(None, description="Whether the inventory item is tracked.")
 
 
 class ProductVariantBulkInput(PackModel):
     """One variant to add to a product."""
 
     option_values: List[VariantOptionValue] = Field(
-        ..., min_length=1, description="What distinguishes this variant."
+        ...,
+        min_length=1,
+        description=("The custom properties that a shop owner uses to define product variants."),
     )
     price: Annotated[
         Optional[str],
-        Field(None, description="The price, as a decimal string."),
+        Field(None, description="The price of the variant."),
         Gloss(
             'Dollars as written, not a count of cents: "15.00" is fifteen dollars '
             'and "1500" is fifteen hundred.'
         ),
+        Gloss("The price, as a decimal string."),
     ] = None
     compare_at_price: Annotated[
         Optional[str],
-        Field(None, description="The struck-through price, as a decimal string."),
+        Field(None, description="The compare-at price of the variant."),
         Gloss(
             'Dollars as written, not a count of cents: "15.00" is fifteen dollars '
             'and "1500" is fifteen hundred.'
         ),
+        Gloss("The struck-through price, as a decimal string."),
     ] = None
-    barcode: Optional[str] = Field(None, description="The variant's barcode.")
-    taxable: Optional[bool] = Field(None, description="Whether tax applies.")
+    barcode: Optional[str] = Field(
+        None, description="The value of the barcode associated with the product variant."
+    )
+    taxable: Optional[bool] = Field(None, description="Whether the variant is taxable.")
     inventory_item: Optional[VariantInventoryItem] = Field(
-        None, description="SKU and stock tracking."
+        None, description="The inventory item associated with the variant, used for unit cost."
     )
 
 
-ProductVariantsBulkCreateStrategy = Literal["DEFAULT", "REMOVE_STANDALONE_VARIANT"]
+ProductVariantsBulkCreateStrategy = Literal[
+    "DEFAULT", "REMOVE_STANDALONE_VARIANT", "PRESERVE_STANDALONE_VARIANT"
+]
 
 
 class ProductVariantsBulkCreateVariables(PackModel):
     """Variables for ``productVariantsBulkCreate``."""
 
-    product_id: str = Field(
-        ..., description="The product's global ID, `gid://shopify/Product/...`."
-    )
+    product_id: Annotated[
+        str,
+        Field(..., description="The ID of the product on which to create the variants."),
+        Gloss("The product's global ID, `gid://shopify/Product/...`."),
+    ]
     variants: List[ProductVariantBulkInput] = Field(
         ..., min_length=1, description="The variants to add."
     )
-    strategy: Optional[ProductVariantsBulkCreateStrategy] = Field(
-        None,
-        description=(
-            "Use 'REMOVE_STANDALONE_VARIANT' when adding the first real variant to a "
-            "product that still carries its default placeholder."
+    strategy: Annotated[
+        Optional[ProductVariantsBulkCreateStrategy],
+        Field(
+            None,
+            description=(
+                "The strategy defines which behavior the mutation should observe, such "
+                "as whether to keep or delete the standalone variant (when product has "
+                "only a single or default variant) when creating new variants in bulk."
+            ),
         ),
-    )
+        Gloss(
+            "What happens to a product's only existing variant. 'DEFAULT' deletes "
+            "it if it is the 'Default Title' placeholder and keeps a custom one; "
+            "'REMOVE_STANDALONE_VARIANT' deletes it either way, "
+            "'PRESERVE_STANDALONE_VARIANT' keeps it either way."
+        ),
+    ] = None
 
 
 class ProductVariantsBulkCreateRequest(PackModel):

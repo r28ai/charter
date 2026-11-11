@@ -44,13 +44,17 @@ class AttachmentsListVariables(PageVariables):
     """Variables for the ``attachments`` connection."""
 
     filter: Optional[AttachmentFilter] = Field(
-        default=None, description="Narrow the attachments returned."
+        default=None, description="Filter returned attachments."
     )
     include_archived: Optional[bool] = Field(
-        default=None, description="Include attachments on archived issues."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -83,7 +87,7 @@ class AttachmentGetRequest(PackModel):
 class AttachmentsForUrlVariables(PageVariables):
     """Variables for the ``attachmentsForURL`` query."""
 
-    url: str = Field(..., description="The external URL to look up.")
+    url: str = Field(..., description="The attachment URL.")
 
 
 class AttachmentsForUrlRequest(PackModel):
@@ -107,13 +111,23 @@ class AttachmentCreateInput(PackModel):
     title: str = Field(..., description="The attachment title.")
     url: str = Field(..., description="The attachment URL.")
     subtitle: Optional[str] = Field(None, description="The attachment subtitle.")
-    icon_url: Optional[str] = Field(None, description="An icon to display with the attachment.")
+    icon_url: Optional[str] = Field(
+        None,
+        description=(
+            "An icon url to display with the attachment. Should be of jpg or png "
+            "format. Maximum of 1MB in size. Dimensions should be 20x20px for "
+            "optimal display quality."
+        ),
+    )
     comment_body: Optional[str] = Field(
-        None, description="Create a comment with the given markdown body alongside the attachment."
+        None, description="Create a linked comment with markdown body."
     )
     group_by_source: Optional[bool] = Field(
         None,
-        description="Whether to group attachments from the same source.",
+        description=(
+            "Indicates if attachments for the same source application should be "
+            "grouped in the Linear UI."
+        ),
     )
     metadata: Optional[JSONObject] = Field(
         None, description="Attachment metadata object with string and number values."
@@ -129,7 +143,7 @@ class AttachmentCreateInput(PackModel):
 class AttachmentCreateVariables(PackModel):
     """Variables for the ``attachmentCreate`` mutation."""
 
-    input: AttachmentCreateInput = Field(..., description="The attachment to create.")
+    input: AttachmentCreateInput = Field(..., description="The attachment object to create.")
 
 
 class AttachmentCreateRequest(PackModel):
@@ -150,7 +164,14 @@ class AttachmentUpdateInput(PackModel):
 
     title: str = Field(..., description="The attachment title.")
     subtitle: Optional[str] = Field(None, description="The attachment subtitle.")
-    icon_url: Optional[str] = Field(None, description="An icon to display with the attachment.")
+    icon_url: Optional[str] = Field(
+        None,
+        description=(
+            "An icon url to display with the attachment. Should be of jpg or png "
+            "format. Maximum of 1MB in size. Dimensions should be 20x20px for "
+            "optimal display quality."
+        ),
+    )
     metadata: Optional[JSONObject] = Field(
         None, description="Attachment metadata object with string and number values."
     )
@@ -159,8 +180,10 @@ class AttachmentUpdateInput(PackModel):
 class AttachmentUpdateVariables(PackModel):
     """Variables for the ``attachmentUpdate`` mutation."""
 
-    id: str = Field(..., description="The attachment's UUID.")
-    input: AttachmentUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the attachment to update.")
+    input: AttachmentUpdateInput = Field(
+        ..., description="A partial attachment object to update the attachment with."
+    )
 
 
 class AttachmentUpdateRequest(PackModel):
@@ -176,7 +199,7 @@ class AttachmentUpdateRequest(PackModel):
 class AttachmentDeleteVariables(PackModel):
     """Variables for the ``attachmentDelete`` mutation."""
 
-    id: str = Field(..., description="The attachment's UUID.")
+    id: str = Field(..., description="The identifier of the attachment to delete.")
 
 
 class AttachmentDeleteRequest(PackModel):

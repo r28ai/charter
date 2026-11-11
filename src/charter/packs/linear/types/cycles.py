@@ -20,7 +20,7 @@ from pydantic import Field, model_validator
 
 from charter.packs.linear.types.common import PageVariables, PaginationOrderBy
 from charter.packs.linear.types.filters import CycleFilter
-from charter.types import Body
+from charter.types import Body, Gloss
 from charter.types.model import PackModel
 
 __all__ = [
@@ -35,17 +35,23 @@ __all__ = [
 class CyclesListVariables(PageVariables):
     """Variables for the ``cycles`` connection."""
 
-    filter: Optional[CycleFilter] = Field(
-        default=None,
-        description=(
-            "Narrow the cycles returned. Filter on `is_active.eq` for a team's current cycle."
+    filter: Annotated[
+        Optional[CycleFilter],
+        Field(
+            default=None,
+            description="Filter returned cycles.",
         ),
-    )
+        Gloss("Filter on `is_active.eq` for a team's current cycle."),
+    ] = None
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived cycles in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -62,7 +68,7 @@ class CyclesListRequest(PackModel):
 class CycleGetVariables(PackModel):
     """Variables for the ``cycle`` query."""
 
-    id: str = Field(..., description="The cycle's UUID.")
+    id: str = Field(..., description="The identifier of the cycle to retrieve.")
 
 
 class CycleGetRequest(PackModel):
@@ -79,17 +85,27 @@ class CycleUpdateInput(PackModel):
     """The fields ``cycleUpdate`` changes. All optional."""
 
     name: Optional[str] = Field(None, description="The custom name of the cycle.")
-    description: Optional[str] = Field(None, description="The cycle description.")
-    starts_at: Optional[str] = Field(
-        None, description="The start date of the cycle, as an ISO 8601 timestamp."
-    )
-    ends_at: Optional[str] = Field(
-        None, description="The end date of the cycle, as an ISO 8601 timestamp."
-    )
-    completed_at: Optional[str] = Field(
-        None,
-        description="The completion time of the cycle, as an ISO 8601 timestamp.",
-    )
+    description: Optional[str] = Field(None, description="The description of the cycle.")
+    starts_at: Annotated[
+        Optional[str],
+        Field(None, description="The start time of the cycle."),
+        Gloss("The start date of the cycle, as an ISO 8601 timestamp."),
+    ] = None
+    ends_at: Annotated[
+        Optional[str],
+        Field(None, description="The end time of the cycle."),
+        Gloss("The end date of the cycle, as an ISO 8601 timestamp."),
+    ] = None
+    completed_at: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The completion time of the cycle. If null, the cycle hasn't been completed."
+            ),
+        ),
+        Gloss("The completion time of the cycle, as an ISO 8601 timestamp."),
+    ] = None
 
     @model_validator(mode="after")
     def _at_least_one_change(self) -> CycleUpdateInput:
@@ -101,8 +117,10 @@ class CycleUpdateInput(PackModel):
 class CycleUpdateVariables(PackModel):
     """Variables for the ``cycleUpdate`` mutation."""
 
-    id: str = Field(..., description="The cycle's UUID.")
-    input: CycleUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the cycle to update.")
+    input: CycleUpdateInput = Field(
+        ..., description="A partial cycle object to update the cycle with."
+    )
 
 
 class CycleUpdateRequest(PackModel):
@@ -118,7 +136,7 @@ class CycleUpdateRequest(PackModel):
 class CycleArchiveVariables(PackModel):
     """Variables for the ``cycleArchive`` mutation."""
 
-    id: str = Field(..., description="The cycle's UUID.")
+    id: str = Field(..., description="The identifier of the cycle to archive.")
 
 
 class CycleArchiveRequest(PackModel):
@@ -134,7 +152,12 @@ class CycleArchiveRequest(PackModel):
 class CycleStartUpcomingCycleTodayVariables(PackModel):
     """Variables for the ``cycleStartUpcomingCycleToday`` mutation."""
 
-    id: str = Field(..., description="The UUID of the upcoming cycle to start today.")
+    id: str = Field(
+        ...,
+        description=(
+            "The identifier of the cycle to start as of midnight today. Must be the upcoming cycle."
+        ),
+    )
 
 
 class CycleStartUpcomingCycleTodayRequest(PackModel):

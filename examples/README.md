@@ -23,7 +23,7 @@ JSONPlaceholder, a public GraphQL API) play your API.
 | [`04_trim_responses.py`](basics/04_trim_responses.py) | Do nothing and the model gets the whole response; write a handler and it gets what it needs |
 | [`05_catch_failed_200s.py`](basics/05_catch_failed_200s.py) | A GraphQL API's `200` with an `errors` list raises instead of reading as a success |
 | [`06_cut_a_tool.py`](basics/06_cut_a_tool.py) | 33 kinds of Docs edit behind one URL, cut to the 3 that edit text |
-| [`07_price_a_tool.py`](basics/07_price_a_tool.py) | Find the field that makes a tool expensive: 44,828 of 45,072 tokens |
+| [`07_price_a_tool.py`](basics/07_price_a_tool.py) | Find the field that makes a tool expensive: 46,102 of 46,355 tokens |
 | [`08_many_tools.py`](basics/08_many_tools.py) | All 1061 tools in one session: 1,059,762 tokens up front, 7,935 on the first turn |
 | [`09_rules_on_fields.py`](basics/09_rules_on_fields.py) | Rules on their fields instead of in the system prompt, gone when the field is cut |
 | [`10_pin_a_value.py`](basics/10_pin_a_value.py) | A value the model can neither see nor set |

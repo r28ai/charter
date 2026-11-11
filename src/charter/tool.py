@@ -1057,9 +1057,9 @@ class Tool:
         # never in the prompt to save.
         pruned = self._prune | frozenset(self._context)
         # Asked of the level wanted, not filtered out of the whole schema. The
-        # difference is not a micro-optimisation: `search_issues_full` has 2,271,553
+        # difference is not a micro-optimisation: `search_issues_full` has 1,998,446
         # paths, and the eight this returns for `under="variables"` used to cost
-        # ten seconds of building the other 2,271,545 and throwing them away.
+        # ten seconds of building the other 1,998,438 and throwing them away.
         absolute = [
             p
             for p in schema_paths(self.args_schema, under=under, depth=depth)

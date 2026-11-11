@@ -21,6 +21,24 @@ here, with the migration in the same entry.
   sentence is the pack's elsewhere, since an older version of the vendor's own
   wording looks the same. Schemas grew 2% across the packs, most in Tavily (+23%)
   and Shopify (+17%); Google Docs' write tool is 7,590 tokens, from 7,302.
+- **Breaking: Linear's filters take the shapes Linear accepts.** Found by the new
+  GraphQL comparison; each was refused by Linear, not by the pack.
+  - A set of teams (a project's `accessible_teams`, an initiative's `teams`, a
+    team's `ancestors`) took every team condition, and Linear's takes only `id`,
+    the dates, `parent`, `ancestors` and `some`/`every`/`length`: a condition on
+    a team's name goes under `some`.
+  - A customer's `domains` and `external_ids` are lists, matched with
+    `some`/`every`/`length` rather than a string comparator.
+  - `null` is not offered where Linear refuses it: a customer's `revenue`, `size`
+    and `slack_channel_id`, a workflow state's `description`.
+  - Deprecated by Linear and removed: the project `state` filter, which
+    `status.type` replaces, and a notification's `project_id`. The customer
+    statuses list no longer selects their deprecated `type`.
+  - `comments_list` takes `order_by`, as the other lists do.
+- **Shopify's product status takes `UNLISTED`, and variant bulk create takes
+  `PRESERVE_STANDALONE_VARIANT`.** The pack refused both before the call. The
+  strategy's description now says what each does in Shopify's terms, including
+  that `DEFAULT` keeps a custom standalone variant.
 - **Breaking: Notion's requests take what Notion's spec accepts, and no more.** The
   pack reused its response models for requests, so a model following the schema
   could build calls Notion refuses; the drift comparison found 166 such places.

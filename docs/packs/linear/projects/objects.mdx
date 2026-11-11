@@ -17,11 +17,11 @@ Variables for the ``projects`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [ProjectFilter](#projectfilter) | Narrow the projects returned. |
-| `includeArchived` | `boolean` | Include archived projects in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [ProjectFilter](#projectfilter) | Filter returned projects. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -33,20 +33,19 @@ A filter over projects, or over an issue's ``project``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by project UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by project name. |
-| `slugId` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by the project's slug. |
-| `priority` | [NullableNumberComparator](/packs/linear/issues/objects#nullablenumbercomparator) | Filter by the project's priority. |
-| `health` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by the project's health: 'onTrack', 'atRisk' or 'offTrack'. |
-| `state` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by the project's state, such as 'planned', 'started', 'completed' or 'canceled'. |
-| `startDate` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Filter by the project's start date. |
-| `targetDate` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Filter by the project's target date. |
-| `completedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Filter by when the project was completed. |
-| `canceledAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Filter by when the project was canceled. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the project was created. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the project was last updated. |
-| `lead` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filter by the project's lead. |
-| `creator` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filter by who created the project. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the project name. |
+| `slugId` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the project slug ID. |
+| `priority` | [NullableNumberComparator](/packs/linear/issues/objects#nullablenumbercomparator) | Comparator for the project priority. |
+| `health` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the project health: onTrack, atRisk, offTrack |
+| `startDate` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the project start date. |
+| `targetDate` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the project target date. |
+| `completedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the project completion date. |
+| `canceledAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the project cancelation date. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
+| `lead` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filters that the projects lead must satisfy. |
+| `creator` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filters that the projects creator must satisfy. |
 | `startedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the project started date (when it was moved to an "In Progress" status). |
 | `activityType` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the project activity type: buzzin, active, some, none. |
 | `healthWithAge` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the project health (with age): onTrack, atRisk, offTrack, outdated, noUpdate. |
@@ -56,7 +55,7 @@ A filter over projects, or over an issue's ``project``.
 | `hasBlockingRelations` | [RelationExistsComparator](/packs/linear/issues/objects#relationexistscomparator) | Comparator for filtering projects which are blocking. |
 | `hasRelatedRelations` | [RelationExistsComparator](/packs/linear/issues/objects#relationexistscomparator) | Comparator for filtering projects with relations. |
 | `hasViolatedRelations` | [RelationExistsComparator](/packs/linear/issues/objects#relationexistscomparator) | Comparator for filtering projects with violated dependencies. |
-| `status` | [ProjectStatusFilter](#projectstatusfilter) | Filters that the project status must satisfy. |
+| `status` | [ProjectStatusFilter](#projectstatusfilter) | Filters that the project status must satisfy. Its `type` is 'backlog', 'planned', 'started', 'paused', 'completed' or 'canceled'. |
 | `leadTeam` | [TeamFilter](/packs/linear/workspace/objects#teamfilter) | Filters that the project's lead team must satisfy. |
 | `lastAppliedTemplate` | [TemplateFilter](#templatefilter) | Filters that the last applied template must satisfy. |
 | `nextProjectMilestone` | [ProjectMilestoneFilter](#projectmilestonefilter) | Filters that the project's next milestone must satisfy. |
@@ -86,8 +85,8 @@ A filter over templates.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by template UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by name. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the template's name. |
 | `type` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the template's type. |
 
 </div>
@@ -100,11 +99,11 @@ A filter over project milestones.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by milestone UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by name. |
-| `targetDate` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Filter by the milestone's target date. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the milestone was created. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the milestone was last updated. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the project milestone name. |
+| `targetDate` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the project milestone target date. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
 | `project` | [ProjectFilter](#projectfilter) | Filters that the project milestone's project must satisfy. |
 
 </div>
@@ -163,12 +162,12 @@ The input to ``projectCreate``.
 | `memberIds` | `string`[] | The identifiers of the members of this project. |
 | `labelIds` | `string`[] | The identifiers of the project labels associated with this project. |
 | `priority` | `integer` | The priority of the project. 0 = No priority, 1 = Urgent, 2 = High, 3 = Medium, 4 = Low. <span className="field-constraints">≥ 0; ≤ 4</span> |
-| `startDate` | `string` | The planned start date of the project, as `YYYY-MM-DD`. |
+| `startDate` | `string` | The planned start date of the project. |
 | `startDateResolution` | [DateResolutionType](#dateresolutiontype) | The resolution of the project's start date. |
-| `targetDate` | `string` | The planned target date of the project, as `YYYY-MM-DD`. |
+| `targetDate` | `string` | The planned target date of the project. |
 | `targetDateResolution` | [DateResolutionType](#dateresolutiontype) | The resolution of the project's estimated completion date. |
 | `icon` | `string` | The icon of the project. |
-| `color` | `string` | The color of the project, as a hex string. |
+| `color` | `string` | The color of the project. |
 | `convertedFromIssueId` | `string` | The ID of the issue that was converted into this project. |
 | `lastAppliedTemplateId` | `string` | The ID of the last template applied to the project. |
 | `templateId` | `string` | The ID of a project template to apply when creating the project. Overrides useDefaultTemplate if both are provided. |
@@ -187,8 +186,8 @@ Variables for the ``projectUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The project's UUID, or the slug from its URL. |
-| `input` <span className="required" title="required">*</span> | [ProjectUpdateInput](#projectupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the project to update. Also the identifier from the URL is accepted. The project's UUID, or the slug from its URL. |
+| `input` <span className="required" title="required">*</span> | [ProjectUpdateInput](#projectupdateinput) | A partial project object to update the project with. |
 
 </div>
 
@@ -209,14 +208,14 @@ The fields the ``projectUpdate`` mutation changes. All optional.
 | `teamIds` | `string`[] | The identifiers of the teams this project is associated with. |
 | `labelIds` | `string`[] | The identifiers of the project labels associated with this project. |
 | `priority` | `integer` | The priority of the project. 0 = No priority, 1 = Urgent, 2 = High, 3 = Medium, 4 = Low. <span className="field-constraints">≥ 0; ≤ 4</span> |
-| `startDate` | `string` | The planned start date of the project, as `YYYY-MM-DD`. |
+| `startDate` | `string` | The planned start date of the project. |
 | `startDateResolution` | [DateResolutionType](#dateresolutiontype) | The resolution of the project's start date. |
-| `targetDate` | `string` | The planned target date of the project, as `YYYY-MM-DD`. |
+| `targetDate` | `string` | The planned target date of the project. |
 | `targetDateResolution` | [DateResolutionType](#dateresolutiontype) | The resolution of the project's estimated completion date. |
-| `completedAt` | `string` | The time at which the project was moved into completed state. |
-| `canceledAt` | `string` | The time at which the project was moved into canceled state. |
+| `completedAt` | `string` | The time at which the project was completed. |
+| `canceledAt` | `string` | The time at which the project was canceled. |
 | `icon` | `string` | The icon of the project. |
-| `color` | `string` | The color of the project, as a hex string. |
+| `color` | `string` | The color of the project. |
 | `trashed` | `boolean` | Whether the project has been trashed. |
 | `convertedFromIssueId` | `string` | The ID of the issue from which that project is created. |
 | `lastAppliedTemplateId` | `string` | The ID of the last template applied to the project. |
@@ -230,7 +229,7 @@ The fields the ``projectUpdate`` mutation changes. All optional.
 | `frequencyResolution` | [FrequencyResolutionType](#frequencyresolutiontype) | The resolution type for the update reminder frequency (e.g., weekly, biweekly). |
 | `updateRemindersDay` | [Day](#day) | The day of the week on which to prompt for project updates. |
 | `updateRemindersHour` | `integer` | The hour of the day (0-23) at which to prompt for project updates. <span className="field-constraints">≥ 0; ≤ 23</span> |
-| `projectUpdateRemindersPausedUntilAt` | `string` | The time until which project update reminders are paused, as an ISO 8601 timestamp. This schema cannot send null to resume reminders — absent means unchanged. |
+| `projectUpdateRemindersPausedUntilAt` | `string` | The time until which project update reminders are paused. Set to null to resume reminders. This schema cannot send null to resume reminders — absent means unchanged. |
 
 </div>
 
@@ -242,7 +241,7 @@ Variables for the ``projectDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The project's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the project to delete. |
 
 </div>
 
@@ -254,7 +253,7 @@ Variables for the ``projectUnarchive`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The project's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the project to restore. Also the identifier from the URL is accepted. |
 
 </div>
 
@@ -266,8 +265,8 @@ Variables for ``projectAddLabel`` and ``projectRemoveLabel``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The project's UUID. |
-| `labelId` <span className="required" title="required">*</span> | `string` | The project label's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the project to add the label to. |
+| `labelId` <span className="required" title="required">*</span> | `string` | The identifier of the label to add. |
 
 </div>
 
@@ -279,8 +278,8 @@ The Relay pagination arguments every Linear connection accepts.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
 
 </div>
 
@@ -292,11 +291,11 @@ Variables for the ``projectMilestones`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [ProjectMilestoneFilter](#projectmilestonefilter) | Narrow the milestones returned, usually to one project. |
-| `includeArchived` | `boolean` | Include archived milestones in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [ProjectMilestoneFilter](#projectmilestonefilter) | Filter returned project milestones. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -320,7 +319,7 @@ Variables for the ``projectMilestoneCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [ProjectMilestoneCreateInput](#projectmilestonecreateinput) | The milestone to create. |
+| `input` <span className="required" title="required">*</span> | [ProjectMilestoneCreateInput](#projectmilestonecreateinput) | The project milestone to create. |
 
 </div>
 
@@ -335,7 +334,7 @@ The input to ``projectMilestoneCreate``.
 | `name` <span className="required" title="required">*</span> | `string` | The name of the project milestone. |
 | `projectId` <span className="required" title="required">*</span> | `string` | Related project for the project milestone. |
 | `description` | `string` | The description of the project milestone. |
-| `targetDate` | `string` | The planned target date of the project milestone, as `YYYY-MM-DD`. |
+| `targetDate` | `string` | The planned target date of the project milestone. |
 | `sortOrder` | `number` | The sort order for the project milestone within a project. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |
 
@@ -349,8 +348,8 @@ Variables for the ``projectMilestoneUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The milestone's UUID. |
-| `input` <span className="required" title="required">*</span> | [ProjectMilestoneUpdateInput](#projectmilestoneupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the project milestone to update. Also the identifier from the URL is accepted. |
+| `input` <span className="required" title="required">*</span> | [ProjectMilestoneUpdateInput](#projectmilestoneupdateinput) | A partial object to update the project milestone with. |
 
 </div>
 
@@ -365,7 +364,7 @@ The fields ``projectMilestoneUpdate`` changes. All optional.
 | `name` | `string` | The name of the project milestone. |
 | `description` | `string` | The description of the project milestone. |
 | `projectId` | `string` | Related project for the project milestone. |
-| `targetDate` | `string` | The planned target date of the project milestone, as `YYYY-MM-DD`. |
+| `targetDate` | `string` | The planned target date of the project milestone. |
 | `sortOrder` | `number` | The sort order for the project milestone within a project. |
 
 </div>
@@ -378,7 +377,7 @@ Variables for the ``projectMilestoneDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The milestone's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the project milestone to delete. |
 
 </div>
 
@@ -390,11 +389,11 @@ Variables for the ``projectUpdates`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [ProjectUpdateFilter](#projectupdatefilter) | Narrow the updates returned, usually to one project. |
-| `includeArchived` | `boolean` | Include archived updates in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [ProjectUpdateFilter](#projectupdatefilter) | Filter returned project updates. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -406,11 +405,11 @@ A filter over project status updates.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by update UUID. |
-| `user` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filter by who posted the update. |
-| `project` | [ProjectFilter](#projectfilter) | Filter by the project the update belongs to. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the update was posted. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the update was last edited. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `user` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filters that the project update creator must satisfy. |
+| `project` | [ProjectFilter](#projectfilter) | Filters that the project update project must satisfy. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
 
 </div>
 
@@ -422,7 +421,7 @@ Variables for the ``projectUpdate`` *query*.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The status update's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the project update to retrieve. |
 
 </div>
 
@@ -434,7 +433,7 @@ Variables for the ``projectUpdateCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [ProjectUpdateCreateInput](#projectupdatecreateinput) | The status update to post. |
+| `input` <span className="required" title="required">*</span> | [ProjectUpdateCreateInput](#projectupdatecreateinput) | Data for the project update to create. |
 
 </div>
 
@@ -449,7 +448,7 @@ The input to ``projectUpdateCreate`` — a status post on a project.
 | `projectId` <span className="required" title="required">*</span> | `string` | The project to associate the project update with. |
 | `body` | `string` | The content of the project update in markdown format. |
 | `health` | [ProjectHealth](#projecthealth) | The health of the project at the time of the update. |
-| `isDiffHidden` | `boolean` | Whether the diff between the current update and the previous one is hidden. |
+| `isDiffHidden` | `boolean` | Whether the diff between the current update and the previous one should be hidden. |
 | `id` | `string` | The identifier. If none is provided, the backend will generate one. |
 
 </div>
@@ -462,8 +461,8 @@ Variables for the ``projectUpdateUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The status update's UUID. |
-| `input` <span className="required" title="required">*</span> | [ProjectUpdateUpdateInput](#projectupdateupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the project update to update. |
+| `input` <span className="required" title="required">*</span> | [ProjectUpdateUpdateInput](#projectupdateupdateinput) | The properties of the project update to update. |
 
 </div>
 
@@ -488,7 +487,7 @@ Variables for the ``projectUpdateArchive`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The status update's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the project update to archive. |
 
 </div>
 

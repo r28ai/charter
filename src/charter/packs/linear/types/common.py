@@ -49,6 +49,7 @@ __all__ = [
     "CyclePeriod",
     "DurationComparator",
     "NullableStringComparator",
+    "StringArrayComparator",
     "IdComparator",
     "NumberComparator",
     "NullableNumberComparator",
@@ -134,43 +135,89 @@ class StringComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    eq: Optional[str] = Field(None, description="Equals the given value exactly.")
+    eq: Optional[str] = Field(None, description="Equals constraint.")
     neq: Optional[str] = Field(None, description="Does not equal the given value.")
     eq_ignore_case: Optional[str] = Field(
-        None, description="Equals the given value, ignoring case."
+        None,
+        description=(
+            "Equals case insensitive. Matches any values that matches the given "
+            "string case insensitive."
+        ),
     )
     neq_ignore_case: Optional[str] = Field(
-        None, description="Does not equal the given value, ignoring case."
+        None,
+        description=(
+            "Not-equals case insensitive. Matches any values that don't match the "
+            "given string case insensitive."
+        ),
     )
     # `in` is a Python keyword. The trailing underscore is stripped by the
     # camel-case conversion on the way to the wire, so this arrives as `in`
     # without needing a Pydantic alias — which would collide with the alias
     # machinery the LLM view installs.
-    in_: Optional[List[str]] = Field(None, description="Is one of the given values.")
-    nin: Optional[List[str]] = Field(None, description="Is not one of the given values.")
+    in_: Optional[List[str]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[str]] = Field(None, description="Not-in-array constraint.")
     contains: Optional[str] = Field(
-        None, description="Contains the given substring, case-sensitively."
+        None,
+        description="Contains constraint. Matches any values that contain the given string.",
     )
     contains_ignore_case: Optional[str] = Field(
-        None, description="Contains the given substring, ignoring case."
+        None,
+        description=(
+            "Contains case insensitive constraint. Matches any values that contain "
+            "the given string case insensitive."
+        ),
     )
     contains_ignore_case_and_accent: Optional[str] = Field(
         None,
-        description="Contains the given substring, ignoring case and accents.",
+        description=(
+            "Contains case and accent insensitive constraint. Matches any values "
+            "that contain the given string case and accent insensitive."
+        ),
     )
-    not_contains: Optional[str] = Field(None, description="Does not contain the given substring.")
+    not_contains: Optional[str] = Field(
+        None,
+        description=(
+            "Doesn't contain constraint. Matches any values that don't contain the given string."
+        ),
+    )
     not_contains_ignore_case: Optional[str] = Field(
-        None, description="Does not contain the given substring, ignoring case."
+        None,
+        description=(
+            "Doesn't contain case insensitive constraint. Matches any values that "
+            "don't contain the given string case insensitive."
+        ),
     )
-    starts_with: Optional[str] = Field(None, description="Starts with the given string.")
+    starts_with: Optional[str] = Field(
+        None,
+        description=(
+            "Starts with constraint. Matches any values that start with the given string."
+        ),
+    )
     starts_with_ignore_case: Optional[str] = Field(
-        None, description="Starts with the given string, ignoring case."
+        None,
+        description=(
+            "Starts with case insensitive constraint. Matches any values that start"
+            " with the given string."
+        ),
     )
     not_starts_with: Optional[str] = Field(
-        None, description="Does not start with the given string."
+        None,
+        description=(
+            "Doesn't start with constraint. Matches any values that don't start "
+            "with the given string."
+        ),
     )
-    ends_with: Optional[str] = Field(None, description="Ends with the given string.")
-    not_ends_with: Optional[str] = Field(None, description="Does not end with the given string.")
+    ends_with: Optional[str] = Field(
+        None,
+        description=("Ends with constraint. Matches any values that end with the given string."),
+    )
+    not_ends_with: Optional[str] = Field(
+        None,
+        description=(
+            "Doesn't end with constraint. Matches any values that don't end with the given string."
+        ),
+    )
 
 
 class NullableStringComparator(StringComparator):
@@ -180,7 +227,11 @@ class NullableStringComparator(StringComparator):
     """
 
     null: Optional[bool] = Field(
-        None, description="True to match only where the field is null, false where it is set."
+        None,
+        description=(
+            "Null constraint. Matches any non-null values if the given value is "
+            "false, otherwise it matches null values."
+        ),
     )
 
 
@@ -190,10 +241,10 @@ class IdComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    eq: Optional[str] = Field(None, description="Equals the given UUID.")
-    neq: Optional[str] = Field(None, description="Does not equal the given UUID.")
-    in_: Optional[List[str]] = Field(None, description="Is one of the given UUIDs.")
-    nin: Optional[List[str]] = Field(None, description="Is not one of the given UUIDs.")
+    eq: Optional[str] = Field(None, description="Equals constraint.")
+    neq: Optional[str] = Field(None, description="Not-equals constraint.")
+    in_: Optional[List[str]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[str]] = Field(None, description="Not-in-array constraint.")
 
 
 class NumberComparator(PackModel):
@@ -204,19 +255,64 @@ class NumberComparator(PackModel):
 
     eq: Optional[float] = Field(None, description="Equals the given value.")
     neq: Optional[float] = Field(None, description="Does not equal the given value.")
-    lt: Optional[float] = Field(None, description="Is less than the given value.")
-    lte: Optional[float] = Field(None, description="Is less than or equal to the given value.")
-    gt: Optional[float] = Field(None, description="Is greater than the given value.")
-    gte: Optional[float] = Field(None, description="Is greater than or equal to the given value.")
-    in_: Optional[List[float]] = Field(None, description="Is one of the given values.")
-    nin: Optional[List[float]] = Field(None, description="Is not one of the given values.")
+    lt: Optional[float] = Field(
+        None,
+        description=(
+            "Less-than constraint. Matches any values that are less than the given value."
+        ),
+    )
+    lte: Optional[float] = Field(
+        None,
+        description=(
+            "Less-than-or-equal constraint. Matches any values that are less than "
+            "or equal to the given value."
+        ),
+    )
+    gt: Optional[float] = Field(
+        None,
+        description=(
+            "Greater-than constraint. Matches any values that are greater than the given value."
+        ),
+    )
+    gte: Optional[float] = Field(
+        None,
+        description=(
+            "Greater-than-or-equal constraint. Matches any values that are greater "
+            "than or equal to the given value."
+        ),
+    )
+    in_: Optional[List[float]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[float]] = Field(None, description="Not-in-array constraint.")
 
 
 class NullableNumberComparator(NumberComparator):
     """A numeric comparator for a field that may be null."""
 
     null: Optional[bool] = Field(
-        None, description="True to match only where the field is null, false where it is set."
+        None,
+        description=(
+            "Null constraint. Matches any non-null values if the given value is "
+            "false, otherwise it matches null values."
+        ),
+    )
+
+
+class StringArrayComparator(PackModel):
+    """Comparators for a list of strings, such as a customer's ``domains``.
+
+    Each item is matched with the operators of a :class:`StringComparator`.
+
+    API Reference: https://linear.app/developers/filtering
+    """
+
+    some: Optional[StringComparator] = Field(
+        None, description="Compound filters, one of which needs to be matched."
+    )
+    every: Optional[StringComparator] = Field(
+        None, description="Compound filters, all of which need to be matched."
+    )
+    length: Optional[NumberComparator] = Field(
+        None, description="Length of the array. Matches any values that have the given length."
     )
 
 
@@ -228,21 +324,47 @@ class DateComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    eq: Optional[str] = Field(None, description="Equals the given date.")
-    neq: Optional[str] = Field(None, description="Does not equal the given date.")
-    lt: Optional[str] = Field(None, description="Is before the given date.")
-    lte: Optional[str] = Field(None, description="Is at or before the given date.")
-    gt: Optional[str] = Field(None, description="Is after the given date.")
-    gte: Optional[str] = Field(None, description="Is at or after the given date.")
-    in_: Optional[List[str]] = Field(None, description="Is one of the given dates.")
-    nin: Optional[List[str]] = Field(None, description="Is not one of the given dates.")
+    eq: Optional[str] = Field(None, description="Equals constraint.")
+    neq: Optional[str] = Field(None, description="Not-equals constraint.")
+    lt: Optional[str] = Field(
+        None,
+        description=(
+            "Less-than constraint. Matches any values that are less than the given value."
+        ),
+    )
+    lte: Optional[str] = Field(
+        None,
+        description=(
+            "Less-than-or-equal constraint. Matches any values that are less than "
+            "or equal to the given value."
+        ),
+    )
+    gt: Optional[str] = Field(
+        None,
+        description=(
+            "Greater-than constraint. Matches any values that are greater than the given value."
+        ),
+    )
+    gte: Optional[str] = Field(
+        None,
+        description=(
+            "Greater-than-or-equal constraint. Matches any values that are greater "
+            "than or equal to the given value."
+        ),
+    )
+    in_: Optional[List[str]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[str]] = Field(None, description="Not-in-array constraint.")
 
 
 class NullableDateComparator(DateComparator):
     """A date comparator for a field that may be null."""
 
     null: Optional[bool] = Field(
-        None, description="True to match only where the field is null, false where it is set."
+        None,
+        description=(
+            "Null constraint. Matches any non-null values if the given value is "
+            "false, otherwise it matches null values."
+        ),
     )
 
 
@@ -266,13 +388,11 @@ class PageVariables(PackModel):
         default=50,
         ge=1,
         le=250,
-        description="How many results to return. Linear returns 50 by default.",
+        description=("The number of items to forward paginate (used with after). Defaults to 50."),
     )
     after: Optional[str] = Field(
         default=None,
-        description=(
-            "The `endCursor` from the previous page's `pageInfo`, to fetch the next page."
-        ),
+        description="A cursor to be used with first for forward pagination",
     )
 
 
@@ -285,8 +405,8 @@ class ContentComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    contains: Optional[str] = Field(None, description="Contains the given substring.")
-    not_contains: Optional[str] = Field(None, description="Does not contain the given substring.")
+    contains: Optional[str] = Field(None, description="[Internal] Contains constraint.")
+    not_contains: Optional[str] = Field(None, description="[Internal] Not-contains constraint.")
 
 
 class RelationExistsComparator(PackModel):
@@ -298,10 +418,8 @@ class RelationExistsComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    eq: Optional[bool] = Field(None, description="True to match where the relation exists.")
-    neq: Optional[bool] = Field(
-        None, description="True to match where the relation does not exist."
-    )
+    eq: Optional[bool] = Field(None, description="Equals constraint.")
+    neq: Optional[bool] = Field(None, description="Not equals constraint.")
 
 
 class EstimateComparator(PackModel):
@@ -315,20 +433,46 @@ class EstimateComparator(PackModel):
 
     eq: Optional[float] = Field(None, description="Equals the given value.")
     neq: Optional[float] = Field(None, description="Does not equal the given value.")
-    lt: Optional[float] = Field(None, description="Is less than the given value.")
-    lte: Optional[float] = Field(None, description="Is less than or equal to the given value.")
-    gt: Optional[float] = Field(None, description="Is greater than the given value.")
-    gte: Optional[float] = Field(None, description="Is greater than or equal to the given value.")
-    in_: Optional[List[float]] = Field(None, description="Is one of the given values.")
-    nin: Optional[List[float]] = Field(None, description="Is not one of the given values.")
+    lt: Optional[float] = Field(
+        None,
+        description=(
+            "Less-than constraint. Matches any values that are less than the given value."
+        ),
+    )
+    lte: Optional[float] = Field(
+        None,
+        description=(
+            "Less-than-or-equal constraint. Matches any values that are less than "
+            "or equal to the given value."
+        ),
+    )
+    gt: Optional[float] = Field(
+        None,
+        description=(
+            "Greater-than constraint. Matches any values that are greater than the given value."
+        ),
+    )
+    gte: Optional[float] = Field(
+        None,
+        description=(
+            "Greater-than-or-equal constraint. Matches any values that are greater "
+            "than or equal to the given value."
+        ),
+    )
+    in_: Optional[List[float]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[float]] = Field(None, description="Not-in-array constraint.")
     null: Optional[bool] = Field(
-        None, description="True to match only where the estimate is unset."
+        None,
+        description=(
+            "Null constraint. Matches any non-null values if the given value is "
+            "false, otherwise it matches null values."
+        ),
     )
     and_: Optional[List[NullableNumberComparator]] = Field(
-        None, description="Every comparator in this list must match."
+        None, description="Compound filters, one of which need to be matched by the estimate."
     )
     or_: Optional[List[NullableNumberComparator]] = Field(
-        None, description="At least one comparator in this list must match."
+        None, description="Compound filters, all of which need to be matched by the estimate."
     )
 
 
@@ -338,11 +482,17 @@ class SlaStatusComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    eq: Optional[SlaStatus] = Field(None, description="Equals the given status.")
-    neq: Optional[SlaStatus] = Field(None, description="Does not equal the given status.")
-    in_: Optional[List[SlaStatus]] = Field(None, description="Is one of the given statuses.")
-    nin: Optional[List[SlaStatus]] = Field(None, description="Is not one of the given statuses.")
-    null: Optional[bool] = Field(None, description="True to match only where no SLA applies.")
+    eq: Optional[SlaStatus] = Field(None, description="Equals constraint.")
+    neq: Optional[SlaStatus] = Field(None, description="Not-equals constraint.")
+    in_: Optional[List[SlaStatus]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[SlaStatus]] = Field(None, description="Not-in-array constraint.")
+    null: Optional[bool] = Field(
+        None,
+        description=(
+            "Null constraint. Matches any non-null values if the given value is "
+            "false, otherwise it matches null values."
+        ),
+    )
 
 
 class CyclePeriodComparator(PackModel):
@@ -351,12 +501,16 @@ class CyclePeriodComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    eq: Optional[CyclePeriod] = Field(None, description="Equals the given period.")
-    neq: Optional[CyclePeriod] = Field(None, description="Does not equal the given period.")
-    in_: Optional[List[CyclePeriod]] = Field(None, description="Is one of the given periods.")
-    nin: Optional[List[CyclePeriod]] = Field(None, description="Is not one of the given periods.")
+    eq: Optional[CyclePeriod] = Field(None, description="Equals constraint.")
+    neq: Optional[CyclePeriod] = Field(None, description="Not-equals constraint.")
+    in_: Optional[List[CyclePeriod]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[CyclePeriod]] = Field(None, description="Not-in-array constraint.")
     null: Optional[bool] = Field(
-        None, description="True to match only where there is no such period."
+        None,
+        description=(
+            "Null constraint. Matches any non-null values if the given value is "
+            "false, otherwise it matches null values."
+        ),
     )
 
 
@@ -366,14 +520,10 @@ class TeamVisibilityComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    eq: Optional[TeamVisibility] = Field(None, description="Equals the given visibility.")
-    neq: Optional[TeamVisibility] = Field(None, description="Does not equal the given visibility.")
-    in_: Optional[List[TeamVisibility]] = Field(
-        None, description="Is one of the given visibilities."
-    )
-    nin: Optional[List[TeamVisibility]] = Field(
-        None, description="Is not one of the given visibilities."
-    )
+    eq: Optional[TeamVisibility] = Field(None, description="Equals constraint.")
+    neq: Optional[TeamVisibility] = Field(None, description="Not-equals constraint.")
+    in_: Optional[List[TeamVisibility]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[TeamVisibility]] = Field(None, description="Not-in-array constraint.")
 
 
 class NullableTimelessDateComparator(NullableDateComparator):
@@ -395,9 +545,15 @@ class SubTypeComparator(PackModel):
 
     eq: Optional[str] = Field(None, description="Equals the given value.")
     neq: Optional[str] = Field(None, description="Does not equal the given value.")
-    in_: Optional[List[str]] = Field(None, description="Is one of the given values.")
-    nin: Optional[List[str]] = Field(None, description="Is not one of the given values.")
-    null: Optional[bool] = Field(None, description="True to match only where the subtype is unset.")
+    in_: Optional[List[str]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[str]] = Field(None, description="Not-in-array constraint.")
+    null: Optional[bool] = Field(
+        None,
+        description=(
+            "Null constraint. Matches any non-null values if the given value is "
+            "false, otherwise it matches null values."
+        ),
+    )
 
 
 class WorkflowDefinitionIdComparator(PackModel):
@@ -406,12 +562,16 @@ class WorkflowDefinitionIdComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    eq: Optional[str] = Field(None, description="Equals the given UUID.")
-    neq: Optional[str] = Field(None, description="Does not equal the given UUID.")
-    in_: Optional[List[str]] = Field(None, description="Is one of the given UUIDs.")
-    nin: Optional[List[str]] = Field(None, description="Is not one of the given UUIDs.")
+    eq: Optional[str] = Field(None, description="Equals constraint.")
+    neq: Optional[str] = Field(None, description="Not-equals constraint.")
+    in_: Optional[List[str]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[str]] = Field(None, description="Not-in-array constraint.")
     null: Optional[bool] = Field(
-        None, description="True to match only where no workflow definition applies."
+        None,
+        description=(
+            "Null constraint. Matches any non-null values if the given value is "
+            "false, otherwise it matches null values."
+        ),
     )
 
 
@@ -445,13 +605,17 @@ class ReleasePipelineTypeComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    eq: Optional[ReleasePipelineType] = Field(None, description="Equals the given type.")
-    neq: Optional[ReleasePipelineType] = Field(None, description="Does not equal the given type.")
-    in_: Optional[List[ReleasePipelineType]] = Field(None, description="Is one of the given types.")
-    nin: Optional[List[ReleasePipelineType]] = Field(
-        None, description="Is not one of the given types."
+    eq: Optional[ReleasePipelineType] = Field(None, description="Equals constraint.")
+    neq: Optional[ReleasePipelineType] = Field(None, description="Not-equals constraint.")
+    in_: Optional[List[ReleasePipelineType]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[ReleasePipelineType]] = Field(None, description="Not-in-array constraint.")
+    null: Optional[bool] = Field(
+        None,
+        description=(
+            "Null constraint. Matches any non-null values if the given value is "
+            "false, otherwise it matches null values."
+        ),
     )
-    null: Optional[bool] = Field(None, description="True to match only where the type is unset.")
 
 
 class ReleaseStageTypeComparator(PackModel):
@@ -460,13 +624,17 @@ class ReleaseStageTypeComparator(PackModel):
     API Reference: https://linear.app/developers/filtering
     """
 
-    eq: Optional[ReleaseStageType] = Field(None, description="Equals the given type.")
-    neq: Optional[ReleaseStageType] = Field(None, description="Does not equal the given type.")
-    in_: Optional[List[ReleaseStageType]] = Field(None, description="Is one of the given types.")
-    nin: Optional[List[ReleaseStageType]] = Field(
-        None, description="Is not one of the given types."
+    eq: Optional[ReleaseStageType] = Field(None, description="Equals constraint.")
+    neq: Optional[ReleaseStageType] = Field(None, description="Not-equals constraint.")
+    in_: Optional[List[ReleaseStageType]] = Field(None, description="In-array constraint.")
+    nin: Optional[List[ReleaseStageType]] = Field(None, description="Not-in-array constraint.")
+    null: Optional[bool] = Field(
+        None,
+        description=(
+            "Null constraint. Matches any non-null values if the given value is "
+            "false, otherwise it matches null values."
+        ),
     )
-    null: Optional[bool] = Field(None, description="True to match only where the type is unset.")
 
 
 class DurationComparator(PackModel):

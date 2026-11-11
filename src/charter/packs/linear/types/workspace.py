@@ -26,7 +26,7 @@ from pydantic import Field, model_validator
 
 from charter.packs.linear.types.common import PageVariables, PaginationOrderBy
 from charter.packs.linear.types.filters import TeamFilter, UserFilter, WorkflowStateFilter
-from charter.types import Body
+from charter.types import Body, Gloss
 from charter.types.model import PackModel
 
 __all__ = [
@@ -55,12 +55,6 @@ WORKFLOW_STATE_TYPES = (
     "started",
     "completed",
     "canceled",
-)
-_STATE_TYPE_DESCRIPTION = (
-    "The category the state belongs to: 'triage', 'backlog', 'unstarted', "
-    "'started', 'completed' or 'canceled'. Linear types this as a string rather "
-    "than a closed enum, so treat the list as the documented set rather than an "
-    "exhaustive one."
 )
 
 
@@ -102,12 +96,16 @@ class OrganizationRequest(PackModel):
 class TeamsListVariables(PageVariables):
     """Variables for the ``teams`` connection."""
 
-    filter: Optional[TeamFilter] = Field(default=None, description="Narrow the teams returned.")
+    filter: Optional[TeamFilter] = Field(default=None, description="Filter returned teams.")
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived teams in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -124,7 +122,11 @@ class TeamsListRequest(PackModel):
 class TeamGetVariables(PackModel):
     """Variables for the ``team`` query."""
 
-    id: str = Field(..., description="The team's UUID, or its key such as 'ENG'.")
+    id: Annotated[
+        str,
+        Field(..., description="The identifier of the team to retrieve."),
+        Gloss("The team's UUID, or its key such as 'ENG'."),
+    ]
 
 
 class TeamGetRequest(PackModel):
@@ -145,15 +147,20 @@ class TeamGetRequest(PackModel):
 class UsersListVariables(PageVariables):
     """Variables for the ``users`` connection."""
 
-    filter: Optional[UserFilter] = Field(default=None, description="Narrow the users returned.")
+    filter: Optional[UserFilter] = Field(default=None, description="Filter returned users.")
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived users in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     include_disabled: Optional[bool] = Field(
-        default=None, description="Include suspended users in the results."
+        default=None,
+        description="Should query return disabled/suspended users (default: false).",
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -172,7 +179,10 @@ class UserGetVariables(PackModel):
 
     id: str = Field(
         ...,
-        description="The user's UUID, or 'me' for the authenticated user.",
+        description=(
+            "The identifier of the user to retrieve. To retrieve the authenticated "
+            "user, use `viewer` query."
+        ),
     )
 
 
@@ -195,13 +205,17 @@ class WorkflowStatesListVariables(PageVariables):
     """Variables for the ``workflowStates`` connection."""
 
     filter: Optional[WorkflowStateFilter] = Field(
-        default=None, description="Narrow the states returned, usually to one team."
+        default=None, description="Filter returned workflow states."
     )
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived states in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -218,7 +232,7 @@ class WorkflowStatesListRequest(PackModel):
 class WorkflowStateGetVariables(PackModel):
     """Variables for the ``workflowState`` query."""
 
-    id: str = Field(..., description="The state's UUID.")
+    id: str = Field(..., description="The identifier of the workflow state to retrieve.")
 
 
 class WorkflowStateGetRequest(PackModel):
@@ -236,10 +250,26 @@ class WorkflowStateCreateInput(PackModel):
 
     name: str = Field(..., description="The name of the state.")
     team_id: str = Field(..., description="The team associated with the state.")
-    type: str = Field(..., description=_STATE_TYPE_DESCRIPTION)
-    color: str = Field(
-        ..., description="The color of the state, as a hex string such as '#4ea7fc'."
-    )
+    type: Annotated[
+        str,
+        Field(
+            ...,
+            description=(
+                "The workflow state type, which categorizes the state. Valid values: "
+                "backlog, unstarted, started, completed, canceled. The type determines "
+                "how the state is treated in workflow progression and reporting."
+            ),
+        ),
+        Gloss(
+            "Linear types this as a string rather than a closed enum, so treat the "
+            "list as the documented set rather than an exhaustive one."
+        ),
+    ]
+    color: Annotated[
+        str,
+        Field(..., description="The color of the state."),
+        Gloss("The color of the state, as a hex string such as '#4ea7fc'."),
+    ]
     description: Optional[str] = Field(None, description="The description of the state.")
     position: Optional[float] = Field(
         None, description="The position of the state in the team's workflow."
@@ -276,9 +306,11 @@ class WorkflowStateUpdateInput(PackModel):
     """
 
     name: Optional[str] = Field(None, description="The name of the state.")
-    color: Optional[str] = Field(
-        None, description="The color of the state, as a hex string such as '#4ea7fc'."
-    )
+    color: Annotated[
+        Optional[str],
+        Field(None, description="The color of the state."),
+        Gloss("The color of the state, as a hex string such as '#4ea7fc'."),
+    ] = None
     description: Optional[str] = Field(None, description="The description of the state.")
     position: Optional[float] = Field(
         None, description="The position of the state in the team's workflow."
@@ -294,8 +326,8 @@ class WorkflowStateUpdateInput(PackModel):
 class WorkflowStateUpdateVariables(PackModel):
     """Variables for the ``workflowStateUpdate`` mutation."""
 
-    id: str = Field(..., description="The state's UUID.")
-    input: WorkflowStateUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the state to update.")
+    input: WorkflowStateUpdateInput = Field(..., description="A partial state object to update.")
 
 
 class WorkflowStateUpdateRequest(PackModel):
@@ -311,7 +343,7 @@ class WorkflowStateUpdateRequest(PackModel):
 class WorkflowStateArchiveVariables(PackModel):
     """Variables for the ``workflowStateArchive`` mutation."""
 
-    id: str = Field(..., description="The state's UUID.")
+    id: str = Field(..., description="The identifier of the state to archive.")
 
 
 class WorkflowStateArchiveRequest(PackModel):
@@ -333,10 +365,14 @@ class TeamMembershipsListVariables(PageVariables):
     """Variables for the ``teamMemberships`` connection."""
 
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived memberships in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -353,7 +389,7 @@ class TeamMembershipsListRequest(PackModel):
 class TeamMembershipGetVariables(PackModel):
     """Variables for the ``teamMembership`` query."""
 
-    id: str = Field(..., description="The membership's UUID.")
+    id: str = Field(..., description="The identifier of the team membership to retrieve.")
 
 
 class TeamMembershipGetRequest(PackModel):
@@ -390,7 +426,9 @@ class TeamMembershipCreateInput(PackModel):
 class TeamMembershipCreateVariables(PackModel):
     """Variables for the ``teamMembershipCreate`` mutation."""
 
-    input: TeamMembershipCreateInput = Field(..., description="The membership to create.")
+    input: TeamMembershipCreateInput = Field(
+        ..., description="The team membership object to create."
+    )
 
 
 class TeamMembershipCreateRequest(PackModel):
@@ -421,8 +459,10 @@ class TeamMembershipUpdateInput(PackModel):
 class TeamMembershipUpdateVariables(PackModel):
     """Variables for the ``teamMembershipUpdate`` mutation."""
 
-    id: str = Field(..., description="The membership's UUID.")
-    input: TeamMembershipUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the team membership to update.")
+    input: TeamMembershipUpdateInput = Field(
+        ..., description="A partial team membership object to update the team membership with."
+    )
 
 
 class TeamMembershipUpdateRequest(PackModel):
@@ -438,7 +478,7 @@ class TeamMembershipUpdateRequest(PackModel):
 class TeamMembershipDeleteVariables(PackModel):
     """Variables for the ``teamMembershipDelete`` mutation."""
 
-    id: str = Field(..., description="The membership's UUID.")
+    id: str = Field(..., description="The identifier of the team membership to delete.")
 
 
 class TeamMembershipDeleteRequest(PackModel):

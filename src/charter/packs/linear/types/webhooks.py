@@ -22,7 +22,7 @@ from typing import Annotated, List, Optional
 from pydantic import Field, model_validator
 
 from charter.packs.linear.types.common import PageVariables, PaginationOrderBy
-from charter.types import Body
+from charter.types import Body, Gloss, ServerDefault
 from charter.types.model import PackModel
 
 __all__ = [
@@ -38,10 +38,14 @@ class WebhooksListVariables(PageVariables):
     """Variables for the ``webhooks`` connection."""
 
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived webhooks in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -58,7 +62,7 @@ class WebhooksListRequest(PackModel):
 class WebhookGetVariables(PackModel):
     """Variables for the ``webhook`` query."""
 
-    id: str = Field(..., description="The webhook's UUID.")
+    id: str = Field(..., description="The identifier of the webhook to retrieve.")
 
 
 class WebhookGetRequest(PackModel):
@@ -78,29 +82,37 @@ class WebhookCreateInput(PackModel):
     ``all_public_teams`` to cover every public team. Setting both is refused.
     """
 
-    url: str = Field(..., description="The URL that will be called on data change.")
-    resource_types: List[str] = Field(
-        ...,
-        min_length=1,
-        description=(
+    url: str = Field(..., description="The URL that will be called on data changes.")
+    resource_types: Annotated[
+        List[str],
+        Field(
+            ...,
+            min_length=1,
+            description="List of resources the webhook should subscribe to.",
+        ),
+        Gloss(
             "List of resources the webhook should subscribe to, such as 'Issue', "
             "'Comment', 'Project' or 'Cycle'."
         ),
-    )
+    ]
     team_id: Optional[str] = Field(
         None, description="The identifier or key of the team associated with the webhook."
     )
     all_public_teams: Optional[bool] = Field(
-        None, description="Whether to subscribe to all public teams."
+        None, description="Whether this webhook is enabled for all public teams."
     )
-    label: Optional[str] = Field(None, description="A label for the webhook.")
+    label: Optional[str] = Field(None, description="Label for the webhook.")
     secret: Optional[str] = Field(
         None, description="A secret token used to sign the webhook payload."
     )
-    enabled: Optional[bool] = Field(
-        None,
-        description=("Whether this webhook is enabled. Absent, Linear enables it."),
-    )
+    enabled: Annotated[
+        Optional[bool],
+        Field(
+            None,
+            description="Whether this webhook is enabled.",
+        ),
+        ServerDefault(True),
+    ] = None
     id: Optional[str] = Field(
         None,
         description=(
@@ -121,7 +133,7 @@ class WebhookCreateInput(PackModel):
 class WebhookCreateVariables(PackModel):
     """Variables for the ``webhookCreate`` mutation."""
 
-    input: WebhookCreateInput = Field(..., description="The webhook to create.")
+    input: WebhookCreateInput = Field(..., description="The webhook object to create.")
 
 
 class WebhookCreateRequest(PackModel):
@@ -137,11 +149,11 @@ class WebhookCreateRequest(PackModel):
 class WebhookUpdateInput(PackModel):
     """The fields ``webhookUpdate`` changes. All optional."""
 
-    url: Optional[str] = Field(None, description="The URL that will be called on data change.")
+    url: Optional[str] = Field(None, description="The URL that will be called on data changes.")
     resource_types: Optional[List[str]] = Field(
         None, description="List of resources the webhook should subscribe to."
     )
-    label: Optional[str] = Field(None, description="A label for the webhook.")
+    label: Optional[str] = Field(None, description="Label for the webhook.")
     secret: Optional[str] = Field(
         None, description="A secret token used to sign the webhook payload."
     )
@@ -157,8 +169,8 @@ class WebhookUpdateInput(PackModel):
 class WebhookUpdateVariables(PackModel):
     """Variables for the ``webhookUpdate`` mutation."""
 
-    id: str = Field(..., description="The webhook's UUID.")
-    input: WebhookUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the Webhook.")
+    input: WebhookUpdateInput = Field(..., description="The properties of the Webhook.")
 
 
 class WebhookUpdateRequest(PackModel):
@@ -174,7 +186,7 @@ class WebhookUpdateRequest(PackModel):
 class WebhookDeleteVariables(PackModel):
     """Variables for the ``webhookDelete`` mutation."""
 
-    id: str = Field(..., description="The webhook's UUID.")
+    id: str = Field(..., description="The identifier of the Webhook to delete.")
 
 
 class WebhookDeleteRequest(PackModel):

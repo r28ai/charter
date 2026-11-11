@@ -239,7 +239,7 @@ def test_the_offline_basics_print_what_they_promise(capsys):
 
     _load("basics/07_price_a_tool")
     out = capsys.readouterr().out
-    assert out.startswith("linear.issues_list_full costs 45,072 tokens") and "filter" in out
+    assert out.startswith("linear.issues_list_full costs 46,355 tokens") and "filter" in out
 
     _load("basics/10_pin_a_value")
     sets, never = capsys.readouterr().out.splitlines()

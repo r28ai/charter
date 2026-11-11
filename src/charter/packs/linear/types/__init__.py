@@ -48,6 +48,7 @@ from charter.packs.linear.types.common import (
     PageVariables,
     PaginationOrderBy,
     Priority,
+    StringArrayComparator,
     StringComparator,
 )
 from charter.packs.linear.types.customers import (
@@ -212,6 +213,7 @@ __all__ = [
     # shared
     "StringComparator",
     "NullableStringComparator",
+    "StringArrayComparator",
     "IdComparator",
     "NumberComparator",
     "NullableNumberComparator",

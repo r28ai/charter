@@ -17,10 +17,11 @@ Variables for the ``comments`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [CommentFilter](#commentfilter) | Narrow the comments returned. To read one issue's thread, filter on `issue.id.eq` with the issue's UUID. |
-| `includeArchived` | `boolean` | Include comments on archived issues. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [CommentFilter](#commentfilter) | Filter returned comments. To read one issue's thread, filter on `issue.id.eq` with the issue's UUID. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -32,13 +33,13 @@ A filter over comments. Conditions combine with AND.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by comment UUID. |
-| `body` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Match on the comment's text. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the comment was posted. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the comment was last edited. |
-| `user` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filter by who wrote the comment. |
-| `issue` | [NullableIssueFilter](#nullableissuefilter) | Filter by the issue the comment is on. To read one issue's thread, use `issue.id.eq` with the issue's UUID. |
-| `project` | [NullableProjectFilter](/packs/linear/issues/objects#nullableprojectfilter) | Filter by the project the comment is on. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `body` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the comment's body. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
+| `user` | [UserFilter](/packs/linear/workspace/objects#userfilter) | Filters that the comment's creator must satisfy. |
+| `issue` | [NullableIssueFilter](#nullableissuefilter) | Filters that the comment's issue must satisfy. |
+| `project` | [NullableProjectFilter](/packs/linear/issues/objects#nullableprojectfilter) | [Internal] Filters that the comment's project must satisfy. |
 | `projectUpdate` | [NullableProjectUpdateFilter](#nullableprojectupdatefilter) | Filters that the comment's project update must satisfy. |
 | `initiativeUpdate` | [NullableInitiativeUpdateFilter](#nullableinitiativeupdatefilter) | Filters that the comment's initiative update must satisfy. |
 | `documentContent` | [NullableDocumentContentFilter](#nullabledocumentcontentfilter) | Filters that the comment's document content must satisfy. |
@@ -67,7 +68,7 @@ ProjectUpdateFilter that can also match an unset relation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by update UUID. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
 
 </div>
 
@@ -103,8 +104,8 @@ Variables for the ``comment`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | `string` | The comment's UUID. |
-| `hash` | `string` | The comment's hash, as it appears in a Linear comment URL. |
+| `id` | `string` | The identifier of the comment to retrieve. |
+| `hash` | `string` | The hash of the comment to retrieve. The comment's hash, as it appears in a Linear comment URL. |
 
 </div>
 
@@ -116,7 +117,7 @@ Variables for the ``commentCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [CommentCreateInput](#commentcreateinput) | The comment to post. |
+| `input` <span className="required" title="required">*</span> | [CommentCreateInput](#commentcreateinput) | The comment object to create. |
 
 </div>
 
@@ -136,10 +137,10 @@ The input to ``commentCreate``.
 | `initiativeUpdateId` | `string` | The initiative update to associate the comment with. |
 | `documentContentId` | `string` | The document content to associate the comment with. |
 | `postId` | `string` | The post to associate the comment with. |
-| `parentId` | `string` | The parent comment under which to nest this comment, for a threaded reply. |
-| `quotedText` | `string` | The text that this comment references, for an inline reply. |
+| `parentId` | `string` | The parent comment under which to nest a current comment. |
+| `quotedText` | `string` | The text that this comment references. Only defined for inline comments. |
 | `subscriberIds` | `string`[] | The identifiers of the users subscribing to this comment. |
-| `doNotSubscribeToIssue` | `boolean` | Whether to not subscribe the comment's author to the issue. |
+| `doNotSubscribeToIssue` | `boolean` | Flag to prevent auto subscription to the issue the comment is created on. |
 | `createOnSyncedSlackThread` | `boolean` | Flag to indicate this comment should be created on the issue's synced Slack comment thread. If no synced Slack comment thread exists, the mutation will fail. If there are multiple synced Slack threads on the issue, the oldest one will be targeted. |
 | `createdAt` | `string` | The time at which the comment was created (e.g. if importing from another system). Must be a time in the past. If none is provided, the backend will generate the time as now. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |
@@ -154,8 +155,8 @@ Variables for the ``commentUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The comment's UUID. |
-| `input` <span className="required" title="required">*</span> | [CommentUpdateInput](#commentupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the comment to update. |
+| `input` <span className="required" title="required">*</span> | [CommentUpdateInput](#commentupdateinput) | A partial comment object to update the comment with. |
 
 </div>
 
@@ -169,8 +170,8 @@ The fields ``commentUpdate`` changes. All optional.
 | --- | --- | --- |
 | `body` | `string` | The comment content in markdown format. |
 | `quotedText` | `string` | The text that this comment references. |
-| `resolvingUserId` | `string` | The user who resolved the comment. |
-| `resolvingCommentId` | `string` | The comment that resolved this thread. |
+| `resolvingUserId` | `string` | [INTERNAL] The user who resolved this thread. |
+| `resolvingCommentId` | `string` | [INTERNAL] The child comment that resolves this thread. |
 | `subscriberIds` | `string`[] | The identifiers of the users subscribing to this comment. |
 
 </div>
@@ -183,7 +184,7 @@ Variables for the ``commentDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The comment's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the comment to delete. |
 
 </div>
 
@@ -195,8 +196,8 @@ Variables for the ``commentResolve`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The UUID of the comment thread to resolve. |
-| `resolvingCommentId` | `string` | The UUID of the comment that resolved the thread. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the comment to resolve. |
+| `resolvingCommentId` | `string` | The identifier of the child comment that resolves the thread. If not provided, the thread is resolved without a specific resolving comment. |
 
 </div>
 
@@ -208,7 +209,7 @@ Variables for the ``commentUnresolve`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The UUID of the comment thread to reopen. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the comment to unresolve. |
 
 </div>
 
@@ -220,7 +221,7 @@ Variables for the ``reactionCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [ReactionCreateInput](#reactioncreateinput) | The reaction to add. |
+| `input` <span className="required" title="required">*</span> | [ReactionCreateInput](#reactioncreateinput) | The reaction object to create. |
 
 </div>
 
@@ -232,12 +233,12 @@ The input to ``reactionCreate``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `emoji` <span className="required" title="required">*</span> | `string` | The emoji the reaction represents, by name and without colons, e.g. '+1' or 'tada'. |
+| `emoji` <span className="required" title="required">*</span> | `string` | The emoji the user reacted with. The emoji the reaction represents, by name and without colons, e.g. '+1' or 'tada'. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |
 | `commentId` | `string` | The comment to associate the reaction with. |
 | `issueId` | `string` | The issue to associate the reaction with. |
 | `projectUpdateId` | `string` | The project update to associate the reaction with. |
-| `initiativeUpdateId` | `string` | The initiative update to associate the reaction with. |
+| `initiativeUpdateId` | `string` | The update to associate the reaction with. |
 
 </div>
 
@@ -249,6 +250,6 @@ Variables for the ``reactionDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The reaction's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the reaction to delete. |
 
 </div>

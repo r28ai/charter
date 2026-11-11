@@ -1461,8 +1461,8 @@ notification_mark_read_all = _mutation(
     types.NotificationMarkReadAllRequest,
     queries.NOTIFICATION_MARK_READ_ALL,
     "notificationMarkReadAll",
-    "Mark every notification raised by one issue, project or initiative as "
-    "read. This is scoped to an entity rather than to the whole inbox.",
+    "Mark every notification raised by one issue, project update or initiative "
+    "as read. This is scoped to an entity rather than to the whole inbox.",
     "Marks Linear notifications read.",
 )
 

@@ -34,7 +34,7 @@ from charter.packs.linear.types.filters import (
     IssueFilter,
     ProjectFilter,
 )
-from charter.types import Body
+from charter.types import Body, Gloss
 from charter.types.model import PackModel
 
 __all__ = [
@@ -59,7 +59,6 @@ __all__ = [
 _NOTIFICATION_ENTITIES = (
     "id",
     "issue_id",
-    "project_id",
     "project_update_id",
     "initiative_id",
     "initiative_update_id",
@@ -100,10 +99,14 @@ class NotificationsListVariables(PageVariables):
     """Variables for the ``notifications`` connection."""
 
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived notifications in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -120,7 +123,7 @@ class NotificationsListRequest(PackModel):
 class NotificationGetVariables(PackModel):
     """Variables for the ``notification`` query."""
 
-    id: str = Field(..., description="The notification's UUID.")
+    id: str = Field(..., description="The identifier of the notification to retrieve.")
 
 
 class NotificationGetRequest(PackModel):
@@ -141,16 +144,25 @@ class NotificationUpdateInput(PackModel):
     ``notification_mark_read_all`` or Linear's own UI for that.
     """
 
-    read_at: Optional[str] = Field(
-        None,
-        description=(
-            "The time at which the notification was marked as read, as an ISO 8601 timestamp."
+    read_at: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The time when notification was marked as read.",
         ),
-    )
-    snoozed_until_at: Optional[str] = Field(
-        None,
-        description=("The time until which the notification is snoozed, as an ISO 8601 timestamp."),
-    )
+        Gloss("The time at which the notification was marked as read, as an ISO 8601 timestamp."),
+    ] = None
+    snoozed_until_at: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description=(
+                "The time until a notification will be snoozed. After that it will "
+                "appear in the inbox again."
+            ),
+        ),
+        Gloss("The time until which the notification is snoozed, as an ISO 8601 timestamp."),
+    ] = None
     initiative_update_id: Optional[str] = Field(
         None, description="The id of the initiative update related to the notification."
     )
@@ -168,8 +180,10 @@ class NotificationUpdateInput(PackModel):
 class NotificationUpdateVariables(PackModel):
     """Variables for the ``notificationUpdate`` mutation."""
 
-    id: str = Field(..., description="The notification's UUID.")
-    input: NotificationUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the notification to update.")
+    input: NotificationUpdateInput = Field(
+        ..., description="A partial notification object to update the notification with."
+    )
 
 
 class NotificationUpdateRequest(PackModel):
@@ -185,7 +199,7 @@ class NotificationUpdateRequest(PackModel):
 class NotificationIdVariables(PackModel):
     """Variables for the notification mutations that take only an id."""
 
-    id: str = Field(..., description="The notification's UUID.")
+    id: str = Field(..., description="The id of the notification to archive.")
 
 
 class NotificationArchiveRequest(PackModel):
@@ -216,7 +230,6 @@ class NotificationEntityInput(PackModel):
 
     id: Optional[str] = Field(None, description="The id of the notification.")
     issue_id: Optional[str] = Field(None, description="The id of the issue.")
-    project_id: Optional[str] = Field(None, description="The id of the project.")
     project_update_id: Optional[str] = Field(None, description="The id of the project update.")
     initiative_id: Optional[str] = Field(None, description="The id of the initiative.")
     initiative_update_id: Optional[str] = Field(
@@ -242,18 +255,24 @@ class NotificationMarkReadAllVariables(PackModel):
     """Variables for the ``notificationMarkReadAll`` mutation.
 
     This is not "mark my whole inbox read". Linear scopes it to one entity —
-    every notification raised by one issue, project or initiative — and both the
+    every notification raised by one issue, project update or initiative — and both the
     entity and the timestamp are required.
     """
 
-    input: NotificationEntityInput = Field(..., description="Whose notifications to mark as read.")
-    read_at: str = Field(
-        ...,
-        description=(
+    input: NotificationEntityInput = Field(
+        ..., description="The type and id of the entity to archive notifications for."
+    )
+    read_at: Annotated[
+        str,
+        Field(
+            ...,
+            description="The time when notification was marked as read.",
+        ),
+        Gloss(
             "The time to record as the read time, as an ISO 8601 timestamp. "
             "Notifications created after it stay unread."
         ),
-    )
+    ]
 
 
 class NotificationMarkReadAllRequest(PackModel):
@@ -304,18 +323,14 @@ class FavoriteCreateInput(PackModel):
     customer_id: Optional[str] = Field(
         None, description="The identifier of the customer to favorite."
     )
-    label_id: Optional[str] = Field(
-        None, description="The identifier of the issue label to favorite."
-    )
+    label_id: Optional[str] = Field(None, description="The identifier of the label to favorite.")
     project_label_id: Optional[str] = Field(
         None, description="The identifier of the project label to favorite."
     )
     team_id: Optional[str] = Field(None, description="The identifier of the team to favorite.")
     user_id: Optional[str] = Field(None, description="The identifier of the user to favorite.")
-    folder_name: Optional[str] = Field(None, description="The name of a favorite folder to create.")
-    parent_id: Optional[str] = Field(
-        None, description="The identifier of the favorite folder to file this under."
-    )
+    folder_name: Optional[str] = Field(None, description="The name of the favorite folder.")
+    parent_id: Optional[str] = Field(None, description="The parent folder of the favorite.")
     sort_order: Optional[float] = Field(
         None, description="The position of the item in the favorites list."
     )
@@ -376,7 +391,7 @@ class FavoriteCreateInput(PackModel):
 class FavoriteCreateVariables(PackModel):
     """Variables for the ``favoriteCreate`` mutation."""
 
-    input: FavoriteCreateInput = Field(..., description="What to favorite.")
+    input: FavoriteCreateInput = Field(..., description="The favorite object to create.")
 
 
 class FavoriteCreateRequest(PackModel):
@@ -394,7 +409,10 @@ class FavoriteUpdateInput(PackModel):
 
     folder_name: Optional[str] = Field(None, description="The name of the favorite folder.")
     parent_id: Optional[str] = Field(
-        None, description="The identifier of the favorite folder to file this under."
+        None,
+        description=(
+            "The identifier (in UUID v4 format) of the folder to move the favorite under."
+        ),
     )
     sort_order: Optional[float] = Field(
         None, description="The position of the item in the favorites list."
@@ -410,8 +428,10 @@ class FavoriteUpdateInput(PackModel):
 class FavoriteUpdateVariables(PackModel):
     """Variables for the ``favoriteUpdate`` mutation."""
 
-    id: str = Field(..., description="The favorite's UUID.")
-    input: FavoriteUpdateInput = Field(..., description="The fields to change.")
+    id: str = Field(..., description="The identifier of the favorite to update.")
+    input: FavoriteUpdateInput = Field(
+        ..., description="A partial favorite object to update the favorite with."
+    )
 
 
 class FavoriteUpdateRequest(PackModel):
@@ -427,7 +447,7 @@ class FavoriteUpdateRequest(PackModel):
 class FavoriteDeleteVariables(PackModel):
     """Variables for the ``favoriteDelete`` mutation."""
 
-    id: str = Field(..., description="The favorite's UUID.")
+    id: str = Field(..., description="The identifier of the favorite reference to delete.")
 
 
 class FavoriteDeleteRequest(PackModel):
@@ -449,10 +469,14 @@ class CustomViewsListVariables(PageVariables):
     """Variables for the ``customViews`` connection."""
 
     include_archived: Optional[bool] = Field(
-        default=None, description="Include archived views in the results."
+        default=None, description="Should archived resources be included (default: false)"
     )
     order_by: Optional[PaginationOrderBy] = Field(
-        default=None, description="Sort by 'createdAt' or 'updatedAt'."
+        default=None,
+        description=(
+            "By which field should the pagination order by. Available options are "
+            "createdAt (default) and updatedAt."
+        ),
     )
 
 
@@ -469,7 +493,7 @@ class CustomViewsListRequest(PackModel):
 class CustomViewGetVariables(PackModel):
     """Variables for the ``customView`` query."""
 
-    id: str = Field(..., description="The view's UUID.")
+    id: str = Field(..., description="The identifier of the custom view to retrieve.")
 
 
 class CustomViewGetRequest(PackModel):
@@ -497,13 +521,14 @@ class CustomViewCreateInput(PackModel):
     project_filter_data: Optional[ProjectFilter] = Field(
         None, description="The filter applied to projects in the custom view."
     )
-    team_id: Optional[str] = Field(
-        None,
-        description=(
-            "The team associated with the custom view. Omit it for a view the "
-            "whole workspace shares."
+    team_id: Annotated[
+        Optional[str],
+        Field(
+            None,
+            description="The id of the team associated with the custom view.",
         ),
-    )
+        Gloss("Omit it for a view the whole workspace shares."),
+    ] = None
     project_id: Optional[str] = Field(
         None, description="The project associated with the custom view."
     )
@@ -512,7 +537,7 @@ class CustomViewCreateInput(PackModel):
         None, description="Whether the custom view is shared with everyone in the organization."
     )
     icon: Optional[str] = Field(None, description="The icon of the custom view.")
-    color: Optional[str] = Field(None, description="The color of the icon, as a hex string.")
+    color: Optional[str] = Field(None, description="The color of the icon of the custom view.")
     initiative_id: Optional[str] = Field(
         None, description="The id of the initiative associated with the custom view."
     )
@@ -534,7 +559,9 @@ class CustomViewCreateInput(PackModel):
 class CustomViewCreateVariables(PackModel):
     """Variables for the ``customViewCreate`` mutation."""
 
-    input: CustomViewCreateInput = Field(..., description="The view to create.")
+    input: CustomViewCreateInput = Field(
+        ..., description="The properties of the custom view to create."
+    )
 
 
 class CustomViewCreateRequest(PackModel):
@@ -550,7 +577,7 @@ class CustomViewCreateRequest(PackModel):
 class CustomViewDeleteVariables(PackModel):
     """Variables for the ``customViewDelete`` mutation."""
 
-    id: str = Field(..., description="The view's UUID.")
+    id: str = Field(..., description="The identifier of the custom view to delete.")
 
 
 class CustomViewDeleteRequest(PackModel):

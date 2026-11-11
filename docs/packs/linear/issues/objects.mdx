@@ -17,11 +17,11 @@ Variables for the ``issues`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [IssueFilter](#issuefilter) | Narrow the issues returned. Conditions combine with AND. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. Linear sorts by 'updatedAt' by default. |
-| `includeArchived` | `boolean` | Include archived issues in the results. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [IssueFilter](#issuefilter) | Filter returned issues. Conditions combine with AND. |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
 
 </div>
 
@@ -36,17 +36,17 @@ A filter over issues. Conditions on the same object combine with AND.
 | `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
 | `number` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Comparator for the issues number. |
 | `title` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the issues title. |
-| `description` | [NullableStringComparator](/packs/linear/workspace/objects#nullablestringcomparator) | Filter by issue description. |
+| `description` | [NullableStringComparator](/packs/linear/workspace/objects#nullablestringcomparator) | Comparator for the issues description. |
 | `priority` | [NullableNumberComparator](#nullablenumbercomparator) | Comparator for the issues priority. 0 = No priority, 1 = Urgent, 2 = High, 3 = Medium, 4 = Low. |
-| `estimate` | [EstimateComparator](#estimatecomparator) | Filter by the issue's estimate. |
-| `dueDate` | [NullableTimelessDateComparator](#nullabletimelessdatecomparator) | Filter by the issue's due date. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the issue was created. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the issue was last updated. |
+| `estimate` | [EstimateComparator](#estimatecomparator) | Comparator for the issues estimate. |
+| `dueDate` | [NullableTimelessDateComparator](#nullabletimelessdatecomparator) | Comparator for the issues due date. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
 | `startedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the issues started at date. |
-| `completedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Filter by when the issue was completed. |
-| `canceledAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Filter by when the issue was canceled. |
+| `completedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the issues completed at date. |
+| `canceledAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the issues canceled at date. |
 | `triagedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the issues triaged at date. |
-| `archivedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Filter by when the issue was archived. |
+| `archivedAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the issues archived at date. |
 | `snoozedUntilAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the issues snoozed until date. |
 | `addedToCycleAt` | [NullableDateComparator](/packs/linear/workspace/objects#nullabledatecomparator) | Comparator for the issues added to cycle at date. |
 | `addedToCyclePeriod` | [CyclePeriodComparator](#cycleperiodcomparator) | Comparator for the period when issue was added to a cycle. |
@@ -57,9 +57,9 @@ A filter over issues. Conditions on the same object combine with AND.
 | `customerCount` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Count of customers. |
 | `customerImportantCount` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Count of important customers. |
 | `state` | [WorkflowStateFilter](/packs/linear/workspace/objects#workflowstatefilter) | Filters that the issues state must satisfy. |
-| `assignee` | [NullableUserFilter](#nullableuserfilter) | Filter by the issue's assignee. |
-| `creator` | [NullableUserFilter](#nullableuserfilter) | Filter by who created the issue. |
-| `delegate` | [NullableUserFilter](#nullableuserfilter) | Filter by the agent the issue is delegated to. |
+| `assignee` | [NullableUserFilter](#nullableuserfilter) | Filters that the issues assignee must satisfy. |
+| `creator` | [NullableUserFilter](#nullableuserfilter) | Filters that the issues creator must satisfy. |
+| `delegate` | [NullableUserFilter](#nullableuserfilter) | Filters that the issue's delegated agent must satisfy. |
 | `snoozedBy` | [NullableUserFilter](#nullableuserfilter) | Filters that the issues snoozer must satisfy. |
 | `team` | [TeamFilter](/packs/linear/workspace/objects#teamfilter) | Filters that the issues team must satisfy. |
 | `labels` | [IssueLabelCollectionFilter](#issuelabelcollectionfilter) | Filters that issue labels must satisfy. |
@@ -87,13 +87,13 @@ A numeric comparator for a field that may be null.
 | --- | --- | --- |
 | `eq` | `number` | Equals the given value. |
 | `neq` | `number` | Does not equal the given value. |
-| `lt` | `number` | Is less than the given value. |
-| `lte` | `number` | Is less than or equal to the given value. |
-| `gt` | `number` | Is greater than the given value. |
-| `gte` | `number` | Is greater than or equal to the given value. |
-| `in_` | `number`[] | Is one of the given values. |
-| `nin` | `number`[] | Is not one of the given values. |
-| `null` | `boolean` | True to match only where the field is null, false where it is set. |
+| `lt` | `number` | Less-than constraint. Matches any values that are less than the given value. |
+| `lte` | `number` | Less-than-or-equal constraint. Matches any values that are less than or equal to the given value. |
+| `gt` | `number` | Greater-than constraint. Matches any values that are greater than the given value. |
+| `gte` | `number` | Greater-than-or-equal constraint. Matches any values that are greater than or equal to the given value. |
+| `in_` | `number`[] | In-array constraint. |
+| `nin` | `number`[] | Not-in-array constraint. |
+| `null` | `boolean` | Null constraint. Matches any non-null values if the given value is false, otherwise it matches null values. |
 
 </div>
 
@@ -107,15 +107,15 @@ Comparators for an issue estimate.
 | --- | --- | --- |
 | `eq` | `number` | Equals the given value. |
 | `neq` | `number` | Does not equal the given value. |
-| `lt` | `number` | Is less than the given value. |
-| `lte` | `number` | Is less than or equal to the given value. |
-| `gt` | `number` | Is greater than the given value. |
-| `gte` | `number` | Is greater than or equal to the given value. |
-| `in_` | `number`[] | Is one of the given values. |
-| `nin` | `number`[] | Is not one of the given values. |
-| `null` | `boolean` | True to match only where the estimate is unset. |
-| `and_` | [NullableNumberComparator](#nullablenumbercomparator)[] | Every comparator in this list must match. |
-| `or_` | [NullableNumberComparator](#nullablenumbercomparator)[] | At least one comparator in this list must match. |
+| `lt` | `number` | Less-than constraint. Matches any values that are less than the given value. |
+| `lte` | `number` | Less-than-or-equal constraint. Matches any values that are less than or equal to the given value. |
+| `gt` | `number` | Greater-than constraint. Matches any values that are greater than the given value. |
+| `gte` | `number` | Greater-than-or-equal constraint. Matches any values that are greater than or equal to the given value. |
+| `in_` | `number`[] | In-array constraint. |
+| `nin` | `number`[] | Not-in-array constraint. |
+| `null` | `boolean` | Null constraint. Matches any non-null values if the given value is false, otherwise it matches null values. |
+| `and_` | [NullableNumberComparator](#nullablenumbercomparator)[] | Compound filters, one of which need to be matched by the estimate. |
+| `or_` | [NullableNumberComparator](#nullablenumbercomparator)[] | Compound filters, all of which need to be matched by the estimate. |
 
 </div>
 
@@ -127,15 +127,15 @@ Comparators for a calendar date that may be null.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `eq` | `string` | Equals the given date. |
-| `neq` | `string` | Does not equal the given date. |
-| `lt` | `string` | Is before the given date. |
-| `lte` | `string` | Is at or before the given date. |
-| `gt` | `string` | Is after the given date. |
-| `gte` | `string` | Is at or after the given date. |
-| `in_` | `string`[] | Is one of the given dates. |
-| `nin` | `string`[] | Is not one of the given dates. |
-| `null` | `boolean` | True to match only where the field is null, false where it is set. |
+| `eq` | `string` | Equals constraint. |
+| `neq` | `string` | Not-equals constraint. |
+| `lt` | `string` | Less-than constraint. Matches any values that are less than the given value. |
+| `lte` | `string` | Less-than-or-equal constraint. Matches any values that are less than or equal to the given value. |
+| `gt` | `string` | Greater-than constraint. Matches any values that are greater than the given value. |
+| `gte` | `string` | Greater-than-or-equal constraint. Matches any values that are greater than or equal to the given value. |
+| `in_` | `string`[] | In-array constraint. |
+| `nin` | `string`[] | Not-in-array constraint. |
+| `null` | `boolean` | Null constraint. Matches any non-null values if the given value is false, otherwise it matches null values. |
 
 </div>
 
@@ -147,11 +147,11 @@ Comparators for which cycle period something falls in.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `eq` | [CyclePeriod](#cycleperiod) | Equals the given period. |
-| `neq` | [CyclePeriod](#cycleperiod) | Does not equal the given period. |
-| `in_` | [CyclePeriod](#cycleperiod)[] | Is one of the given periods. |
-| `nin` | [CyclePeriod](#cycleperiod)[] | Is not one of the given periods. |
-| `null` | `boolean` | True to match only where there is no such period. |
+| `eq` | [CyclePeriod](#cycleperiod) | Equals constraint. |
+| `neq` | [CyclePeriod](#cycleperiod) | Not-equals constraint. |
+| `in_` | [CyclePeriod](#cycleperiod)[] | In-array constraint. |
+| `nin` | [CyclePeriod](#cycleperiod)[] | Not-in-array constraint. |
+| `null` | `boolean` | Null constraint. Matches any non-null values if the given value is false, otherwise it matches null values. |
 
 </div>
 
@@ -163,11 +163,11 @@ Comparators for an issue's SLA status.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `eq` | [SlaStatus](#slastatus) | Equals the given status. |
-| `neq` | [SlaStatus](#slastatus) | Does not equal the given status. |
-| `in_` | [SlaStatus](#slastatus)[] | Is one of the given statuses. |
-| `nin` | [SlaStatus](#slastatus)[] | Is not one of the given statuses. |
-| `null` | `boolean` | True to match only where no SLA applies. |
+| `eq` | [SlaStatus](#slastatus) | Equals constraint. |
+| `neq` | [SlaStatus](#slastatus) | Not-equals constraint. |
+| `in_` | [SlaStatus](#slastatus)[] | In-array constraint. |
+| `nin` | [SlaStatus](#slastatus)[] | Not-in-array constraint. |
+| `null` | `boolean` | Null constraint. Matches any non-null values if the given value is false, otherwise it matches null values. |
 
 </div>
 
@@ -179,10 +179,10 @@ UserFilter that can also match an unset relation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by user UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by name. |
-| `displayName` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by display name. |
-| `email` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by email address. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the user's name. |
+| `displayName` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the user's display name. |
+| `email` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the user's email. |
 
 </div>
 
@@ -194,8 +194,8 @@ IssueLabelFilter plus collection operators.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by label UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by label name. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the name. |
 
 </div>
 
@@ -207,9 +207,9 @@ ProjectFilter that can also match an unset relation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by project UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by project name. |
-| `slugId` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by the project's slug. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the project name. |
+| `slugId` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the project slug ID. |
 
 </div>
 
@@ -221,8 +221,8 @@ Whether a relationship exists at all.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `eq` | `boolean` | True to match where the relation exists. |
-| `neq` | `boolean` | True to match where the relation does not exist. |
+| `eq` | `boolean` | Equals constraint. |
+| `neq` | `boolean` | Not equals constraint. |
 
 </div>
 
@@ -234,8 +234,8 @@ ProjectMilestoneFilter that can also match an unset relation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by milestone UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by name. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the project milestone name. |
 
 </div>
 
@@ -247,9 +247,9 @@ CycleFilter that can also match an unset relation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by cycle UUID. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
 | `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the cycle name. |
-| `number` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Filter by the cycle's number. |
+| `number` | [NumberComparator](/packs/linear/workspace/objects#numbercomparator) | Comparator for the cycle number. |
 
 </div>
 
@@ -261,8 +261,8 @@ TemplateFilter that can also match an unset relation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by template UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by name. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the template's name. |
 | `type` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the template's type. |
 
 </div>
@@ -291,9 +291,9 @@ Comparators for a source subtype string that may be null.
 | --- | --- | --- |
 | `eq` | `string` | Equals the given value. |
 | `neq` | `string` | Does not equal the given value. |
-| `in_` | `string`[] | Is one of the given values. |
-| `nin` | `string`[] | Is not one of the given values. |
-| `null` | `boolean` | True to match only where the subtype is unset. |
+| `in_` | `string`[] | In-array constraint. |
+| `nin` | `string`[] | Not-in-array constraint. |
+| `null` | `boolean` | Null constraint. Matches any non-null values if the given value is false, otherwise it matches null values. |
 
 </div>
 
@@ -305,11 +305,11 @@ Comparators for the workflow definition that created an issue.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `eq` | `string` | Equals the given UUID. |
-| `neq` | `string` | Does not equal the given UUID. |
-| `in_` | `string`[] | Is one of the given UUIDs. |
-| `nin` | `string`[] | Is not one of the given UUIDs. |
-| `null` | `boolean` | True to match only where no workflow definition applies. |
+| `eq` | `string` | Equals constraint. |
+| `neq` | `string` | Not-equals constraint. |
+| `in_` | `string`[] | In-array constraint. |
+| `nin` | `string`[] | Not-in-array constraint. |
+| `null` | `boolean` | Null constraint. Matches any non-null values if the given value is false, otherwise it matches null values. |
 
 </div>
 
@@ -321,7 +321,7 @@ Variables for the ``issue`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The issue's UUID, or its human identifier such as 'ENG-123'. Both are accepted here. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the issue to retrieve. The issue's UUID, or its human identifier such as 'ENG-123'. Both are accepted here. |
 
 </div>
 
@@ -333,7 +333,7 @@ Variables for the ``issueCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [IssueCreateInput](#issuecreateinput) | The issue to create. |
+| `input` <span className="required" title="required">*</span> | [IssueCreateInput](#issuecreateinput) | The issue object to create. |
 
 </div>
 
@@ -345,7 +345,7 @@ The input to ``issueCreate``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `teamId` <span className="required" title="required">*</span> | `string` | UUID of the team the issue belongs to. Required. Use `teams_list` to resolve a team key such as 'ENG' to its UUID. |
+| `teamId` <span className="required" title="required">*</span> | `string` | The identifier of the team associated with the issue. Required. UUID of the team the issue belongs to. Use `teams_list` to resolve a team key such as 'ENG' to its UUID. |
 | `title` <span className="required" title="required">*</span> | `string` | The issue title. |
 | `description` | `string` | The issue description in markdown format. |
 | `assigneeId` | `string` | The identifier of the user to assign the issue to. Use `users_list` to resolve a name. |
@@ -355,10 +355,10 @@ The input to ``issueCreate``.
 | `projectId` | `string` | The project associated with the issue. |
 | `projectMilestoneId` | `string` | The project milestone associated with the issue. |
 | `cycleId` | `string` | The cycle associated with the issue. |
-| `parentId` | `string` | The identifier of the parent issue, to create this as a sub-issue. Can be a UUID or issue identifier (e.g., 'LIN-123'). |
+| `parentId` | `string` | The identifier of the parent issue. Can be a UUID or issue identifier (e.g., 'LIN-123'). |
 | `subscriberIds` | `string`[] | The identifiers of the users subscribing to this ticket. |
 | `estimate` | `integer` | The estimated complexity of the issue. |
-| `dueDate` | `string` | The date at which the issue is due, as `YYYY-MM-DD`. |
+| `dueDate` | `string` | The date at which the issue is due. |
 | `sortOrder` | `number` | The position of the issue related to other issues. |
 | `prioritySortOrder` | `number` | The position of the issue related to other issues, when ordered by priority. |
 | `subIssueSortOrder` | `number` | The position of the issue in parent's sub-issue list. |
@@ -385,8 +385,8 @@ Variables for the ``issueUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | UUID or identifier of the issue to update. |
-| `input` <span className="required" title="required">*</span> | [IssueUpdateInput](#issueupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the issue to update. |
+| `input` <span className="required" title="required">*</span> | [IssueUpdateInput](#issueupdateinput) | A partial issue object to update the issue with. |
 
 </div>
 
@@ -403,21 +403,21 @@ The input to ``issueUpdate``. Every field is optional.
 | `assigneeId` | `string` | The identifier of the user to assign the issue to. |
 | `priority` | `integer` | The priority of the issue. 0 = No priority, 1 = Urgent, 2 = High, 3 = Medium, 4 = Low. |
 | `stateId` | `string` | The team state of the issue. This is how an issue is closed: move it to a state whose type is 'completed' or 'canceled'. |
-| `labelIds` | `string`[] | The complete set of label identifiers for the issue. This *replaces* the issue's labels; use `added_label_ids` to add to them instead. |
+| `labelIds` | `string`[] | The identifiers of the issue labels associated with this ticket. This *replaces* the issue's labels; use `added_label_ids` to add to them instead. |
 | `addedLabelIds` | `string`[] | The identifiers of the issue labels to be added to this issue. |
 | `removedLabelIds` | `string`[] | The identifiers of the issue labels to be removed from this issue. |
-| `teamId` | `string` | The identifier of the team to move the issue to. |
+| `teamId` | `string` | The identifier of the team associated with the issue. |
 | `projectId` | `string` | The project associated with the issue. |
 | `projectMilestoneId` | `string` | The project milestone associated with the issue. |
 | `cycleId` | `string` | The cycle associated with the issue. |
 | `parentId` | `string` | The identifier of the parent issue. |
 | `subscriberIds` | `string`[] | The identifiers of the users subscribing to this ticket. |
 | `estimate` | `integer` | The estimated complexity of the issue. |
-| `dueDate` | `string` | The date at which the issue is due, as `YYYY-MM-DD`. |
-| `snoozedUntilAt` | `string` | The time until which the issue is snoozed, as an ISO 8601 timestamp. |
+| `dueDate` | `string` | The date at which the issue is due. |
+| `snoozedUntilAt` | `string` | The time until which the issue will be snoozed in Triage view. The time until which the issue is snoozed, as an ISO 8601 timestamp. |
 | `snoozedById` | `string` | The identifier of the user who snoozed the issue. |
 | `delegateId` | `string` | The identifier of the agent user to delegate the issue to. |
-| `trashed` | `boolean` | Whether the issue has been moved to the trash. |
+| `trashed` | `boolean` | Whether the issue has been trashed. Set to true to trash, or null to restore. |
 | `sortOrder` | `number` | The position of the issue related to other issues. |
 | `prioritySortOrder` | `number` | The position of the issue related to other issues, when ordered by priority. |
 | `subIssueSortOrder` | `number` | The position of the issue in parent's sub-issue list. |
@@ -439,8 +439,8 @@ Variables for the ``issueBatchUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `ids` <span className="required" title="required">*</span> | `string`[] | The UUIDs of the issues to update. These must be UUIDs, not identifiers such as 'ENG-123'. <span className="field-constraints">min 1 items</span> |
-| `input` <span className="required" title="required">*</span> | [IssueUpdateInput](#issueupdateinput) | The fields to change, applied to every issue in `ids`. |
+| `ids` <span className="required" title="required">*</span> | `string`[] | The id's of the issues to update. Can't be more than 50 at a time. These must be UUIDs, not identifiers such as 'ENG-123'. <span className="field-constraints">min 1 items</span> |
+| `input` <span className="required" title="required">*</span> | [IssueUpdateInput](#issueupdateinput) | A partial issue object to update the issues with. |
 
 </div>
 
@@ -452,8 +452,8 @@ Variables for the ``issueDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The issue's UUID. |
-| `permanentlyDelete` | `boolean` | Permanently delete the issue instead of moving it to the trash. This cannot be undone. Absent, the issue is trashed and can be restored. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the issue to delete. |
+| `permanentlyDelete` | `boolean` | Whether to permanently delete the issue and skip the grace period of 30 days. Available only to admins! Permanently delete the issue instead of moving it to the trash. This cannot be undone. Absent, the issue is trashed and can be restored. |
 
 </div>
 
@@ -465,8 +465,8 @@ Variables for the ``issueArchive`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The issue's UUID. |
-| `trash` | `boolean` | Send the issue to the trash as well as archiving it. Absent, it is archived and stays findable. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the issue to archive. |
+| `trash` | `boolean` | Whether to trash the issue and its sub-issues. Send the issue to the trash as well as archiving it. Absent, it is archived and stays findable. |
 
 </div>
 
@@ -478,7 +478,7 @@ Variables for the ``issueUnarchive`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The issue's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the issue to unarchive. |
 
 </div>
 
@@ -490,8 +490,8 @@ Variables for ``issueAddLabel`` and ``issueRemoveLabel``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The issue's UUID. |
-| `labelId` <span className="required" title="required">*</span> | `string` | The label's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the issue to add the label to. |
+| `labelId` <span className="required" title="required">*</span> | `string` | The identifier of the label to add. |
 
 </div>
 
@@ -503,9 +503,9 @@ Variables for ``issueSubscribe`` and ``issueUnsubscribe``.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The issue's UUID. |
-| `userId` | `string` | The UUID of the user to subscribe. Omit both this and `user_email` to act on the authenticated user. |
-| `userEmail` | `string` | The email address of the user to subscribe. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the issue to subscribe to. |
+| `userId` | `string` | The identifier of the user to subscribe, default is the current user. Omit both this and `user_email` to act on the authenticated user. |
+| `userEmail` | `string` | The email of the user to subscribe, default is the current user. |
 
 </div>
 
@@ -517,10 +517,10 @@ Variables for the ``issueRelations`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `includeArchived` | `boolean` | Include relations on archived issues. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -532,7 +532,7 @@ Variables for the ``issueRelation`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The relation's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the issue relation to retrieve. |
 
 </div>
 
@@ -544,7 +544,7 @@ Variables for the ``issueRelationCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [IssueRelationCreateInput](#issuerelationcreateinput) | The relation to create. |
+| `input` <span className="required" title="required">*</span> | [IssueRelationCreateInput](#issuerelationcreateinput) | The issue relation to create. |
 
 </div>
 
@@ -558,7 +558,7 @@ The input to ``issueRelationCreate``.
 | --- | --- | --- |
 | `issueId` <span className="required" title="required">*</span> | `string` | The identifier of the issue that is related. |
 | `relatedIssueId` <span className="required" title="required">*</span> | `string` | The identifier of the related issue. |
-| `type` <span className="required" title="required">*</span> | [IssueRelationType](#issuerelationtype) | The type of relation between the two issues. |
+| `type` <span className="required" title="required">*</span> | [IssueRelationType](#issuerelationtype) | The type of relation of the issue to the related issue. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |
 
 </div>
@@ -571,8 +571,8 @@ Variables for the ``issueRelationUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The relation's UUID. |
-| `input` <span className="required" title="required">*</span> | [IssueRelationUpdateInput](#issuerelationupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the issue relation to update. |
+| `input` <span className="required" title="required">*</span> | [IssueRelationUpdateInput](#issuerelationupdateinput) | The properties of the issue relation to update. |
 
 </div>
 
@@ -586,7 +586,7 @@ The fields ``issueRelationUpdate`` changes. All optional.
 | --- | --- | --- |
 | `issueId` | `string` | The identifier of the issue that is related. |
 | `relatedIssueId` | `string` | The identifier of the related issue. |
-| `type` | [IssueRelationType](#issuerelationtype) | The type of relation between the two issues. |
+| `type` | [IssueRelationType](#issuerelationtype) | The type of relation of the issue to the related issue. |
 
 </div>
 
@@ -598,7 +598,7 @@ Variables for the ``issueRelationDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The relation's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the issue relation to delete. |
 
 </div>
 

@@ -769,8 +769,8 @@ mutation IssueRelationDelete($id: String!) {{
 # ---------------------------------------------------------------------------
 
 COMMENTS = f"""
-query Comments($filter: CommentFilter, $first: Int, $after: String, $includeArchived: Boolean) {{
-  comments(filter: $filter, first: $first, after: $after, includeArchived: $includeArchived) {{
+query Comments($filter: CommentFilter, $first: Int, $after: String, $includeArchived: Boolean, $orderBy: PaginationOrderBy) {{
+  comments(filter: $filter, first: $first, after: $after, includeArchived: $includeArchived, orderBy: $orderBy) {{
     nodes {{{_COMMENT_FIELDS}}}
     {_PAGE_INFO}
   }}
@@ -1430,7 +1430,7 @@ mutation CustomerNeedDelete($id: String!) {{
 CUSTOMER_STATUSES = f"""
 query CustomerStatuses($first: Int, $after: String) {{
   customerStatuses(first: $first, after: $after) {{
-    nodes {{ id name description color type position }}
+    nodes {{ id name description color position }}
     {_PAGE_INFO}
   }}
 }}

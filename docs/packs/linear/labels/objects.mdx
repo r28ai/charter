@@ -17,11 +17,11 @@ Variables for the ``issueLabels`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `filter` | [IssueLabelFilter](#issuelabelfilter) | Narrow the labels returned. |
-| `includeArchived` | `boolean` | Include archived labels in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `filter` | [IssueLabelFilter](#issuelabelfilter) | Filter returned issue labels. |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
 
@@ -33,13 +33,13 @@ A filter over labels.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by label UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by label name. |
-| `isGroup` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Filter by whether the label is a group of other labels. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the name. |
+| `isGroup` | [BooleanComparator](/packs/linear/workspace/objects#booleancomparator) | Comparator for whether the label is a group label. |
 | `creator` | [NullableUserFilter](/packs/linear/issues/objects#nullableuserfilter) | Filters that the issue labels creator must satisfy. |
-| `team` | [NullableTeamFilter](#nullableteamfilter) | Filter by the team the label belongs to. Workspace-wide labels have no team. |
-| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the label was created. |
-| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Filter by when the label was last updated. |
+| `team` | [NullableTeamFilter](#nullableteamfilter) | Filters that the issue labels team must satisfy. |
+| `createdAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the created at date. |
+| `updatedAt` | [DateComparator](/packs/linear/workspace/objects#datecomparator) | Comparator for the updated at date. |
 
 </div>
 
@@ -51,9 +51,9 @@ TeamFilter that can also match an unset relation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Filter by team UUID. |
-| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by team name. |
-| `key` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Filter by team key, e.g. 'ENG'. |
+| `id` | [IdComparator](/packs/linear/workspace/objects#idcomparator) | Comparator for the identifier. |
+| `name` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the team name. |
+| `key` | [StringComparator](/packs/linear/workspace/objects#stringcomparator) | Comparator for the team key. 'ENG'. |
 
 </div>
 
@@ -65,7 +65,7 @@ Variables for the ``issueLabel`` query.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The label's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the label to retrieve. |
 
 </div>
 
@@ -77,7 +77,7 @@ Variables for the ``issueLabelCreate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `input` <span className="required" title="required">*</span> | [IssueLabelCreateInput](#issuelabelcreateinput) | The label to create. |
+| `input` <span className="required" title="required">*</span> | [IssueLabelCreateInput](#issuelabelcreateinput) | The issue label to create. |
 
 </div>
 
@@ -90,11 +90,11 @@ The input to ``issueLabelCreate``.
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` <span className="required" title="required">*</span> | `string` | The name of the label. |
-| `color` | `string` | The color of the label, as a hex string such as '#4ea7fc'. |
+| `color` | `string` | The color of the label. The color of the label, as a hex string such as '#4ea7fc'. |
 | `description` | `string` | The description of the label. |
-| `teamId` | `string` | The team associated with the label. Omit it for a label the whole workspace can use. |
-| `parentId` | `string` | The identifier of the parent label group. |
-| `isGroup` | `boolean` | Whether the label is considered to be a group. |
+| `teamId` | `string` | The team associated with the label. If not given, the label will be associated with the entire workspace. Omit it for a label the whole workspace can use. |
+| `parentId` | `string` | The identifier of the parent label. |
+| `isGroup` | `boolean` | Whether the label is a group. |
 | `retiredAt` | `string` | The time at which the label was retired. Set to null to restore a retired label. This schema cannot send null — absent means unchanged. |
 | `id` | `string` | The identifier in UUID v4 format. If none is provided, the backend will generate one. |
 
@@ -108,8 +108,8 @@ Variables for the ``issueLabelUpdate`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The label's UUID. |
-| `input` <span className="required" title="required">*</span> | [IssueLabelUpdateInput](#issuelabelupdateinput) | The fields to change. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the label to update. |
+| `input` <span className="required" title="required">*</span> | [IssueLabelUpdateInput](#issuelabelupdateinput) | A partial label object to update. |
 
 </div>
 
@@ -122,11 +122,11 @@ The fields ``issueLabelUpdate`` changes. All optional.
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` | `string` | The name of the label. |
-| `color` | `string` | The color of the label, as a hex string such as '#4ea7fc'. |
+| `color` | `string` | The color of the label. The color of the label, as a hex string such as '#4ea7fc'. |
 | `description` | `string` | The description of the label. |
-| `parentId` | `string` | The identifier of the parent label group. |
-| `isGroup` | `boolean` | Whether the label is considered to be a group. |
-| `retiredAt` | `string` | The time at which the label was retired, as an ISO 8601 timestamp. Retiring keeps the label on the issues that already carry it while taking it out of the picker. |
+| `parentId` | `string` | The identifier of the parent label. |
+| `isGroup` | `boolean` | Whether the label is a group. |
+| `retiredAt` | `string` | The time at which the label was retired. Set to null to restore a retired label. The time at which the label was retired, as an ISO 8601 timestamp. Retiring keeps the label on the issues that already carry it while taking it out of the picker. |
 
 </div>
 
@@ -138,7 +138,7 @@ Variables for the ``issueLabelDelete`` mutation.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` <span className="required" title="required">*</span> | `string` | The label's UUID. |
+| `id` <span className="required" title="required">*</span> | `string` | The identifier of the label to delete. |
 
 </div>
 
@@ -150,9 +150,9 @@ Variables for the ``projectLabels`` connection.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `first` | `integer` | How many results to return. Linear returns 50 by default. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
-| `after` | `string` | The `endCursor` from the previous page's `pageInfo`, to fetch the next page. |
-| `includeArchived` | `boolean` | Include archived labels in the results. |
-| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | Sort by 'createdAt' or 'updatedAt'. |
+| `first` | `integer` | The number of items to forward paginate (used with after). Defaults to 50. <span className="field-constraints">≥ 1; ≤ 250; defaults to `50`</span> |
+| `after` | `string` | A cursor to be used with first for forward pagination |
+| `includeArchived` | `boolean` | Should archived resources be included (default: false) |
+| `orderBy` | [PaginationOrderBy](/packs/linear/workspace/objects#paginationorderby) | By which field should the pagination order by. Available options are createdAt (default) and updatedAt. |
 
 </div>
