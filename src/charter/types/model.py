@@ -28,8 +28,10 @@ filters rebuilt 61 models, each regenerating the whole cycle; 40 of them need it
 from __future__ import annotations
 
 import re
+import sys
+import threading
 import typing
-from typing import Any, Dict, List, Sequence, Set
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 
 from pydantic import BaseModel, ConfigDict
 
@@ -43,6 +45,43 @@ class PackModel(BaseModel):
     """A pack's model: fields collected at definition, validator built on first use."""
 
     model_config = ConfigDict(defer_build=DEFERRED)
+
+    @classmethod
+    def model_rebuild(
+        cls,
+        *,
+        force: bool = False,
+        raise_errors: bool = True,
+        _parent_namespace_depth: int = 2,
+        _types_namespace: Any = None,
+    ) -> Optional[bool]:
+        """Pydantic's rebuild, run where it fits when a cycle is too deep for the
+        caller's stack: pydantic calls this for a deferred model's first use too.
+
+        One frame deeper than pydantic's own, so the caller it reads names from is
+        one further up; and in room, on another thread, those names are passed.
+        """
+        try:
+            return super().model_rebuild(
+                force=force,
+                raise_errors=raise_errors,
+                # 0 is "no caller's names", which one frame more must not change.
+                _parent_namespace_depth=_parent_namespace_depth + 1
+                if _parent_namespace_depth
+                else 0,
+                _types_namespace=_types_namespace,
+            )
+        except RecursionError:
+            namespace = _types_namespace
+            if namespace is None:
+                module = sys.modules.get(cls.__module__)
+                namespace = dict(vars(module)) if module else {}
+                if _parent_namespace_depth:
+                    namespace.update(sys._getframe(_parent_namespace_depth - 1).f_locals)
+            rebuild = super().model_rebuild
+            return in_room(
+                lambda: rebuild(force=force, raise_errors=raise_errors, _types_namespace=namespace)
+            )
 
 
 def fields_resolved(model: Any) -> bool:
@@ -69,12 +108,83 @@ def resolve_forward_refs(*models: type[BaseModel]) -> None:
     0.22s this way. Only models passed here are ever rebuilt.
 
     Names resolve where this is called from, as they would for a direct
-    ``model_rebuild()``: pydantic reads the namespace of the frame it is called
-    from, which here would otherwise be this function's.
+    ``model_rebuild()``: the caller's namespace is passed to pydantic, which
+    would otherwise read this function's.
+
+    A cycle large enough is rebuilt where it fits (:func:`in_room`): pydantic
+    builds a cycle depth-first, some seven frames a model, and Elasticsearch's
+    156 mutually referring models need more than Python's 1,000.
     """
+    caller = sys._getframe(1)
+    namespace = {**caller.f_globals, **caller.f_locals}
     for model in _dependencies_first(models):
         if not fields_resolved(model):
-            model.model_rebuild(_parent_namespace_depth=3)
+            try:
+                model.model_rebuild(_types_namespace=namespace)
+            except RecursionError:
+                in_room(lambda m=model: m.model_rebuild(_types_namespace=namespace))
+
+
+# Where a recursion too deep for the caller runs instead: a thread of its own, with
+# a stack this large (address space, reserved rather than used) and this limit.
+_ROOM_STACK = 256 * 1024 * 1024
+_ROOM_LIMIT = 100_000
+_ROOM = threading.local()
+# The limit is the process's, so it is raised for the first build in room and put
+# back after the last; no lock is held while one runs, since a build may wait on a
+# lock its caller's caller holds (a schema store's, during a walk).
+_ROOM_STATE = threading.Lock()
+_room_users = 0
+_room_previous = 0
+
+
+def in_room(build: Callable[[], Any]) -> Any:
+    """``build()``, run where a deep recursion fits.
+
+    Raising the recursion limit alone is not enough: on Python 3.10 each frame
+    also takes C stack, and a thread other than the main one may have little. So
+    the build runs on a thread with a large stack, and the limit is raised only
+    while builds run in room, then put back. Only a build that has already failed
+    for depth comes here.
+    """
+    global _room_users, _room_previous
+    if getattr(_ROOM, "inside", False):
+        # Already in room: a view built inside a walk that needed it.
+        return build()
+    outcome: Dict[str, Any] = {}
+
+    def run() -> None:
+        _ROOM.inside = True
+        try:
+            outcome["value"] = build()
+        except BaseException as exc:  # noqa: BLE001 - re-raised on the caller's thread
+            outcome["error"] = exc
+
+    with _ROOM_STATE:
+        if _room_users == 0:
+            _room_previous = sys.getrecursionlimit()
+            sys.setrecursionlimit(max(_room_previous, _ROOM_LIMIT))
+        _room_users += 1
+        previous_stack = threading.stack_size()
+        try:
+            threading.stack_size(_ROOM_STACK)
+        except (ValueError, RuntimeError):  # a platform that refuses the size
+            pass
+        try:
+            worker = threading.Thread(target=run, name="charter-deep-build")
+        finally:
+            threading.stack_size(previous_stack)
+    try:
+        worker.start()
+        worker.join()
+    finally:
+        with _ROOM_STATE:
+            _room_users -= 1
+            if _room_users == 0:
+                sys.setrecursionlimit(_room_previous)
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome.get("value")
 
 
 def _dependencies_first(models: Sequence[type[BaseModel]]) -> List[type[BaseModel]]:

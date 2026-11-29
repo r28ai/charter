@@ -311,6 +311,14 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
 
 ### Fixed
 
+- **A cycle of models too deep for Python's default stack builds.** Pydantic builds
+  a cycle depth-first, some seven frames a model, and Elasticsearch's 156
+  mutually referring query models need more than the 1,000 Python allows: the
+  pack could not be imported, nor its schema shown. A rebuild, a deferred model's
+  first build, the model's view and its JSON schema that fail for depth now run
+  again on a thread of their own with a large stack and a raised limit, which is
+  put back after the last such build; no lock is held while one runs, since it may
+  wait on a schema store's. Only a build that has failed for depth does.
 - **`compare_pack_to_spec.py` reported inputs that are the same as different.** A
   path parameter is matched by its place in the URL, since only its value is sent
   (Stripe's `{intent}` is the pack's `{payment_intent}`); a union with a plain

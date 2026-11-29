@@ -118,3 +118,70 @@ def test_resolve_forward_refs_rebuilds_dependencies_first_and_only_what_it_was_g
     assert order == ["Child", "Parent"]
     assert Parent.model_validate({"child": {"grandchild": {"n": 3}}}).child.grandchild.n == 3
     assert not Unrelated.__pydantic_complete__, "a model it was not given was built"
+
+
+def test_a_cycle_too_deep_for_the_default_stack_resolves_and_builds_its_view():
+    """Elasticsearch's 156 query models refer to one another, and pydantic builds a
+    cycle depth-first, some seven frames a model: past Python's 1,000, the pack
+    could not be imported, nor its view built. A ring of 250 models here; the
+    limit is the caller's again afterwards."""
+    result = _fresh(
+        """
+import json, sys
+from typing import Annotated, Optional
+from pydantic import Field
+from charter import Body, Tool
+from charter.types.model import PackModel, resolve_forward_refs
+
+N = 250
+source = "from __future__ import annotations\\n"
+for i in range(N):
+    nxt = f"M{(i + 1) % N}"
+    source += f"class M{i}(PackModel):\\n    n: int = 0\\n    next: Optional[{nxt}] = None\\n"
+namespace = {"PackModel": PackModel, "Optional": Optional}
+exec(source, namespace)
+models = [namespace[f"M{i}"] for i in range(N)]
+limit = sys.getrecursionlimit()
+exec("resolve_forward_refs(*models)", {**namespace, "resolve_forward_refs": resolve_forward_refs, "models": models})
+
+class Request(PackModel):
+    ring: Annotated[Optional[models[0]], Field(None), Body()]
+
+tool = Tool(name="t", pack="x", method="POST", url_template="t", args_schema=Request,
+            base_url="https://x.test/", api_key_headers={"k": "v"})
+schema = tool.to_json_schema()
+print(json.dumps({"limit_kept": sys.getrecursionlimit() == limit,
+                  "valid": models[0].model_validate({"next": {"n": 2}}).next.n,
+                  "defs": len(schema["parameters"].get("$defs", {}))}))
+"""
+    )
+    assert result == {"limit_kept": True, "valid": 2, "defs": 250}
+
+
+def test_builds_in_room_run_at_once_and_the_limit_comes_back():
+    """A build in room may wait on a lock another thread holds while that thread
+    goes into room itself (a view rebuilt during a walk holds the store's lock), so
+    no lock is held while one runs: two that each wait for the other both finish,
+    and the limit is the process's again after the last."""
+    import threading
+
+    from charter.types.model import in_room
+
+    limit = sys.getrecursionlimit()
+    both = threading.Barrier(2, timeout=10)
+    seen = []
+
+    def build():
+        both.wait()
+        seen.append(sys.getrecursionlimit())
+        return True
+
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(in_room(build))) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=20)
+    assert results == [True, True]
+    assert min(seen) > limit
+    assert sys.getrecursionlimit() == limit

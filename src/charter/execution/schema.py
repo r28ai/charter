@@ -787,7 +787,14 @@ def _rebuild_generated(seen: dict) -> None:
     for model in namespace.values():
         if getattr(model, "__pydantic_complete__", False):
             continue
-        model.model_rebuild(_types_namespace=namespace)
+        try:
+            model.model_rebuild(_types_namespace=namespace)
+        except RecursionError:
+            # A cycle too deep for the caller's stack, as Elasticsearch's 156
+            # query models are: rebuilt where it fits.
+            from charter.types.model import in_room
+
+            in_room(lambda m=model: m.model_rebuild(_types_namespace=namespace))
 
 
 class SchemaStore(dict):
@@ -880,7 +887,7 @@ def create_llm_schema(
     Nested calls go straight to the walk: they are already inside the guard, on
     the thread that took it.
     """
-    if _seen_types is not None or cache is None:
+    if _seen_types is not None:
         return _create_llm_schema(
             original_schema,
             mode=mode,
@@ -892,18 +899,29 @@ def create_llm_schema(
             _path=_path,
             _pending=_pending,
         )
-    with _store_guard(cache):
-        return _create_llm_schema(
-            original_schema,
-            mode=mode,
-            parent_modes=parent_modes,
-            prune=prune,
-            cache=cache,
-            _seen_types=_seen_types,
-            _root_mode=_root_mode,
-            _path=_path,
-            _pending=_pending,
-        )
+
+    def root() -> Type[BaseModel]:
+        with _store_guard(cache) if cache is not None else contextlib.nullcontext():
+            return _create_llm_schema(
+                original_schema,
+                mode=mode,
+                parent_modes=parent_modes,
+                prune=prune,
+                cache=cache,
+                _root_mode=_root_mode,
+                _path=_path,
+                _pending=_pending,
+            )
+
+    try:
+        return root()
+    except RecursionError:
+        # A chain of models longer than the caller's stack allows: the walk is
+        # recursive, one level a model. A root walk publishes nothing until it
+        # completes, so it is run again, where it fits.
+        from charter.types.model import in_room
+
+        return in_room(root)
 
 
 def _auto_title(name: str) -> str:
@@ -939,7 +957,15 @@ def llm_json_schema(model: Type[BaseModel]) -> Dict[str, Any]:
     """
     # The root is titled with the class name verbatim, the same way a `$defs`
     # entry is, so it is compared against `__name__` rather than a derivation.
-    return _prune_auto_titles(model.model_json_schema(), model.__name__)
+    try:
+        schema = model.model_json_schema()
+    except RecursionError:
+        # Generated depth-first, as the model was built: a chain of models longer
+        # than the caller's stack allows is generated where it fits.
+        from charter.types.model import in_room
+
+        schema = in_room(model.model_json_schema)
+    return _prune_auto_titles(schema, model.__name__)
 
 
 def _prune_auto_titles(node: Any, auto: Optional[str] = None) -> Any:
