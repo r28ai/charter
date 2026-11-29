@@ -97,6 +97,21 @@ def test_one_route_naming_a_placeholder_no_field_fills_is_refused_when_built():
         _tool(Get, "me/messages/{message_id}")
 
 
+@pytest.mark.parametrize("route", ["responses/{id}?beta=true", "oauth2/token#refresh"])
+def test_a_route_holding_a_query_or_a_fragment_is_refused_when_built(route):
+    """OpenAI's spec keys operations as `/responses/{id}?beta=true`: the route kept
+    its query, and lost it whenever the call sent a parameter of its own, since
+    httpx replaces a URL's query with the params it is given. A fragment, Box's
+    `#refresh`, is never sent."""
+
+    class Get(BaseModel):
+        id: Annotated[Optional[str], Path()] = None
+        include: Annotated[Optional[str], Query()] = None
+
+    with pytest.raises(DeclarationError, match="holds a query or a fragment.*static_query"):
+        _tool(Get, route)
+
+
 def test_a_path_field_one_route_never_takes_is_refused_when_built():
     """Its value was never sent: `folder_id` filled by the model, thrown away."""
     with pytest.raises(DeclarationError, match="\\['folder_id'\\] appear in none of its routes"):

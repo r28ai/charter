@@ -104,8 +104,19 @@ here, with the migration in the same entry.
   API that reads brackets in its body sets `array_format="bracket"`, as the Stripe
   pack already does, so no shipped pack's requests change.
 
+- **Breaking: a route holding a query or a fragment is refused when the tool is
+  built.** `url_template="responses/{id}?beta=true"` lost `beta=true` whenever the
+  call sent a query parameter of its own, since httpx replaces a URL's query with
+  the params it is given, and a fragment is never sent. A constant is
+  `static_query`, or `static_query_extra` for one tool (below). No shipped pack
+  had one.
+
 ### Added
 
+- **One endpoint's query constant: `static_query_extra` on a tool.** Sent beside
+  the factory's `static_query`, verbatim, and never a field the model sees:
+  OpenAI's response endpoints take `beta=true` and its others do not. Both
+  factories' builders take it.
 - **`ServerDefault` and `Undocumented`, beside `Gloss`.** What a pack tells the
   model beyond the API's description now has one marker per kind. `ServerDefault`
   is the API's documented default, told to the model as "Defaults to `x` when

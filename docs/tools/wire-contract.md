@@ -334,6 +334,12 @@ schema — which is the whole boundary, because a GraphQL endpoint accepts arbit
 documents. A tool that let the model write the query would not be an integration
 with a boundary, it would be a shell.
 
+A query constant can belong to one operation too: OpenAI's response endpoints take
+`beta=true` and its others do not. That is `static_query_extra` on the tool, sent
+beside the factory's `static_query`. A route never holds a query: one that did lost
+it whenever the call sent a parameter of its own, so a route with a `?` or a `#` is
+refused when the tool is built.
+
 All three are sent verbatim. `static_query` and `static_body` keys are **not**
 case-converted — an `api-version` stays `api-version` rather than becoming
 `apiVersion`, and a GraphQL document stays under `query` — and none of them appear

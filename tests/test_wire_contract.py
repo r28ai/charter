@@ -209,6 +209,33 @@ async def test_static_query_is_sent_on_every_request():
 
 
 @respx.mock
+async def test_one_tool_s_query_constant_is_sent_beside_the_factory_s():
+    """OpenAI's response endpoints take `beta=true` and its others do not: a
+    constant of one operation, sent with the API's own and with the model's
+    parameters, and never a field the model sees."""
+    from charter.factories import api_key_tool_factory
+
+    route = respx.get(f"{BASE}v1/x").mock(return_value=httpx.Response(200, json={}))
+    make = api_key_tool_factory(
+        pack="wire",
+        base_url=BASE,
+        api_key_headers={"x-api-key": "k"},
+        static_query={"api-version": "2024-01-01"},
+    )
+    tool = make(
+        name="t",
+        args_schema=Simple,
+        method="GET",
+        url_template="v1/{id}",
+        static_query_extra={"beta": "true"},
+    )
+    await tool.ainvoke(id="x", q="hello")
+    params = dict(route.calls.last.request.url.params)
+    assert params == {"api-version": "2024-01-01", "beta": "true", "q": "hello"}
+    assert "beta" not in tool.to_json_schema()["parameters"]["properties"]
+
+
+@respx.mock
 async def test_static_query_keys_are_never_case_converted():
     """`api-version` must stay `api-version`, not become `apiVersion`."""
     route = respx.get(f"{BASE}v1/x").mock(return_value=httpx.Response(200, json={}))

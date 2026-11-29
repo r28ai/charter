@@ -121,6 +121,17 @@ def check_routes(
 
     used = set()
     for route in routes:
+        if "?" in route or "#" in route:
+            # A query in a route was lost whenever the call sent a parameter of
+            # its own (httpx replaces a URL's query with the params given), and a
+            # fragment is never sent at all.
+            raise DeclarationError(
+                f"Tool {tool_name!r}: route {route!r} holds a query or a fragment. A "
+                f"route is a path: a constant the API wants is static_query (on the "
+                f"factory, or static_query_extra on one tool), a value the model "
+                f"chooses a Query() field, and a fragment is never sent.",
+                docs=_DOCS,
+            )
         for placeholder in placeholders(route):
             if placeholder not in path_fields:
                 raise DeclarationError(

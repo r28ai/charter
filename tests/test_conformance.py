@@ -619,9 +619,13 @@ def test_no_value_reaches_the_wire_as_python_s_text(
 
 @pytest.mark.parametrize("pack, tool", ALL_TOOLS, ids=_ids(ALL_TOOLS))
 def test_a_static_constant_is_never_reachable_from_tool_arguments(pack: str, tool: Tool):
-    """Constants are infrastructure. A model that can set one can redirect the call."""
+    """Constants are infrastructure. A model that can set one can redirect the call.
+
+    A query constant too, the factory's or a tool's own (`static_query_extra`).
+    """
     fields = set(tool.llm_schema().model_fields)
-    for constant in (tool.static_headers or {}), (tool.static_body or {}):
+    constants = (tool.static_headers or {}), (tool.static_body or {}), (tool.static_query or {})
+    for constant in constants:
         for key in constant:
             assert key not in fields, (
                 f"{pack}.{tool.name} declares {key!r} as a constant and also exposes "

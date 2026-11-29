@@ -148,6 +148,7 @@ The returned builder takes:
 | `build_request`          | Escape hatch returning a [`TransportOverride`](/reference/markers#transportoverride)       |
 | `quota_cost`             | What one call costs against the provider's rate limit |
 | `static_body`            | Constant body keys for this endpoint               |
+| `static_query_extra`     | Constant query parameters for this endpoint, beside the factory's `static_query` |
 | `*_case_override`        | Per-endpoint casing                                |
 | `timeout_override`       | Per-endpoint timeout                               |
 | `api_key_headers_override` | Per-endpoint auth headers                        |

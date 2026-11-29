@@ -130,7 +130,10 @@ def api_key_tool_factory(
     Per-tool, ``static_body`` declares constant *body* keys for one endpoint —
     the GraphQL query document being the case that motivated it. It is per-tool
     rather than per-factory because the constant belongs to the operation, not
-    the API.
+    the API. ``static_query_extra`` is the same for the query, sent beside the
+    factory's ``static_query``: OpenAI's response endpoints take `beta=true`, and
+    OneSignal's notification sends a `c` naming its channel. Never a field: the
+    model would see a value it must not set.
 
     Returns:
         A callable that builds :class:`~charter.tool.Tool` instances with these defaults.
@@ -184,6 +187,7 @@ def api_key_tool_factory(
         pagination_override: Optional[Pagination] = None,
         body_format_override: Optional[BodyFormat] = None,
         static_body: Optional[Dict[str, Any]] = None,
+        static_query_extra: Optional[Dict[str, Any]] = None,
         on_call_override: Optional[CallSink] = None,
         follow_redirects_override: Optional[bool] = None,
     ) -> Tool:
@@ -224,7 +228,7 @@ def api_key_tool_factory(
             pagination=pagination_override if pagination_override is not None else pagination,
             body_format=body_format_override if body_format_override is not None else body_format,
             array_format=array_format,
-            static_query=static_query,
+            static_query={**(static_query or {}), **(static_query_extra or {})} or None,
             static_headers=static_headers,
             static_body=static_body,
             on_call=on_call_override if on_call_override is not None else on_call,
@@ -366,6 +370,7 @@ def oauth_tool_factory(
         pagination_override: Optional[Pagination] = None,
         body_format_override: Optional[BodyFormat] = None,
         static_body: Optional[Dict[str, Any]] = None,
+        static_query_extra: Optional[Dict[str, Any]] = None,
         on_call_override: Optional[CallSink] = None,
         follow_redirects_override: Optional[bool] = None,
     ) -> Tool:
@@ -400,7 +405,7 @@ def oauth_tool_factory(
             pagination=pagination_override if pagination_override is not None else pagination,
             body_format=body_format_override if body_format_override is not None else body_format,
             array_format=array_format,
-            static_query=static_query,
+            static_query={**(static_query or {}), **(static_query_extra or {})} or None,
             static_headers=static_headers,
             static_body=static_body,
             on_call=on_call_override if on_call_override is not None else on_call,

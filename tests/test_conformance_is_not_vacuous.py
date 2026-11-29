@@ -302,6 +302,22 @@ def test_a_constant_also_exposed_as_an_argument_is_caught(monkeypatch):
     )
 
 
+def test_a_query_constant_the_model_can_also_set_is_caught(monkeypatch):
+    """A query constant, the factory's or a tool's own (`static_query_extra`), was
+    not among those the check read."""
+    monkeypatch.setattr(
+        gmail.messages_list,
+        "static_query",
+        {**(gmail.messages_list.static_query or {}), "maxResults": "1"},
+    )
+    _must_fail(
+        conformance.test_a_static_constant_is_never_reachable_from_tool_arguments,
+        "gmail",
+        gmail.messages_list,
+        because="a query constant the model can also set",
+    )
+
+
 def test_an_undescribed_tool_is_caught(monkeypatch):
     monkeypatch.setattr(github.repos_get, "description", "")
     _must_fail(

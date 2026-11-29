@@ -149,8 +149,10 @@ location: a model fills one flat object per tool. The schema refuses the clash
 undeclared.
 
 **A constant the API wants on every request** (Azure `api-version`, a
-`Notion-Version` header). Use `static_query` / `static_headers` on the factory.
-Never put it in the schema: the model would see a field it must not set.
+`Notion-Version` header). Use `static_query` / `static_headers` on the factory;
+one endpoint's own (OpenAI's `beta=true`) is `static_query_extra` or
+`static_body` on the tool, never a `?` in its route. Never put it in the schema:
+the model would see a field it must not set.
 
 **An API that says a grant is too narrow in its own words.** Declare a
 `ScopeRefusal` on the factory's `scope_refusals`, so every tool raises
