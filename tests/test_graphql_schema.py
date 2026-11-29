@@ -152,6 +152,70 @@ def test_an_introspection_result_reads_as_the_same_schema():
     assert schema.types["ProductStatus"].enum_values == {"ACTIVE": False, "UNLISTED": False}
 
 
+@pytest.mark.parametrize(
+    "knows, asked",
+    [
+        ({"isOneOf", "includeDeprecated"}, [True]),
+        # Snapshot's, Apollo's, Open Targets': deprecated arguments, no `isOneOf`.
+        ({"includeDeprecated"}, [True, False]),
+        # AniList's, Sourcegraph's, Hasura's: neither.
+        (set(), [True, False, False]),
+    ],
+    ids=["current", "no-oneof", "neither"],
+)
+def test_a_server_older_than_the_introspection_query_is_asked_its_own(monkeypatch, knows, asked):
+    """15 of the corpus's 39 endpoints refuse a query naming a field their server
+    predates, and nothing could be drafted from them. Each is asked again leaving
+    out only the newest field it refused, so a server that deprecates arguments
+    still says which: asked the oldest form at once, it would omit them."""
+    import io
+    import json
+    import urllib.error
+
+    schema = {"queryType": {"name": "Query"}, "types": [{"kind": "OBJECT", "name": "Query"}]}
+    seen = []
+
+    def urlopen(request, timeout=None):
+        query = json.loads(request.data)["query"]
+        seen.append("isOneOf" in query)
+        unknown = [
+            word
+            for word in ("isOneOf", "includeDeprecated")
+            if word not in knows
+            and (word in query if word == "isOneOf" else "args(includeDeprecated" in query)
+        ]
+        if unknown:
+            body = {"errors": [{"message": f"Cannot query {unknown[0]}."}]}
+            raise urllib.error.HTTPError(
+                request.full_url, 400, "Bad Request", {}, io.BytesIO(json.dumps(body).encode())
+            )
+        assert ("args(includeDeprecated" in query) == ("includeDeprecated" in knows)
+        return io.BytesIO(json.dumps({"data": {"__schema": schema}}).encode())
+
+    monkeypatch.setattr(gql.urllib.request, "urlopen", urlopen)
+    assert gql.load_schema("https://api.test/graphql").query == "Query"
+    assert seen == asked
+
+
+def test_an_endpoint_that_answers_no_schema_says_why(monkeypatch):
+    """One that refuses every form names the first refusal; one that answers a web
+    page (Hashnode's) says so, not that JSON was expected at line 1."""
+    import io
+    import json
+
+    def refusing(request, timeout=None):
+        return io.BytesIO(json.dumps({"errors": [{"message": "Not authorised."}]}).encode())
+
+    monkeypatch.setattr(gql.urllib.request, "urlopen", refusing)
+    with pytest.raises(ValueError, match="Not authorised"):
+        gql.load_schema("https://closed.test/graphql")
+    monkeypatch.setattr(
+        gql.urllib.request, "urlopen", lambda request, timeout=None: io.BytesIO(b"<!DOCTYPE html>")
+    )
+    with pytest.raises(ValueError, match="no JSON"):
+        gql.load_schema("https://page.test/graphql")
+
+
 def test_a_document_reads_as_the_operation_it_runs():
     operation = gql.parse_document(
         """

@@ -63,7 +63,7 @@ import pytest
 from pydantic import BaseModel
 from pydantic.alias_generators import to_camel
 from tests._examples import example_problems
-from tests._wire_sample import call_everything, listed
+from tests._wire_sample import call_everything, listed, selected_paths
 
 from charter.auth import StaticTokenProvider
 from charter.execution.schema import LLMBase, should_include_field
@@ -254,6 +254,29 @@ def test_a_pagination_walk_terminates(pack: str, tool: Tool):
         _merge(live, _nest(pagination.cursor_field or "", "next-cursor"))
         assert pagination.next_page_args(live, {}) is not None, (
             f"{pack}.{tool.name} stops while the API says there is another page"
+        )
+
+
+GRAPHQL_PAGING_TOOLS = [
+    (n, t)
+    for n, t in PAGING_TOOLS
+    if isinstance(t.static_body, dict) and isinstance(t.static_body.get("query"), str)
+]
+
+
+@pytest.mark.parametrize("pack, tool", GRAPHQL_PAGING_TOOLS, ids=_ids(GRAPHQL_PAGING_TOOLS))
+def test_a_graphql_tool_selects_what_it_pages_by(pack: str, tool: Tool):
+    """A GraphQL tool sends a fixed document, and the cursor it pages by comes
+    back only if the document asks for it. The drafter wrote 1,417 tools paging
+    by `pageInfo.endCursor` without selecting `pageInfo` (Relay connections with
+    `edges` and no `nodes`: Saleor's, Braintree's, Atlassian's): the walk could
+    not take a second step, and the first returned no items."""
+    pagination = tool.pagination
+    assert pagination is not None and isinstance(tool.static_body, dict)
+    paths = selected_paths(tool.static_body["query"])
+    for field in [f for f in (pagination.cursor_field, pagination.more_field) if f]:
+        assert field in paths, (
+            f"{pack}.{tool.name} pages by {field!r}, which its document does not select"
         )
 
 

@@ -50,6 +50,20 @@ def test_a_pagination_naming_a_missing_field_is_caught(monkeypatch):
     )
 
 
+def test_a_graphql_tool_paging_by_a_cursor_it_does_not_select_is_caught(monkeypatch):
+    """Saleor's drafted lists paged by `pageInfo.endCursor` and selected only
+    `totalCount`."""
+    tool = linear.teams_list
+    document = tool.static_body["query"].replace("endCursor", "startCursor")
+    monkeypatch.setattr(tool, "static_body", {**tool.static_body, "query": document})
+    _must_fail(
+        conformance.test_a_graphql_tool_selects_what_it_pages_by,
+        "linear",
+        tool,
+        because="a GraphQL tool paging by a cursor its document never asks for",
+    )
+
+
 def test_pagination_on_a_write_endpoint_is_caught(monkeypatch):
     monkeypatch.setattr(stripe.refunds_create, "pagination", stripe.STRIPE_PAGINATION)
     _must_fail(

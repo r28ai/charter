@@ -105,9 +105,12 @@ import copy
 import functools
 import json
 import keyword
+import os
 import re
 import sys
 import textwrap
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
@@ -183,10 +186,22 @@ def _fetch_text(url: str, timeout: int = 60) -> str:
 
 
 @functools.lru_cache(maxsize=512)
-def _fetch_shared(url: str) -> str:
+def _fetch_shared(url: str, attempts: int = 3) -> str:
     """A file a spec refers to, read once per process: a draft and its comparison
-    read the same files, and Directus's spec names 139 of them."""
-    return _fetch_text(url)
+    read the same files, and Directus's spec names 139 of them. Three tries, as
+    the drift check's own fetch makes: of 139, one timing out is a matter of
+    time, and a file that is not there (a 404) is not tried again."""
+    for attempt in range(attempts):
+        try:
+            return _fetch_text(url)
+        except urllib.error.HTTPError as exc:
+            if (exc.code < 500 and exc.code != 429) or attempt == attempts - 1:
+                raise
+        except OSError:
+            if attempt == attempts - 1:
+                raise
+        time.sleep(2 * (attempt + 1))
+    raise AssertionError("unreachable")
 
 
 def load_spec(source: str) -> Dict[str, Any]:
@@ -244,6 +259,14 @@ def bundle(spec: Any, base: str) -> Any:
     return _Bundler(spec, base).run()
 
 
+class _Missing(Exception):
+    """A file, or a place in one, that a reference names and that is not there."""
+
+
+# What a reference to a path item that is not there becomes: no path at all.
+_DROP = object()
+
+
 class _Bundler:
     def __init__(self, root: Dict[str, Any], base: str) -> None:
         self.root, self.base = root, base
@@ -254,17 +277,44 @@ class _Bundler:
         # Each target brought in, by (file, pointer): the local reference it became.
         self.brought: Dict[Tuple[str, str], str] = {}
         self.inlining: Set[Tuple[str, str]] = set()
+        # References to what is not there, each left as written, for the review.
+        self.missing: List[str] = []
+        # Where each schema brought in came from, as the published spec names it.
+        self.origins: Dict[str, str] = {}
 
     def run(self) -> Dict[str, Any]:
         paths = self.root.get("paths")
         if isinstance(paths, dict) and isinstance(paths.get("$ref"), str):
             self.root["paths"] = self.reference(paths, self.base, ("paths",))
         self.walk(self.root, self.base, ())
+        if self.missing:
+            notes = dict(self.root.get("x-draft-notes") or {})
+            section = "References to what is not there (left as written: Any, or not drafted)"
+            notes[section] = self.missing
+            self.root["x-draft-notes"] = notes
+        if self.origins:
+            # For a declaration the draft keeps whole: its references then name what
+            # the published spec names, not a schema only the bundled copy has.
+            self.root["x-bundled-from"] = self.origins
         return self.root
 
+    def left(self, ref: str, location: str, why: _Missing) -> None:
+        self.missing.append(f"{ref}, in {location}: {why}")
+
     def walk(self, node: Any, location: str, path: Tuple[Any, ...]) -> None:
-        items = list(node.items()) if isinstance(node, dict) else list(enumerate(node))
         named = bool(path) and path[-1] in ("properties", "patternProperties")
+        # A map of schemas by name, where `discriminator` would be a schema's name.
+        schemas = path[-2:] == ("components", "schemas") or (
+            path[-1:] in (("definitions",), ("$defs",)) and path[-2:-1] != ("properties",)
+        )
+        if (
+            not named
+            and not schemas
+            and isinstance(node, dict)
+            and isinstance(node.get("discriminator"), dict)
+        ):
+            self.mapping(node["discriminator"], location, path)
+        items = list(node.items()) if isinstance(node, dict) else list(enumerate(node))
         for key, child in items:
             if (
                 not named
@@ -275,6 +325,9 @@ class _Bundler:
             here = (*path, key)
             if isinstance(child, dict) and isinstance(child.get("$ref"), str):
                 replaced = self.reference(child, location, here)
+                if replaced is _DROP:
+                    del node[key]
+                    continue
                 if replaced is not child:
                     node[key] = replaced
                     continue
@@ -288,12 +341,26 @@ class _Bundler:
         if not file and location == self.base and not path_item:
             return node
         where = self.locate(location, file) if file else location
-        if path and path[-1] in ("description", "summary") and file:
-            # A text kept in a file of its own: Dropbox Sign's tag descriptions are
-            # `$ref: ./markdown/en/tags/oauth-tag-description.md`, which Redocly
-            # reads as the text itself.
-            return self.text(where, ref, location)
-        pointer, target = self.target(where, urllib.parse.unquote(fragment), ref, location)
+        try:
+            if path and path[-1] in ("description", "summary") and file:
+                # A text kept in a file of its own: Dropbox Sign's tag descriptions
+                # are `$ref: ./markdown/en/tags/oauth-tag-description.md`, which
+                # Redocly reads as the text itself.
+                return self.text(where, ref, location)
+            pointer, target = self.target(where, urllib.parse.unquote(fragment), ref, location)
+        except _Missing as why:
+            if path == ("paths",):
+                sys.exit(
+                    f"The spec's paths are in {where}, which {location} names: {why}. If "
+                    "the spec is a saved copy, --base says where it was published, which "
+                    "its references resolve from."
+                )
+            self.left(ref, location, why)
+            if path and path[-1] in ("description", "summary"):
+                return ""
+            # A path item not there is no path; anything else stays the reference
+            # it was, which the draft types as Any and names for the review.
+            return _DROP if path_item else node
         siblings = {k: v for k, v in node.items() if k != "$ref"}
         kind = _position(path)
         section = self.sections.get(kind) if kind else None
@@ -322,6 +389,44 @@ class _Bundler:
             copy_ = {**copy_, **siblings}
         return copy_
 
+    def mapping(self, discriminator: Dict[str, Any], location: str, path: Tuple[Any, ...]) -> None:
+        """A discriminator's ``mapping`` values, each a schema they name brought in.
+
+        A value is a reference (`./cat.yaml`, `#/components/schemas/Cat`) or a bare
+        schema name, which names a schema of the file it is in. Either, naming a
+        schema outside the spec itself, is brought in as a ``$ref`` would be.
+        """
+        mapping = discriminator.get("mapping")
+        if not isinstance(mapping, dict):
+            return
+        section = self.sections["schema"]
+        for value, target in list(mapping.items()):
+            if not isinstance(target, str):
+                continue
+            if "#" in target or "/" in target or target.endswith((".json", ".yaml", ".yml")):
+                file, _, fragment = target.partition("#")
+            elif target in self.defined(section):
+                # A bare name: OpenAPI recommends reading it in the entry document's
+                # components, where it stays as written.
+                continue
+            else:
+                # Not there: a schema of the file the mapping is in.
+                file, fragment = "", "/" + "/".join(map(_pointer_escape, (*section, target)))
+            if not file and location == self.base:
+                continue
+            where = self.locate(location, file) if file else location
+            try:
+                pointer, found = self.target(
+                    where, urllib.parse.unquote(fragment), target, location
+                )
+            except _Missing as why:
+                # Linode's bundled spec keeps its source tree's mapping
+                # (`../schemas/payment-method-credit-card.yaml`) beside members
+                # inlined: the value is not used, and named for the review.
+                self.left(target, location, why)
+                continue
+            mapping[value] = self.bring(section, where, pointer, found, (*path, "discriminator"))
+
     def bring(
         self,
         section: Tuple[str, ...],
@@ -334,6 +439,9 @@ class _Bundler:
         key = (where, pointer)
         if key in self.brought:
             return self.brought[key]
+        if where == self.base:
+            # Another file naming one of the entry document's own schemas.
+            return "#" + pointer
         container = self.root_at(section)
         here = container.get(path[-1]) if path == (*section, path[-1]) else None
         if isinstance(here, dict) and "$ref" in here:
@@ -348,6 +456,7 @@ class _Bundler:
                 name, n = f"{stem}_{n}", n + 1
         local = _local_ref((*section, name))
         self.brought[key] = local
+        self.origins[local] = self.published(where) + (f"#{pointer}" if pointer else "")
         copy_ = copy.deepcopy(target)
         container[name] = copy_
         if isinstance(copy_, dict) and isinstance(copy_.get("$ref"), str):
@@ -355,6 +464,22 @@ class _Bundler:
         elif isinstance(copy_, (dict, list)):
             self.walk(copy_, where, (*section, name))
         return local
+
+    def published(self, where: str) -> str:
+        """``where`` as the entry document would refer to it: relative to it when
+        beside it or below, else in full."""
+        if re.match(r"https?://", self.base):
+            folder = self.base.rsplit("/", 1)[0] + "/"
+        else:
+            folder = str(Path(self.base).parent) + os.sep
+        return where[len(folder) :] if where.startswith(folder) else where
+
+    def defined(self, section: Tuple[str, ...]) -> Dict[str, Any]:
+        """What the spec itself defines in ``section``, without adding it."""
+        node: Any = self.root
+        for part in section:
+            node = node.get(part) if isinstance(node, dict) else None
+        return node if isinstance(node, dict) else {}
 
     def root_at(self, section: Tuple[str, ...]) -> Dict[str, Any]:
         node = self.root
@@ -369,29 +494,38 @@ class _Bundler:
             return urllib.parse.urljoin(location, file)
         return str((Path(location).parent / file).resolve())
 
-    def text(self, where: str, ref: str, location: str) -> str:
+    def read(self, where: str, ref: str, location: str) -> str:
+        """The text at ``where``. A file that is not there is the spec's to say
+        (`_Missing`); one that did not come, a timeout or a 5xx after three tries,
+        is the run's, and stops it: nothing it says about the spec would hold."""
         try:
             if re.match(r"https?://", where):
                 return _fetch_shared(where)
             return Path(where).read_text(encoding="utf-8")
-        except Exception as exc:  # a 404, a timeout
-            sys.exit(f"Could not read {where}, which {location} refers to as {ref!r} ({exc}).")
+        except urllib.error.HTTPError as exc:
+            if exc.code in (404, 410):
+                raise _Missing(f"{where} is not there ({exc.code})") from exc
+            failure: Exception = exc
+        except (FileNotFoundError, IsADirectoryError) as exc:
+            raise _Missing(f"{where} is not there") from exc
+        except Exception as exc:  # a timeout, a reset connection
+            failure = exc
+        sys.exit(
+            f"Could not read {where}, which {location} refers to as {ref!r} "
+            f"({type(failure).__name__}: {failure}). If the spec is a saved copy, "
+            "--base says where it was published, which its references resolve from."
+        )
+
+    def text(self, where: str, ref: str, location: str) -> str:
+        return self.read(where, ref, location)
 
     def load(self, where: str, ref: str, location: str) -> Any:
         if where not in self.docs:
+            text = self.read(where, ref, location)
             try:
-                text = (
-                    _fetch_shared(where)
-                    if re.match(r"https?://", where)
-                    else Path(where).read_text(encoding="utf-8")
-                )
                 self.docs[where] = parse_spec(text)
-            except Exception as exc:  # a 404, a timeout, a file that is not JSON or YAML
-                sys.exit(
-                    f"Could not read {where}, which {location} refers to as {ref!r} "
-                    f"({type(exc).__name__}: {exc}). If the spec is a saved copy, "
-                    "--base says where it was published, which its references resolve from."
-                )
+            except Exception as exc:  # a file that is not JSON or YAML
+                raise _Missing(f"{where} is not JSON or YAML ({type(exc).__name__})") from exc
         return self.docs[where]
 
     def target(self, where: str, fragment: str, ref: str, location: str) -> Tuple[str, Any]:
@@ -402,14 +536,14 @@ class _Bundler:
             # Square's `common.json#squareup.common.String`.
             pointer = self.anchor(where, doc).get(fragment, "")
             if not pointer:
-                sys.exit(f"{ref}, in {location}, names an anchor {where} does not define.")
+                raise _Missing(f"{where} defines no anchor {fragment!r}")
         node = doc
         try:
             for part in [p for p in pointer.split("/")[1:]]:
                 part = part.replace("~1", "/").replace("~0", "~")
                 node = node[int(part)] if isinstance(node, list) else node[part]
-        except (KeyError, IndexError, ValueError, TypeError):
-            sys.exit(f"{ref}, in {location}, names nothing in {where}.")
+        except (KeyError, IndexError, ValueError, TypeError) as exc:
+            raise _Missing(f"{where} has nothing at #{pointer}") from exc
         return pointer, node
 
     def anchor(self, where: str, doc: Any) -> Dict[str, str]:
@@ -533,9 +667,16 @@ def _names_upload(source: str) -> bool:
 
 def _yaml_int(loader: Any, node: Any) -> int:
     text = loader.construct_scalar(node)
-    if text.startswith(("0o", "0x")):
-        return int(text[2:], 8 if text[1] == "o" else 16)
-    return int(text, 10)
+    bases = {"0o": 8, "0x": 16, "0b": 2}
+    try:
+        if text[:2] in bases:
+            return int(text[2:], bases[text[:2]])
+        return int(text, 10)
+    except ValueError:
+        # An explicit `!!int` in a spelling only YAML 1.1 has: PyYAML's own reading.
+        from yaml.constructor import SafeConstructor
+
+        return SafeConstructor.construct_yaml_int(loader, node)
 
 
 def _string_keys(node: Any) -> Any:
@@ -1106,7 +1247,10 @@ def docstring(text: str, indent: int = 4) -> str:
     pad = " " * indent
     lines = text.split("\n")
     if len(lines) == 1 and len(lines[0]) + indent + 6 <= 100:
-        return f'{pad}"""{lines[0]}"""\n'
+        # Closed on the same line, a text ending in a quote would close early:
+        # Open Collective's `Scope: "account"`, Aptos's `table "..."`.
+        line = lines[0][:-1] + '\\"' if lines[0].endswith('"') else lines[0]
+        return f'{pad}"""{line}"""\n'
     out = [f'{pad}"""{lines[0]}']
     for line in lines[1:]:
         if not line.strip():
@@ -1190,6 +1334,9 @@ class Generator:
         self.models: Dict[str, ModelDef] = {}
         self.aliases: Dict[str, AliasDef] = {}
         self.by_shape: Dict[str, str] = {}  # canonical schema -> class or alias name
+        # Each base its subtypes extend, as the union a value it types is (or None).
+        self.polymorphs: Dict[str, Optional[Dict[str, Any]]] = {}
+        self.extended_by: Optional[Dict[str, List[str]]] = None  # schema -> those extending it
         self.component_names: Dict[str, str] = {}  # component key -> class/alias name
         self.taken: Set[str] = set(_RESERVED_CLASS_NAMES)
         # A spec's component names mean those components to anyone reading its
@@ -1430,8 +1577,16 @@ class Generator:
                 return self.annotation(
                     {k: v for k, v in resolved.items()}, hint, parent, module, depth
                 )
-            name = self.component(key)
             nullable = any(bool(n.get("nullable")) or _type_has_null(n) for n in (node, resolved))
+            polymorph = self.polymorphic(key)
+            if polymorph is not None:
+                members = polymorph["oneOf"]
+                return (
+                    self.union(polymorph, members, key + "_variant", parent, module, depth),
+                    (nullable),
+                    {},
+                )
+            name = self.component(key)
             return name, nullable, {}
 
         node = self.deref(node)
@@ -1699,7 +1854,33 @@ class Generator:
             values = list(dict.fromkeys(v for group in constants for v in group if v is not None))
             return self.enum(values, hint, parent)
         tag = self.discriminator(node, resolved)
+        # Members whose tag the spec gives in the discriminator's `mapping`, or by the
+        # schema's own name, not on the member: drafted as variants pinning it.
+        pinned: List[bool] = [False] * len(members)
         if tag is None:
+            # A schema the union lists twice is one member: Baserow's mapping sends
+            # `json` and `xml` to one schema, which its `oneOf` names once for each.
+            keys = [self.component_key(m) for m in members]
+            once = [i for i, key in enumerate(keys) if key is None or key not in keys[:i]]
+            mapped = self.mapped_tags(node, [members[i] for i in once], [resolved[i] for i in once])
+            if mapped is not None:
+                members = [members[i] for i in once]
+                resolved = [resolved[i] for i in once]
+                tag, values, pinned = mapped
+                resolved = [
+                    _pin(concrete, tag, vals, self.deref) if pin else concrete
+                    for concrete, vals, pin in zip(resolved, values, pinned, strict=True)
+                ]
+        if tag is None:
+            prop = (node.get("discriminator") or {}).get("propertyName")
+            if prop and not all(self.pins(m, prop) for m in resolved):
+                # PagerDuty's runners each take `runner_type` from an enum of both
+                # values, and map neither: which tag is whose is the spec's to say.
+                self.note(
+                    "Discriminators the spec does not tie to each member (a plain "
+                    "union: a member may carry another's tag)",
+                    f"{parent}.{hint}: {prop}",
+                )
             parts = []
             labels = _labels(resolved)
             for i, (member, concrete) in enumerate(zip(members, resolved, strict=True)):
@@ -1744,12 +1925,12 @@ class Generator:
         outer = self.current_deps
         alias_deps: Set[str] = set()
         self.current_deps = alias_deps
-        for member, concrete in zip(members, resolved, strict=True):
+        for member, concrete, pin in zip(members, resolved, pinned, strict=True):
             value = (concrete.get("properties") or {}).get(tag, {})
             value = self.deref(value)
             label = value.get("const", (value.get("enum") or [""])[0])
             key = self.component_key(member)
-            if key is not None:
+            if key is not None and not pin:
                 variant_names.append(self.component(key))
             else:
                 variant_names.append(
@@ -1770,6 +1951,218 @@ class Generator:
         self.aliases[name] = AliasDef(name, source, "common", alias_deps | set(variant_names))
         self.depend(name)
         return name
+
+    def mapped_tags(
+        self, node: Dict[str, Any], members: List[Dict[str, Any]], resolved: List[Dict[str, Any]]
+    ) -> Optional[Tuple[str, List[List[Any]], List[bool]]]:
+        """The tag each member takes, where the spec gives it apart from the member.
+
+        Checkout.com's, MongoDB's and Baserow's unions name each member's tag in
+        the discriminator's `mapping` and leave the member's own property a plain
+        string; a member no value maps to takes its schema's name, as OpenAPI
+        says. 261 discriminated unions in the corpus drafted untagged, and a model
+        could send any tag. A member that pins the tag itself keeps its
+        own. None unless every member has a tag and no two share one.
+        """
+        discriminator = node.get("discriminator")
+        if not isinstance(discriminator, dict) or not discriminator.get("propertyName"):
+            return None
+        prop = discriminator["propertyName"]
+        by_key: Dict[str, List[Any]] = {}
+        for value, target in (discriminator.get("mapping") or {}).items():
+            key = _mapped_key(target)
+            if key is not None:
+                by_key.setdefault(key, []).append(value)
+        values: List[List[Any]] = []
+        pinned: List[bool] = []
+        for member, concrete in zip(members, resolved, strict=True):
+            if node.get("x-otherwise") is not None and (
+                self.component_key(member) == node["x-otherwise"]
+            ):
+                values.append([])
+                pinned.append(False)
+                continue
+            if concrete.get("type") not in (None, "object"):
+                return None
+            own = self.deref((concrete.get("properties") or {}).get(prop, {}))
+            enum = list(own.get("enum") or [])
+            if "const" in own or len(enum) == 1:
+                values.append([own["const"]] if "const" in own else enum)
+                pinned.append(False)
+                continue
+            # A property typed by an enum of every tag (a shared `PetType`) pins
+            # nothing: the mapping says which of them is this member's.
+            key = self.component_key(member)
+            found = by_key.get(key) if key is not None else None
+            if not found and key is not None:
+                # OpenAPI's implicit mapping: the schema's own name, where the
+                # property allows it.
+                found = [key] if not enum or key in enum else enum
+            found = found or enum
+            if not found:
+                return None
+            # A mapping's keys are strings, whatever the property's type: Cloudflare's
+            # error `code` is an integer its mapping spells "10016".
+            found = [_tag_value(v, own) for v in found]
+            if enum:
+                # An enum's own value for the text that spells it: an untyped `[1, 2]`.
+                found = [next((e for e in enum if str(e) == str(v)), v) for v in found]
+            if any(v is _NO_TAG for v in found) or (enum and any(v not in enum for v in found)):
+                # A tag the property cannot hold, or its own enum leaves out: the
+                # spec contradicts itself, and the review decides.
+                return None
+            values.append(found)
+            pinned.append(True)
+        flat = [str(v) for group in values for v in group]
+        if len(set(flat)) != len(flat):
+            return None
+        return prop, values, pinned
+
+    def declared(self, value: Any) -> str:
+        """``value``, a declaration kept whole for the review, as JSON whose
+        references name what the published spec names: a schema bundling brought in
+        from another file (Strava's `weight`, a `#/components/schemas/Weight` only
+        the bundled copy has) is named by the file it is in."""
+        origins = self.spec.get("x-bundled-from") or {}
+
+        def restore(node: Any) -> Any:
+            if isinstance(node, dict):
+                return {
+                    k: origins.get(v, v) if k == "$ref" and isinstance(v, str) else restore(v)
+                    for k, v in node.items()
+                }
+            if isinstance(node, list):
+                return [restore(v) for v in node]
+            return node
+
+        return json.dumps(restore(value), ensure_ascii=False)
+
+    def polymorphic(self, key: str) -> Optional[Dict[str, Any]]:
+        """The union a value typed by ``key`` is, when ``key`` is a base that other
+        schemas extend with ``allOf`` and its discriminator tells apart: OpenAPI's
+        inheritance. None for any other schema.
+
+        Dropbox Sign's form fields are a `SubFormFieldsPerDocumentBase`, whose `type`
+        maps to a text, a dropdown, a checkbox and seven more, each extending it.
+        Drafted as the base, a model could send none of a dropdown's `options`, and
+        pydantic dropped them unsent; 72 bases in the corpus typed a request field
+        so. The members are the schemas the mapping names, and any other that
+        extends the base and whose name the tag allows (OpenAPI's implicit mapping),
+        and the base itself for values its own enum allows and no member takes.
+        """
+        if key in self.polymorphs:
+            return self.polymorphs[key]
+        self.polymorphs[key] = None
+        base = self.components.get(key)
+        if not isinstance(base, dict) or base.get("oneOf") or base.get("anyOf"):
+            return None
+        discriminator = base.get("discriminator")
+        if not isinstance(discriminator, dict) or not discriminator.get("propertyName"):
+            return None
+        prop = discriminator["propertyName"]
+        whole = self.merge_all_of(base) or base if "allOf" in base else base
+        own = self.deref((whole.get("properties") or {}).get(prop) or {})
+        enum = [str(v) for v in own.get("enum") or []]
+        mapping = {
+            str(value): mapped
+            for value, target in (discriminator.get("mapping") or {}).items()
+            if (mapped := _mapped_key(target)) in self.components
+        }
+        # How the spec spells a schema as a tag, where its mapping spells every one
+        # alike: Graph's `#microsoft.graph.customTimeZone`, `#` and the name; with
+        # no mapping, the name itself, as OpenAPI's implicit mapping says.
+        spelling = _tag_spelling(mapping)
+        members = list(dict.fromkeys(mapping.values()))
+        for k in self.extending(key):
+            if k in members:
+                continue
+            if spelling is not None:
+                tag = spelling[0] + k + spelling[1]
+                if not enum or tag in enum:
+                    members.append(k)
+                    mapping[tag] = k
+            elif not enum or k in enum:
+                members.append(k)
+        if not [k for k in members if k != key]:
+            return None
+        prefix = "#/components/schemas/"
+
+        def union(names: List[str], tags: Dict[str, str]) -> Dict[str, Any]:
+            node: Dict[str, Any] = {
+                "oneOf": [{"$ref": prefix + _pointer_escape(k)} for k in names],
+                "discriminator": {
+                    "propertyName": prop,
+                    "mapping": {v: prefix + _pointer_escape(k) for v, k in tags.items()},
+                },
+            }
+            if base.get("description"):
+                node["description"] = base["description"]
+            return node
+
+        node = union(members, mapping)
+        if enum and key not in members:
+            resolved = [self.deref(m) for m in node["oneOf"]]
+            resolved = [self.merge_all_of(m) or m if "allOf" in m else m for m in resolved]
+            tagged = self.mapped_tags(node, node["oneOf"], resolved)
+            taken = {str(v) for group in (tagged[1] if tagged else []) for v in group}
+            rest = [v for v in enum if v not in taken]
+            if tagged and rest:
+                node = union([*members, key], {**mapping, **{v: key for v in rest}})
+        elif key not in members and spelling is not None:
+            # A tag of any text: the base is a value too (Graph's `timeZoneBase`, a
+            # zone by name beside its `customTimeZone`), its tag spelled as the
+            # spec spells the others'.
+            own_tag = spelling[0] + key + spelling[1]
+            if own_tag not in mapping:
+                node = union([*members, key], {**mapping, own_tag: key})
+        elif key not in members:
+            # Its tag any text, and spelled nowhere: the base last, as it declares
+            # its tag, for whatever no member takes. A member's own fields still
+            # choose the member; which text is the base's own is the review's.
+            node = union([*members, key], mapping)
+            node["x-otherwise"] = key
+            self.note(
+                "Bases whose own tag is any text (a member last, as declared; pin its tag?)",
+                f"{key}: {prop}",
+            )
+        self.polymorphs[key] = node
+        return node
+
+    def extending(self, key: str) -> List[str]:
+        """Every schema that extends ``key`` with ``allOf``, directly or through
+        another that does, in the spec's order."""
+        if self.extended_by is None:
+            index: Dict[str, List[str]] = {}
+            for name, schema in self.components.items():
+                if isinstance(schema, dict):
+                    for member in schema.get("allOf") or []:
+                        parent = self.component_key(member) if isinstance(member, dict) else None
+                        if parent is not None and parent != name:
+                            index.setdefault(parent, []).append(name)
+            self.extended_by = index
+        found: List[str] = []
+        frontier = [key]
+        while frontier:
+            for child in self.extended_by.get(frontier.pop(0), []):
+                if child != key and child not in found:
+                    found.append(child)
+                    frontier.append(child)
+        order = {name: i for i, name in enumerate(self.components)}
+        return sorted(found, key=order.__getitem__)
+
+    def pins(self, member: Dict[str, Any], prop: str, depth: int = 0) -> bool:
+        """Whether ``member`` takes ``prop`` from a single value, itself or in each
+        member of a union it is (Coda's `syncPage`, two variants told apart by `mode`)."""
+        own = self.deref((member.get("properties") or {}).get(prop, {}))
+        if "const" in own or len(own.get("enum") or []) == 1:
+            return True
+        nested = member.get("oneOf") or member.get("anyOf")
+        if not nested or depth > 8:
+            return False
+        return all(
+            self.pins(self.merge_all_of(m) or m if "allOf" in m else m, prop, depth + 1)
+            for m in map(self.deref, nested)
+        )
 
     def discriminator(self, node: Dict[str, Any], members: List[Dict[str, Any]]) -> Optional[str]:
         declared = (node.get("discriminator") or {}).get("propertyName")
@@ -2233,6 +2626,13 @@ class Generator:
         self, name: str, path: str, method: str, op: Dict[str, Any], item: Dict[str, Any]
     ) -> None:
         self.multipart_now = False
+        held = self.held_operation(name, path, method, op, item)
+        if held is not None:
+            # Decided before anything is drafted for it: no model, no class name
+            # taken, and no note about a tool that is not there.
+            self.held_operations.append(held)
+            self.note("Operations not drafted (in the module, for the review)", name)
+            return
         # Untagged, an operation is filed under its first segment past the version.
         trimmed = re.sub(self.args.strip_prefix, "/", path)
         segments = [p for p in trimmed.split("/") if p and not p.startswith("{")]
@@ -2284,7 +2684,7 @@ class Generator:
                 # and where else it goes is the review's to say. The declaration is
                 # kept whole, in the model and the report, for that.
                 declared = _declaration(
-                    wire, param, schema, f"the path of {method.upper()} {called}"
+                    wire, param, schema, f"the path of {method.upper()} {called}", self.declared
                 )
                 held.append(declared)
                 self.note(
@@ -2317,7 +2717,9 @@ class Generator:
                 # Trello's `idOrganizations` is "an array of IDs" whose items its
                 # spec types as Organization objects. A path holds text, a list of
                 # it comma-joined: drafted so, the declaration kept for the review.
-                held.append(_object_in_path(wire, schema, self.deref, method, called, shape))
+                held.append(
+                    _object_in_path(wire, schema, self.deref, method, called, shape, self.declared)
+                )
                 self.note(
                     "Objects declared in a path (drafted as text, the declaration in the model)",
                     f"{name}: {wire}",
@@ -2405,25 +2807,6 @@ class Generator:
             resolved = self.deref(schema)
             if "allOf" in resolved:
                 resolved = self.merge_all_of(resolved) or resolved
-            if body_format == "multipart" and not resolved.get("properties"):
-                # Jira's attachment upload is a multipart body of `array` of
-                # MultipartFile, Spring's class: no part is named, so there is no
-                # field to draft and a tool without its body sends the wrong request.
-                # Kept whole, in the module and the report, for the review.
-                listed = _component_name(resolved.get("items"))
-                declared = (
-                    f"an array of {listed}"
-                    if resolved.get("type") == "array" and listed
-                    else self.component_key(schema) or json.dumps(schema)[:160]
-                )
-                self.held_operations.append(
-                    f"{method.upper()} {called} ({name}): a multipart body that names no "
-                    f"parts, {declared}"
-                )
-                self.note("Operations not drafted (in the module, for the review)", name)
-                self.multipart_now = False
-                self.current_deps = None
-                return
             if body_format == "form":
                 # A urlencoded body spells its lists as the query does, and an
                 # `encoding` says how where it is not the default; multipart's
@@ -2463,6 +2846,7 @@ class Generator:
                 is_json
                 and resolved.get("properties")
                 and not any(c in resolved for c in ("oneOf", "anyOf"))
+                and self.polymorphic(self.component_key(schema) or "") is None
             ):
                 required = set(resolved.get("required") or [])
                 if method == "patch" and required:
@@ -2551,6 +2935,56 @@ class Generator:
                 reference=reference,
                 static_query=op.get("x-static-query"),
             )
+        )
+
+    def held_operation(
+        self, name: str, path: str, method: str, op: Dict[str, Any], item: Dict[str, Any]
+    ) -> Optional[str]:
+        """Why no tool here could send ``op`` as declared, and the declaration whole;
+        None for an operation that drafts.
+
+        Jira's attachment upload is a multipart body of `array` of MultipartFile,
+        Spring's class: a list or a plain value names no part, and a tool without its
+        body would send the wrong request. (An object names its parts, free-form or
+        one of a union's: those send.)
+        """
+        body = self.deref(op.get("requestBody") or {})
+        content = body.get("content") or {}
+        if not content:
+            return None
+        media, media_def = _pick_media(content)
+        if "form-urlencoded" in media or "multipart" not in media:
+            return None
+        schema = media_def.get("schema") or {}
+        resolved = self.deref(schema)
+        if "allOf" in resolved:
+            resolved = self.merge_all_of(resolved) or resolved
+        if _names_parts(resolved, self.deref):
+            return None
+        listed = _component_name(resolved.get("items"))
+        described = (
+            f"an array of {listed}"
+            if resolved.get("type") == "array" and listed
+            else self.declared(schema)
+        )
+        # The operation as the spec declares it, all a tool needs: its parameters,
+        # the path's and its own, which replaces one of the path's by the same name
+        # and place, as OpenAPI says; its body; not its responses, which no request
+        # reads, nor the vendor's `x-` extensions (code samples), which no tool does.
+        parameters: Dict[Tuple[str, str], Dict[str, Any]] = {}
+        for param in [*item.get("parameters", []), *op.get("parameters", [])]:
+            param = self.deref(param)
+            parameters[(str(param.get("in")), str(param.get("name")))] = param
+        declared = {k: v for k, v in op.items() if k != "responses" and not k.startswith("x-")}
+        declared["parameters"] = list(parameters.values())
+        declared["requestBody"] = body
+        # The path the spec keys it by, query constants and all (`?beta=true`).
+        called = str(op.get("x-url") or path)
+        if op.get("x-static-query"):
+            called += "?" + urllib.parse.urlencode(op["x-static-query"])
+        return (
+            f"{method.upper()} {called} ({name}): a multipart body that names no parts, "
+            f"{described}. Declared: {self.declared(declared)}"
         )
 
     def reference(self, path: str, method: str) -> str:
@@ -2903,6 +3337,91 @@ def _pick_media(content: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
 HEADER = "# SPDX-FileCopyrightText: 2026 R28 AI, Inc.\n# SPDX-License-Identifier: Apache-2.0\n"
 
 
+def _names_parts(node: Dict[str, Any], deref: Callable[[Dict[str, Any]], Dict[str, Any]]) -> bool:
+    """Whether a multipart body's schema is a mapping of parts: an object, its parts
+    declared or free-form, or a union of objects. A list or a plain value is not."""
+    kinds = node.get("type")
+    kinds = set(kinds) if isinstance(kinds, list) else {kinds}
+    if kinds & {"array", "string", "integer", "number", "boolean"} and "object" not in kinds:
+        return False
+    members = [deref(m) for m in (node.get("oneOf") or node.get("anyOf") or [])]
+    if members and "properties" not in node:
+        return any(_names_parts(m, deref) for m in members)
+    return True
+
+
+def _mapped_key(target: Any) -> Optional[str]:
+    """The component a discriminator's ``mapping`` value names: a reference into
+    the spec's schemas, or a bare schema name. None for anything else."""
+    target = str(target)
+    prefix = "#/components/schemas/"
+    if target.startswith(prefix):
+        key = target[len(prefix) :]
+    elif "#" not in target and "/" not in target:
+        key = target
+    else:
+        return None
+    return key.replace("~1", "/").replace("~0", "~")
+
+
+def _tag_spelling(mapping: Dict[str, str]) -> Optional[Tuple[str, str]]:
+    """What a mapping puts before and after each schema's name to make its tag, if
+    it does the same for every one: ``("#", "")`` for Graph's; ``("", "")`` for no
+    mapping. None where the tags are not spelled from the names."""
+    found: Set[Tuple[str, str]] = set()
+    for tag, key in mapping.items():
+        at = tag.find(key)
+        if at < 0:
+            return None
+        found.add((tag[:at], tag[at + len(key) :]))
+    if len(found) > 1:
+        return None
+    return found.pop() if found else ("", "")
+
+
+def _pointer_escape(key: str) -> str:
+    return key.replace("~", "~0").replace("/", "~1")
+
+
+# A tag the property it pins cannot hold.
+_NO_TAG = object()
+
+
+def _tag_value(value: Any, prop: Dict[str, Any]) -> Any:
+    """A mapping's key, which is text, as the value ``prop`` holds."""
+    if not isinstance(value, str):
+        return value
+    kinds = prop.get("type")
+    kinds = set(kinds) if isinstance(kinds, list) else {kinds}
+    if kinds & {"string", None}:
+        return value
+    if kinds & {"integer", "number"} and re.fullmatch(r"-?\d+", value):
+        return int(value)
+    if "number" in kinds:
+        try:
+            return float(value)
+        except ValueError:
+            return _NO_TAG
+    if "boolean" in kinds and value in ("true", "false"):
+        return value == "true"
+    return _NO_TAG
+
+
+def _pin(
+    concrete: Dict[str, Any],
+    tag: str,
+    values: List[Any],
+    deref: Callable[[Dict[str, Any]], Dict[str, Any]],
+) -> Dict[str, Any]:
+    """``concrete`` with its discriminator ``tag`` required and pinned to ``values``."""
+    properties = dict(concrete.get("properties") or {})
+    declared = {k: v for k, v in deref(properties.get(tag) or {"type": "string"}).items()}
+    declared.pop("const", None)
+    properties[tag] = {**declared, "enum": list(values)}
+    required = list(dict.fromkeys([*(concrete.get("required") or []), tag]))
+    return {**concrete, "properties": properties, "required": required}
+
+
 def _object_in_path(
     wire: str,
     schema: Dict[str, Any],
@@ -2910,17 +3429,18 @@ def _object_in_path(
     method: str,
     path: str,
     shape: Optional[str],
+    dump: Callable[[Any], str],
 ) -> str:
     """What the spec declares for a path parameter that is an object, or a list of
     them, which a path cannot hold."""
     node = deref(schema)
     target = node.get("items") if shape == "array" else schema
-    named = _component_name(target) or json.dumps(deref(target or {}))[:120]
+    named = _component_name(target) or "an object"
     what = f"a list of {named}" if shape == "array" else named
     drafted = "a list of text, comma-joined" if shape == "array" else "text"
     return (
         f"`{wire}`, in the path of {method.upper()} {path}, is declared as {what}, which "
-        f"a path cannot hold: drafted as {drafted}."
+        f"a path cannot hold: drafted as {drafted}. Declared: {dump(schema)}"
     )
 
 
@@ -2935,18 +3455,30 @@ def _component_name(node: Any) -> Optional[str]:
     return None
 
 
-def _declaration(wire: str, param: Dict[str, Any], schema: Dict[str, Any], where: str) -> str:
-    """A parameter as the spec declares it, in a line: what the review needs to
-    place one the draft could not."""
-    kind = schema.get("type") or (
-        "one of " + ", ".join(map(str, schema["enum"])) if schema.get("enum") else "any"
+def _declaration(
+    wire: str,
+    param: Dict[str, Any],
+    schema: Dict[str, Any],
+    where: str,
+    dump: Callable[[Any], str],
+) -> str:
+    """A parameter as the spec declares it: a line to read, and the declaration
+    itself, whole, for the review to place one the draft could not."""
+    kind = (
+        _component_name(schema)
+        or schema.get("type")
+        or ("one of " + ", ".join(map(str, schema["enum"])) if schema.get("enum") else "any")
     )
     if schema.get("format"):
         kind = f"{kind}, {schema['format']}"
     required = ", required" if param.get("required") else ""
     text = (param.get("description") or schema.get("description") or "").strip()
     said = f' "{" ".join(text.split())}"' if text else ""
-    return f"`{wire}` ({kind}{required}), declared in {where}, which has no {{{wire}}}.{said}"
+    whole = {k: v for k, v in param.items() if k not in ("name", "in", "description")}
+    return (
+        f"`{wire}` ({kind}{required}), declared in {where}, which has no {{{wire}}}."
+        f"{said} Declared: {dump(whole)}"
+    )
 
 
 def render_field(f: FieldDef) -> str:
@@ -2967,7 +3499,10 @@ def render_model(model: ModelDef) -> str:
     out += docstring(model.doc)
     for held in model.held:
         out += "\n" + "".join(
-            f"    # {line}\n" for line in textwrap.wrap(f"Not placed: {held}", width=84)
+            f"    # {line}\n"
+            for line in textwrap.wrap(
+                f"Not placed: {held}", width=84, break_long_words=False, break_on_hyphens=False
+            )
         )
     if model.fields:
         out += "\n" + "".join(render_field(f) for f in model.fields)
@@ -3383,7 +3918,8 @@ def render_init(gen: Generator, args: argparse.Namespace) -> str:
         lines.append("# Not drafted, for the review: operations the spec declares in a way no")
         lines.append("# tool here could send as declared.")
         for held in gen.held_operations:
-            lines += ["#", *(f"# {line}" for line in textwrap.wrap(held, width=86))]
+            wrapped = textwrap.wrap(held, width=86, break_long_words=False, break_on_hyphens=False)
+            lines += ["#", *(f"# {line}" for line in wrapped)]
     lines.append("")
     lines.append("TOOLS: list[Tool] = [")
     lines += [f"    {t.name}," for t in gen.tools]
@@ -3444,7 +3980,29 @@ def convert(spec: Any) -> Dict[str, Any]:
             "read_spec or from the command line, which follow the reference."
         )
     if isinstance(spec, dict) and str(spec.get("swagger", "")).startswith("2"):
-        return _split_path_keys(swagger2_to_openapi3(spec))
+        converted = swagger2_to_openapi3(spec)
+        if spec.get("x-draft-notes"):
+            # What reading the spec found (`bundle`), which conversion would drop.
+            converted["x-draft-notes"] = {
+                **spec["x-draft-notes"],
+                **(converted.get("x-draft-notes") or {}),
+            }
+        if spec.get("x-bundled-from"):
+            renamed = {"#/definitions/": "#/components/schemas/"}
+            renamed |= {"#/parameters/": "#/components/parameters/"}
+            renamed |= {"#/responses/": "#/components/responses/"}
+            converted["x-bundled-from"] = {
+                next(
+                    (
+                        new + local[len(old) :]
+                        for old, new in renamed.items()
+                        if local.startswith(old)
+                    ),
+                    local,
+                ): origin
+                for local, origin in spec["x-bundled-from"].items()
+            }
+        return _split_path_keys(converted)
     if not isinstance(spec, dict) or not str(spec.get("openapi", "")).startswith("3"):
         sys.exit("Not an OpenAPI 3.x, Swagger 2.0 or Google discovery document.")
     return _split_path_keys(spec)

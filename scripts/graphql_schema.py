@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import re
 import textwrap
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -523,6 +524,56 @@ fragment TypeRef on __Type {
 """
 
 
+# The same question for a server older than the fields above, which refuses the
+# whole query for one it does not know: without `isOneOf` (2024), as Snapshot,
+# Apollo's platform API, Open Targets and gnomAD need, then also without deprecated
+# arguments and input fields (2021), as AniList, Sourcegraph and Hasura's need.
+# Each leaves out only what the server before it refused, so only what it cannot
+# have: asked the oldest form, a server that deprecates arguments omits them.
+WITHOUT_ONE_OF_QUERY = INTROSPECTION_QUERY.replace("  isOneOf\n", "")
+OLDER_INTROSPECTION_QUERY = (
+    WITHOUT_ONE_OF_QUERY.replace("args(includeDeprecated: true)", "args")
+    .replace("inputFields(includeDeprecated: true)", "inputFields")
+    .replace("  defaultValue\n  isDeprecated\n", "  defaultValue\n")
+)
+
+
+def introspect(
+    endpoint: str, headers: Optional[Dict[str, str]] = None, timeout: int = 900
+) -> Dict[str, Any]:
+    """What ``endpoint`` answers the introspection query, asked again in each older
+    form while it refuses."""
+    refused: Any = None
+    for query in (INTROSPECTION_QUERY, WITHOUT_ONE_OF_QUERY, OLDER_INTROSPECTION_QUERY):
+        request = urllib.request.Request(
+            endpoint,
+            data=json.dumps({"query": query}).encode(),
+            headers={
+                "User-Agent": "graphql_schema",
+                "Content-Type": "application/json",
+                **(headers or {}),
+            },
+        )
+        try:
+            # Shopify's explorer endpoint takes minutes to answer: the timeout is per read.
+            with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+                text = response.read()
+        except urllib.error.HTTPError as exc:
+            # A GraphQL server may say why with a 400 (Coursera's, Apollo's).
+            text = exc.read()
+            if not text.strip().startswith(b"{"):
+                raise
+        try:
+            answer = json.loads(text)
+        except json.JSONDecodeError:
+            # Hashnode's answers a page of HTML: no GraphQL server there to ask.
+            raise ValueError(f"{endpoint} answered with no JSON: {text[:80]!r}") from None
+        if isinstance(answer, dict) and (answer.get("data") or {}).get("__schema"):
+            return answer
+        refused = refused or (answer.get("errors") if isinstance(answer, dict) else answer)
+    raise ValueError(f"introspection refused: {refused}")
+
+
 def _ref(node: Dict[str, Any]) -> TypeRef:
     kind = node["kind"]
     if kind == "NON_NULL":
@@ -611,14 +662,7 @@ def load_schema(source: str, timeout: int = 900) -> Schema:
         return (
             from_introspection(json.loads(text)) if lowered.endswith(".json") else parse_sdl(text)
         )
-    body = json.dumps({"query": INTROSPECTION_QUERY}).encode()
-    request = urllib.request.Request(source, data=body, headers=headers)
-    # Shopify's explorer endpoint takes minutes to answer: the timeout is per read.
-    with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
-        answer = json.loads(response.read())
-    if answer.get("errors") and not answer.get("data"):
-        raise ValueError(f"introspection refused: {answer['errors']}")
-    return from_introspection(answer)
+    return from_introspection(introspect(source, timeout=timeout))
 
 
 # --------------------------------------------------------------------------

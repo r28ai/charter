@@ -221,7 +221,9 @@ each draft imports, sends nothing as Python's text and compares with its own spe
 as equal. Its tests run on small specs; this is where the crashes were.
 `--corpus scripts/stress_corpus.json` runs 320 more, for a change that could move
 many drafts: read what fails by kind, fix each kind once, and add a spec of that
-kind to the script's `REGRESSIONS`.
+kind to the script's `REGRESSIONS`. `--corpus scripts/stress_corpus_graphql.json`
+is the same for `graphql_to_pack.py`: 52 schemas, published files and public
+endpoints.
 
 **A pack from a GraphQL schema.** Draft it with `scripts/graphql_to_pack.py`: one tool
 per root field, each sending a fixed document (`static_body`) whose variables are

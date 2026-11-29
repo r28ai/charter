@@ -1907,7 +1907,9 @@ def test_the_spellings_the_generator_drafts_are_the_runtime_s():
     assert generator.ARRAY_FORMATS == get_args(ArrayFormat)
 
 
-def test_the_stress_script_holds_a_draft_to_its_three_checks(packs_dir, tmp_path, capsys):
+def test_the_stress_script_holds_a_draft_to_its_three_checks(
+    packs_dir, tmp_path, capsys, monkeypatch
+):
     """`scripts/stress_generator.py` runs on the vendors' specs, which needs the
     network; its check runs here on one of ours, so the script cannot rot unseen."""
     spec = importlib.util.spec_from_file_location(
@@ -1921,10 +1923,23 @@ def test_the_stress_script_holds_a_draft_to_its_three_checks(packs_dir, tmp_path
     assert stress.check("genwidgets", source, packs_dir, None) == []
     assert "tools drafted" in capsys.readouterr().out
     # A spec refused with a reason is held: the reason is printed, not failed.
-    missing = tmp_path / "missing.json"
-    missing.write_text(json.dumps({**_spec({}), "paths": {"$ref": "./paths/index.yaml"}}))
-    assert stress.check("genmissing", missing, packs_dir, None) == []
-    assert "refused: Could not read" in capsys.readouterr().out
+    empty = tmp_path / "empty.json"
+    empty.write_text(json.dumps(_spec({})))
+    assert stress.check("genempty", empty, packs_dir, None) == []
+    assert "refused: The document declares no operations" in capsys.readouterr().out
+
+    # But a file the spec names that did not come (a timeout, after three tries)
+    # fails: the run read nothing of it, so checked nothing.
+    def timing_out(url: str, timeout: int = 60) -> str:
+        raise TimeoutError("The read operation timed out")
+
+    slow = tmp_path / "slow.json"
+    slow.write_text(json.dumps({**_spec({}), "paths": {"$ref": "https://x.test/paths.yaml"}}))
+    monkeypatch.setattr(generator, "_fetch_text", timing_out)
+    monkeypatch.setattr(generator.time, "sleep", lambda seconds: None)
+    generator._fetch_shared.cache_clear()
+    assert stress.check("genslow", slow, packs_dir, None)[0].startswith("Could not read")
+    generator._fetch_shared.cache_clear()
     for pack in stress.OPENAPI_PACKS:
         assert importlib.import_module(f"charter.packs.{pack}").SPEC_URL
 
@@ -2341,7 +2356,7 @@ def test_a_saved_copy_reads_its_references_from_where_it_was_published(packs_dir
         )
         == 0
     )
-    with pytest.raises(SystemExit, match=r"Could not read .*paths/index\.json.*--base"):
+    with pytest.raises(SystemExit, match=r"paths are in .*paths/index\.json.*--base"):
         generator.main([str(saved), "--pack", "gensaved", "--out", str(out), "--force"])
     # And as the drift check reads one.
     spec = generator.read_spec(str(saved), base=str(published))
@@ -2435,6 +2450,18 @@ def test_text_from_the_spec_is_written_as_python_it_reads_back(packs_dir):
     shown = pack.do_it.to_json_schema()
     assert shown["parameters"]["properties"]["name"]["anyOf"][0]["pattern"] == "^[^\u0000]*$"
     assert shown["description"] == "Do.\u0000 Then\rstop."
+
+
+@pytest.mark.parametrize(
+    "text", ['Send a message. Scope: "account"', '"quoted"', "a backslash \\", 'both \\"', "plain"]
+)
+def test_a_docstring_reads_back_as_the_text_it_was_given(text):
+    """Open Collective's `Send a message. Scope: "account"` and Aptos's `table "..."`
+    ended in a quote, which closed a one-line docstring early: neither GraphQL
+    draft parsed. The writer is shared, so the OpenAPI drafter's docstrings too."""
+    namespace: Dict[str, Any] = {}
+    exec("class A:\n" + generator.docstring(text), namespace)
+    assert namespace["A"].__doc__ == text
 
 
 def test_yaml_numbers_are_yaml_1_2_s():
@@ -2655,13 +2682,27 @@ def test_a_multipart_body_that_names_no_parts_is_held_whole(packs_dir, capsys):
             "schema": {"type": "array", "items": {"$ref": "#/components/schemas/File"}}
         }
     }
-    paths = _one_op(body)
+    lang = {
+        "name": "lang",
+        "in": "query",
+        "description": "Its language.",
+        "schema": {"type": "string"},
+    }
+    paths = _one_op(body, parameters=[lang])
+    paths["/things"]["parameters"] = [{"$ref": "#/components/parameters/Tenant"}]
     paths["/ping"] = _PING
     files = {"File": {"type": "object", "properties": {"name": {"type": "string"}}}}
-    pack = _generate(packs_dir, "genheldop", _spec(paths, components={"schemas": files}))
+    tenant = {"name": "tenant", "in": "header", "required": True, "schema": {"type": "string"}}
+    components = {"schemas": files, "parameters": {"Tenant": tenant}}
+    pack = _generate(packs_dir, "genheldop", _spec(paths, components=components))
     assert [t.name for t in pack.TOOLS] == ["ping"]
     module = (packs_dir / "genheldop" / "__init__.py").read_text()
-    assert "# POST /things (do_it): a multipart body that names no parts, an array of" in module
+    held = " ".join(line[2:] for line in module.splitlines() if line.startswith("# "))
+    assert "POST /things (do_it): a multipart body that names no parts, an array of File." in held
+    # The operation whole, its parameters with the path's own: what a tool needs.
+    declared = json.loads(held.split("Declared: ", 1)[1].split(" TOOLS", 1)[0].strip())
+    assert declared["parameters"] == [tenant, lang]
+    assert declared["requestBody"] == {"content": body}
     assert "Operations not drafted (in the module, for the review)" in capsys.readouterr().out
 
 
@@ -2726,3 +2767,525 @@ async def test_spec_models_named_like_imports_or_keywords_draft_and_send(packs_d
     pack.configure(api_key="k")
     _sent, problems = await call_everything(pack.do_it)
     assert problems == []
+
+
+def test_a_multipart_body_that_is_a_mapping_is_drafted_however_its_parts_are_named(packs_dir):
+    """Holding every multipart body without `properties` held three that send:
+    Cloudflare's assets upload, free-form parts (`additionalProperties`); Telnyx's
+    clone from an upload, a union of objects; and an object declaring nothing, which
+    drafts as a body with nothing in it. Only a list or a plain value names no part."""
+    shapes = {
+        "freeForm": {"type": "object", "additionalProperties": {"type": "string"}},
+        "union": {
+            "oneOf": [
+                {"type": "object", "properties": {"a": {"type": "string"}}},
+                {"type": "object", "properties": {"b": {"type": "string"}}},
+            ]
+        },
+        "nothing": {"type": "object"},
+    }
+    paths = {
+        f"/{name}": {
+            "post": {
+                "operationId": name,
+                "description": "Upload.",
+                "requestBody": {"content": {"multipart/form-data": {"schema": schema}}},
+            }
+        }
+        for name, schema in shapes.items()
+    }
+    pack = _generate(packs_dir, "genmultipartmap", _spec(paths))
+    assert {t.name for t in pack.TOOLS} == {"free_form", "union", "nothing"}
+
+
+def test_a_declaration_kept_for_review_is_whole(packs_dir):
+    """The line kept for a parameter the draft could not place names the component
+    it refers to, and carries the declaration itself, not a summary that dropped
+    what did not fit: `any` for a `$ref`, an inline schema cut at 120 characters."""
+    schemas = {"Weight": {"type": "number", "minimum": 0, "description": "Kilograms."}}
+    params = [
+        {"name": "thing_id", "in": "path", "required": True, "schema": {"type": "string"}},
+        {
+            "name": "weight",
+            "in": "path",
+            "required": True,
+            "schema": {"$ref": "#/components/schemas/Weight"},
+        },
+    ]
+    paths = {"/things/{thing_id}": {"put": {"operationId": "doIt", "parameters": params}}}
+    _generate(packs_dir, "genwhole", _spec(paths, components={"schemas": schemas}))
+    source = (packs_dir / "genwhole" / "types" / "things.py").read_text()
+    comment = " ".join(
+        line.strip().lstrip("# ") for line in source.splitlines() if line.strip().startswith("#")
+    )
+    assert "`weight` (Weight, required)" in comment
+    assert (
+        'Declared: {"required": true, "schema": {"$ref": "#/components/schemas/Weight"}}' in comment
+    )
+
+
+def _pets(mapping, tag=None, pet_type=None):
+    """A body field `pet`: one of Cat or Dog, told apart by `petType`."""
+    kind = pet_type or {"type": "string"}
+    schemas = {
+        "Cat": {"type": "object", "properties": {"petType": kind, "meow": {"type": "string"}}},
+        "Dog": {"type": "object", "properties": {"petType": kind, "bark": {"type": "string"}}},
+    }
+    pet = {
+        "oneOf": [{"$ref": "#/components/schemas/Cat"}, {"$ref": "#/components/schemas/Dog"}],
+        "discriminator": {
+            "propertyName": tag or "petType",
+            **({"mapping": mapping} if mapping else {}),
+        },
+    }
+    body = {"application/json": {"schema": {"type": "object", "properties": {"pet": pet}}}}
+    return _spec(_one_op(body), components={"schemas": schemas})
+
+
+@pytest.mark.parametrize(
+    "mapping, pet_type, tags",
+    [
+        # The tags only in the discriminator's mapping, as Checkout.com's are.
+        ({"cat": "#/components/schemas/Cat", "dog": "Dog"}, None, ("cat", "dog")),
+        # No mapping: each member's tag is its schema's name.
+        (None, None, ("Cat", "Dog")),
+        # The property an enum of every tag, the mapping saying whose is whose.
+        (
+            {"c": "#/components/schemas/Cat", "d": "#/components/schemas/Dog"},
+            {"type": "string", "enum": ["c", "d"]},
+            ("c", "d"),
+        ),
+    ],
+)
+async def test_a_tag_the_spec_gives_apart_from_the_member_is_pinned(
+    packs_dir, mapping, pet_type, tags
+):
+    """261 of the corpus's discriminated unions gave each member's tag in the
+    discriminator's `mapping`, or left it the schema's name, and drafted untagged:
+    the model could send any tag, and pydantic picked a member by its shape."""
+    pack = _generate(packs_dir, "genmapped", _pets(mapping, pet_type=pet_type))
+    pack.configure(api_key="k")
+    view = pack.do_it.llm_schema()
+    cat, dog = tags
+    view(pet={"petType": dog, "bark": "woof"})
+    for wrong in ({"petType": "fish", "bark": "woof"}, {"petType": cat, "bark": "woof"}):
+        with pytest.raises(pydantic.ValidationError):
+            view(pet=wrong)
+    with respx.mock() as router:
+        route = router.route().mock(return_value=httpx.Response(200, json={}))
+        await pack.do_it.ainvoke({"pet": {"petType": cat, "meow": "x"}})
+    assert json.loads(route.calls[0].request.content) == {"pet": {"petType": cat, "meow": "x"}}
+
+
+async def test_a_mapping_that_names_another_file_is_followed(packs_dir):
+    """A discriminator's `mapping` value is a string, not a `$ref`, so bundling did
+    not read it: 12 in the corpus named another file, and the tag was lost."""
+    files = {
+        "spec.json": {
+            **_spec(
+                _one_op(
+                    {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "pet": {
+                                        "oneOf": [{"$ref": "./cat.json"}, {"$ref": "./dog.json"}],
+                                        "discriminator": {
+                                            "propertyName": "petType",
+                                            "mapping": {
+                                                "kitty": "./cat.json",
+                                                "puppy": "./dog.json",
+                                            },
+                                        },
+                                    }
+                                },
+                            }
+                        }
+                    }
+                )
+            )
+        },
+        "cat.json": {
+            "type": "object",
+            "properties": {"petType": {"type": "string"}, "meow": {"type": "string"}},
+        },
+        "dog.json": {
+            "type": "object",
+            "properties": {"petType": {"type": "string"}, "bark": {"type": "string"}},
+        },
+    }
+    pack = _draft_files(packs_dir, "genmappedfile", files)
+    view = pack.do_it.llm_schema()
+    view(pet={"petType": "puppy", "bark": "woof"})
+    # The files' own names are not the tags: only the mapping says `puppy`.
+    with pytest.raises(pydantic.ValidationError):
+        view(pet={"petType": "dog", "bark": "woof"})
+
+
+def test_a_file_a_spec_names_is_read_again_after_a_timeout_not_after_a_404(monkeypatch):
+    """Directus's spec names 139 files, and one read timing out failed the draft: a
+    timeout or a 5xx is tried again, as the drift check's own fetch does; a file
+    that is not there is not."""
+    import urllib.error
+
+    calls: list = []
+
+    def flaky(url: str, timeout: int = 60) -> str:
+        calls.append(url)
+        if url.endswith("slow.yaml") and len(calls) < 3:
+            raise TimeoutError("The read operation timed out")
+        if url.endswith("gone.yaml"):
+            raise urllib.error.HTTPError(url, 404, "Not Found", None, None)  # type: ignore[arg-type]
+        return "x: 1"
+
+    monkeypatch.setattr(generator, "_fetch_text", flaky)
+    monkeypatch.setattr(generator.time, "sleep", lambda seconds: None)
+    generator._fetch_shared.cache_clear()
+    assert generator._fetch_shared("https://x.test/slow.yaml") == "x: 1"
+    assert len(calls) == 3
+    calls.clear()
+    with pytest.raises(urllib.error.HTTPError):
+        generator._fetch_shared("https://x.test/gone.yaml")
+    assert len(calls) == 1
+    generator._fetch_shared.cache_clear()
+
+
+def test_a_reference_to_what_is_not_there_is_left_as_written_and_named(packs_dir, capsys):
+    """Linode's bundled spec keeps its source tree's discriminator `mapping`
+    (`../schemas/payment-method-credit-card.yaml`), a file no longer published:
+    following it refused all 556 operations. A reference to a file, or a place in
+    one, that is not there is left as written: a schema is Any, a path is not
+    drafted, a mapping value is not used, and each is named for the review."""
+    union = {
+        "oneOf": [
+            {"type": "object", "properties": {"kind": {"type": "string", "enum": ["a"]}}},
+            {"type": "object", "properties": {"kind": {"type": "string", "enum": ["b"]}}},
+        ],
+        "discriminator": {"propertyName": "kind", "mapping": {"a": "../gone/a.yaml"}},
+    }
+    props = {"thing": {"$ref": "./gone.json"}, "pick": union}
+    body = {"application/json": {"schema": {"type": "object", "properties": props}}}
+    paths = {**_one_op(body), "/gone": {"$ref": "./gone-path.json"}}
+    pack = _draft_files(packs_dir, "genleft", {"spec.json": _spec(paths)})
+    assert [t.name for t in pack.TOOLS] == ["do_it"]
+    out = capsys.readouterr().out
+    assert "References to what is not there" in out
+    for ref in ("./gone.json", "../gone/a.yaml", "./gone-path.json"):
+        assert ref in out
+
+
+def test_two_tags_mapping_to_one_schema_are_one_variant_taking_both(packs_dir):
+    """Baserow's exporter options map `json` and `xml` to one schema, which its
+    `oneOf` lists once for each: read as two members sharing both tags, the union
+    drafted untagged. One member, taking either tag."""
+    spec = _pets({"cat": "Cat", "dog": "Dog", "puppy": "Dog"})
+    pet = spec["paths"]["/things"]["post"]["requestBody"]["content"]["application/json"]
+    pet["schema"]["properties"]["pet"]["oneOf"].append({"$ref": "#/components/schemas/Dog"})
+    pack = _generate(packs_dir, "gentwotags", spec)
+    view = pack.do_it.llm_schema()
+    for tag in ("dog", "puppy"):
+        view(pet={"petType": tag, "bark": "woof"})
+    with pytest.raises(pydantic.ValidationError):
+        view(pet={"petType": "cat", "bark": "woof"})
+
+
+def test_a_discriminator_no_member_pins_reaches_the_review(packs_dir, capsys):
+    """PagerDuty's runners each take `runner_type` from an enum of both values and
+    map neither, so the spec does not say whose tag is whose: a plain union, noted."""
+    _generate(packs_dir, "gennopin", _pets(None, pet_type={"type": "string", "enum": ["c", "d"]}))
+    out = capsys.readouterr().out
+    assert "Discriminators the spec does not tie to each member" in out
+    assert ".pet: petType" in out
+
+
+def test_a_member_that_is_a_union_pinning_the_tag_needs_no_review(packs_dir, capsys):
+    """Coda's `syncPage` is two variants told apart by `mode`, both pinning `type`:
+    every member pins the tag, so the union is settled and nothing is noted."""
+
+    def variant(tag, mode=None):
+        props = {"type": {"type": "string", "enum": [tag]}, "x": {"type": "string"}}
+        if mode:
+            props["mode"] = {"type": "string", "enum": [mode]}
+        return {"type": "object", "required": ["type"], "properties": props}
+
+    pet = {
+        "discriminator": {"propertyName": "type"},
+        "oneOf": [
+            variant("canvas"),
+            {
+                "discriminator": {"propertyName": "mode"},
+                "oneOf": [variant("sync", "page"), variant("sync", "doc")],
+            },
+        ],
+    }
+    body = {"application/json": {"schema": {"type": "object", "properties": {"pet": pet}}}}
+    pack = _generate(packs_dir, "gennested", _spec(_one_op(body)))
+    assert "Discriminators the spec does not tie" not in capsys.readouterr().out
+    view = pack.do_it.llm_schema()
+    view(pet={"type": "sync", "mode": "doc"})
+    for wrong in ({"type": "canvas", "mode": "doc", "x": "y"}, {"type": "sync", "mode": "x"}):
+        with pytest.raises(pydantic.ValidationError):
+            view(pet=wrong)
+
+
+def _inherited(mapping, pet_enum=None, body_is_pet=False):
+    """`Pet`, a base Cat and Dog extend with `allOf`, its `petType` telling them
+    apart: OpenAPI's inheritance, with no `oneOf` anywhere."""
+    pet_type = {"type": "string", **({"enum": pet_enum} if pet_enum else {})}
+    discriminator = {"propertyName": "petType", **({"mapping": mapping} if mapping else {})}
+    pet = {"$ref": "#/components/schemas/Pet"}
+    schemas = {
+        "Pet": {
+            "type": "object",
+            "required": ["petType"],
+            "properties": {"petType": pet_type, "name": {"type": "string"}},
+            "discriminator": discriminator,
+        },
+        "Cat": {"allOf": [pet, {"type": "object", "properties": {"meow": {"type": "string"}}}]},
+        "Dog": {
+            "allOf": [
+                pet,
+                {
+                    "type": "object",
+                    "required": ["bark"],
+                    "properties": {"bark": {"type": "string"}},
+                },
+            ]
+        },
+    }
+    schema = (
+        pet
+        if body_is_pet
+        else {"type": "object", "properties": {"pets": {"type": "array", "items": pet}}}
+    )
+    return _spec(_one_op({"application/json": {"schema": schema}}), components={"schemas": schemas})
+
+
+@pytest.mark.parametrize(
+    "mapping, tags, own",
+    [
+        # No mapping: each schema's tag is its name, the base's too.
+        (None, ("Cat", "Dog"), "Pet"),
+        # Graph's mapping spells each tag `#` and the name: so is the base's.
+        ({"#Cat": "#/components/schemas/Cat", "#Dog": "Dog"}, ("#Cat", "#Dog"), "#Pet"),
+        # Tags not spelled from the names: the base's own is not known.
+        ({"cat": "#/components/schemas/Cat", "dog": "Dog"}, ("cat", "dog"), None),
+    ],
+    ids=["implicit", "spelled", "unspelled"],
+)
+async def test_a_value_typed_by_a_base_may_be_any_schema_extending_it(
+    packs_dir, capsys, mapping, tags, own
+):
+    """Dropbox Sign's form fields are a `SubFormFieldsPerDocumentBase`, whose `type`
+    maps to a text, a dropdown, a checkbox: drafted as the base, a dropdown's
+    `options` could not be sent, and pydantic dropped them unsent. The base is a
+    value too (Graph's `timeZoneBase`, a zone by name), under the tag the spec
+    spells for it; where it spells none, under any tag no other schema takes."""
+    name = {None: "geninheritany", "Pet": "geninheritname", "#Pet": "geninheritspelled"}[own]
+    pack = _generate(packs_dir, name, _inherited(mapping))
+    out = capsys.readouterr().out
+    pack.configure(api_key="k")
+    view = pack.do_it.llm_schema()
+    cat, dog = tags
+    view(pets=[{"petType": dog, "bark": "woof"}, {"petType": cat, "meow": "m"}])
+    with pytest.raises(pydantic.ValidationError):
+        view(pets=[{"petType": cat, "bark": "woof"}])
+    if own is not None:
+        view(pets=[{"petType": own, "name": "Nemo"}])
+        for wrong in ({"petType": "fish"}, {"petType": dog}):
+            with pytest.raises(pydantic.ValidationError):
+                view(pets=[wrong])
+        assert "Bases whose own tag is any text" not in out
+    else:
+        view(pets=[{"petType": "fish", "name": "Nemo"}])
+        assert "Bases whose own tag is any text" in out and "Pet: petType" in out
+    with respx.mock() as router:
+        route = router.route().mock(return_value=httpx.Response(200, json={}))
+        await pack.do_it.ainvoke({"pets": [{"petType": dog, "bark": "woof", "name": "Rex"}]})
+    sent = json.loads(route.calls[0].request.content)
+    assert sent == {"pets": [{"petType": dog, "bark": "woof", "name": "Rex"}]}
+
+
+async def test_a_body_that_is_a_base_is_the_union_of_what_extends_it(packs_dir):
+    """Okta's application create takes an `Application`, whose `signOnMode` maps to
+    each kind of app: its body was the base's fields, and no kind's could be sent."""
+    mapping = {"cat": "#/components/schemas/Cat", "dog": "#/components/schemas/Dog"}
+    pack = _generate(packs_dir, "geninheritbody", _inherited(mapping, body_is_pet=True))
+    pack.configure(api_key="k")
+    with respx.mock() as router:
+        route = router.route().mock(return_value=httpx.Response(200, json={}))
+        await pack.do_it.ainvoke({"body": {"petType": "dog", "bark": "woof"}})
+    assert json.loads(route.calls[0].request.content) == {"petType": "dog", "bark": "woof"}
+
+
+@pytest.mark.parametrize("composed", [False, True])
+def test_a_base_keeps_the_tags_no_schema_extending_it_takes(packs_dir, composed):
+    """A base whose own enum allows a value no subtype is mapped to is a member for
+    that value: a `fish` is a Pet and nothing more, and stays sendable. So too when
+    the base is itself composed with `allOf`, its enum in what it composes."""
+    mapping = {"cat": "#/components/schemas/Cat", "dog": "#/components/schemas/Dog"}
+    spec = _inherited(mapping, ["cat", "dog", "fish"])
+    if composed:
+        schemas = spec["components"]["schemas"]
+        pet = schemas["Pet"]
+        schemas["PetCore"] = {k: v for k, v in pet.items() if k != "discriminator"}
+        schemas["Pet"] = {
+            "allOf": [{"$ref": "#/components/schemas/PetCore"}],
+            "discriminator": pet["discriminator"],
+        }
+    pack = _generate(packs_dir, f"geninheritrest{int(composed)}", spec)
+    view = pack.do_it.llm_schema()
+    view(pets=[{"petType": "fish", "name": "Nemo"}, {"petType": "dog", "bark": "woof"}])
+    with pytest.raises(pydantic.ValidationError):
+        view(pets=[{"petType": "fish", "bark": "woof"}])
+
+
+@pytest.mark.parametrize(
+    "code", [{"type": "integer"}, {"enum": [10003, 10021]}], ids=["integer", "untyped-enum"]
+)
+async def test_a_tag_the_mapping_spells_as_text_is_sent_as_the_property_types_it(packs_dir, code):
+    """Cloudflare's errors are told apart by an integer `code` their mapping spells
+    "10016", as a mapping's keys always are: pinned as written, the tag was text
+    where the API holds a number. An enum with no type holds its own values."""
+    schemas = {
+        name: {
+            "type": "object",
+            "properties": {"code": code, field: {"type": "string"}},
+        }
+        for name, field in (("Missing", "param"), ("Invalid", "reason"))
+    }
+    error = {
+        "oneOf": [
+            {"$ref": "#/components/schemas/Missing"},
+            {"$ref": "#/components/schemas/Invalid"},
+        ],
+        "discriminator": {
+            "propertyName": "code",
+            "mapping": {
+                "10003": "#/components/schemas/Missing",
+                "10021": "#/components/schemas/Invalid",
+            },
+        },
+    }
+    body = {"application/json": {"schema": {"type": "object", "properties": {"error": error}}}}
+    pack = _generate(
+        packs_dir,
+        f"genintegertag{len(code)}",
+        _spec(_one_op(body), components={"schemas": schemas}),
+    )
+    pack.configure(api_key="k")
+    with pytest.raises(pydantic.ValidationError):
+        pack.do_it.llm_schema()(error={"code": 10021, "param": "p"})
+    with respx.mock() as router:
+        route = router.route().mock(return_value=httpx.Response(200, json={}))
+        await pack.do_it.ainvoke({"error": {"code": 10003, "param": "p"}})
+    assert json.loads(route.calls[0].request.content) == {"error": {"code": 10003, "param": "p"}}
+
+
+def test_a_mapping_the_property_cannot_hold_reaches_the_review(packs_dir, capsys):
+    """A mapping to `kitty` beside a `petType` whose enum is `cat` and `dog`: which
+    the API takes, the spec does not say, so the union stays plain and is named."""
+    mapping = {"kitty": "#/components/schemas/Cat", "puppy": "#/components/schemas/Dog"}
+    _generate(
+        packs_dir,
+        "genoutsideenum",
+        _pets(mapping, pet_type={"type": "string", "enum": ["cat", "dog"]}),
+    )
+    assert ".pet: petType" in capsys.readouterr().out
+
+
+def test_a_bare_name_in_another_file_names_the_entry_documents_schema(packs_dir, capsys):
+    """A mapping's bare name is read in the entry document's components, as OpenAPI
+    recommends, and a file that refers back to one of those names it, not a copy:
+    read in the file it sat in, the name was missing, and the copy took another."""
+    cat = {
+        "type": "object",
+        "properties": {"petType": {"type": "string"}, "meow": {"type": "string"}},
+    }
+    dog = {
+        "type": "object",
+        "properties": {"petType": {"type": "string"}, "bark": {"type": "string"}},
+    }
+    body = {
+        "application/json": {
+            "schema": {"type": "object", "properties": {"pet": {"$ref": "./pet.json"}}}
+        }
+    }
+    files = {
+        "spec.json": _spec(_one_op(body), components={"schemas": {"Cat": cat, "Dog": dog}}),
+        "pet.json": {
+            "oneOf": [
+                {"$ref": "./spec.json#/components/schemas/Cat"},
+                {"$ref": "./spec.json#/components/schemas/Dog"},
+            ],
+            "discriminator": {
+                "propertyName": "petType",
+                "mapping": {"kitty": "Cat", "puppy": "Dog"},
+            },
+        },
+    }
+    pack = _draft_files(packs_dir, "genbarename", files)
+    out = capsys.readouterr().out
+    assert "not there" not in out and "Cat_2" not in out
+    view = pack.do_it.llm_schema()
+    view(pet={"petType": "puppy", "bark": "woof"})
+    with pytest.raises(pydantic.ValidationError):
+        view(pet={"petType": "kitty", "bark": "woof"})
+
+
+def test_a_held_operation_is_declared_as_its_path_key_and_its_own_parameters(packs_dir, capsys):
+    """OpenAI keys operations as `/files?beta=true`: the comment named the path
+    without its constant. An operation's parameter replaces the path's of the same
+    name and place, as OpenAPI says, where the comment listed both. And notes were
+    written for the tool before it was held, which was then never there."""
+    body = {"multipart/form-data": {"schema": {"type": "array", "items": {"type": "string"}}}}
+    own = {
+        "name": "lang",
+        "in": "query",
+        "description": "The operation's.",
+        "schema": {"type": "string"},
+    }
+    shared = {**own, "description": "The path's."}
+    operation = _one_op(body, parameters=[own])["/things"]
+    operation["post"]["x-codeSamples"] = [{"lang": "curl", "source": "curl -F file=@a"}]
+    paths = {"/things/{id}?beta=true": {"parameters": [shared], **operation}}
+    paths["/ping"] = _PING
+    _generate(packs_dir, "genheldkey", _spec(paths))
+    out = capsys.readouterr().out
+    module = (packs_dir / "genheldkey" / "__init__.py").read_text()
+    held = " ".join(line[2:] for line in module.splitlines() if line.startswith("# "))
+    assert "POST /things/{id}?beta=true (do_it): a multipart body" in held
+    declared = json.loads(held.split("Declared: ", 1)[1].split(" TOOLS", 1)[0].strip())
+    assert declared["parameters"] == [own]
+    # What a tool reads, not the vendor's extensions.
+    assert "x-codeSamples" not in declared
+    assert "Path placeholders the spec does not declare" not in out
+
+
+def test_a_declaration_names_what_the_published_spec_names(packs_dir, capsys):
+    """Strava's `weight` is a `$ref` to another file. Bundled, it is a schema only
+    the bundled copy has, and a declaration kept for the review named that: the
+    reviewer, reading the published spec, found nothing by the name."""
+    params = [
+        {"name": "id", "in": "path", "required": True, "schema": {"type": "string"}},
+        {
+            "name": "weight",
+            "in": "path",
+            "required": True,
+            "schema": {"$ref": "./models/weight.json"},
+        },
+    ]
+    files = {
+        "spec.json": _spec(
+            {
+                "/things/{id}": {
+                    "put": {"operationId": "doIt", "description": "Do.", "parameters": params}
+                }
+            }
+        ),
+        "models/weight.json": {"type": "number"},
+    }
+    _draft_files(packs_dir, "genorigin", files)
+    out = capsys.readouterr().out
+    assert 'Declared: {"required": true, "schema": {"$ref": "models/weight.json"}}' in out

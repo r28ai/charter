@@ -17,6 +17,7 @@ import httpx
 import pytest
 import respx
 from pydantic import ValidationError
+from tests._wire_sample import selected_paths
 
 import charter.packs
 
@@ -175,3 +176,121 @@ async def test_graphql_s_errors_array_is_a_failure(pack):
     )
     with pytest.raises(Exception, match="Cannot query field"):
         await pack.issue.ainvoke({"variables": {"id": "i1"}})
+
+
+def test_a_schema_whose_every_field_is_deprecated_is_refused_saying_so(tmp_path):
+    """Mattermost's Playbooks deprecates every field of its GraphQL API, for REST:
+    the drafter said the schema had no root fields, which it has."""
+    source = tmp_path / "schema.graphql"
+    source.write_text(
+        'type Query { run(id: String!): String @deprecated(reason: "Use REST.") }\n'
+        'type Mutation { end(id: String!): String @deprecated(reason: "Use REST.") }\n'
+    )
+    argv = [str(source), "--pack", "genold", "--endpoint", "https://api.x.test/graphql"]
+    with pytest.raises(SystemExit, match=r"Every root field .* is deprecated or internal \(2\)"):
+        drafter.main([*argv, "--out", str(tmp_path / "genold"), "--no-format"])
+
+
+async def test_an_input_named_like_a_tools_request_keeps_its_own_fields(tmp_path, monkeypatch):
+    """Lens names its inputs `<Operation>Request`, as the drafter names a tool's
+    request model: the tool's model took the input's place, its fields lost, its
+    `@oneOf` rule on the wrong model and the draft failing to import."""
+    source = tmp_path / "schema.graphql"
+    source.write_text(
+        "type Query { ping: String }\n"
+        "type Mutation { enableAction(request: EnableActionRequest!): String }\n"
+        "input EnableActionRequest @oneOf { byId: String, byName: String }\n"
+    )
+    root = tmp_path / "packs"
+    root.mkdir()
+    monkeypatch.setattr(charter.packs, "__path__", [*charter.packs.__path__, str(root)])
+    argv = [str(source), "--pack", "genclash", "--endpoint", "https://api.x.test/graphql"]
+    assert drafter.main([*argv, "--out", str(root / "genclash"), "--no-format"]) == 0
+    importlib.invalidate_caches()
+    module = importlib.import_module("charter.packs.genclash")
+    module.configure(api_key="test")
+    try:
+        tool = module.enable_action
+        with pytest.raises(ValidationError, match="exactly one"):
+            tool.args_schema(variables={"request": {"byId": "a", "byName": "b"}})
+        with respx.mock() as router:
+            route = router.post("https://api.x.test/graphql").mock(
+                return_value=httpx.Response(200, json={"data": {"enableAction": "ok"}})
+            )
+            await tool.ainvoke({"variables": {"request": {"by_id": "a"}}})
+        assert json.loads(route.calls[0].request.content)["variables"] == {"request": {"byId": "a"}}
+    finally:
+        for name in [m for m in sys.modules if m.startswith("charter.packs.genclash")]:
+            del sys.modules[name]
+
+
+def test_a_page_that_is_not_relays_is_selected_as_it_is(tmp_path, monkeypatch):
+    """Atlassian's analytics counts return `nodes` and a `pageInfo` of their own:
+    the drafter selected Relay's `hasNextPage endCursor`, which the type does not
+    have, so every document was refused, and paged the tool by them."""
+    source = tmp_path / "schema.graphql"
+    source.write_text(
+        "type Query { counts(after: String): CountConnection }\n"
+        "type CountConnection { nodes: [Count!]! pageInfo: CountPage! }\n"
+        "type Count { name: String total: Int }\n"
+        "type CountPage { next: String hasMore: Boolean }\n"
+    )
+    root = tmp_path / "packs"
+    root.mkdir()
+    monkeypatch.setattr(charter.packs, "__path__", [*charter.packs.__path__, str(root)])
+    argv = [str(source), "--pack", "genpage", "--endpoint", "https://api.x.test/graphql"]
+    assert drafter.main([*argv, "--out", str(root / "genpage"), "--no-format"]) == 0
+    importlib.invalidate_caches()
+    module = importlib.import_module("charter.packs.genpage")
+    try:
+        assert "pageInfo { next hasMore }" in " ".join(module.queries.COUNTS.split())
+        assert module.counts.pagination is None
+        report = drift.Report("genpage", str(source), None)
+        drift.compare_graphql(report, list(module.TOOLS), gql.parse_sdl(source.read_text()))
+        assert report.findings == {}
+    finally:
+        for name in [m for m in sys.modules if m.startswith("charter.packs.genpage")]:
+            del sys.modules[name]
+
+
+@pytest.mark.parametrize(
+    "items, selected",
+    [
+        ("edges: [WarehouseEdge!]!", "edges.node.name"),
+        # Atlassian's pages name their items: `services`, `rows`.
+        ("services: [Warehouse!]", "services.name"),
+    ],
+    ids=["edges", "named-list"],
+)
+def test_a_connection_with_edges_and_no_nodes_selects_them(tmp_path, monkeypatch, items, selected):
+    """Saleor's, Braintree's and 1,242 of Atlassian's lists are Relay connections
+    with `edges { node }` and no `nodes`, and ten more of Atlassian's name their
+    items for what they are: the drafter, which knew only Linear's `nodes`,
+    selected `totalCount` and nothing else, and paged by a cursor the document
+    never asked for."""
+    source = tmp_path / "schema.graphql"
+    source.write_text(
+        "type Query { warehouses(first: Int, after: String): WarehouseConnection! }\n"
+        f"type WarehouseConnection {{ {items} pageInfo: PageInfo! totalCount: Int }}\n"
+        "type WarehouseEdge { node: Warehouse! cursor: String! }\n"
+        "type Warehouse { id: ID! name: String! }\n"
+        "type PageInfo { hasNextPage: Boolean! endCursor: String }\n"
+    )
+    root = tmp_path / "packs"
+    root.mkdir()
+    monkeypatch.setattr(charter.packs, "__path__", [*charter.packs.__path__, str(root)])
+    argv = [str(source), "--pack", "genedges", "--endpoint", "https://api.x.test/graphql"]
+    assert drafter.main([*argv, "--out", str(root / "genedges"), "--no-format"]) == 0
+    importlib.invalidate_caches()
+    module = importlib.import_module("charter.packs.genedges")
+    try:
+        tool = module.warehouses
+        paths = selected_paths(tool.static_body["query"])
+        assert {selected, "pageInfo.endCursor", "pageInfo.hasNextPage"} <= paths
+        assert tool.pagination is not None
+        report = drift.Report("genedges", str(source), None)
+        drift.compare_graphql(report, list(module.TOOLS), gql.parse_sdl(source.read_text()))
+        assert report.findings == {}
+    finally:
+        for name in [m for m in sys.modules if m.startswith("charter.packs.genedges")]:
+            del sys.modules[name]

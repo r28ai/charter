@@ -22,19 +22,26 @@ Each draft must:
   pack is the vendor's change or the review's, never the script's.
 
 A spec the generator refuses with a reason counts as held: a broken spec should
-be refused, and the reason is printed for the reader to judge.
+be refused, and the reason is printed for the reader to judge. A file the spec
+names that could not be read does not: a run that did not read its input checked
+nothing. An operation a draft holds for the review is counted in the output.
 
 The GraphQL packs' schemas (Linear's, Shopify's) are drafted whole with
-``graphql_to_pack.py`` and held to the same three.
+``graphql_to_pack.py`` and held to the same three, and a tool that pages must
+select what it pages by.
 
 ``--corpus scripts/stress_corpus.json`` runs a wider set instead: the vendor's
 own spec for 220 APIs, the first 100 chosen from Composio's toolkit list, and 100
-of Google's discovery documents. Each entry keeps the sha256 of the copy last run,
-and a run says which have moved since; Google's move daily. It took 51 minutes on
-a 2016 dual-core laptop. Read what fails by kind, fix each kind once in the
-generator, and add a spec of that kind to ``REGRESSIONS``.
+of Google's discovery documents. It took 51 minutes on a 2016 dual-core laptop.
+``--corpus scripts/stress_corpus_graphql.json`` runs 52 GraphQL schemas the same
+way: 13 files vendors publish (GitHub's, Saleor's, Monday's) and 39 public
+endpoints, introspected (GitLab's, Atlassian's, Entur's); about 25 minutes, 11 of
+them Atlassian's 5,023 tools. Each entry keeps the sha256 of the copy last run,
+and a run says which have moved since; Google's move daily. Read what fails by
+kind and fix each kind once in the drafter, with a test; for OpenAPI, add a spec
+of that kind to ``REGRESSIONS``.
 
-A run of all of them takes about five minutes. It needs the network to fetch a
+The regular set takes about five minutes. It needs the network to fetch a
 spec the cache does not hold; nothing else does.
 
 Usage::
@@ -43,6 +50,7 @@ Usage::
     uv run python scripts/stress_generator.py gmail stripe
     uv run python scripts/stress_generator.py --graph --sample 2000
     uv run python scripts/stress_generator.py --corpus scripts/stress_corpus.json
+    uv run python scripts/stress_generator.py --corpus scripts/stress_corpus_graphql.json
 """
 
 from __future__ import annotations
@@ -55,14 +63,17 @@ import importlib
 import io
 import json
 import random
+import re
 import shutil
 import sys
 import tempfile
 import time
+import typing
+import urllib.parse
 import urllib.request
 import warnings
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -72,7 +83,8 @@ import compare_pack_to_spec as drift  # noqa: E402
 import graphql_schema  # noqa: E402
 import graphql_to_pack  # noqa: E402
 import openapi_to_pack  # noqa: E402
-from tests._wire_sample import call_everything  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
+from tests._wire_sample import call_everything, selected_paths  # noqa: E402
 
 import charter.packs  # noqa: E402
 
@@ -140,49 +152,109 @@ def graphql_specs() -> Dict[str, str]:
     }
 
 
-def fetch_graphql(name: str, url: str, cache: Path) -> Path:
-    """The schema, cached as a schema file or as an introspection result."""
-    if url.lower().endswith((".graphql", ".gql")):
+def fetch_graphql(
+    name: str, url: str, cache: Path, headers: Optional[Dict[str, str]] = None, sdl: bool = False
+) -> Path:
+    """The schema, cached as a schema file or as an introspection result: ``url`` is
+    a schema file (``sdl``, or named so) or the endpoint, which is introspected."""
+    if sdl or urllib.parse.urlsplit(url).path.lower().endswith((".graphql", ".gql", ".graphqls")):
         return fetch(name, url, cache)
-    target = cache / f"{name}.json"
+    target = cache / f"{name}-{hashlib.sha256(url.encode()).hexdigest()[:12]}.json"
     if not target.exists():
-        body = json.dumps({"query": graphql_schema.INTROSPECTION_QUERY}).encode()
-        request = urllib.request.Request(
-            url,
-            data=body,
-            headers={"Content-Type": "application/json", "User-Agent": "stress_generator"},
-        )
-        with urllib.request.urlopen(request, timeout=900) as response:  # noqa: S310
-            target.write_bytes(response.read())
+        answer = graphql_schema.introspect(url, headers=headers)
+        target.write_text(json.dumps(answer), encoding="utf-8")
     return target
 
 
-def check_graphql(name: str, spec: Path, scratch: Path, sample: Optional[int]) -> List[str]:
-    """Every problem with the GraphQL draft of ``spec``."""
+# The most models one tool's arguments may reach for the check to build its view
+# (the `_LLM` models a schema shows the model). Pydantic gives every model in a
+# cycle a validator of the whole cycle, so the cost is quadratic: PokeAPI's filters
+# put 756 models behind each tool and passed 4 GB before one view was built. The
+# largest the GraphQL corpus otherwise holds is Wix's 250, then DeSo's 187.
+_LARGEST_VIEW = 500
+
+
+def models_reached(model: type, limit: int) -> int:
+    """How many models ``model``'s fields reach, itself included, counted to just
+    past ``limit``."""
+    seen: set = set()
+    stack = [model]
+    while stack and len(seen) <= limit:
+        current = stack.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        for info in current.model_fields.values():
+            annotations = [info.annotation]
+            while annotations:
+                annotation = annotations.pop()
+                if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+                    stack.append(annotation)
+                else:
+                    annotations += list(typing.get_args(annotation))
+    return len(seen)
+
+
+def check_graphql(
+    name: str, spec: Path, scratch: Path, sample: Optional[int], endpoint: str
+) -> List[str]:
+    """Every problem with the GraphQL draft of ``spec``, whose tools post to ``endpoint``."""
     module = f"stress{name}"
-    endpoint = GRAPHQL_PACKS[name.removesuffix("graphql")]
     source = str(spec) if spec.suffix == ".json" else str(spec.with_suffix(".graphql"))
     if spec.suffix != ".json" and not Path(source).exists():
         shutil.copy(spec, source)
     argv = [source, "--pack", module, "--out", str(scratch / module), "--endpoint", endpoint]
-    with contextlib.redirect_stdout(io.StringIO()):
-        if graphql_to_pack.main([*argv, "--no-format", "--force"]) != 0:
-            return ["the drafter refused the schema"]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            status = graphql_to_pack.main([*argv, "--no-format", "--force"])
+    except SystemExit as refusal:
+        if not isinstance(refusal.code, str):
+            return [f"the drafter exited with {refusal.code}"]
+        # Refused, saying why (Playbooks deprecates every field): for the reader.
+        print(f"  refused: {refusal.code}"[:300], end="")
+        return []
+    if status != 0:
+        return ["the drafter refused the schema"]
     importlib.invalidate_caches()
-    pack = importlib.import_module(f"charter.packs.{module}")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        pack = importlib.import_module(f"charter.packs.{module}")
+    loading = [
+        f"warns on import: {w.category.__name__}: {w.message}"[:240]
+        for w in caught
+        if issubclass(w.category, (SyntaxWarning, UserWarning))
+    ]
     pack.configure(api_key="stress")
     tools = list(pack.TOOLS)
     if sample is not None and len(tools) > sample:
         tools = random.Random(7).sample(tools, sample)
 
+    called = []
+
     async def call_all() -> List[str]:
         problems = []
         for tool in tools:
+            if models_reached(tool.args_schema, _LARGEST_VIEW) > _LARGEST_VIEW:
+                problems.append(
+                    f"{tool.name}: over {_LARGEST_VIEW} models reach it, too many for a view "
+                    "to be built (narrow it with keep/drop)"
+                )
+                continue
             _sent, found = await call_everything(tool)
+            called.append(tool)
             problems += [f"{tool.name} {p}" for p in found]
+            # What it pages by must come back: the conformance suite's rule.
+            paging = tool.pagination
+            if paging is not None and isinstance(tool.static_body, dict):
+                paths = selected_paths(str(tool.static_body.get("query", "")))
+                problems += [
+                    f"{tool.name} pages by {field!r}, which its document does not select"
+                    for field in (paging.cursor_field, paging.more_field)
+                    if field and field not in paths
+                ]
         return problems
 
-    problems = asyncio.run(call_all())
+    problems = loading + asyncio.run(call_all())
     report = drift.Report(module, source, None)
     drift.compare_graphql(report, list(pack.TOOLS), graphql_schema.load_schema(source))
     problems += [
@@ -190,7 +262,7 @@ def check_graphql(name: str, spec: Path, scratch: Path, sample: Optional[int]) -
         for section, lines in report.findings.items()
         for line in lines
     ]
-    print(f"  {len(pack.TOOLS)} tools drafted, {len(tools)} called", end="")
+    print(f"  {len(pack.TOOLS)} tools drafted, {len(called)} called", end="")
     return problems
 
 
@@ -215,9 +287,12 @@ def fetch(name: str, url: str, cache: Path) -> Path:
     return target
 
 
-def read_corpus(path: str) -> Dict[str, Dict[str, str]]:
+def read_corpus(path: str) -> Dict[str, Dict[str, Any]]:
     """A corpus file's specs by name: each a ``url`` and the ``sha256`` of the copy
-    last run, so a run can say when a vendor's file has moved."""
+    last run, so a run can say when a vendor's file has moved. A GraphQL schema also
+    has the ``endpoint`` its tools post to; its ``url`` is a schema file, ``"sdl":
+    true`` where its name does not say so (Monday's), or the endpoint itself, sent
+    the introspection query with any ``headers`` it asks for (Entur's client name)."""
     return {entry["name"]: entry for entry in json.loads(Path(path).read_text())}
 
 
@@ -229,12 +304,18 @@ def check(
     module = f"stress{name}"
     argv = [str(spec), "--pack", module, "--out", str(scratch / module), "--no-format", "--force"]
     argv += ["--base", base] if base else []
+    printed = io.StringIO()
     try:
-        with contextlib.redirect_stdout(io.StringIO()):
+        with contextlib.redirect_stdout(printed):
             status = openapi_to_pack.main(argv)
     except SystemExit as refusal:
         if not isinstance(refusal.code, str):
             return [f"the generator exited with {refusal.code}"]
+        if refusal.code.startswith("Could not read"):
+            # A file the spec names that did not come: a timeout or a 429 as often
+            # as a broken spec, and a run that did not read its input checked
+            # nothing. Retried, or decided, never passed.
+            return [refusal.code[:300]]
         # A spec the generator cannot draft is refused, saying why, which is the
         # right answer to a broken one: printed for the reader to judge.
         print(f"  refused: {refusal.code}"[:300], end="")
@@ -272,7 +353,16 @@ def check(
         for section, lines in report.findings.items()
         for line in lines
     ]
-    print(f"  {len(pack.TOOLS)} tools drafted, {len(tools)} called", end="")
+    # An operation the generator holds for the review is in no tool: said, so a
+    # change that holds more than it should shows (one held three tools that send).
+    held = re.search(
+        r"Operations not drafted \(in the module, for the review\) \((\d+)\)", printed.getvalue()
+    )
+    print(
+        f"  {len(pack.TOOLS)} tools drafted, {len(tools)} called"
+        + (f", {held.group(1)} held for review" if held else ""),
+        end="",
+    )
     return problems
 
 
@@ -285,8 +375,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     parser.add_argument(
         "--cache",
-        default=str(Path(tempfile.gettempdir()) / "charter-stress"),
-        help="Where fetched specs are kept between runs.",
+        # Not the temporary directory, which a restart empties: a corpus run then
+        # fetched every spec again, and drafted the vendors' newer copies.
+        default=str(Path.home() / ".cache" / "charter-stress"),
+        help="Where fetched specs are kept between runs (default ~/.cache/charter-stress).",
     )
     parser.add_argument(
         "--corpus",
@@ -312,9 +404,15 @@ def main(argv: Optional[List[str]] = None) -> int:
             started = time.time()
             print(f"{name}:", end="", flush=True)
             try:
-                if name in graphql_specs() and not corpus:
-                    spec = fetch_graphql(name, url, cache)
-                    problems = check_graphql(name, spec, scratch, args.sample)
+                entry = corpus.get(name, {})
+                if entry.get("endpoint") or (name in graphql_specs() and not corpus):
+                    endpoint = entry.get("endpoint") or GRAPHQL_PACKS[name.removesuffix("graphql")]
+                    spec = fetch_graphql(
+                        name, url, cache, entry.get("headers"), bool(entry.get("sdl"))
+                    )
+                    if entry and hashlib.sha256(spec.read_bytes()).hexdigest() != entry["sha256"]:
+                        print(" (changed since the corpus was last run)", end="")
+                    problems = check_graphql(name, spec, scratch, args.sample, endpoint)
                 else:
                     spec = fetch(name, url, cache)
                     if name in corpus:

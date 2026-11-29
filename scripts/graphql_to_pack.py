@@ -24,9 +24,10 @@ Linear and Shopify packs are built, and what this writes:
 
 **The selection set is the one choice the schema does not make**: what a tool
 returns. The draft selects the return type's scalar and enum fields; a Relay
-connection's ``nodes`` and its ``pageInfo``; one level of a mutation payload's
-objects; a union's ``__typename`` and each member's ``id``. Fields that need an
-argument are left out. Narrow or widen each in review: a GraphQL API that charges
+connection's ``nodes``, or its ``edges { node }`` where it has no ``nodes``, and
+its ``pageInfo``; one level of a mutation payload's objects; a union's
+``__typename`` and each member's ``id``. Fields that need an argument are left
+out. Narrow or widen each in review: a GraphQL API that charges
 by complexity (Linear, Shopify) charges for every field selected.
 
 Not decided here, and listed in the report: kinds of credential and scopes, an
@@ -125,6 +126,14 @@ class Drafter:
             for f in root.fields.values() if root else []:
                 wires += list(f.args)
         self.case = wire_case(wires)
+        # The names the schema's inputs and enums take, which a tool's own models
+        # never do: Lens names its inputs `<Operation>Request`, and the tool's
+        # request model took the input's place, its fields and all.
+        self.schema_classes = {
+            self.class_name(t.name)
+            for t in schema.types.values()
+            if t.kind in ("INPUT_OBJECT", "ENUM")
+        }
 
     def note(self, section: str, line: str) -> None:
         entries = self.report.setdefault(section, [])
@@ -135,6 +144,14 @@ class Drafter:
         """A Python class name for a GraphQL type, never one the module imports."""
         base = pascal(graphql_name) + suffix
         return base + "Type" if base in _RESERVED else base
+
+    def tool_class(self, tool: str, suffix: str) -> str:
+        """A class name for one of a tool's own models, never a schema type's."""
+        name, n = self.class_name(tool, suffix), 1
+        while name in self.schema_classes or name in self.models:
+            name = self.class_name(tool, f"Tool{n if n > 1 else ''}{suffix}")
+            n += 1
+        return name
 
     # ---------- inputs ----------
 
@@ -240,6 +257,30 @@ class Drafter:
         found = self.schema.types.get(ref.named)
         return ref.named in SCALARS or (found is not None and found.kind in ("SCALAR", "ENUM"))
 
+    def relay_page(self, ref: gql.TypeRef) -> bool:
+        """Whether ``ref`` is a Relay page: a cursor to go on from and whether to."""
+        return all(self.schema.field_of(ref.named, n) for n in ("hasNextPage", "endCursor"))
+
+    def connection_items(self, usable: Dict[str, gql.OutputField]) -> Optional[str]:
+        """A Relay connection's items, selected: its ``nodes`` (Linear's,
+        Shopify's), or its ``edges { node }`` where it has no such list (Saleor's,
+        Braintree's, 1,242 of Atlassian's). None for another kind of page."""
+        if "nodes" in usable:
+            return "nodes " + self.selection(usable["nodes"].type, 1, False)
+        edges = usable.get("edges")
+        node = self.schema.field_of(edges.type.named, "node") if edges is not None else None
+        if node is not None:
+            return "edges { node " + self.selection(node.type, 1, False) + " }"
+        return None
+
+    def page_info(self, ref: gql.TypeRef) -> str:
+        """A page's ``pageInfo``, selected: Relay's cursor and whether there is more,
+        or, for a page type of its own (Atlassian's analytics counts, where a
+        document naming `endCursor` is refused), its own fields."""
+        return (
+            "{ hasNextPage endCursor }" if self.relay_page(ref) else self.selection(ref, 1, False)
+        )
+
     def selection(self, ref: gql.TypeRef, depth: int, mutation: bool) -> str:
         if self.is_leaf(ref):
             return ""
@@ -258,9 +299,11 @@ class Drafter:
             for n, f in found.fields.items()
             if f.offered and not any(a.required for a in f.args.values())
         }
-        if "pageInfo" in usable and "nodes" in usable and depth == 0:
-            node = self.selection(usable["nodes"].type, depth + 1, False)
-            return f"{{ nodes {node} pageInfo {{ hasNextPage endCursor }} }}"
+        # A page: what a list returns, its items with the cursor it goes on from.
+        page = depth == 0 and "pageInfo" in usable and not self.is_leaf(usable["pageInfo"].type)
+        items = self.connection_items(usable) if page else None
+        if items is not None:
+            return f"{{ {items} pageInfo {self.page_info(usable['pageInfo'].type)} }}"
         leaves = [n for n, f in usable.items() if self.is_leaf(f.type)]
         ranked = sorted(
             leaves,
@@ -276,12 +319,17 @@ class Drafter:
                 f"Selections cut to {MAX_SELECTED} fields (add what the tool should return)",
                 f"{found.name}: {len(leaves) - MAX_SELECTED} of {len(leaves)} left out",
             )
-        if mutation and depth == 0:
+        if (mutation or page) and depth == 0:
+            # A mutation's payload, and a page whose items are named for what they
+            # are (Atlassian's `services`, `rows`, `queryResult`): one level of
+            # each object, where a page's items are.
             for n, f in usable.items():
-                if not self.is_leaf(f.type):
+                if n != "pageInfo" and not self.is_leaf(f.type):
                     inner = self.selection(f.type, depth + 1, False)
                     if inner and inner != "{ __typename }":
                         parts.append(f"{n} {inner}")
+        if page:
+            parts.append(f"pageInfo {self.page_info(usable['pageInfo'].type)}")
         return "{ " + " ".join(parts or ["__typename"]) + " }"
 
     def operation(self, kind: str, spec: gql.OutputField) -> None:
@@ -294,8 +342,8 @@ class Drafter:
         self.names[tool] = spec.name
         # Named from the tool, which is unique, not the field: Linear has a query
         # and a mutation both called `initiativeUpdate`.
-        request = self.class_name(tool, "Request")
-        variables_name = self.class_name(tool, "Variables")
+        request = self.tool_class(tool, "Request")
+        variables_name = self.tool_class(tool, "Variables")
         args = self.published(spec.args.values(), spec.name, arguments=True)
         deps: Set[str] = set()
         fields = [self.input_value(a, deps, spec.name) for a in args]
@@ -329,7 +377,12 @@ class Drafter:
             f"{{ {spec.name}{f'({call})' if call else ''} {selection} }}"
         )
         returned = self.schema.types.get(spec.type.named)
-        paginates = "after" in spec.args and returned is not None and "pageInfo" in returned.fields
+        paginates = (
+            "after" in spec.args
+            and returned is not None
+            and "pageInfo" in returned.fields
+            and self.relay_page(returned.fields["pageInfo"].type)
+        )
         if not spec.description:
             self.note("Operations with no description (write one)", spec.name)
         self.tools.append(
@@ -439,6 +492,15 @@ def _module(drafter: Drafter, module: str, pack: str) -> Tuple[str, Set[str]]:
     return body, set(sequence)
 
 
+def _validator_import(imports: str, body: str) -> str:
+    """``imports``, with pydantic's ``model_validator`` where ``body`` uses it."""
+    if "model_validator" not in body:
+        return imports
+    return imports.replace(
+        "from pydantic import Field", "from pydantic import Field, model_validator"
+    )
+
+
 def write_pack(drafter: Drafter, out: Path, args: argparse.Namespace) -> List[Path]:
     types_dir = out / "types"
     types_dir.mkdir(parents=True, exist_ok=True)
@@ -450,11 +512,7 @@ def write_pack(drafter: Drafter, out: Path, args: argparse.Namespace) -> List[Pa
         HEADER
         + f'\n"""\nThe input objects and enums the {args.pack} operations take.\n\n{source_line}\n"""\n\n'
     )
-    common += _imports(common_body, set())
-    if "model_validator" in common_body:
-        common = common.replace(
-            "from pydantic import Field", "from pydantic import Field, model_validator"
-        )
+    common += _validator_import(_imports(common_body, set()), common_body)
     common += "\n__all__ = [\n" + "".join(f'    "{n}",\n' for n in sorted(common_names)) + "]\n"
     (types_dir / "common.py").write_text(common + common_body)
     written.append(types_dir / "common.py")
@@ -462,7 +520,7 @@ def write_pack(drafter: Drafter, out: Path, args: argparse.Namespace) -> List[Pa
     ops_body, ops_names = _module(drafter, "operations", args.pack)
     shared = sorted(n for n in common_names if re.search(rf"\b{re.escape(n)}\b", ops_body))
     ops = HEADER + f'\n"""\nThe variables of each {args.pack} operation.\n\n{source_line}\n"""\n\n'
-    ops += _imports(ops_body, set())
+    ops += _validator_import(_imports(ops_body, set()), ops_body)
     if shared:
         ops += f"\nfrom charter.packs.{args.pack}.types.common import (\n"
         ops += "".join(f"    {n},\n" for n in shared) + ")\n"
@@ -629,6 +687,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     drafter = Drafter(gql.load_schema(args.source), args)
     drafter.build()
     if not drafter.tools:
+        withheld = drafter.report.get("Deprecated or internal operations (not drafted)")
+        if withheld:
+            # Mattermost's Playbooks deprecates every field of its GraphQL API, for REST.
+            which = "--only names is" if args.only else "of the schema is"
+            sys.exit(
+                f"Every root field {which} deprecated or internal ({len(withheld)}): "
+                "nothing to draft."
+            )
         sys.exit("The schema has no root fields to draft.")
     written = write_pack(drafter, out, args)
     if not args.no_format:

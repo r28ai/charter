@@ -157,6 +157,55 @@ here, with the migration in the same entry.
   `agent_assignment`, and the rule that an update sends `state` or `assignees`.
   Tavily: a top-level `output_schema` property needs its `description`, which the
   field said and nothing checked.
+- **`graphql_to_pack.py` holds 51 of a 52-schema corpus, where it held 46.**
+  `scripts/stress_corpus_graphql.json` lists the vendors' own schemas: 13 files
+  they publish (GitHub's, Saleor's, Monday's, Dagster's) and 39 public endpoints,
+  introspected (GitLab's, Atlassian's 5,023 root fields, Entur's, Open Targets').
+  `stress_generator.py --corpus` runs it as it runs the OpenAPI one. Fixed, each
+  with a test:
+  - an endpoint that predates the introspection query's newer fields is asked
+    again without the newest it refused, `isOneOf` and then deprecated arguments
+    and input fields: 15 of the 39 refused the whole query (AniList's,
+    Sourcegraph's, Apollo's, gnomAD's), and nothing could be drafted from them.
+    Stepping down one field at a time keeps what a server has: asked the oldest
+    form at once, Wix's 44 deprecated arguments and input fields and Apollo's 3
+    went unseen, and the drift check could not say a pack sent one;
+  - every page selects its items and its `pageInfo`: a Relay connection's
+    `edges { node }` where it has no `nodes`, and a page that names its items for
+    what they are (Atlassian's `services`, `rows`) one level of each. 1,417 tools
+    in 12 schemas (every list of Saleor's, Braintree's, Artsy's and Railway's,
+    1,242 of Atlassian's) selected the page's scalars alone, returning no items,
+    and paged by a cursor the document never asked for;
+  - a tool's own models never take a schema type's name: Lens and Aave name their
+    inputs `<Operation>Request`, and the tool's request model took the input's
+    place, its fields lost and its `@oneOf` rule on the wrong model;
+  - `pageInfo` is selected as Relay's `hasNextPage endCursor` only where its type
+    has them, and only then does the tool page: Atlassian's analytics counts have
+    a page type of their own, and every document naming `endCursor` was refused;
+  - a one-line docstring ending in a quote is escaped (Open Collective's `Scope:
+    "account"`, Aptos's and PokeAPI's `table "..."`), in both drafters;
+  - a schema whose every root field is deprecated (Mattermost's Playbooks, for
+    REST) is refused saying so, not as having no root fields;
+  - an endpoint that answers a web page (Hashnode's) says so.
+
+  PokeAPI drafts and imports, and fails the check: 290 of its 327 tools reach
+  over 500 models of Hasura's filters (its first, 756), and building that one
+  tool's view passed 4 GB, since
+  pydantic gives every model in a cycle a validator of the whole cycle. The check
+  now names a tool over 500 models (the corpus's largest otherwise is Wix's 250)
+  as a failure rather than building it. Such a tool needs narrowing with
+  `keep`/`drop` before a model can be given it.
+- **A GraphQL tool must select what it pages by**, a conformance check with its
+  mutation, which the stress script holds drafts to as well: the 1,417 tools
+  above passed every check there was.
+- **The wire check fills deep `@oneOf` inputs, and fills a model whole once.** A
+  sparse input, one field an object, went to required fields only below eight
+  levels, so Aave's amounts, ten levels down and each exactly one of `native` or
+  `erc20`, were sent with neither; it now goes to 64. A full input filled a model whole at every
+  route to it, which on PokeAPI's filters made billions of values; one route
+  answers whether each field sends. `stress_generator.py` keeps fetched specs in
+  `~/.cache/charter-stress` by default, not the temporary directory, which a
+  restart empties: a run then drafted every vendor's newer copy.
 - **`openapi_to_pack.py` holds 320 of a 320-spec corpus, where it held 298.**
   `scripts/stress_corpus.json` lists the vendor's own spec for 220 APIs, the first
   100 chosen from Composio's toolkit list, and 100 of Google's discovery documents,
@@ -167,7 +216,10 @@ here, with the migration in the same entry.
     brought in under its own name, a path item or a Markdown description put where
     it was named, and `--base` says where a saved copy was published. Splitwise's
     and Directus's drafted nothing, Grist's dropped 13 paths, and Snowflake's
-    parameters and Strava's models were `Any`;
+    parameters and Strava's models were `Any`. A file that is not there is left
+    as written and named for the review (Linode's bundled spec keeps its source
+    tree's `mapping` paths); one that did not come is tried three times, then
+    stops the draft;
   - a path parameter the path does not name is kept, its whole declaration in the
     request model and the report, for the review to place, where the tool was
     refused when built (Fireworks, Miro, Strava, LangSmith, Fitbit, Baserow,
@@ -176,7 +228,37 @@ here, with the migration in the same entry.
     `idOrganizations`, "an array of IDs" typed as Organization objects);
   - an operation whose multipart body names no parts is kept whole, in the module
     and the report, rather than drafted as a tool that cannot send it (Jira's
-    attachment upload, an `array` of Spring's `MultipartFile`);
+    attachment upload, an `array` of Spring's `MultipartFile`): its path key as
+    the spec writes it, query constant and all, its parameters, the path's and
+    its own (which replaces the path's of the same name), its body and the rest
+    of the operation but responses and `x-` extensions. Nothing else is drafted
+    or noted for it;
+  - a declaration kept for the review names what the published spec names: in a
+    spec split across files, a reference is to the file, not to a schema only the
+    bundled copy has;
+  - a discriminated union takes each member's tag from the discriminator's
+    `mapping`, or the schema's own name where it maps none, when the member does
+    not pin the tag itself, and drafts a variant pinning it: 261 such unions in the
+    corpus drafted untagged, and a model could send any tag (Checkout.com, MongoDB,
+    Baserow, whose `oneOf` lists one schema once for each of its two tags). A tag
+    is the type its property holds: Cloudflare's integer error `code`, which its
+    mapping spells as text. A `mapping` value naming another file is followed like
+    a `$ref`, and a bare name is the entry document's schema, as OpenAPI
+    recommends. A union whose spec does not say which member takes which tag
+    (PagerDuty's runners), or maps a tag its property's enum leaves out, is listed
+    for the review;
+  - a value typed by a base that other schemas extend with `allOf`, told apart by
+    its discriminator (OpenAPI's inheritance, with no `oneOf`), is any of them:
+    Dropbox Sign's form fields were the base, and a dropdown's `options` were
+    dropped unsent. 72 bases in the corpus typed a request field, Okta's
+    application create its whole body. The base is a value too (Graph's
+    `timeZoneBase`, a zone by name): for what its own enum allows and no schema
+    extending it takes, or under its name spelled as the mapping spells the
+    others' (`#microsoft.graph.timeZoneBase`), or, where it spells none, last and
+    under any tag, named for the review. Outlook's drift baseline loses three
+    fields only the pack had (the custom time zone's, which the draft now has) and
+    gains two: Graph's spec requires `@odata.type` on a zone's offsets, which the
+    pack does not send, recorded without a reason until one is written;
   - a path key that carries a query or a fragment calls its path: in
     `?app_id={app_id}` the pair is the query parameter (OneSignal), `?beta=true` is
     the tool's `static_query_extra` (OpenAI's, dropped whenever another query
@@ -204,7 +286,9 @@ here, with the migration in the same entry.
   - a name quoted by an alias another alias holds is imported where it is read
     (Auth0's flow actions);
   - the wire check reaches every tool, as above, and a draft that warns as it
-    imports is a failure.
+    imports is a failure; a run says how many operations each draft holds for
+    the review, and a file a spec names that could not be read fails it rather
+    than passing as a refusal.
 
   Each kind has a test, and the first three a pinned vendor spec in the stress
   script's regular set. Elasticsearch's draft, which needed more stack than Python

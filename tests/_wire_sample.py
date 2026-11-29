@@ -45,14 +45,13 @@ _PYTHON_TEXT = re.compile(
 )
 
 
-# The inputs a tool falls back to when no full one reached it (every field
-# filled, the choice-th member of each union and value of each enum, so two calls
-# see two): only the required fields, then the required ones and a single optional
-# one, chosen in turn at every level. The later ones are for a tool nothing has reached yet,
-# whose own rules refuse a full input: Stripe's two cursors are exclusive, a Docs
-# request holds exactly one kind, Calendar wants timeMin before timeMax. A tool
-# none of them reaches is reported, so a check of what it sends never passes for
-# a tool that sent nothing.
+# Inputs a tool falls back to when no full one (every field filled, the choice-th
+# member of each union and value of each enum) reached it: only the required
+# fields, then the required ones and one optional field, chosen in turn, at every
+# level. They are for a tool whose own rules refuse a full input: Stripe's two
+# cursors are exclusive, a Docs request holds exactly one kind, Calendar wants
+# timeMin before timeMax. A tool none of them reaches is reported, so a check of
+# what a tool sends never passes one that sent nothing.
 _INPUTS = (("required", 0), ("sparse", 0), ("sparse", 1), ("sparse", 2))
 
 # Values for the formats a schema names, each one pydantic accepts.
@@ -79,9 +78,14 @@ _FORMATS = {
     "json-pointer": "/x",
 }
 
-# Deeper than this, an object gets only what it requires: a value stays valid and
-# a recursive schema stays finite.
+# Deeper than this, a full input gives an object only what it requires: a value
+# stays valid and a recursive schema finite. A sparse one, one field an object,
+# cannot multiply, so it goes deeper: capped at the full input's depth, it gave
+# Aave's amounts, ten levels down and each exactly one of `native` or `erc20`,
+# neither. Its own cap keeps a chain of distinct models (PokeAPI has 754) inside
+# Python's recursion limit.
 _FULL_DEPTH = 8
+_SPARSE_DEPTH = 64
 
 
 def sample(
@@ -97,17 +101,25 @@ def sample(
 class _Sampler:
     def __init__(self, root: Dict[str, Any], choice: int, fill: str) -> None:
         self.root, self.choice, self.fill = root, choice, fill
+        # The models a full input has already filled whole. Whether each field sends
+        # is a question about definitions, which one route to a model answers; at
+        # every route, PokeAPI's filters (754 models, each naming a dozen others)
+        # made billions of values, and the check ran out of memory.
+        self.filled: Set[str] = set()
 
     def value(self, schema: Any, depth: int, seen: Tuple[str, ...], minimal: bool) -> Any:
         if not isinstance(schema, dict):
             return None
-        minimal = minimal or depth > _FULL_DEPTH
+        minimal = minimal or depth > (_FULL_DEPTH if self.fill == "full" else _SPARSE_DEPTH)
         if "$ref" in schema:
             ref = schema["$ref"].split("/")[-1]
             if seen.count(ref) > 1:
                 return None
-            # Once round a cycle, a model gets only what it requires.
-            again = ref in seen
+            # Once round a cycle, or filled whole elsewhere, a model gets only
+            # what it requires.
+            again = ref in seen or (self.fill == "full" and ref in self.filled)
+            if self.fill == "full" and not (minimal or again):
+                self.filled.add(ref)
             target = (self.root.get("$defs") or {}).get(ref, {})
             return self.value(target, depth + 1, (*seen, ref), minimal or again)
         for key in ("anyOf", "oneOf"):
@@ -604,6 +616,45 @@ async def _call(
         if not route.called:
             return 0, [], "the call returned without a request"
         return 1, python_text(route.calls[0].request, headers, declared), None
+
+
+def selected_paths(document: str) -> Set[str]:
+    """The dotted response paths a GraphQL ``document`` selects below the one root
+    field it calls (``pageInfo.endCursor``), each under its alias where it has one;
+    an inline fragment adds no step."""
+    text = re.sub(r'"(?:\\.|[^"\\])*"|#[^\n]*', " ", document)
+    while True:  # argument lists and variable definitions, innermost first
+        stripped = re.sub(r"\([^()]*\)", " ", text)
+        if stripped == text:
+            break
+        text = stripped
+    tokens = re.findall(r"\.\.\.|[A-Za-z_]\w*|[{}:]", text)
+    paths: Set[str] = set()
+    stack: List[Optional[str]] = []
+    last: Optional[str] = None
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        if token == "{":
+            stack.append(last)
+            last = None
+        elif token == "}":
+            stack.pop()
+            last = None
+        elif token == "...":
+            # `... on Type {`: transparent; the type is no response key.
+            if i + 1 < len(tokens) and tokens[i + 1] == "on":
+                i += 2
+            last = None
+        elif token == ":":
+            i += 1  # `alias: field`: the response key is the alias, already taken
+        else:
+            last = token
+            # Under the operation and its root field: [operation, root, ...].
+            if len(stack) >= 2:
+                paths.add(".".join([*(n for n in stack[2:] if n), token]))
+        i += 1
+    return paths
 
 
 def listed(problems: List[str], limit: int = 5) -> str:
