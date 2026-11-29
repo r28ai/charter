@@ -158,7 +158,10 @@ Before drafting from it:
   archive (Slack's, from 2021).
 
 `openapi_to_pack.py` takes the spec itself, as a path or a URL, and refuses anything
-else; it does not look for one.
+else; it does not look for one. A spec published as several files (Splitwise's
+`paths` is a `$ref` to `./paths/index.yaml`; Directus keeps each path in a file) is
+read whole, each file relative to the one naming it: give the root file's URL, or
+for a copy saved elsewhere, `--base` with the URL it came from.
 
 ## GraphQL: find the schema, then build from it
 

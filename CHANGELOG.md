@@ -157,6 +157,58 @@ here, with the migration in the same entry.
   `agent_assignment`, and the rule that an update sends `state` or `assignees`.
   Tavily: a top-level `output_schema` property needs its `description`, which the
   field said and nothing checked.
+- **`openapi_to_pack.py` holds 320 of a 320-spec corpus, where it held 298.**
+  `scripts/stress_corpus.json` lists the vendor's own spec for 220 APIs, the first
+  100 chosen from Composio's toolkit list, and 100 of Google's discovery documents,
+  each with the hash of the copy last run, and `stress_generator.py --corpus` runs
+  them (51 minutes on a dual-core laptop). What failed, by kind:
+  - a spec published as several files is read whole: each `$ref` to another file
+    is read relative to the one naming it, a model, parameter, response or body
+    brought in under its own name, a path item or a Markdown description put where
+    it was named, and `--base` says where a saved copy was published. Splitwise's
+    and Directus's drafted nothing, Grist's dropped 13 paths, and Snowflake's
+    parameters and Strava's models were `Any`;
+  - a path parameter the path does not name is kept, its whole declaration in the
+    request model and the report, for the review to place, where the tool was
+    refused when built (Fireworks, Miro, Strava, LangSmith, Fitbit, Baserow,
+    Teable); an object in a path, or a list of them, is drafted as text, or a list
+    of it comma-joined, its declaration kept the same way (Trello's
+    `idOrganizations`, "an array of IDs" typed as Organization objects);
+  - an operation whose multipart body names no parts is kept whole, in the module
+    and the report, rather than drafted as a tool that cannot send it (Jira's
+    attachment upload, an `array` of Spring's `MultipartFile`);
+  - a path key that carries a query or a fragment calls its path: in
+    `?app_id={app_id}` the pair is the query parameter (OneSignal), `?beta=true` is
+    the tool's `static_query_extra` (OpenAI's, dropped whenever another query
+    parameter went with it), and `#refresh` is not sent (Box, Mistral);
+  - text from the spec is written as Python that reads it back: GitLab's
+    `FindPackagesById\(\)` was an invalid escape, Aiven's field named `\` ended
+    its string, and the NUL in Auth0's and incident.io's patterns was refused in
+    source;
+  - a pattern written as a JavaScript literal is read as its body and flags:
+    Zeplin's `/^[0-9a-f]{24}$/i`, UptimeRobot's and Teable's matched nothing, and
+    each tool refused every value;
+  - YAML is read as YAML 1.2: a date is text (Canva's `version`, and Mollie's and
+    DataForSEO's examples, whose impossible dates raised), Marqeta's
+    `9.9999999999999E11` is a number, and `10:30` is not 630;
+  - a field is an `Upload` only where its type names one, not where a value quotes
+    the word (Zuora's `"Upload::FTP"`); a spec model named like a name the draft
+    imports is renamed (Vimeo's and GitLab's `Upload`, which took the place of
+    Charter's), the reserved names now read from the draft's own imports, where a
+    list kept by hand had drifted, and taking in `None`, `True` and `False`, which
+    drafted `class False(PackModel)`; and a field named like a model attribute is
+    renamed (Infisical's `register`, whose default became a bound method);
+  - a header declared in two casings is one field (Mollie), a key header that is no
+    header name is the default `Authorization: Bearer`, for review (Voyage), and a
+    union under `type: string` is strings (Checkout.com's customer `identifier`);
+  - a name quoted by an alias another alias holds is imported where it is read
+    (Auth0's flow actions);
+  - the wire check reaches every tool, as above, and a draft that warns as it
+    imports is a failure.
+
+  Each kind has a test, and the first three a pinned vendor spec in the stress
+  script's regular set. Elasticsearch's draft, which needed more stack than Python
+  gives, holds since deep cycles build (under Fixed).
 - **`openapi_to_pack.py` drafts all 51 vendor specs tried, where it drafted 25.**
   From one session's run over specs no pack is built on:
   - a file outside a top-level multipart part is a string for review, not an

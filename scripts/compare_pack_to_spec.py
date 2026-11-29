@@ -1076,8 +1076,12 @@ def _load_schema(source: str, attempts: int = 3) -> graphql_schema.Schema:
     raise AssertionError("unreachable")
 
 
-def compare(pack_name: str, spec_source: Optional[str] = None) -> Report:
-    """The report for one pack, against ``spec_source`` or the pack's ``SPEC_URL``."""
+def compare(
+    pack_name: str, spec_source: Optional[str] = None, base: Optional[str] = None
+) -> Report:
+    """The report for one pack, against ``spec_source`` or the pack's ``SPEC_URL``;
+    ``base`` is where a saved ``spec_source`` was published, which the files it
+    refers to are read relative to."""
     pack = importlib.import_module(f"charter.packs.{pack_name}")
     source = spec_source or getattr(pack, "SPEC_URL", None)
     report = Report(pack_name, source, getattr(pack, "API_VERSION", None))
@@ -1092,7 +1096,7 @@ def compare(pack_name: str, spec_source: Optional[str] = None) -> Report:
     draft_name = f"drift{pack_name}"
     charter.packs.__path__.append(str(scratch))
     try:
-        spec = openapi_to_pack.read_spec(str(_fetch(source, scratch)))
+        spec = openapi_to_pack.read_spec(str(_fetch(source, scratch)), base=base or source)
         report.stated_version = openapi_to_pack.stated_version(spec)
         if report.api_version and report.stated_version not in (None, report.api_version):
             report.add(

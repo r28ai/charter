@@ -1920,6 +1920,11 @@ def test_the_stress_script_holds_a_draft_to_its_three_checks(packs_dir, tmp_path
     source.write_text(json.dumps(WIDGETS))
     assert stress.check("genwidgets", source, packs_dir, None) == []
     assert "tools drafted" in capsys.readouterr().out
+    # A spec refused with a reason is held: the reason is printed, not failed.
+    missing = tmp_path / "missing.json"
+    missing.write_text(json.dumps({**_spec({}), "paths": {"$ref": "./paths/index.yaml"}}))
+    assert stress.check("genmissing", missing, packs_dir, None) == []
+    assert "refused: Could not read" in capsys.readouterr().out
     for pack in stress.OPENAPI_PACKS:
         assert importlib.import_module(f"charter.packs.{pack}").SPEC_URL
 
@@ -2135,3 +2140,589 @@ def test_yaml_s_value_tag_reads_as_a_string():
     """Zendesk's spec has `change: =` in an example, which PyYAML's safe loader
     cannot construct as YAML 1.1's value tag."""
     assert generator.parse_spec("example:\n  change: =\n") == {"example": {"change": "="}}
+
+
+def test_a_date_in_yaml_is_text():
+    """YAML 1.2 has no timestamp. Read as YAML 1.1, Canva's `version: 2024-06-18`
+    was a `date`, and the dates in Mollie's and DataForSEO's examples that no
+    calendar has (`2024-02-30`) raised before a line was drafted."""
+    text = "version: 2024-06-18\nexample: 2024-02-30\nenum: [2024-01-01T00:00:00Z]\n"
+    assert generator.parse_spec(text) == {
+        "version": "2024-06-18",
+        "example": "2024-02-30",
+        "enum": ["2024-01-01T00:00:00Z"],
+    }
+
+
+# -----------------------------------------------------
+# Shapes that broke a draft of a real spec (2026-11-11: 4 of 200, and Strava's)
+# -----------------------------------------------------
+
+
+async def test_a_pattern_python_cannot_compile_is_still_checked_on_the_wire(packs_dir):
+    """Cloudflare's `(?<type>...)` is a named group to pydantic's Rust engine and an
+    error to Python's `re`, which the wire check guesses a matching value with: it
+    took the check of all 3,794 of Cloudflare's tools down with it."""
+    from tests._wire_sample import call_everything
+
+    pattern = "^(?<type>[a-z]+)$"
+    params = [{"name": "kind", "in": "query", "schema": {"type": "string", "pattern": pattern}}]
+    pack = _generate(packs_dir, "genjsgroup", _spec(_one_op(parameters=params, method="get")))
+    assert pattern in json.dumps(pack.do_it.to_json_schema())
+    pack.configure(api_key="k")
+    _sent, problems = await call_everything(pack.do_it)
+    assert problems == []
+
+
+def test_a_path_parameter_the_path_never_names_is_kept_whole_for_review(packs_dir, capsys):
+    """Strava declares `weight` in the path of `PUT /athlete`; Fireworks' `keyId` and
+    Miro's `board_id` are declared beside paths that spell the slot another way. A
+    `Path()` field must fill a placeholder, so each draft was refused when built;
+    where the value goes instead is the review's to say, so nothing the spec says
+    of it is dropped: the declaration stays in the model and the report."""
+    weight = {"type": "number", "format": "float"}
+    params = [
+        {"name": "thing_id", "in": "path", "required": True, "schema": {"type": "string"}},
+        {
+            "name": "weight",
+            "in": "path",
+            "required": True,
+            "description": "The weight, in kilograms.",
+            "schema": weight,
+        },
+    ]
+    operation = {"operationId": "doIt", "description": "Do.", "parameters": params}
+    pack = _generate(packs_dir, "genpathparam", _spec({"/things/{thing_id}": {"put": operation}}))
+    assert set(pack.do_it.args_schema.model_fields) == {"thing_id"}
+    declared = (
+        "`weight` (number, float, required), declared in the path of PUT /things/{thing_id}, "
+        'which has no {weight}. "The weight, in kilograms."'
+    )
+    out = capsys.readouterr().out
+    assert f"do_it: {declared}" in out
+    source = " ".join(
+        line.strip().lstrip("# ")
+        for line in (packs_dir / "genpathparam" / "types" / "things.py").read_text().splitlines()
+        if line.strip().startswith("#")
+    )
+    assert f"Not placed: {declared}" in source
+
+
+async def test_a_query_string_or_a_fragment_in_a_path_key_is_not_the_route(packs_dir):
+    """OneSignal keys operations as `/templates?app_id={app_id}`, OpenAI as
+    `/responses?beta=true`, Box and Mistral as `/oauth2/token#refresh`. The first
+    made a route no field could fill; the second's `beta=true` was lost whenever
+    another query parameter went with it, and is the tool's constant, not a field
+    the model must set to its only value; a fragment is never sent."""
+
+    def query(name: str) -> Dict[str, Any]:
+        return {"name": name, "in": "query", "schema": {"type": "string"}}
+
+    def op(name: str, *params: str) -> Dict[str, Any]:
+        return {"operationId": name, "description": "Do.", "parameters": [query(p) for p in params]}
+
+    paths = {
+        "/templates?app_id={app_id}": {"get": op("listTemplates", "app_id", "name")},
+        "/notes?c=email": {"post": op("sendEmail", "lang")},
+        "/notes?c=sms": {"post": op("sendSms")},
+        "/token#refresh": {"post": op("refreshToken")},
+    }
+    pack = _generate(packs_dir, "genpathquery", _spec(paths))
+    pack.configure(api_key="k")
+    with respx.mock() as router:
+        route = router.route().mock(return_value=httpx.Response(200, json={}))
+        await pack.list_templates.ainvoke({"app_id": "a", "name": "n"})
+        await pack.send_email.ainvoke({"lang": "en"})
+        await pack.send_sms.ainvoke({})
+        await pack.refresh_token.ainvoke({})
+    sent = [(c.request.url.path, dict(c.request.url.params)) for c in route.calls]
+    assert sent == [
+        ("/templates", {"app_id": "a", "name": "n"}),
+        ("/notes", {"c": "email", "lang": "en"}),
+        ("/notes", {"c": "sms"}),
+        ("/token", {}),
+    ]
+    # The channel is the operation's constant, not a field the model fills.
+    assert "c" not in pack.send_email.to_json_schema()["parameters"]["properties"]
+
+
+def _files(root: Path, files: Dict[str, Any]) -> Path:
+    """``files`` written under ``root``, each a document or a text; the first one's path."""
+    first = None
+    for name, content in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content if isinstance(content, str) else json.dumps(content))
+        first = first or path
+    assert first is not None
+    return first
+
+
+def _draft_files(packs_dir: Path, pack: str, files: Dict[str, Any], *extra: str) -> Any:
+    source = _files(packs_dir.parent / f"{pack}-src", files)
+    code = generator.main([str(source), "--pack", pack, "--out", str(packs_dir / pack), *extra])
+    assert code == 0
+    importlib.invalidate_caches()
+    return importlib.import_module(f"charter.packs.{pack}")
+
+
+def _splitwise_like() -> Dict[str, Any]:
+    """A spec published as the files a bundler reads, as Splitwise's, Directus's and
+    Snowflake's are: paths in one file, each path in another, a parameter and a
+    model elsewhere again, a model naming itself, and a description in Markdown."""
+    return {
+        "spec.json": {**_spec({}), "paths": {"$ref": "./paths/index.json"}},
+        "paths/index.json": {"/things/{id}": {"$ref": "./thing.json"}},
+        "paths/thing.json": {
+            "parameters": [{"$ref": "../common.json#/components/parameters/id"}],
+            "get": {"operationId": "getThing", "description": "Get."},
+            "post": {
+                "operationId": "updateThing",
+                "description": "Update.",
+                "requestBody": {
+                    "content": {"application/json": {"schema": {"$ref": "../schemas/thing.json"}}}
+                },
+            },
+        },
+        "common.json": {
+            "components": {
+                "parameters": {
+                    "id": {
+                        "name": "id",
+                        "in": "path",
+                        "required": True,
+                        "schema": {"type": "string"},
+                    }
+                }
+            }
+        },
+        "schemas/thing.json": {
+            "type": "object",
+            "description": {"$ref": "../docs/thing.md"},
+            "properties": {"name": {"type": "string"}, "parent": {"$ref": "./thing.json"}},
+        },
+        "docs/thing.md": "A thing: in *Markdown*.\n\n- one\n- two\n",
+    }
+
+
+async def test_a_spec_kept_in_several_files_is_drafted_whole(packs_dir):
+    """Splitwise's `paths` is `$ref: ./paths/index.yaml`, and Directus keeps each of
+    its 246 operations in a file of its own: the generator crashed on the first
+    and drafted nothing of the second. Each file is read relative to the one
+    naming it, a model is brought in under its own name, and a cycle through a
+    file closes on that name."""
+    pack = _draft_files(packs_dir, "genfiles", _splitwise_like())
+    assert {t.name for t in pack.TOOLS} == {"get_thing", "update_thing"}
+    from charter.packs.genfiles.types import common
+
+    assert common.Thing.__doc__.startswith("A thing: in *Markdown*.")
+    assert set(common.Thing.model_fields) == {"name", "parent"}
+    pack.configure(api_key="k")
+    with respx.mock() as router:
+        route = router.post("https://t.test/things/7").mock(
+            return_value=httpx.Response(200, json={})
+        )
+        await pack.update_thing.ainvoke({"id": "7", "name": "n", "parent": {"name": "p"}})
+    assert json.loads(route.calls[0].request.content) == {"name": "n", "parent": {"name": "p"}}
+
+
+def test_a_saved_copy_reads_its_references_from_where_it_was_published(packs_dir, tmp_path):
+    """The stress script and the drift check draft a spec they saved elsewhere: its
+    references resolve from where it was published, which `--base` names."""
+    files = _splitwise_like()
+    published = _files(tmp_path / "published", files)
+    saved = tmp_path / "cache" / "copy.json"
+    saved.parent.mkdir()
+    saved.write_text(published.read_text())
+    out = packs_dir / "gensaved"
+    assert (
+        generator.main(
+            [str(saved), "--pack", "gensaved", "--out", str(out), "--base", str(published)]
+        )
+        == 0
+    )
+    with pytest.raises(SystemExit, match=r"Could not read .*paths/index\.json.*--base"):
+        generator.main([str(saved), "--pack", "gensaved", "--out", str(out), "--force"])
+    # And as the drift check reads one.
+    spec = generator.read_spec(str(saved), base=str(published))
+    assert set(spec["paths"]["/things/{id}"]) >= {"get", "post"}
+
+
+def test_swagger_definitions_kept_elsewhere_and_a_named_anchor_are_followed(packs_dir):
+    """Strava keeps its models in one Swagger file per resource
+    (`activity.json#/DetailedActivity`), and Square names a model by an anchor,
+    `common.json#squareup.common.String`, an `$id` rather than a pointer."""
+    files = {
+        "swagger.json": {
+            "swagger": "2.0",
+            "info": {"title": "T", "version": "1"},
+            "host": "t.test",
+            "schemes": ["https"],
+            "paths": {
+                "/athlete": {
+                    "put": {
+                        "operationId": "updateAthlete",
+                        "parameters": [
+                            {
+                                "name": "body",
+                                "in": "body",
+                                "schema": {"$ref": "athlete.json#/Athlete"},
+                            }
+                        ],
+                        "responses": {"200": {"description": "OK"}},
+                    }
+                }
+            },
+        },
+        "athlete.json": {
+            "Athlete": {
+                "type": "object",
+                "properties": {"name": {"$ref": "common.json#text"}, "weight": {"type": "number"}},
+            }
+        },
+        "common.json": {
+            "definitions": {"Text": {"$id": "#text", "type": "string", "maxLength": 9}}
+        },
+    }
+    pack = _draft_files(packs_dir, "genanchor", files)
+    shown = pack.update_athlete.to_json_schema()["parameters"]
+    assert set(shown["properties"]) == {"name", "weight"}
+    assert shown["properties"]["name"]["anyOf"][0] == {"maxLength": 9, "type": "string"}
+
+
+def test_a_path_item_the_spec_refers_to_is_drafted(packs_dir):
+    """A path item may be a reference within the spec: the generator read its
+    `$ref` as a method and drafted none of its operations."""
+    spec = _spec({"/ping": {"$ref": "#/x-shared/ping"}})
+    spec["x-shared"] = {"ping": _PING}
+    pack = _generate(packs_dir, "genlocalitem", spec)
+    assert [t.name for t in pack.TOOLS] == ["ping"]
+
+
+def test_a_document_whose_paths_were_never_followed_is_refused():
+    """`convert` takes a document as it was read; one whose paths still point at a
+    file was handed over without its references followed."""
+    whole = {**_spec({}), "paths": {"$ref": "./paths/index.yaml"}}
+    with pytest.raises(SystemExit, match=r"\./paths/index\.yaml.*read_spec"):
+        generator.convert(whole)
+
+
+# -----------------------------------------------------
+# Shapes that broke a draft of a real spec (2026-11-12: 10 of 108 more)
+# -----------------------------------------------------
+
+
+def test_text_from_the_spec_is_written_as_python_it_reads_back(packs_dir):
+    """Aiven names a field `\\`, which ended its `WireName("\\")` early; Auth0's and
+    incident.io's `^[^\\u0000]*$` put a NUL in a raw string, which Python refuses in
+    source; and a description can hold one too."""
+    body = {
+        "application/json": {
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "\\": {"type": "string"},
+                    "name": {"type": "string", "pattern": "^[^\u0000]*$"},
+                },
+            }
+        }
+    }
+    paths = _one_op(body)
+    paths["/things"]["post"]["description"] = "Do.\u0000 Then\rstop."
+    pack = _generate(packs_dir, "genquoted", _spec(paths))
+    fields = pack.do_it.args_schema.model_fields
+    assert {getattr(m, "name", None) for f in fields.values() for m in f.metadata} >= {"\\"}
+    shown = pack.do_it.to_json_schema()
+    assert shown["parameters"]["properties"]["name"]["anyOf"][0]["pattern"] == "^[^\u0000]*$"
+    assert shown["description"] == "Do.\u0000 Then\rstop."
+
+
+def test_yaml_numbers_are_yaml_1_2_s():
+    """Marqeta's `le: 9.9999999999999E11` read as text under YAML 1.1, which wants a
+    sign on an exponent, and a text bound on a float stopped the model building;
+    1.1 also reads `10:30` as 630 and `010` as 8."""
+    text = "a: 9.9999999999999E11\nb: 10:30\nc: 010\nd: 1_000\ne: 0x1F\nf: .5\ng: -3\n"
+    assert generator.parse_spec(text) == {
+        "a": 9.9999999999999e11,
+        "b": "10:30",
+        "c": 10,
+        "d": "1_000",
+        "e": 31,
+        "f": 0.5,
+        "g": -3,
+    }
+
+
+def test_an_upload_is_a_type_not_a_word_in_a_value(packs_dir):
+    """Zuora's task `action_type` lists `"Upload::FTP"`, and every task was marked
+    the host's to fill, a FromContext the tool then refused as nested."""
+    action = {"type": "string", "enum": ["Upload::FTP", "Email"]}
+    body = {
+        "application/json": {
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "tasks": {
+                        "type": "array",
+                        "items": {"type": "object", "properties": {"action_type": action}},
+                    }
+                },
+            }
+        }
+    }
+    pack = _generate(packs_dir, "genuploadword", _spec(_one_op(body)))
+    assert "tasks" in pack.do_it.to_json_schema()["parameters"]["properties"]
+
+
+def test_one_header_declared_in_two_casings_is_one_field(packs_dir):
+    """Mollie declares `Idempotency-Key` and `idempotency-key` on one operation: two
+    fields for one header, which the tool refuses when built."""
+    params = [
+        {"name": "Idempotency-Key", "in": "header", "schema": {"type": "string"}},
+        {"name": "idempotency-key", "in": "header", "schema": {"type": "string"}},
+    ]
+    pack = _generate(packs_dir, "genheadercase", _spec(_one_op(parameters=params)))
+    assert list(pack.do_it.args_schema.model_fields) == ["idempotency_key"]
+
+
+def test_a_key_header_that_is_no_header_name_is_the_default(packs_dir, capsys):
+    """Voyage names its key's header `Authorization: Bearer`, which the factory
+    refuses as a header name; it is the default the factory sends anyway."""
+    components = {
+        "securitySchemes": {
+            "k": {"type": "apiKey", "in": "header", "name": "Authorization: Bearer"}
+        }
+    }
+    pack = _generate(packs_dir, "genkeyname", _spec({"/ping": _PING}, components=components))
+    assert pack.ping
+    assert "which is no header name" in capsys.readouterr().out
+
+
+def test_a_union_under_a_string_is_strings(packs_dir):
+    """Checkout.com's customer `identifier` is `type: string`, an ID or an email, and
+    gives the email `properties`: drafted as an object, a path cannot send it."""
+    schema = {
+        "type": "string",
+        "oneOf": [
+            {"pattern": "^cus_[a-z0-9]{26}$"},
+            {"format": "email", "properties": {"email": {"type": "string"}}},
+        ],
+    }
+    params = [{"name": "identifier", "in": "path", "required": True, "schema": schema}]
+    paths = {
+        "/customers/{identifier}": {"get": {"operationId": "getCustomer", "parameters": params}}
+    }
+    pack = _generate(packs_dir, "genstrunion", _spec(paths))
+    shown = pack.get_customer.to_json_schema()["parameters"]["properties"]["identifier"]
+    members = shown.get("anyOf", [shown])
+    assert [m.get("type") for m in members] == ["string"] * len(members)
+
+
+def test_a_field_named_like_a_model_attribute_is_renamed(packs_dir):
+    """Infisical's `register` is ABCMeta's, which every model answers to: pydantic
+    warned, and took the bound method as the field's default."""
+    import warnings
+
+    body = {
+        "application/json": {
+            "schema": {"type": "object", "properties": {"register": {"type": "boolean"}}}
+        }
+    }
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        pack = _generate(packs_dir, "genregister", _spec(_one_op(body)))
+    field = pack.do_it.args_schema.model_fields["register_"]
+    assert field.default is None
+    assert any(getattr(m, "name", None) == "register" for m in field.metadata)
+
+
+def test_a_name_quoted_in_an_alias_an_alias_holds_is_imported(packs_dir):
+    """Auth0's `FlowAction` is a union holding `FlowActionFlow`, a union quoting a
+    condition model defined after it. The request module imported `FlowAction`
+    and not the condition, and the tool could not build."""
+    ref = "#/components/schemas/"
+    schemas = {
+        "Action": {"oneOf": [{"$ref": ref + "Flow"}, {"$ref": ref + "Http"}]},
+        "Flow": {"oneOf": [{"$ref": ref + "Condition"}, {"$ref": ref + "Delay"}]},
+        "Condition": {
+            "type": "object",
+            "properties": {"then": {"type": "array", "items": {"$ref": ref + "Action"}}},
+        },
+        "Delay": {"type": "object", "properties": {"seconds": {"type": "integer"}}},
+        "Http": {"type": "object", "properties": {"url": {"type": "string"}}},
+    }
+    actions = {"type": "array", "items": {"$ref": ref + "Action"}}
+    body = {"application/json": {"schema": {"type": "object", "properties": {"actions": actions}}}}
+    paths = _one_op(body, tags=["flows"])
+    paths["/other"] = {
+        "post": {
+            "operationId": "other",
+            "description": "O.",
+            "tags": ["other"],
+            "requestBody": {"content": body},
+        }
+    }
+    pack = _generate(packs_dir, "gennestedquote", _spec(paths, components={"schemas": schemas}))
+    pack.do_it.to_json_schema()
+
+
+# -----------------------------------------------------
+# Tools the wire check reached once it reached every tool (2026-11-12)
+# -----------------------------------------------------
+
+
+async def test_a_pattern_written_as_a_javascript_literal_is_its_body(packs_dir, capsys):
+    """Zeplin's `/^[0-9a-f]{24}$/i`, UptimeRobot's `/^\\d{1,20}$/` and Teable's
+    `^[a-z_]\\w{0,62}$/i`: read as written, none matches anything, and each tool
+    refused every value. Once the wire check sent every tool, it said so."""
+    from tests._wire_sample import call_everything
+
+    params = [
+        {"name": "id", "in": "query", "schema": {"type": "string", "pattern": "/^[0-9a-f]{24}$/i"}},
+        {
+            "name": "n",
+            "in": "query",
+            "schema": {"type": "string", "pattern": "^[a-z_]\\w{0,62}$/i"},
+        },
+    ]
+    pack = _generate(packs_dir, "genjsliteral", _spec(_one_op(parameters=params, method="get")))
+    shown = pack.do_it.to_json_schema()["parameters"]["properties"]
+    assert shown["id"]["anyOf"][0]["pattern"] == "(?i)^[0-9a-f]{24}$"
+    assert shown["n"]["anyOf"][0]["pattern"] == "(?i)^[a-z_]\\w{0,62}$"
+    assert "Patterns written as JavaScript literals" in capsys.readouterr().out
+    pack.configure(api_key="k")
+    _sent, problems = await call_everything(pack.do_it)
+    assert problems == []
+
+
+def test_a_spec_model_named_like_a_charter_import_is_renamed(packs_dir):
+    """Vimeo's and GitLab's specs name a model `Upload`: it shadowed Charter's file
+    type, and a field of it was marked the host's to pass."""
+    upload = {"type": "object", "properties": {"link": {"type": "string"}}}
+    body = {
+        "application/json": {
+            "schema": {
+                "type": "object",
+                "properties": {"upload": {"$ref": "#/components/schemas/Upload"}},
+            }
+        }
+    }
+    spec = _spec(_one_op(body), components={"schemas": {"Upload": upload}})
+    pack = _generate(packs_dir, "genuploadname", spec)
+    from charter.types.markers import FromContext
+
+    field = pack.do_it.args_schema.model_fields["upload"]
+    assert not any(isinstance(m, FromContext) for m in field.metadata)
+    assert "upload" in pack.do_it.to_json_schema()["parameters"]["properties"]
+
+
+async def test_an_object_in_a_path_is_text_and_its_declaration_is_kept(packs_dir, capsys):
+    """Trello's `idOrganizations` is "an array of IDs" its spec types as a list of
+    Organization objects, which a path cannot hold: every call raised. Drafted as
+    a list of text, comma-joined as a path list is, and what the spec declared
+    stays in the model for the review."""
+    org = {"type": "object", "properties": {"id": {"type": "string"}}}
+    params = [
+        {
+            "name": "ids",
+            "in": "path",
+            "required": True,
+            "description": "An array of IDs.",
+            "schema": {"type": "array", "items": {"anyOf": [{"$ref": "#/components/schemas/Org"}]}},
+        }
+    ]
+    paths = {"/orgs/{ids}": {"get": {"operationId": "getOrgs", "parameters": params}}}
+    pack = _generate(packs_dir, "genpathobject", _spec(paths, components={"schemas": {"Org": org}}))
+    pack.configure(api_key="k")
+    with respx.mock() as router:
+        route = router.route().mock(return_value=httpx.Response(200, json={}))
+        await pack.get_orgs.ainvoke({"ids": ["a1", "b2"]})
+    assert route.calls[0].request.url.path == "/orgs/a1,b2"
+    source = (packs_dir / "genpathobject" / "types" / "orgs.py").read_text()
+    assert "is declared as a list of Org, which" in " ".join(
+        line.strip().lstrip("# ") for line in source.splitlines() if line.strip().startswith("#")
+    )
+    assert "Objects declared in a path" in capsys.readouterr().out
+
+
+def test_a_multipart_body_that_names_no_parts_is_held_whole(packs_dir, capsys):
+    """Jira's attachment upload is a multipart body of `array` of MultipartFile, no
+    part named: the drafted tool raised on every call, and one sent without its
+    body would send the wrong request. The operation is kept, as the spec
+    declares it, in the module and the report."""
+    body = {
+        "multipart/form-data": {
+            "schema": {"type": "array", "items": {"$ref": "#/components/schemas/File"}}
+        }
+    }
+    paths = _one_op(body)
+    paths["/ping"] = _PING
+    files = {"File": {"type": "object", "properties": {"name": {"type": "string"}}}}
+    pack = _generate(packs_dir, "genheldop", _spec(paths, components={"schemas": files}))
+    assert [t.name for t in pack.TOOLS] == ["ping"]
+    module = (packs_dir / "genheldop" / "__init__.py").read_text()
+    assert "# POST /things (do_it): a multipart body that names no parts, an array of" in module
+    assert "Operations not drafted (in the module, for the review)" in capsys.readouterr().out
+
+
+async def test_the_wire_check_reaches_a_pattern_with_a_minimum_length(packs_dir):
+    """Increase's routing number is nine digits long: the check built `0`, which
+    the length refused, and the tool was never sent."""
+    from tests._wire_sample import call_everything
+
+    number = {"type": "string", "pattern": "^[0-9]*$", "minLength": 9, "maxLength": 9}
+    params = [{"name": "routing", "in": "query", "required": True, "schema": number}]
+    pack = _generate(packs_dir, "genminlength", _spec(_one_op(parameters=params, method="get")))
+    pack.configure(api_key="k")
+    sent, problems = await call_everything(pack.do_it)
+    assert sent and problems == []
+
+
+def test_every_name_a_drafted_module_imports_is_reserved():
+    """A model of the spec's named like an import shadows it: Vimeo's and GitLab's
+    `Upload` took the place of Charter's file type, because the reserved names were
+    a list kept apart from the imports and had drifted. Whatever `_imports` writes,
+    for a module using every name it knows, is reserved."""
+    text = " ".join(
+        [
+            *(f"{name}[x] {name}," for name in generator._TYPING_NAMES),
+            *(f"{name}()" for name in generator._MARKER_NAMES),
+            "Upload resolve_forward_refs(",
+        ]
+    )
+    imported = set()
+    for line in generator._imports(text, set()).splitlines():
+        if line.startswith("from ") and " import " in line:
+            imported |= {name.strip() for name in line.split(" import ", 1)[1].split(",")}
+    named = {name for name in imported if name[:1].isupper()}
+    assert named | generator._CLASS_KEYWORDS == generator._RESERVED_CLASS_NAMES
+    assert generator._CLASS_KEYWORDS == {"False", "None", "True"}
+
+
+async def test_spec_models_named_like_imports_or_keywords_draft_and_send(packs_dir):
+    """Each name a draft imports, and the keywords `None`, `True` and `False`, as
+    the name of one of the spec's models: the draft imports, each model keeps the
+    spec's name in its docstring, and the tool sends."""
+    from tests._wire_sample import call_everything
+
+    imported = {*generator._TYPING_NAMES, *generator._MARKER_NAMES, *generator._OTHER_IMPORTS}
+    names = sorted(imported | {"None", "True", "False"})
+    component = {"type": "object", "properties": {"id": {"type": "string"}}}
+    schemas = {name: component for name in names}
+    properties = {f"p{i}": {"$ref": f"#/components/schemas/{n}"} for i, n in enumerate(names)}
+    body = {"application/json": {"schema": {"type": "object", "properties": properties}}}
+    pack = _generate(
+        packs_dir, "genimportnames", _spec(_one_op(body), components={"schemas": schemas})
+    )
+    from charter.packs.genimportnames.types import common
+
+    drafted = {
+        cls.__doc__.split("``")[1]: name
+        for name, cls in vars(common).items()
+        if isinstance(cls, type) and (cls.__doc__ or "").endswith("in the spec.")
+    }
+    assert set(drafted) == set(names)
+    assert not set(drafted.values()) & set(names)
+    pack.configure(api_key="k")
+    _sent, problems = await call_everything(pack.do_it)
+    assert problems == []

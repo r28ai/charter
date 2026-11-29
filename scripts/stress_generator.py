@@ -3,10 +3,11 @@
 
 The generator's own tests run it on small specs written to exercise one construct
 each. This runs it on the vendors' specs: every Google discovery document below,
-the OpenAPI spec each shipped pack declares in ``SPEC_URL``, and Microsoft
-Graph's with ``--graph``. Run it before a release, and after changing the
-generator. Each spec is fetched once and kept in ``--cache``; the drafts are
-written to a scratch directory and removed.
+the OpenAPI spec each shipped pack declares in ``SPEC_URL``, one spec for each
+kind of input that once broke a draft, and Microsoft Graph's with ``--graph``.
+Run it before a release, and after changing the generator. Each spec is fetched
+once and kept in ``--cache``; the drafts are written to a scratch directory and
+removed.
 
 Each draft must:
 
@@ -20,8 +21,18 @@ Each draft must:
   spec it was drafted from finds nothing, so whatever it reports for a shipped
   pack is the vendor's change or the review's, never the script's.
 
+A spec the generator refuses with a reason counts as held: a broken spec should
+be refused, and the reason is printed for the reader to judge.
+
 The GraphQL packs' schemas (Linear's, Shopify's) are drafted whole with
 ``graphql_to_pack.py`` and held to the same three.
+
+``--corpus scripts/stress_corpus.json`` runs a wider set instead: the vendor's
+own spec for 220 APIs, the first 100 chosen from Composio's toolkit list, and 100
+of Google's discovery documents. Each entry keeps the sha256 of the copy last run,
+and a run says which have moved since; Google's move daily. It took 51 minutes on
+a 2016 dual-core laptop. Read what fails by kind, fix each kind once in the
+generator, and add a spec of that kind to ``REGRESSIONS``.
 
 A run of all of them takes about five minutes. It needs the network to fetch a
 spec the cache does not hold; nothing else does.
@@ -31,6 +42,7 @@ Usage::
     uv run python scripts/stress_generator.py
     uv run python scripts/stress_generator.py gmail stripe
     uv run python scripts/stress_generator.py --graph --sample 2000
+    uv run python scripts/stress_generator.py --corpus scripts/stress_corpus.json
 """
 
 from __future__ import annotations
@@ -38,6 +50,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import hashlib
 import importlib
 import io
 import json
@@ -47,6 +60,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import warnings
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -95,6 +109,20 @@ OPENAPI_PACKS = (
     "tavily",
     "stripe",
 )
+
+# One vendor spec for each kind of input that once broke a draft, pinned to a
+# commit so the shape cannot leave the set when the vendor tidies its file. Each
+# kind also has a small spec in tests/test_openapi_to_pack.py; these are the real
+# thing, run with the rest.
+_RAW = "https://raw.githubusercontent.com"
+REGRESSIONS = {
+    # Path keys that carry a query string: `/responses?beta=true`.
+    "openai": f"{_RAW}/openai/openai-openapi/ce5f4b535b105acd27ca1473c8906d85207cb0cc/openapi.yaml",
+    # A path parameter the path spells another way, and a placeholder never declared.
+    "miro": f"{_RAW}/miroapp/api-clients/1c61f315e70ce8af6326d33c857fd0229541230f/packages/generator/spec.json",
+    # A spec published as several files, `paths` itself one of them.
+    "splitwise": f"{_RAW}/splitwise/api-docs/f7bdbe2d639b74c649ad3971d68bc4b5262cbb2c/splitwise.yaml",
+}
 
 
 # The GraphQL packs, drafted from their own SPEC_URL and posting to the endpoint
@@ -170,13 +198,16 @@ def specs(graph: bool) -> Dict[str, str]:
     found = dict(GOOGLE)
     for pack in OPENAPI_PACKS:
         found[pack] = importlib.import_module(f"charter.packs.{pack}").SPEC_URL
+    found.update(REGRESSIONS)
     if graph:
         found["graph"] = importlib.import_module("charter.packs.outlook").SPEC_URL
     return found
 
 
 def fetch(name: str, url: str, cache: Path) -> Path:
-    target = cache / f"{name}.spec"
+    # Keyed by the URL too: the corpus's `openai` is the spec's newest copy and
+    # REGRESSIONS' a pinned one, and one cache holds both.
+    target = cache / f"{name}-{hashlib.sha256(url.encode()).hexdigest()[:12]}.spec"
     if not target.exists():
         request = urllib.request.Request(url, headers={"User-Agent": "stress_generator"})
         with urllib.request.urlopen(request, timeout=600) as response:  # noqa: S310
@@ -184,15 +215,44 @@ def fetch(name: str, url: str, cache: Path) -> Path:
     return target
 
 
-def check(name: str, spec: Path, scratch: Path, sample: Optional[int]) -> List[str]:
-    """Every problem with the draft of ``spec``, as lines to print."""
+def read_corpus(path: str) -> Dict[str, Dict[str, str]]:
+    """A corpus file's specs by name: each a ``url`` and the ``sha256`` of the copy
+    last run, so a run can say when a vendor's file has moved."""
+    return {entry["name"]: entry for entry in json.loads(Path(path).read_text())}
+
+
+def check(
+    name: str, spec: Path, scratch: Path, sample: Optional[int], base: Optional[str] = None
+) -> List[str]:
+    """Every problem with the draft of ``spec``, as lines to print; ``base`` is the
+    URL the cached ``spec`` came from, which its references resolve from."""
     module = f"stress{name}"
     argv = [str(spec), "--pack", module, "--out", str(scratch / module), "--no-format", "--force"]
-    with contextlib.redirect_stdout(io.StringIO()):
-        if openapi_to_pack.main(argv) != 0:
-            return ["the generator refused the spec"]
+    argv += ["--base", base] if base else []
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            status = openapi_to_pack.main(argv)
+    except SystemExit as refusal:
+        if not isinstance(refusal.code, str):
+            return [f"the generator exited with {refusal.code}"]
+        # A spec the generator cannot draft is refused, saying why, which is the
+        # right answer to a broken one: printed for the reader to judge.
+        print(f"  refused: {refusal.code}"[:300], end="")
+        return []
+    if status != 0:
+        return ["the generator refused the spec"]
     importlib.invalidate_caches()
-    pack = importlib.import_module(f"charter.packs.{module}")
+    # A draft that warns as it loads is not clean: GitLab's escapes were a
+    # SyntaxWarning, an error in a later Python, and Infisical's field `register`
+    # a UserWarning while its default became a bound method. Both drafted and sent.
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        pack = importlib.import_module(f"charter.packs.{module}")
+    loading = [
+        f"warns on import: {w.category.__name__}: {w.message}"[:240]
+        for w in caught
+        if issubclass(w.category, (SyntaxWarning, UserWarning))
+    ]
     pack.configure(api_key="stress")
     tools = list(pack.TOOLS)
     if sample is not None and len(tools) > sample:
@@ -205,8 +265,8 @@ def check(name: str, spec: Path, scratch: Path, sample: Optional[int]) -> List[s
             problems += [f"{tool.name} {p}" for p in found]
         return problems
 
-    problems = asyncio.run(call_all())
-    report = drift.compare(module, str(spec))
+    problems = loading + asyncio.run(call_all())
+    report = drift.compare(module, str(spec), base=base)
     problems += [
         f"self-compare, {section}: {line}"
         for section, lines in report.findings.items()
@@ -228,8 +288,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         default=str(Path(tempfile.gettempdir()) / "charter-stress"),
         help="Where fetched specs are kept between runs.",
     )
+    parser.add_argument(
+        "--corpus",
+        help="Run the specs a JSON file lists instead: a name, a url and a sha256 each.",
+    )
     args = parser.parse_args(argv)
-    every = {**specs(args.graph or "graph" in args.names), **graphql_specs()}
+    corpus = read_corpus(args.corpus) if args.corpus else {}
+    if corpus:
+        every = {name: entry["url"] for name, entry in corpus.items()}
+    else:
+        every = {**specs(args.graph or "graph" in args.names), **graphql_specs()}
     unknown = [n for n in args.names if n not in every]
     if unknown:
         parser.error(f"no spec named {', '.join(unknown)}; the names are {', '.join(every)}")
@@ -244,11 +312,16 @@ def main(argv: Optional[List[str]] = None) -> int:
             started = time.time()
             print(f"{name}:", end="", flush=True)
             try:
-                if name in graphql_specs():
+                if name in graphql_specs() and not corpus:
                     spec = fetch_graphql(name, url, cache)
                     problems = check_graphql(name, spec, scratch, args.sample)
                 else:
-                    problems = check(name, fetch(name, url, cache), scratch, args.sample)
+                    spec = fetch(name, url, cache)
+                    if name in corpus:
+                        digest = hashlib.sha256(spec.read_bytes()).hexdigest()
+                        if digest != corpus[name]["sha256"]:
+                            print(" (changed since the corpus was last run)", end="")
+                    problems = check(name, spec, scratch, args.sample, base=url)
             except Exception as exc:  # noqa: BLE001 - one spec's failure is reported, not fatal
                 problems = [f"{type(exc).__name__}: {exc}"[:300]]
             print(f" ({time.time() - started:.0f}s)")
@@ -257,6 +330,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             if len(problems) > 10:
                 print(f"    ... and {len(problems) - 10} more")
             failed += bool(problems)
+            # A draft is imported to be called: let it go before the next one, or
+            # a corpus of 320 holds every one of them at once.
+            drafted = f"charter.packs.stress{name}"
+            for loaded in [m for m in sys.modules if m.split(".")[:3] == drafted.split(".")]:
+                del sys.modules[loaded]
     finally:
         charter.packs.__path__.remove(str(scratch))
         shutil.rmtree(scratch, ignore_errors=True)

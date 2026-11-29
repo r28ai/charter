@@ -101,6 +101,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import copy
 import functools
 import json
 import keyword
@@ -113,48 +114,48 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
+from pydantic import BaseModel
 from pydantic.alias_generators import to_camel as _model_camel
 from pydantic.alias_generators import to_snake as _model_snake
 
 METHODS = ("get", "post", "put", "patch", "delete")
 _SKIPPED_METHODS = ("head", "options", "trace")
 
-# Names pydantic's BaseModel already uses: a field by one of these shadows it.
+# Names a model already answers to, its class's and its metaclass's: a field by
+# one of these shadows it, and Infisical's `register` (ABCMeta's) became the
+# field's default, a bound method. `model_` names are refused below as a prefix.
 _BASEMODEL_NAMES = {
-    "construct",
-    "copy",
-    "dict",
-    "fields",
-    "json",
-    "parse_file",
-    "parse_obj",
-    "parse_raw",
-    "schema",
-    "schema_json",
-    "update_forward_refs",
-    "validate",
-}
-_RESERVED_CLASS_NAMES = {
-    "Annotated",
-    "Any",
+    name
+    for name in [*dir(BaseModel), *dir(type(BaseModel))]
+    if not name.startswith(("_", "model_"))
+} | {"fields"}
+# The names a drafted types module may import (`_imports`), and so the names no
+# model of the spec's may take: one would shadow the import. A spec model by one of
+# them is renamed (`Upload` drafts as `UploadModel`, its docstring keeping the
+# spec's name). One list for both, since a name imported and not reserved is the
+# bug: Vimeo's and GitLab's specs each name a model `Upload`, which took the place
+# of Charter's file type while the reserved names, a list kept by hand, lacked it.
+_TYPING_NAMES = ("Annotated", "Any", "Dict", "List", "Literal", "Optional", "Union")
+_MARKER_NAMES = (
     "Body",
-    "Dict",
-    "Field",
+    "ConflictsWith",
     "Format",
+    "FromContext",
     "Gloss",
     "Header",
-    "List",
-    "ServerDefault",
-    "Undocumented",
-    "Literal",
     "Mode",
-    "Optional",
-    "PackModel",
     "Path",
     "Query",
-    "Union",
+    "ServerDefault",
+    "Undocumented",
     "WireName",
-}
+)
+# Pydantic's `Field`, the base every model takes, and Charter's file type.
+_OTHER_IMPORTS = ("Field", "PackModel", "Upload")
+# And the keywords a class name can look like, which no class can take: a model
+# named `False` drafted `class False(PackModel)`.
+_CLASS_KEYWORDS = {word for word in keyword.kwlist if word[:1].isupper()}
+_RESERVED_CLASS_NAMES = {*_TYPING_NAMES, *_MARKER_NAMES, *_OTHER_IMPORTS, *_CLASS_KEYWORDS}
 
 _NULL_HINT = re.compile(r"\bnull\b|\bnil\b", re.I)
 # A sentence that says only that the field is the server's: "Output only.",
@@ -181,12 +182,284 @@ def _fetch_text(url: str, timeout: int = 60) -> str:
         return response.read().decode("utf-8")
 
 
+@functools.lru_cache(maxsize=512)
+def _fetch_shared(url: str) -> str:
+    """A file a spec refers to, read once per process: a draft and its comparison
+    read the same files, and Directus's spec names 139 of them."""
+    return _fetch_text(url)
+
+
 def load_spec(source: str) -> Dict[str, Any]:
     if re.match(r"https?://", source):
         text = _fetch_text(source)
     else:
         text = Path(source).read_text(encoding="utf-8")
     return parse_spec(text)
+
+
+# --------------------------------------------------------------------------
+# References to other files
+# --------------------------------------------------------------------------
+
+# Where a reference sits says what it names: a schema, parameter, response or
+# request body is brought into the spec's own components, under its own name, and
+# anything else (a path item, a header) is put where the reference was.
+_SECTIONS = {
+    "openapi": {
+        "schema": ("components", "schemas"),
+        "parameter": ("components", "parameters"),
+        "response": ("components", "responses"),
+        "requestBody": ("components", "requestBodies"),
+    },
+    "swagger": {
+        "schema": ("definitions",),
+        "parameter": ("parameters",),
+        "response": ("responses",),
+    },
+}
+_SCHEMA_KEYS = {"schema", "items", "additionalProperties", "not", "contains", "propertyNames"}
+_SCHEMA_PARENTS = {"properties", "patternProperties", "allOf", "oneOf", "anyOf", "prefixItems"}
+_SCHEMA_PARENTS |= {"definitions", "$defs", "dependentSchemas"}
+
+
+def bundle(spec: Any, base: str) -> Any:
+    """``spec`` with every reference it makes to another file brought into it.
+
+    A spec may be published as the files a bundler reads: Splitwise's `paths` is a
+    reference to `./paths/index.yaml`, Directus keeps each path in a file of its
+    own, Grist its SCIM paths, Snowflake its parameters in a `common.yaml`, and
+    Strava its models in one file per resource. Each file is read relative to the
+    one that names it, ``base`` being where ``spec`` itself was published. A path
+    item a reference names inside the spec is put in its place too: the generator
+    reads a path's operations, and a reference there hid them.
+
+    References inside an example or an `x-` extension are left alone: Cohere's
+    name TypeScript snippets, Square's sit in examples, and none of them is read.
+    A Google discovery document's `$ref` names a schema, not a file.
+    """
+    if not isinstance(spec, dict) or spec.get("kind") == "discovery#restDescription":
+        return spec
+    if not re.match(r"https?://", base):
+        base = str(Path(base).expanduser().resolve())
+    return _Bundler(spec, base).run()
+
+
+class _Bundler:
+    def __init__(self, root: Dict[str, Any], base: str) -> None:
+        self.root, self.base = root, base
+        flavour = "swagger" if str(root.get("swagger", "")).startswith("2") else "openapi"
+        self.sections = _SECTIONS[flavour]
+        self.docs: Dict[str, Any] = {base: root}
+        self.anchors: Dict[str, Dict[str, str]] = {}
+        # Each target brought in, by (file, pointer): the local reference it became.
+        self.brought: Dict[Tuple[str, str], str] = {}
+        self.inlining: Set[Tuple[str, str]] = set()
+
+    def run(self) -> Dict[str, Any]:
+        paths = self.root.get("paths")
+        if isinstance(paths, dict) and isinstance(paths.get("$ref"), str):
+            self.root["paths"] = self.reference(paths, self.base, ("paths",))
+        self.walk(self.root, self.base, ())
+        return self.root
+
+    def walk(self, node: Any, location: str, path: Tuple[Any, ...]) -> None:
+        items = list(node.items()) if isinstance(node, dict) else list(enumerate(node))
+        named = bool(path) and path[-1] in ("properties", "patternProperties")
+        for key, child in items:
+            if (
+                not named
+                and isinstance(key, str)
+                and (key.startswith("x-") or key in ("example", "examples"))
+            ):
+                continue
+            here = (*path, key)
+            if isinstance(child, dict) and isinstance(child.get("$ref"), str):
+                replaced = self.reference(child, location, here)
+                if replaced is not child:
+                    node[key] = replaced
+                    continue
+            if isinstance(child, (dict, list)):
+                self.walk(child, location, here)
+
+    def reference(self, node: Dict[str, Any], location: str, path: Tuple[Any, ...]) -> Any:
+        ref = node["$ref"]
+        file, _, fragment = ref.partition("#")
+        path_item = path == ("paths",) or (len(path) == 2 and path[0] == "paths")
+        if not file and location == self.base and not path_item:
+            return node
+        where = self.locate(location, file) if file else location
+        if path and path[-1] in ("description", "summary") and file:
+            # A text kept in a file of its own: Dropbox Sign's tag descriptions are
+            # `$ref: ./markdown/en/tags/oauth-tag-description.md`, which Redocly
+            # reads as the text itself.
+            return self.text(where, ref, location)
+        pointer, target = self.target(where, urllib.parse.unquote(fragment), ref, location)
+        siblings = {k: v for k, v in node.items() if k != "$ref"}
+        kind = _position(path)
+        section = self.sections.get(kind) if kind else None
+        if section is not None:
+            local = self.bring(section, where, pointer, target, path)
+            if path == (*section, path[-1]) and local == _local_ref((*section, path[-1])):
+                # A component that was only a reference: it is now the target itself.
+                return self.root_at(section)[path[-1]]
+            out = {"$ref": local, **siblings}
+            self.walk(out, location, path)
+            return out
+        key = (where, pointer)
+        if key in self.inlining:
+            sys.exit(f"{ref}, in {location}, refers back to itself through other files.")
+        self.inlining.add(key)
+        try:
+            copy_ = copy.deepcopy(target)
+            if isinstance(copy_, dict) and isinstance(copy_.get("$ref"), str):
+                copy_ = self.reference(copy_, where, path)
+            elif isinstance(copy_, (dict, list)):
+                self.walk(copy_, where, path)
+        finally:
+            self.inlining.discard(key)
+        if siblings and isinstance(copy_, dict):
+            self.walk(siblings, location, path)
+            copy_ = {**copy_, **siblings}
+        return copy_
+
+    def bring(
+        self,
+        section: Tuple[str, ...],
+        where: str,
+        pointer: str,
+        target: Any,
+        path: Tuple[Any, ...],
+    ) -> str:
+        """The local reference ``target`` is reachable by, in ``section``."""
+        key = (where, pointer)
+        if key in self.brought:
+            return self.brought[key]
+        container = self.root_at(section)
+        here = container.get(path[-1]) if path == (*section, path[-1]) else None
+        if isinstance(here, dict) and "$ref" in here:
+            # A component defined as a reference to another file takes the
+            # target's place under its own name.
+            name = str(path[-1])
+        else:
+            stem = pointer.rstrip("/").rsplit("/", 1)[-1] if pointer.strip("/") else ""
+            stem = stem.replace("~1", "/").replace("~0", "~") or _file_stem(where)
+            name, n = stem, 2
+            while name in container:
+                name, n = f"{stem}_{n}", n + 1
+        local = _local_ref((*section, name))
+        self.brought[key] = local
+        copy_ = copy.deepcopy(target)
+        container[name] = copy_
+        if isinstance(copy_, dict) and isinstance(copy_.get("$ref"), str):
+            container[name] = self.reference(copy_, where, (*section, name))
+        elif isinstance(copy_, (dict, list)):
+            self.walk(copy_, where, (*section, name))
+        return local
+
+    def root_at(self, section: Tuple[str, ...]) -> Dict[str, Any]:
+        node = self.root
+        for part in section:
+            node = node.setdefault(part, {})
+        return node
+
+    def locate(self, location: str, file: str) -> str:
+        if re.match(r"https?://", file):
+            return file
+        if re.match(r"https?://", location):
+            return urllib.parse.urljoin(location, file)
+        return str((Path(location).parent / file).resolve())
+
+    def text(self, where: str, ref: str, location: str) -> str:
+        try:
+            if re.match(r"https?://", where):
+                return _fetch_shared(where)
+            return Path(where).read_text(encoding="utf-8")
+        except Exception as exc:  # a 404, a timeout
+            sys.exit(f"Could not read {where}, which {location} refers to as {ref!r} ({exc}).")
+
+    def load(self, where: str, ref: str, location: str) -> Any:
+        if where not in self.docs:
+            try:
+                text = (
+                    _fetch_shared(where)
+                    if re.match(r"https?://", where)
+                    else Path(where).read_text(encoding="utf-8")
+                )
+                self.docs[where] = parse_spec(text)
+            except Exception as exc:  # a 404, a timeout, a file that is not JSON or YAML
+                sys.exit(
+                    f"Could not read {where}, which {location} refers to as {ref!r} "
+                    f"({type(exc).__name__}: {exc}). If the spec is a saved copy, "
+                    "--base says where it was published, which its references resolve from."
+                )
+        return self.docs[where]
+
+    def target(self, where: str, fragment: str, ref: str, location: str) -> Tuple[str, Any]:
+        doc = self.load(where, ref, location)
+        pointer = fragment
+        if fragment and not fragment.startswith("/"):
+            # A named anchor (`$anchor`, or an `$id` that is a fragment), as
+            # Square's `common.json#squareup.common.String`.
+            pointer = self.anchor(where, doc).get(fragment, "")
+            if not pointer:
+                sys.exit(f"{ref}, in {location}, names an anchor {where} does not define.")
+        node = doc
+        try:
+            for part in [p for p in pointer.split("/")[1:]]:
+                part = part.replace("~1", "/").replace("~0", "~")
+                node = node[int(part)] if isinstance(node, list) else node[part]
+        except (KeyError, IndexError, ValueError, TypeError):
+            sys.exit(f"{ref}, in {location}, names nothing in {where}.")
+        return pointer, node
+
+    def anchor(self, where: str, doc: Any) -> Dict[str, str]:
+        if where not in self.anchors:
+            found: Dict[str, str] = {}
+
+            def visit(node: Any, pointer: str) -> None:
+                if isinstance(node, dict):
+                    for key in ("$anchor", "$id", "id"):
+                        value = node.get(key)
+                        if isinstance(value, str) and (key == "$anchor" or value.startswith("#")):
+                            found.setdefault(value.lstrip("#"), pointer)
+                    for key, child in node.items():
+                        escaped = str(key).replace("~", "~0").replace("/", "~1")
+                        visit(child, f"{pointer}/{escaped}")
+                elif isinstance(node, list):
+                    for i, child in enumerate(node):
+                        visit(child, f"{pointer}/{i}")
+
+            visit(doc, "")
+            self.anchors[where] = found
+        return self.anchors[where]
+
+
+def _position(path: Tuple[Any, ...]) -> Optional[str]:
+    """What a reference at ``path`` names, where the spec says: a schema, a
+    parameter, a response or a request body; None for anything else."""
+    if not path:
+        return None
+    last, parent = path[-1], (path[-2] if len(path) > 1 else None)
+    if parent == "parameters":
+        return "parameter"
+    if parent in ("responses",):
+        return "response"
+    if last == "requestBody" or parent == "requestBodies":
+        return "requestBody"
+    if last in _SCHEMA_KEYS or parent in _SCHEMA_PARENTS:
+        return "schema"
+    if path[-3:-1] == ("components", "schemas"):
+        return "schema"
+    return None
+
+
+def _local_ref(path: Tuple[Any, ...]) -> str:
+    return "#/" + "/".join(str(p).replace("~", "~0").replace("/", "~1") for p in path)
+
+
+def _file_stem(where: str) -> str:
+    name = urllib.parse.urlparse(where).path.rstrip("/").rsplit("/", 1)[-1]
+    return name.split(".")[0] or "Shared"
 
 
 def parse_spec(text: str) -> Any:
@@ -209,12 +482,17 @@ def parse_spec(text: str) -> Any:
         # boolean: Graph has a property named `on`, and `enum: [on, off]` would
         # become [True, False]. OpenAPI is YAML 1.2, where only true and false are.
         # And `=` is YAML 1.1's value tag, which the safe loader cannot construct:
-        # Zendesk's spec has `change: =` in an example, 53,000 lines in.
+        # Zendesk's spec has `change: =` in an example, 53,000 lines in. Nor has
+        # YAML 1.2 a timestamp: Canva's `version: 2024-06-18` is text, and Mollie's
+        # and DataForSEO's examples hold dates no calendar has, which raised. And
+        # numbers are YAML 1.2's: Marqeta's `9.9999999999999E11` is a float though
+        # its exponent has no sign, and `10:30` is text, not 630 in base 60.
+        dropped = ("bool", "value", "timestamp", "int", "float")
         Loader.yaml_implicit_resolvers = {
             first: [
                 (tag, rx)
                 for tag, rx in resolvers
-                if tag not in ("tag:yaml.org,2002:bool", "tag:yaml.org,2002:value")
+                if tag not in tuple(f"tag:yaml.org,2002:{name}" for name in dropped)
             ]
             for first, resolvers in base.yaml_implicit_resolvers.items()
         }
@@ -223,9 +501,41 @@ def parse_spec(text: str) -> Any:
             re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
             list("tTfF"),
         )
+        Loader.add_implicit_resolver(
+            "tag:yaml.org,2002:int",
+            re.compile(r"^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$"),
+            list("-+0123456789"),
+        )
+        Loader.add_implicit_resolver(
+            "tag:yaml.org,2002:float",
+            re.compile(
+                r"^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?"
+                r"|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$"
+            ),
+            list("-+0123456789."),
+        )
+        # YAML 1.1 reads `010` as octal 8; YAML 1.2's core schema reads it as 10.
+        Loader.add_constructor("tag:yaml.org,2002:int", _yaml_int)
         # And a key is a name: `200:` loads as the integer 200, which a lookup of
         # the response "200" never finds.
         return _string_keys(yaml.load(text, Loader=Loader))  # noqa: S506 - a safe loader
+
+
+# What a schema says only of an object, and so nothing of a string or a number.
+_OBJECT_ONLY = ("properties", "required", "additionalProperties", "patternProperties")
+
+
+def _names_upload(source: str) -> bool:
+    """Whether a type's source names ``Upload``, outside the values it quotes:
+    Zuora's `ActionType` lists `"Upload::FTP"`, and its tasks were the host's."""
+    return bool(re.search(r"\bUpload\b", re.sub(r'"(?:[^"\\]|\\.)*"', "", source)))
+
+
+def _yaml_int(loader: Any, node: Any) -> int:
+    text = loader.construct_scalar(node)
+    if text.startswith(("0o", "0x")):
+        return int(text[2:], 8 if text[1] == "o" else 16)
+    return int(text, 10)
 
 
 def _string_keys(node: Any) -> Any:
@@ -791,6 +1101,8 @@ def call(name: str, text: str, indent: int = 8) -> str:
 
 def docstring(text: str, indent: int = 4) -> str:
     text = text.strip().replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
+    # A NUL is refused in source, and a lone carriage return ends the line.
+    text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", lambda m: f"\\x{ord(m.group()):02x}", text)
     pad = " " * indent
     lines = text.split("\n")
     if len(lines) == 1 and len(lines[0]) + indent + 6 <= 100:
@@ -838,6 +1150,8 @@ class ModelDef:
     fields: List[FieldDef]
     module: str
     deps: Set[str] = field(default_factory=set)
+    # What the spec declares and the draft could not place, for the review.
+    held: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -863,6 +1177,7 @@ class ToolDef:
     body_format: Optional[str]
     scopes: Optional[List[List[str]]]
     reference: str
+    static_query: Optional[Dict[str, str]] = None
 
 
 class Generator:
@@ -893,6 +1208,8 @@ class Generator:
             if name.strip()
         }
         self.tools: List[ToolDef] = []
+        # Operations the draft cannot express as declared, kept whole for the review.
+        self.held_operations: List[str] = []
         self.report: Dict[str, List[str]] = {}
         self.case = "snake"
         self.query_case = "snake"
@@ -1160,6 +1477,19 @@ class Generator:
             if combinator in node:
                 members = node[combinator]
                 concrete = _concrete(members, self.deref)
+                if node.get("type") in ("string", "integer", "number", "boolean"):
+                    # Checkout.com's customer `identifier` is a string, an ID or an
+                    # email, and gives the email `properties`: under a string those
+                    # say nothing, and a path cannot hold the object they drew.
+                    concrete = [
+                        m
+                        if "type" in self.deref(m)
+                        else {
+                            **{k: v for k, v in self.deref(m).items() if k not in _OBJECT_ONLY},
+                            "type": node["type"],
+                        }
+                        for m in concrete
+                    ]
                 if len(concrete) < len(members):
                     nullable = True
                 if not concrete:
@@ -1241,6 +1571,15 @@ class Generator:
                     f"{parent}.{hint}",
                 )
             constraints = _constraints(node, "string")
+            if "pattern" in constraints:
+                literal = _javascript_literal(constraints["pattern"])
+                if literal is not None:
+                    self.note(
+                        "Patterns written as JavaScript literals (read as the body "
+                        "and flags they spell)",
+                        f"{parent}.{hint}: {constraints['pattern']} as {literal}",
+                    )
+                    constraints["pattern"] = literal
             if "pattern" in constraints and not _pattern_compiles(constraints["pattern"]):
                 # Sentry's `^(?![0-9]+$)...` and Asana's `(,\1)*`: lookaround and
                 # backreferences, which pydantic's regex engine refuses, so the tool
@@ -1681,7 +2020,7 @@ class Generator:
                 f.name = new
                 f.markers = [m for m in f.markers if not m.startswith("WireName(")]
                 if f.location != "Header":
-                    f.markers.append(f'WireName("{f.wire}", wire_only=True)')
+                    f.markers.append(f"WireName({_quoted(f.wire)}, wire_only=True)")
                 other = (
                     f"`{shown}` is the one in the {kept_where}."
                     if kept.wire == shown and kept.location != f.location
@@ -1755,13 +2094,13 @@ class Generator:
             markers.append('Format("base64")')
             self.note('Base64 fields (Format("base64"): the model sends text)', f"{parent}.{wire}")
         if location:
-            markers.append(f'Header("{header}")' if location == "Header" else f"{location}()")
+            markers.append(
+                f"Header({_quoted(header)})" if location == "Header" else f"{location}()"
+            )
         if wire_name:
-            markers.append(f'WireName("{wire_name}")')
+            markers.append(f"WireName({_quoted(wire_name)})")
         alias = self.aliases.get(annotation)
-        if re.search(r"\bUpload\b", annotation) or (
-            alias and re.search(r"\bUpload\b", alias.source)
-        ):
+        if _names_upload(annotation) or (alias and _names_upload(alias.source)):
             # A file is never the model's to fill in: the host passes it, whether
             # the field names `Upload` or an alias that holds one.
             markers.append("FromContext()")
@@ -1913,12 +2252,19 @@ class Generator:
         reference = self.reference(path, method)
 
         fields: List[FieldDef] = []
+        held: List[str] = []
         deps: Set[str] = set()
         self.current_deps = deps
         params: Dict[Tuple[str, str], Dict[str, Any]] = {}
         for param in list(item.get("parameters", [])) + list(op.get("parameters", [])):
             param = self.deref(param)
-            params[(param.get("in", ""), param.get("name", ""))] = param
+            where, wire = param.get("in", ""), param.get("name", "")
+            if where == "header":
+                # A header's name is not case-sensitive: Mollie declares both
+                # `Idempotency-Key` and `idempotency-key`, which are one header.
+                for key in [k for k in params if k[0] == "header" and k[1].lower() == wire.lower()]:
+                    del params[key]
+            params[(where, wire)] = param
         # The URL the tool calls: the path, or a discovery document's own when the
         # operation is keyed by something else (see discovery_to_openapi3).
         called = str(op.get("x-url") or path)
@@ -1930,6 +2276,21 @@ class Generator:
                 continue
             location = {"path": "Path", "query": "Query", "header": "Header"}.get(where)
             if location is None:
+                continue
+            if where == "path" and "{" + wire + "}" not in called:
+                # Strava declares `weight` in the path of `PUT /athlete`, and Miro its
+                # `board_id` beside a path that spells the slot another way: a Path()
+                # field must fill a placeholder, or the tool is refused when built,
+                # and where else it goes is the review's to say. The declaration is
+                # kept whole, in the model and the report, for that.
+                declared = _declaration(
+                    wire, param, schema, f"the path of {method.upper()} {called}"
+                )
+                held.append(declared)
+                self.note(
+                    "Path parameters the path does not name (in the model, to place)",
+                    f"{name}: {declared}",
+                )
                 continue
             if where == "header" and wire.lower() in _DERIVED_HEADERS:
                 # The HTTP client's to set from the request it sends (Vercel declares
@@ -1951,6 +2312,19 @@ class Generator:
             if param.get("deprecated"):
                 schema = {**schema, "deprecated": True}
             shape = self.shape(schema) if where in ("query", "path") else None
+            items = self.shape(self.deref(schema).get("items") or {}) if shape == "array" else None
+            if where == "path" and (shape == "object" or items == "object"):
+                # Trello's `idOrganizations` is "an array of IDs" whose items its
+                # spec types as Organization objects. A path holds text, a list of
+                # it comma-joined: drafted so, the declaration kept for the review.
+                held.append(_object_in_path(wire, schema, self.deref, method, called, shape))
+                self.note(
+                    "Objects declared in a path (drafted as text, the declaration in the model)",
+                    f"{name}: {wire}",
+                )
+                text: Dict[str, Any] = {"type": "string"}
+                schema = {"type": "array", "items": text} if shape == "array" else text
+                shape = "array" if shape == "array" else None
             if shape is not None and where == "query":
                 self.spelled(name, wire, param, shape)
             elif shape is not None and (
@@ -2031,6 +2405,25 @@ class Generator:
             resolved = self.deref(schema)
             if "allOf" in resolved:
                 resolved = self.merge_all_of(resolved) or resolved
+            if body_format == "multipart" and not resolved.get("properties"):
+                # Jira's attachment upload is a multipart body of `array` of
+                # MultipartFile, Spring's class: no part is named, so there is no
+                # field to draft and a tool without its body sends the wrong request.
+                # Kept whole, in the module and the report, for the review.
+                listed = _component_name(resolved.get("items"))
+                declared = (
+                    f"an array of {listed}"
+                    if resolved.get("type") == "array" and listed
+                    else self.component_key(schema) or json.dumps(schema)[:160]
+                )
+                self.held_operations.append(
+                    f"{method.upper()} {called} ({name}): a multipart body that names no "
+                    f"parts, {declared}"
+                )
+                self.note("Operations not drafted (in the module, for the review)", name)
+                self.multipart_now = False
+                self.current_deps = None
+                return
             if body_format == "form":
                 # A urlencoded body spells its lists as the query does, and an
                 # `encoding` says how where it is not the default; multipart's
@@ -2120,7 +2513,7 @@ class Generator:
                         body_required,
                         body.get("description") or resolved.get("description"),
                         {},
-                        [f'Body(media_type="{media}")'],
+                        [f"Body(media_type={_quoted(media)})"],
                     )
                 )
                 self.note(
@@ -2135,7 +2528,9 @@ class Generator:
         if description and description != summary:
             doc_lines += ["", description]
         doc_lines += ["", f"API Reference: {reference}"]
-        self.models[request] = ModelDef(request, "\n".join(doc_lines), fields, module, deps)
+        self.models[request] = ModelDef(
+            request, "\n".join(doc_lines), fields, module, deps, held=held
+        )
 
         paginated = self.paginates(op, fields)
         tool_description = description or summary or name
@@ -2154,6 +2549,7 @@ class Generator:
                 body_format=body_format,
                 scopes=self.scopes(op),
                 reference=reference,
+                static_query=op.get("x-static-query"),
             )
         )
 
@@ -2317,7 +2713,7 @@ def _unique(fdef: FieldDef, fields: List[FieldDef], wire: str) -> FieldDef:
         n += 1
     fdef.name = f"{fdef.name}_{n}"
     if not any(m.startswith("WireName(") for m in fdef.markers):
-        fdef.markers.append(f'WireName("{wire}")')
+        fdef.markers.append(f"WireName({_quoted(wire)})")
     return fdef
 
 
@@ -2361,6 +2757,25 @@ def _canonical(node: Any) -> str:
 
 
 @functools.cache
+def _javascript_literal(pattern: str) -> Optional[str]:
+    """``pattern`` read as the JavaScript literal it is written as, or None.
+
+    Zeplin's `/^[0-9a-f]{24}$/i` and UptimeRobot's `/^\\d{1,20}$/` are literals,
+    slashes and flags, and Teable's `^[a-z_]\\w{0,62}$/i` is the closing half of
+    one. Read as written, each matches nothing: a `^` after a character, or a `$`
+    before one, cannot hold. So only a pattern that could match nothing is
+    read this way, as its body with the `i`, `m` and `s` flags it names.
+    """
+    whole = re.fullmatch(r"/(\^.*|.*\$)/([dgimsuyv]*)", pattern, re.S)
+    half = re.fullmatch(r"(.*\$)/([dgimsuyv]*)", pattern, re.S)
+    found = whole or half
+    if not found:
+        return None
+    body, flags = found.group(1), found.group(2)
+    inline = "".join(f for f in "ims" if f in flags)
+    return (f"(?{inline})" if inline else "") + body
+
+
 def _pattern_compiles(pattern: str) -> bool:
     """Whether pydantic, which compiles a ``pattern`` with Rust's regex engine, takes it."""
     from pydantic import Field, TypeAdapter
@@ -2418,9 +2833,33 @@ def _kwargs(constraints: Dict[str, Any]) -> str:
 
 
 def _raw(pattern: str) -> str:
-    if '"' not in pattern and not pattern.endswith("\\"):
+    # Auth0's and incident.io's `^[^\\u0000]*$` holds a NUL once read, which a raw
+    # string cannot escape and Python refuses in source.
+    if '"' not in pattern and not pattern.endswith("\\") and pattern.isprintable():
         return f'r"{pattern}"'
     return json.dumps(pattern)
+
+
+def _quoted_behind(names: Iterable[str], rendered: Dict[str, str]) -> Set[str]:
+    """Every name quoted in the aliases ``names`` hold, however deep they nest."""
+    quoted: Set[str] = set()
+    seen: Set[str] = set()
+    stack = [n for n in names if n in rendered]
+    while stack:
+        name = stack.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        source = rendered[name]
+        quoted.update(re.findall(r'"([A-Za-z_]\w*)"', source))
+        stack += [n for n in re.findall(r"[A-Za-z_]\w*", source) if n in rendered]
+    return quoted
+
+
+def _quoted(text: str) -> str:
+    """``text`` as a Python string literal, whatever it holds: Aiven names a field
+    `\\`, and quoted as it stood that ended the string early."""
+    return json.dumps(text, ensure_ascii=False)
 
 
 def _required_alternatives(node: Dict[str, Any]) -> Optional[List[List[str]]]:
@@ -2464,6 +2903,52 @@ def _pick_media(content: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
 HEADER = "# SPDX-FileCopyrightText: 2026 R28 AI, Inc.\n# SPDX-License-Identifier: Apache-2.0\n"
 
 
+def _object_in_path(
+    wire: str,
+    schema: Dict[str, Any],
+    deref: Callable[[Dict[str, Any]], Dict[str, Any]],
+    method: str,
+    path: str,
+    shape: Optional[str],
+) -> str:
+    """What the spec declares for a path parameter that is an object, or a list of
+    them, which a path cannot hold."""
+    node = deref(schema)
+    target = node.get("items") if shape == "array" else schema
+    named = _component_name(target) or json.dumps(deref(target or {}))[:120]
+    what = f"a list of {named}" if shape == "array" else named
+    drafted = "a list of text, comma-joined" if shape == "array" else "text"
+    return (
+        f"`{wire}`, in the path of {method.upper()} {path}, is declared as {what}, which "
+        f"a path cannot hold: drafted as {drafted}."
+    )
+
+
+def _component_name(node: Any) -> Optional[str]:
+    """The component a schema names, through one ``anyOf`` or ``oneOf`` member."""
+    if not isinstance(node, dict):
+        return None
+    for member in [node, *(node.get("anyOf") or []), *(node.get("oneOf") or [])]:
+        ref = member.get("$ref") if isinstance(member, dict) else None
+        if isinstance(ref, str):
+            return ref.rsplit("/", 1)[-1]
+    return None
+
+
+def _declaration(wire: str, param: Dict[str, Any], schema: Dict[str, Any], where: str) -> str:
+    """A parameter as the spec declares it, in a line: what the review needs to
+    place one the draft could not."""
+    kind = schema.get("type") or (
+        "one of " + ", ".join(map(str, schema["enum"])) if schema.get("enum") else "any"
+    )
+    if schema.get("format"):
+        kind = f"{kind}, {schema['format']}"
+    required = ", required" if param.get("required") else ""
+    text = (param.get("description") or schema.get("description") or "").strip()
+    said = f' "{" ".join(text.split())}"' if text else ""
+    return f"`{wire}` ({kind}{required}), declared in {where}, which has no {{{wire}}}.{said}"
+
+
 def render_field(f: FieldDef) -> str:
     default = "..." if f.required else "None"
     kwargs = [default]
@@ -2480,6 +2965,10 @@ def render_field(f: FieldDef) -> str:
 def render_model(model: ModelDef) -> str:
     out = f"\n\nclass {model.name}(PackModel):\n"
     out += docstring(model.doc)
+    for held in model.held:
+        out += "\n" + "".join(
+            f"    # {line}\n" for line in textwrap.wrap(f"Not placed: {held}", width=84)
+        )
     if model.fields:
         out += "\n" + "".join(render_field(f) for f in model.fields)
     return out
@@ -2488,29 +2977,12 @@ def render_model(model: ModelDef) -> str:
 def _imports(text: str, local: Set[str]) -> str:
     typing_names = [
         n
-        for n in ("Annotated", "Any", "Dict", "List", "Literal", "Optional", "Union")
+        for n in _TYPING_NAMES
         # `X = Any` ends its line, so a name before a newline counts too: Brevo's
         # spec has an alias of exactly that, and the module failed on import.
         if re.search(rf"\b{n}\[|\b{n}\b(?=[,\])]|[ \t]*$)", text, re.M)
     ]
-    marker_names = [
-        n
-        for n in (
-            "Body",
-            "ConflictsWith",
-            "Format",
-            "FromContext",
-            "Gloss",
-            "Header",
-            "Mode",
-            "Path",
-            "Query",
-            "ServerDefault",
-            "Undocumented",
-            "WireName",
-        )
-        if re.search(rf"\b{n}\(", text)
-    ]
+    marker_names = [n for n in _MARKER_NAMES if re.search(rf"\b{n}\(", text)]
     # A type, not a marker: named in an annotation rather than called.
     if re.search(r"\bUpload\b", text):
         marker_names = sorted([*marker_names, "Upload"])
@@ -2684,15 +3156,10 @@ def write_pack(gen: Generator, out: Path, args: argparse.Namespace) -> List[Path
         # An alias that quotes a name (`SearchQuery = Union["SearchQueryAnd", ...]`)
         # is resolved where the model using it lives, so that name is imported here
         # too, though nothing in this module spells it: Close's search request failed
-        # to build without it. Marked, since a linter sees the import as unused.
-        behind = sorted(
-            {
-                quoted_name
-                for n in shared
-                for quoted_name in re.findall(r'"([A-Za-z_]\w*)"', rendered.get(n, ""))
-            }
-            & set(sequence) - set(shared)
-        )
+        # to build without it. So is one an alias it holds quotes: Auth0's
+        # `FlowAction` holds `FlowActionFlow`, which quotes a condition model. Marked,
+        # since a linter sees the import as unused.
+        behind = sorted(_quoted_behind(shared, rendered) & set(sequence) - set(shared))
         if shared:
             text += (
                 f"\nfrom charter.packs.{args.pack}.types.common import "
@@ -2775,7 +3242,17 @@ def render_init(gen: Generator, args: argparse.Namespace) -> str:
     for scheme in schemes.values():
         kind = scheme.get("type")
         if kind == "apiKey" and scheme.get("in") == "header":
-            token_header = scheme.get("name")
+            name = str(scheme.get("name") or "")
+            if re.fullmatch(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+", name):
+                token_header = name
+            else:
+                # Voyage names its key's header `Authorization: Bearer`: a header and
+                # a scheme, which is the factory's default.
+                gen.note(
+                    "Review",
+                    f"the key's header is named {name!r}, which is no header name; "
+                    "drafted as Authorization: Bearer",
+                )
         elif kind == "apiKey":
             gen.note(
                 "Not expressed",
@@ -2864,7 +3341,7 @@ def render_init(gen: Generator, args: argparse.Namespace) -> str:
     lines.append(f'    query_case="{gen.query_case}",')
     lines.append('    path_case="snake",')
     if token_header:
-        lines.append(f'    token_header="{token_header}",')
+        lines.append(f"    token_header={_quoted(token_header)},")
     array_format = gen.array_format()
     if array_format != "repeat":
         lines.append(f'    array_format="{array_format}",')
@@ -2880,13 +3357,17 @@ def render_init(gen: Generator, args: argparse.Namespace) -> str:
         lines.append(f'    name="{tool.name}",')
         lines.append(f"    args_schema={tool.request},")
         lines.append(f'    method="{tool.method}",')
-        lines.append(f'    url_template="{tool.url}",')
+        # A literal, not a quoted copy: GitLab's NuGet paths are spelled
+        # `FindPackagesById\(\)`, a backslash Python reads as an escape.
+        lines.append(f"    url_template={json.dumps(tool.url)},")
         lines.append(f"    description={py_str(tool.description, indent=4)},")
         lines.append(f"    action_label={py_str(tool.action_label, indent=4)},")
         if tool.paginated:
             lines.append(f"    pagination_override={args.pack.upper()}_PAGINATION,")
         if tool.body_format:
             lines.append(f'    body_format_override="{tool.body_format}",')
+        if tool.static_query:
+            lines.append(f"    static_query_extra={json.dumps(tool.static_query)},")
         if tool.scopes:
             if len(tool.scopes) == 1:
                 rendered = json.dumps(tool.scopes[0])
@@ -2897,6 +3378,12 @@ def render_init(gen: Generator, args: argparse.Namespace) -> str:
                 gen.note("Scopes to settle by hand", f"{tool.name}: alternatives {tool.scopes}")
             lines.append(f"    scopes_override={rendered},")
         lines.append(")")
+    if gen.held_operations:
+        lines.append("")
+        lines.append("# Not drafted, for the review: operations the spec declares in a way no")
+        lines.append("# tool here could send as declared.")
+        for held in gen.held_operations:
+            lines += ["#", *(f"# {line}" for line in textwrap.wrap(held, width=86))]
     lines.append("")
     lines.append("TOOLS: list[Tool] = [")
     lines += [f"    {t.name}," for t in gen.tools]
@@ -2928,9 +3415,11 @@ def format_output(paths: List[Path]) -> None:
             return
 
 
-def read_spec(source: str) -> Dict[str, Any]:
-    """The document at ``source``, in the OpenAPI 3 shape the generator reads."""
-    return convert(load_spec(source))
+def read_spec(source: str, base: Optional[str] = None) -> Dict[str, Any]:
+    """The document at ``source``, in the OpenAPI 3 shape the generator reads: its
+    references to other files resolved from ``base``, where it was published
+    (``source`` itself by default)."""
+    return convert(bundle(load_spec(source), base or source))
 
 
 def is_spec(doc: Any) -> bool:
@@ -2946,11 +3435,105 @@ def convert(spec: Any) -> Dict[str, Any]:
     """A loaded document in the OpenAPI 3 shape the generator reads."""
     if isinstance(spec, dict) and spec.get("kind") == "discovery#restDescription":
         return discovery_to_openapi3(spec)
+    elsewhere = _paths_elsewhere(spec)
+    if elsewhere:
+        # Reading a spec follows its references (`bundle`); a document handed
+        # here directly has not had them followed.
+        sys.exit(
+            f"The spec's paths are in another file ({elsewhere}): read it with "
+            "read_spec or from the command line, which follow the reference."
+        )
     if isinstance(spec, dict) and str(spec.get("swagger", "")).startswith("2"):
-        return swagger2_to_openapi3(spec)
+        return _split_path_keys(swagger2_to_openapi3(spec))
     if not isinstance(spec, dict) or not str(spec.get("openapi", "")).startswith("3"):
         sys.exit("Not an OpenAPI 3.x, Swagger 2.0 or Google discovery document.")
+    return _split_path_keys(spec)
+
+
+def _paths_elsewhere(spec: Any) -> Optional[str]:
+    """The file a spec's paths, or one path's operations, are still kept in."""
+    paths = spec.get("paths") if isinstance(spec, dict) else None
+    if not isinstance(paths, dict):
+        return None
+    refs = [paths.get("$ref"), *(i.get("$ref") for i in paths.values() if isinstance(i, dict))]
+    return next((r for r in refs if isinstance(r, str) and not r.startswith("#")), None)
+
+
+def _split_path_keys(spec: Dict[str, Any]) -> Dict[str, Any]:
+    """Each operation keyed by a path and a query string or a fragment, at its path.
+
+    OneSignal keys operations as `/templates?app_id={app_id}`, OpenAI as
+    `/responses?beta=true`, Box as `/oauth2/token#refresh`: the key tells two
+    operations at one path apart. A fragment is never sent. A `name={placeholder}`
+    pair is the query parameter of that name, unless the operation declares it
+    already; a `name=value` pair is a constant this operation always sends,
+    ``x-static-query``, which the tool sends and the model never sees. The key
+    stays the operation's, and ``x-url`` is the path it calls, as for a discovery
+    document.
+    """
+    paths = spec.get("paths") or {}
+    if not any("?" in key or "#" in key for key in paths):
+        return spec
+    split: Dict[str, Any] = {}
+    notes: List[str] = []
+    for key, item in paths.items():
+        route, _, query = key.split("#", 1)[0].partition("?")
+        if route == key or not isinstance(item, dict):
+            split[key] = item
+            continue
+        added, constants = [], {}
+        for pair in filter(None, query.split("&")):
+            name, equals, value = pair.partition("=")
+            if not equals:
+                # Browserless's `?(/*)`, which is no query at all.
+                continue
+            name = urllib.parse.unquote(name)
+            if re.fullmatch(r"\{[^}]*\}", value):
+                added.append({"name": name, "in": "query", "schema": {"type": "string"}})
+            else:
+                constants[name] = urllib.parse.unquote(value)
+        new_item = dict(item)
+        for method in (*METHODS, *_SKIPPED_METHODS):
+            op = item.get(method)
+            if not isinstance(op, dict):
+                continue
+            declared = {
+                (p.get("in"), p.get("name"))
+                for p in (
+                    _local(spec, p)
+                    for p in [*item.get("parameters", []), *op.get("parameters", [])]
+                )
+            }
+            extra = [p for p in added if ("query", p["name"]) not in declared]
+            fixed = {k: v for k, v in constants.items() if ("query", k) not in declared}
+            new_item[method] = {
+                **op,
+                "x-url": route,
+                "parameters": [*op.get("parameters", []), *extra],
+                **({"x-static-query": fixed} if fixed else {}),
+            }
+        split[key] = new_item
+        notes.append(f"{key}: calls {route}")
+    spec = {**spec, "paths": split}
+    drafted = dict(spec.get("x-draft-notes") or {})
+    drafted["Path keys that carry a query or a fragment (called at the path)"] = notes
+    spec["x-draft-notes"] = drafted
     return spec
+
+
+def _local(spec: Dict[str, Any], node: Any) -> Dict[str, Any]:
+    """``node``, or what its ``$ref`` names in ``spec``: ``{}`` where it names nothing."""
+    ref = node.get("$ref") if isinstance(node, dict) else None
+    if not isinstance(ref, str):
+        return node if isinstance(node, dict) else {}
+    target: Any = spec
+    for part in ref.removeprefix("#/").split("/"):
+        target = (
+            target.get(part.replace("~1", "/").replace("~0", "~"), {})
+            if isinstance(target, dict)
+            else {}
+        )
+    return target if isinstance(target, dict) else {}
 
 
 # Finding the spec is not this script's work: a guess at it found 6 of the 16
@@ -2962,8 +3545,9 @@ _WHERE_TO_LOOK = (
 )
 
 
-def read_source(source: str) -> Any:
-    """The document at ``source``, a path or a URL, refused unless it is a spec."""
+def read_source(source: str, base: Optional[str] = None) -> Any:
+    """The document at ``source``, a path or a URL, refused unless it is a spec, with
+    its references to other files resolved from ``base`` (``source`` by default)."""
     is_url = re.match(r"https?://", source)
     if not is_url and not Path(source).expanduser().exists():
         sys.exit(f"No such file: {source}. {_WHERE_TO_LOOK}")
@@ -2973,7 +3557,7 @@ def read_source(source: str) -> Any:
         sys.exit(f"Could not read {source} ({type(exc).__name__}: {exc}). {_WHERE_TO_LOOK}")
     if not is_spec(document):
         sys.exit(f"{source} is not a spec. {_WHERE_TO_LOOK}")
-    return document
+    return bundle(document, base or source)
 
 
 def generate(
@@ -3055,6 +3639,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="How the API spells a list: `a=x&a=y`, `a[0]=x`, or one value joined by a "
         "comma, a space or a pipe. By default, what the spec's `style` declares.",
     )
+    parser.add_argument(
+        "--base",
+        help="Where the spec was published, when SOURCE is a saved copy: the files it "
+        "refers to are read relative to this. By default, SOURCE itself.",
+    )
     parser.add_argument("--force", action="store_true", help="Overwrite an existing pack.")
     parser.add_argument(
         "--no-format", action="store_true", help="Leave the draft unformatted (faster)."
@@ -3081,7 +3670,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             "scripts/compare_pack_to_spec.py; --force overwrites it."
         )
 
-    spec = convert(read_source(args.source))
+    spec = convert(read_source(args.source, args.base))
     gen = generate(args, out, spec=spec)
     print(
         f"Wrote {len(gen.tools)} tools and {len(gen.models) - len(gen.tools)} shared models "

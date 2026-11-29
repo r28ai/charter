@@ -215,10 +215,13 @@ the procedure, for a coding agent. A finder that guessed was built and removed: 
 the docs site a person would type, it found 6 of the 16 REST packs' specs, and a miss
 read as there being none. Where the vendor publishes no spec, the pack is built from
 the prose with the skill, in a coding agent. Charter itself uses no model. After changing the generator, run `scripts/stress_generator.py`: it drafts
-the vendors' real specs (every shipped pack's, fourteen of Google's, Graph's with
-`--graph`) and fails unless each draft imports, sends nothing as Python's text and
-compares with its own spec as equal. Its tests run on small specs; this is where
-the crashes were.
+the vendors' real specs (every shipped pack's, fourteen of Google's, one for each
+kind of input that once broke a draft, Graph's with `--graph`) and fails unless
+each draft imports, sends nothing as Python's text and compares with its own spec
+as equal. Its tests run on small specs; this is where the crashes were.
+`--corpus scripts/stress_corpus.json` runs 320 more, for a change that could move
+many drafts: read what fails by kind, fix each kind once, and add a spec of that
+kind to the script's `REGRESSIONS`.
 
 **A pack from a GraphQL schema.** Draft it with `scripts/graphql_to_pack.py`: one tool
 per root field, each sending a fixed document (`static_body`) whose variables are
