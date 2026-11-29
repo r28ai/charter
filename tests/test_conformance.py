@@ -597,6 +597,40 @@ def _offline(monkeypatch: pytest.MonkeyPatch, pack: str, tool: Tool) -> None:
         monkeypatch.setenv("SHOPIFY_SHOP", "conformance")
 
 
+# A valid input for each tool whose own rules no generated input meets: a value
+# the schema leaves unconstrained (GitHub's `ref` starts with `refs/`), or fields
+# that must agree (Notion's `type` names the one object that is set; Calendar's
+# import needs an `iCalUID`). Without one, the check below never sent these tools
+# and passed them. A new tool that lands here needs one written.
+_VALID_INPUTS: Dict[Tuple[str, str], Dict[str, Any]] = {
+    ("gcalendar", "events_import"): {
+        "calendarId": "x",
+        "event": {
+            "iCalUID": "x@example.com",
+            "start": {"date": "2026-01-01"},
+            "end": {"date": "2026-01-02"},
+        },
+    },
+    ("github", "git_refs_create"): {
+        "owner": "o",
+        "repo": "r",
+        "ref": "refs/heads/x",
+        "sha": "0123456789abcdef0123456789abcdef01234567",
+    },
+    ("github", "repos_compare_commits"): {"owner": "o", "repo": "r", "basehead": "main...feature"},
+    ("notion", "pages_update_markdown"): {
+        "pageId": "x",
+        "body": {"type": "replace_content", "replaceContent": {"newStr": "x"}},
+    },
+    ("notion", "comments_create"): {
+        "body": {
+            "parent": {"type": "page_id", "pageId": "x"},
+            "richText": [{"type": "text", "text": {"content": "x"}}],
+        }
+    },
+}
+
+
 @pytest.mark.parametrize("pack, tool", ALL_TOOLS, ids=_ids(ALL_TOOLS))
 def test_no_value_reaches_the_wire_as_python_s_text(
     pack: str, tool: Tool, monkeypatch: pytest.MonkeyPatch
@@ -608,10 +642,12 @@ def test_no_value_reaches_the_wire_as_python_s_text(
     to spell it, and each instance was silent: a mapping in the query went out as
     `scope={'type': 'account'}`, a `bool` in the path as `True`, a set as
     `{'b', 'a'}`, and the API answered and read something else. Called offline,
-    against a catch-all route, with inputs built from the schema the model sees.
+    against a catch-all route, with inputs built from the schema the model sees;
+    a tool no input reaches fails, since it was never checked at all.
     """
     _offline(monkeypatch, pack, tool)
-    _sent, problems = asyncio.run(call_everything(tool))
+    given = [_VALID_INPUTS[(pack, tool.name)]] if (pack, tool.name) in _VALID_INPUTS else []
+    _sent, problems = asyncio.run(call_everything(tool, inputs=given))
     assert not problems, (
         f"{pack}.{tool.name} sent Python's text, or failed to send:{listed(problems)}"
     )

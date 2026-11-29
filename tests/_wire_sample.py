@@ -15,16 +15,23 @@ none raised: the API answered, and read something else.
 
 from __future__ import annotations
 
+import functools
 import json
+import math
 import re
 import typing
 from email.parser import BytesParser
 from email.policy import HTTP
-from typing import Any, Dict, Iterator, List, Set, Tuple
+from typing import Annotated, Any, Callable, Dict, Iterator, List, Optional, Sequence, Set, Tuple
 from urllib.parse import parse_qsl, unquote
 
 import httpx
 import respx
+
+try:  # Python's regular-expression parser, to build a value a pattern matches
+    from re import _parser as _sre  # type: ignore[attr-defined]  # 3.11+
+except ImportError:  # pragma: no cover - 3.10
+    import sre_parse as _sre  # type: ignore[no-redef]
 
 from charter import Upload
 from charter.tool import Tool
@@ -38,63 +45,393 @@ _PYTHON_TEXT = re.compile(
 )
 
 
-def sample(schema: Dict[str, Any], root: Dict[str, Any], choice: int = 0) -> Any:
-    """A value for ``schema`` with every optional field filled: the ``choice``-th
-    member of each union and value of each enum, wrapping round."""
-    return _sample(schema, root, 0, choice, ())
+# The inputs a tool falls back to when no full one reached it (every field
+# filled, the choice-th member of each union and value of each enum, so two calls
+# see two): only the required fields, then the required ones and a single optional
+# one, chosen in turn at every level. The later ones are for a tool nothing has reached yet,
+# whose own rules refuse a full input: Stripe's two cursors are exclusive, a Docs
+# request holds exactly one kind, Calendar wants timeMin before timeMax. A tool
+# none of them reaches is reported, so a check of what it sends never passes for
+# a tool that sent nothing.
+_INPUTS = (("required", 0), ("sparse", 0), ("sparse", 1), ("sparse", 2))
+
+# Values for the formats a schema names, each one pydantic accepts.
+_FORMATS = {
+    "date-time": "2026-01-01T00:00:00Z",
+    "date": "2026-01-01",
+    "time": "00:00:00",
+    "duration": "P1D",
+    "email": "a@example.com",
+    "idn-email": "a@example.com",
+    "uri": "https://example.com/x",
+    "url": "https://example.com/x",
+    "iri": "https://example.com/x",
+    "uri-reference": "https://example.com/x",
+    "iri-reference": "https://example.com/x",
+    "uri-template": "https://example.com/x",
+    "uuid": "00000000-0000-4000-8000-000000000000",
+    "ipv4": "192.0.2.1",
+    "ipv6": "2001:db8::1",
+    "hostname": "example.com",
+    "idn-hostname": "example.com",
+    "byte": "eA==",
+    "base64": "eA==",
+    "json-pointer": "/x",
+}
+
+# Deeper than this, an object gets only what it requires: a value stays valid and
+# a recursive schema stays finite.
+_FULL_DEPTH = 8
 
 
-def _sample(schema: Any, root: Dict[str, Any], depth: int, choice: int, seen: Tuple[str, ...]):
-    if depth > 5 or not isinstance(schema, dict):
-        return None
-    if "$ref" in schema:
-        ref = schema["$ref"].split("/")[-1]
-        if ref in seen:
+def sample(
+    schema: Dict[str, Any], root: Dict[str, Any], choice: int = 0, fill: str = "full"
+) -> Any:
+    """A value for ``schema`` that its constraints accept: every optional field
+    filled (``fill="full"``), none (``"required"``) or one per object, the
+    ``choice``-th (``"sparse"``); and the ``choice``-th member of each union and
+    value of each enum, wrapping round."""
+    return _Sampler(root, choice, fill).value(schema, 0, (), False)
+
+
+class _Sampler:
+    def __init__(self, root: Dict[str, Any], choice: int, fill: str) -> None:
+        self.root, self.choice, self.fill = root, choice, fill
+
+    def value(self, schema: Any, depth: int, seen: Tuple[str, ...], minimal: bool) -> Any:
+        if not isinstance(schema, dict):
             return None
-        return _sample(root["$defs"][ref], root, depth + 1, choice, (*seen, ref))
-    for key in ("anyOf", "oneOf"):
-        if key in schema:
-            options = [s for s in schema[key] if s.get("type") != "null"]
-            if not options:
+        minimal = minimal or depth > _FULL_DEPTH
+        if "$ref" in schema:
+            ref = schema["$ref"].split("/")[-1]
+            if seen.count(ref) > 1:
                 return None
-            return _sample(options[choice % len(options)], root, depth + 1, choice, seen)
-    if "allOf" in schema:
-        return _sample(schema["allOf"][0], root, depth + 1, choice, seen)
-    if "const" in schema:
-        return schema["const"]
-    if "enum" in schema:
-        return schema["enum"][choice % len(schema["enum"])]
-    kind = schema.get("type")
-    if isinstance(kind, list):
-        kind = next((k for k in kind if k != "null"), "string")
-    if kind == "object" or "properties" in schema:
+            # Once round a cycle, a model gets only what it requires.
+            again = ref in seen
+            target = (self.root.get("$defs") or {}).get(ref, {})
+            return self.value(target, depth + 1, (*seen, ref), minimal or again)
+        for key in ("anyOf", "oneOf"):
+            if key in schema:
+                options = [s for s in schema[key] if s.get("type") != "null"]
+                if not options:
+                    return None
+                if minimal:
+                    # The cheapest member ends a cycle soonest.
+                    plain = [o for o in options if "$ref" not in o and o.get("type") != "object"]
+                    options = plain or options
+                return self.value(options[self.choice % len(options)], depth + 1, seen, minimal)
+        if "allOf" in schema:
+            return self.value(self._merged(schema), depth + 1, seen, minimal)
+        if "const" in schema:
+            return schema["const"]
+        if "enum" in schema:
+            return schema["enum"][self.choice % len(schema["enum"])]
+        kind = schema.get("type")
+        if isinstance(kind, list):
+            kind = next((k for k in kind if k != "null"), "string")
+        if kind == "object" or "properties" in schema:
+            return self._object(schema, depth, seen, minimal)
+        if kind == "array":
+            return self._array(schema, depth, seen, minimal)
+        if kind in ("integer", "number"):
+            return _number(schema, kind == "integer")
+        if kind == "boolean":
+            return self.choice % 2 == 0
+        return _string(schema)
+
+    def _merged(self, schema: Dict[str, Any]) -> Dict[str, Any]:
+        merged: Dict[str, Any] = {k: v for k, v in schema.items() if k != "allOf"}
+        for member in schema["allOf"]:
+            while isinstance(member, dict) and "$ref" in member:
+                member = (self.root.get("$defs") or {}).get(member["$ref"].split("/")[-1], {})
+            if not isinstance(member, dict):
+                continue
+            if "allOf" in member:
+                member = self._merged(member)
+            for key, value in member.items():
+                if key == "properties":
+                    merged["properties"] = {**merged.get("properties", {}), **value}
+                elif key == "required":
+                    merged["required"] = [*merged.get("required", []), *value]
+                else:
+                    merged.setdefault(key, value)
+        return merged
+
+    def _object(self, schema: Dict[str, Any], depth: int, seen: Tuple[str, ...], minimal: bool):
         properties = schema.get("properties", {})
-        out = {k: _sample(v, root, depth + 1, choice, seen) for k, v in properties.items()}
-        out = {k: v for k, v in out.items() if v is not None}
+        required = [k for k in properties if k in set(schema.get("required", []))]
+        optional = [k for k in properties if k not in required]
+        if minimal or self.fill == "required":
+            keys = required
+        elif self.fill == "sparse":
+            keys = required + optional[self.choice % len(optional) :][:1] if optional else required
+        else:
+            keys = list(properties)
+        out = {}
+        for key in keys:
+            value = self.value(properties[key], depth + 1, seen, minimal)
+            if value is not None:
+                out[key] = value
         extra = schema.get("additionalProperties")
-        if isinstance(extra, dict) and not properties:
-            out["k"] = _sample(extra, root, depth + 1, choice, seen)
+        if isinstance(extra, dict) and not properties and not minimal:
+            value = self.value(extra, depth + 1, seen, minimal)
+            if value is not None:
+                out["k"] = value
         return out
-    if kind == "array":
-        return [_sample(schema.get("items", {}), root, depth + 1, choice, seen)]
-    if kind == "integer":
-        return max(1, schema.get("minimum", 1))
-    if kind == "number":
-        return float(max(1, schema.get("minimum", 1)))
-    if kind == "boolean":
-        return choice % 2 == 0
+
+    def _array(self, schema: Dict[str, Any], depth: int, seen: Tuple[str, ...], minimal: bool):
+        least = schema.get("minItems", 0)
+        count = least if minimal or self.fill == "required" else max(least, 1)
+        count = min(count, schema.get("maxItems", count))
+        items = schema.get("items", {})
+        values = []
+        for i in range(count):
+            value = self.value(items, depth + 1, seen, minimal)
+            enum = (items or {}).get("enum") if isinstance(items, dict) else None
+            if schema.get("uniqueItems") and enum:
+                value = enum[(self.choice + i) % len(enum)]
+            if value is None:
+                return [] if not least else None
+            values.append(value)
+        return values
+
+
+def _number(schema: Dict[str, Any], integer: bool) -> Any:
+    low, high = schema.get("minimum"), schema.get("maximum")
+    above, below = schema.get("exclusiveMinimum"), schema.get("exclusiveMaximum")
+    step = schema.get("multipleOf")
+
+    def fits(v: float) -> bool:
+        return (
+            (low is None or v >= low)
+            and (high is None or v <= high)
+            and (above is None or v > above)
+            and (below is None or v < below)
+            and (not step or abs(v / step - round(v / step)) < 1e-9)
+        )
+
+    starts: List[float] = [1]
+    for bound, nudge in ((low, 0), (above, 1), (above, 0.5), (high, 0), (below, -1), (below, -0.5)):
+        if bound is not None:
+            starts.append(bound + nudge)
+    if above is not None and below is not None:
+        starts.append((above + below) / 2)
+    for start in [*starts, 0]:
+        for v in (
+            [math.ceil(start / step) * step, math.floor(start / step) * step] if step else [start]
+        ):
+            v = (
+                math.ceil(v)
+                if integer and not fits(math.floor(v))
+                else (math.floor(v) if integer else v)
+            )
+            if fits(v):
+                return int(v) if integer else float(v)
+    return 1 if integer else 1.0
+
+
+def _string(schema: Dict[str, Any]) -> str:
+    least, most = schema.get("minLength", 0), schema.get("maxLength")
     pattern = schema.get("pattern")
     if pattern:
-        guess = re.sub(r"\[\^/\][+*]", "a", pattern.strip("^$"))
-        guess = re.sub(r"\.[+*]", "a", guess).replace("\\.", ".").replace("\\-", "-")
-        if re.fullmatch(pattern, guess):
-            return guess
-    fmt = schema.get("format", "")
-    if fmt == "date-time":
-        return "2026-01-01T00:00:00Z"
-    if fmt == "date":
-        return "2026-01-01"
-    return "x" * max(1, schema.get("minLength", 1))
+        value = _matching(pattern, least, most)
+        if value is not None:
+            return value
+    fmt = schema.get("format")
+    if fmt in _FORMATS:
+        return _FORMATS[fmt]
+    size = max(1, least) if most is None else min(max(1, least), most)
+    return "x" * size
+
+
+# --------------------------------------------------------------------------
+# A value a pattern matches
+# --------------------------------------------------------------------------
+
+
+@functools.cache
+def _matching(pattern: str, least: int, most: Optional[int]) -> Optional[str]:
+    """A string ``pattern`` matches, ``least`` to ``most`` long, or None.
+
+    Built from the pattern's own parse tree, and accepted only where pydantic's
+    engine, which checks the tool's input, matches it: a guess Python's ``re``
+    likes proves nothing about Rust's.
+    """
+    accepts = _acceptor(pattern)
+    if accepts is None:
+        return None
+    for candidate in _candidates(pattern, least):
+        if least <= len(candidate) <= (most if most is not None else len(candidate)):
+            if accepts(candidate):
+                return candidate
+    for candidate in ("x" * max(1, least), "a1", "A", "0"):
+        if least <= len(candidate) <= (most if most is not None else len(candidate)):
+            if accepts(candidate):
+                return candidate
+    return None
+
+
+def _acceptor(pattern: str) -> Optional[Callable[[str], bool]]:
+    from pydantic import Field, TypeAdapter
+    from pydantic import ValidationError as PydanticValidationError
+
+    try:
+        adapter = TypeAdapter(Annotated[str, Field(pattern=pattern)])
+    except Exception:  # noqa: BLE001 - a pattern pydantic refuses has no matching value
+        return None
+
+    def accepts(value: str) -> bool:
+        try:
+            adapter.validate_python(value)
+        except PydanticValidationError:
+            return False
+        return True
+
+    return accepts
+
+
+def _candidates(pattern: str, least: int = 0) -> Iterator[str]:
+    try:
+        tree = _sre.parse(_python_spelling(pattern))
+    except Exception:  # noqa: BLE001 - a syntax only Rust's engine reads
+        return
+    # Each open repeat taken this many more times than it must: few first, and up
+    # to what a minimum length asks (Increase's nine-digit routing number).
+    for extra in dict.fromkeys((1, 2, 0, *range(3, least + 1), 32)):
+        for branch in range(4):
+            try:
+                yield _emit(list(tree), branch, extra, {})
+            except _Unsupported:
+                return
+
+
+def _python_spelling(pattern: str) -> str:
+    """``pattern`` in the syntax Python's parser reads, for building a value only:
+    Rust's `(?<name>...)`, `\\p{L}`, `[[:alpha:]]` and `\\z`."""
+    pattern = re.sub(r"\(\?<(?![=!])", "(?P<", pattern)
+    pattern = re.sub(r"\\[pP]\{[^}]*\}|\\[pP][A-Za-z]", r"\\w", pattern)
+    for name, chars in _POSIX.items():
+        pattern = pattern.replace(f"[:{name}:]", chars)
+    return pattern.replace("\\z", "\\Z")
+
+
+_POSIX = {
+    "alpha": "a-zA-Z",
+    "digit": "0-9",
+    "alnum": "a-zA-Z0-9",
+    "upper": "A-Z",
+    "lower": "a-z",
+    "space": " ",
+    "xdigit": "0-9a-fA-F",
+    "punct": "!-",
+    "word": "a-zA-Z0-9_",
+}
+
+
+class _Unsupported(Exception):
+    pass
+
+
+def _name(constant: Any) -> str:
+    return str(getattr(constant, "name", constant))
+
+
+def _emit(items: List[Any], branch: int, extra: int, groups: Dict[int, str]) -> str:
+    out = []
+    for op, av in items:
+        if op is _sre.LITERAL:
+            out.append(chr(av))
+        elif op is _sre.NOT_LITERAL:
+            out.append("b" if av == ord("a") else "a")
+        elif op is _sre.ANY:
+            out.append("a")
+        elif op is _sre.IN:
+            out.append(_member(av))
+        elif op in _REPEATS:
+            least, most, sub = av
+            count = least + extra if most is _sre.MAXREPEAT else min(most, least + extra)
+            out.append("".join(_emit(list(sub), branch, extra, groups) for _ in range(count)))
+        elif op is _sre.SUBPATTERN:
+            group, sub = av[0], av[-1]
+            text = _emit(list(sub), branch, extra, groups)
+            if group:
+                groups[group] = text
+            out.append(text)
+        elif op is _sre.BRANCH:
+            alternatives = av[1]
+            out.append(_emit(list(alternatives[branch % len(alternatives)]), branch, extra, groups))
+        elif op is _sre.GROUPREF:
+            out.append(groups.get(av, ""))
+        elif op is _sre.GROUPREF_EXISTS:
+            out.append(_emit(list(av[1]), branch, extra, groups))
+        elif op is _sre.CATEGORY:
+            out.append(_CATEGORY_CHARS.get(_name(av), "a"))
+        elif op in (_sre.AT, _sre.ASSERT, _sre.ASSERT_NOT):
+            # An anchor or a lookaround takes no characters; pydantic says whether
+            # what is left holds.
+            continue
+        elif op is getattr(_sre, "ATOMIC_GROUP", None):
+            out.append(_emit(list(av), branch, extra, groups))
+        else:
+            raise _Unsupported(op)
+    return "".join(out)
+
+
+def _member(items: List[Any]) -> str:
+    """A character in a character class: its first, or one it does not exclude."""
+    if any(op is _sre.NEGATE for op, _ in items):
+        for char in "aA0_-x.: ":
+            if not _in_class(char, items):
+                return char
+        raise _Unsupported("a class that excludes every candidate")
+    op, av = items[0]
+    if op is _sre.LITERAL:
+        return chr(av)
+    if op is _sre.RANGE:
+        return chr(av[0])
+    if op is _sre.CATEGORY:
+        return _CATEGORY_CHARS.get(_name(av), "a")
+    raise _Unsupported(op)
+
+
+def _in_class(char: str, items: List[Any]) -> bool:
+    for op, av in items:
+        if op is _sre.LITERAL and chr(av) == char:
+            return True
+        if op is _sre.RANGE and av[0] <= ord(char) <= av[1]:
+            return True
+        if op is _sre.CATEGORY and _CATEGORY_TEST.get(_name(av), lambda c: False)(char):
+            return True
+    return False
+
+
+_CATEGORY_CHARS = {
+    "CATEGORY_DIGIT": "0",
+    "CATEGORY_NOT_DIGIT": "a",
+    "CATEGORY_SPACE": " ",
+    "CATEGORY_NOT_SPACE": "a",
+    "CATEGORY_WORD": "a",
+    "CATEGORY_NOT_WORD": "-",
+    "CATEGORY_LINEBREAK": "\n",
+    "CATEGORY_NOT_LINEBREAK": "a",
+}
+_CATEGORY_TEST: Dict[str, Callable[[str], bool]] = {
+    "CATEGORY_DIGIT": str.isdigit,
+    "CATEGORY_NOT_DIGIT": lambda c: not c.isdigit(),
+    "CATEGORY_SPACE": str.isspace,
+    "CATEGORY_NOT_SPACE": lambda c: not c.isspace(),
+    "CATEGORY_WORD": lambda c: c.isalnum() or c == "_",
+    "CATEGORY_NOT_WORD": lambda c: not (c.isalnum() or c == "_"),
+}
+_REPEATS = tuple(
+    op
+    for op in (
+        _sre.MAX_REPEAT,
+        _sre.MIN_REPEAT,
+        getattr(_sre, "POSSESSIVE_REPEAT", None),
+    )
+    if op is not None
+)
 
 
 def host_context(tool: Tool) -> Dict[str, Any]:
@@ -197,13 +534,17 @@ def _strings(value: Any, where: str) -> Iterator[Tuple[str, str]]:
             yield from _strings(item, f"{where}[]")
 
 
-async def call_everything(tool: Tool, choices: int = 2) -> Tuple[int, List[str]]:
-    """Call ``tool`` once per distinct input, up to ``choices``; report what it sent.
+async def call_everything(
+    tool: Tool, choices: int = 2, inputs: Sequence[Dict[str, Any]] = ()
+) -> Tuple[int, List[str]]:
+    """Call ``tool`` once per distinct input, up to ``choices`` full ones, and with
+    each of ``inputs``, valid ones written for a tool whose own rules no generated
+    input meets; report what it sent.
 
     Returns how many requests went out and every problem: a value sent as
-    Python's text, or an error raised before the request that is not the tool's
-    own rule refusing the input (a ``ToolValidationError`` or ``ContextError``,
-    which a naive input is entitled to meet).
+    Python's text, an error raised before the request that is not the tool's own
+    rule refusing the input (a ``ToolValidationError`` or ``ContextError``, which
+    a naive input is entitled to meet), or no request at all from any input tried.
     """
     params = tool.to_json_schema()["parameters"]
     declared = declared_values(params)
@@ -214,19 +555,30 @@ async def call_everything(tool: Tool, choices: int = 2) -> Tuple[int, List[str]]
         for marker in field.metadata
         if isinstance(marker, Header)
     )
-    sent, problems, tried = 0, [], set()
+    sent, problems, tried, refusals = 0, [], set(), []
     # One client for the calls, without the certificates: a client of its own per
     # call loads them each time, 40 ms of a 60 ms call, and nothing here is TLS.
     async with httpx.AsyncClient(verify=False) as client:
-        for choice in range(choices):
-            args = sample(params, params, choice)
+        full = [(f"full {c}", sample(params, params, c)) for c in range(choices)]
+        given = [(f"given {i}", dict(args)) for i, args in enumerate(inputs)]
+        fallback = [(f"{f} {c}", (f, c)) for f, c in _INPUTS if f != "full"]
+        for label, args in [*full, *given, *fallback]:
+            if isinstance(args, tuple):
+                if sent:
+                    break
+                args = sample(params, params, args[1], args[0])
             key = json.dumps(args, sort_keys=True, default=str)
             if key in tried:
                 continue
             tried.add(key)
-            sent_one, found = await _call(tool, args, context, headers, client, declared)
+            sent_one, found, refused = await _call(tool, args, context, headers, client, declared)
             sent += sent_one
-            problems += [f"[{choice}] {p}" for p in found]
+            problems += [f"[{label}] {p}" for p in found]
+            if refused:
+                refusals.append(refused)
+    if not sent:
+        why = refusals[0] if refusals else "no input reached the request"
+        problems.append(f"never sent: {why}"[:400])
     return sent, problems
 
 
@@ -237,19 +589,21 @@ async def _call(
     headers: Tuple[str, ...],
     client: httpx.AsyncClient,
     declared: Set[str] = frozenset(),
-) -> Tuple[int, List[str]]:
+) -> Tuple[int, List[str], Optional[str]]:
+    """What one call sent: a request or not, the problems in it, and the refusal
+    that stopped it."""
     with respx.mock(assert_all_called=False) as router:
         route = router.route().mock(return_value=httpx.Response(200, json={}))
         try:
             await tool.ainvoke(args, context=context or None, client=client)
-        except (ToolValidationError, ContextError):
-            return 0, []
+        except (ToolValidationError, ContextError) as exc:
+            return 0, [], " ".join(str(exc).split())
         except Exception as exc:  # noqa: BLE001 - reported, not swallowed
             if not route.called:
-                return 0, [f"raised before sending: {type(exc).__name__}: {exc}"[:240]]
+                return 0, [f"raised before sending: {type(exc).__name__}: {exc}"[:240]], None
         if not route.called:
-            return 0, []
-        return 1, python_text(route.calls[0].request, headers, declared)
+            return 0, [], "the call returned without a request"
+        return 1, python_text(route.calls[0].request, headers, declared), None
 
 
 def listed(problems: List[str], limit: int = 5) -> str:

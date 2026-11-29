@@ -224,8 +224,14 @@ here, with the migration in the same entry.
   shipped tool is called offline with every field filled, and each value it sends
   in the path, the query, a header or a body must be the API's spelling of it,
   never `True`, `{'type': 'account'}` or `{'b', 'a'}`: each of those shipped, and
-  none raised. A mutation in `test_conformance_is_not_vacuous.py` breaks it on
-  purpose.
+  none raised. The inputs satisfy each field's pattern, format, bounds and
+  lengths, and a tool whose own rules refuse a full input is called with its
+  required fields alone, then with one optional field at a time; five whose rules
+  tie fields together have a valid input written beside the check. A tool no
+  input reaches fails: 175 of the 1,061 once passed without a request going out.
+  Two mutations in `test_conformance_is_not_vacuous.py` break it on purpose. And
+  a query constant, the factory's or a tool's own, is checked never to be an
+  argument too, as the conformance page already said it was.
 - **`scripts/stress_generator.py`** drafts the vendors' own specs, every shipped
   pack's and fourteen of Google's (Graph's with `--graph`), and fails unless each
   draft imports, sends nothing as Python's text, and compares with its own spec

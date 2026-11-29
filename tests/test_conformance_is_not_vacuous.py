@@ -556,3 +556,19 @@ def test_a_value_sent_as_python_s_text_is_caught(monkeypatch):
         monkeypatch,
         because="a value Python spelled instead of the API",
     )
+
+
+def test_a_tool_the_wire_check_never_sends_is_caught(monkeypatch):
+    """175 of the shipped tools once passed the check above without a request: an
+    input that failed validation sent nothing, and nothing said so. Here every
+    input generated is empty, which `notes_get` refuses for its `noteId`."""
+    import tests._wire_sample as wire
+
+    monkeypatch.setattr(wire, "sample", lambda *args, **kwargs: {})
+    _must_fail(
+        conformance.test_no_value_reaches_the_wire_as_python_s_text,
+        "granola",
+        granola.notes_get,
+        monkeypatch,
+        because="a tool the wire check never sent",
+    )

@@ -18,13 +18,13 @@ So the properties that must hold for every pack are checked separately, without 
 - tools that offer alternative scopes agree on which is narrower, within a pack and across all of them, so [`scopes_for`](/reference/oauth#scopes_for) can always pick the narrowest set and that set meets every tool's requirements, under every kind of credential the pack declares;
 - every tool answers for every [kind of credential](/auth/permissions#kinds-of-credential) its pack declares, with requirements or with `Unavailable`, and the pack agrees on which kind a plain list means;
 - every pack declares its `API_VERSION` and its `SPEC_URL`, the source of exactly that version, so checking it for drift reads that version's spec and not the newest;
-- every tool, called with every field filled, sends each value as the API spells it and never as Python's text for it: a mapping in the query once went out as `scope={'type': 'account'}`, a `bool` in the path as `True`, a set as `{'b', 'a'}`, and the API answered each and read something else.
+- every tool, called with every field filled, sends each value as the API spells it and never as Python's text for it: a mapping in the query once went out as `scope={'type': 'account'}`, a `bool` in the path as `True`, a set as `{'b', 'a'}`, and the API answered each and read something else. A tool whose own rules refuse that input is called again with only its required fields, then with one optional field at a time, and a tool no input reaches fails: 175 of the 1,061 once passed without a request going out.
 
 Most of these were written after a bug rather than before one. Four packs added in a single week produced six, five of them silent — including a factory-level pagination that labelled twenty-two retrieve and write endpoints with a cursor parameter they do not accept.
 
 ## Checking the checks
 
-A check that reads a declaration and compares it to itself passes forever and protects nothing. So each one is also run against a pack broken on purpose, in the specific way the bug it guards against broke it — twenty-six mutations in `tests/test_conformance_is_not_vacuous.py`, each restored afterwards.
+A check that reads a declaration and compares it to itself passes forever and protects nothing. So each one is also run against a pack broken on purpose, in the specific way the bug it guards against broke it — twenty-seven mutations in `tests/test_conformance_is_not_vacuous.py`, each restored afterwards.
 
 One check was vacuous until that file caught it.
 
