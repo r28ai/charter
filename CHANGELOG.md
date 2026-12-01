@@ -475,6 +475,14 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
     `issue_type` on a ticket list. A test run's config override no longer
     requires its conversation config or platform settings.
   - Luma: the `lights`, `glow-dark` and `glow-light` themes.
+- **`compare_pack_to_spec.py` compares two union bodies member by member.** A
+  tool whose body is one of several shapes was compared with every member's
+  fields pooled, so a value one member gained hid behind another member that
+  had it: Seedance 2.5 refusing the `4k` its spec allows went unreported. Each
+  member is now paired with the one it stands for, as a nested union's already
+  was, and a member only one side has is named by its tag, for nested unions
+  too: ElevenLabs' new `start_procedure` node surfaced that way. A pack that
+  spreads one shape's fields out is still compared with the members merged.
 - **A cycle of models too deep for Python's default stack builds.** Pydantic builds
   a cycle depth-first, some seven frames a model, and Elasticsearch's 156
   mutually referring query models need more than the 1,000 Python allows: the

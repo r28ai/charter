@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 
 import pytest
-from pydantic import BaseModel
+from pydantic import BaseModel, create_model
 
 import charter.packs
 
@@ -688,10 +688,9 @@ def test_a_value_the_pack_writes_into_the_route_fills_the_spec_s_parameter():
     assert set(theirs) == {"ruleid"}
 
 
-def test_a_union_sent_as_the_body_is_compared_as_its_members():
-    """Outlook's `attachment` is a file or an item attachment. Read as one field
-    named `attachment`, it was only in the pack and its `@odata.type` missing, though
-    each member sends its own."""
+def _union_bodies():
+    """Outlook's `attachment`, a file or an item attachment, as ElevenLabs' video
+    request is one of seven models: each member tagged by its `@odata.type`."""
     from typing import Annotated as A
     from typing import Union
 
@@ -700,22 +699,77 @@ def test_a_union_sent_as_the_body_is_compared_as_its_members():
     from charter.types import Body, WireName
     from charter.types import Path as PathMarker
 
-    class FileAttachment(BaseModel):
-        odata_type: A[Literal["#file"], WireName("@odata.type")] = "#file"
-        content_bytes: str
+    def member(tag: str, sizes: tuple, field: str) -> type:
+        return create_model(
+            f"Attachment{tag.title()}",
+            odata_type=(A[Literal[tag], WireName("@odata.type")], tag),  # type: ignore[valid-type]
+            size=(Optional[Literal[sizes]], None),  # type: ignore[valid-type]
+            **{field: (str, ...)},
+        )
 
-    class ItemAttachment(BaseModel):
-        odata_type: A[Literal["#item"], WireName("@odata.type")] = "#item"
-        item: str
+    def request(*members: type) -> type:
+        return create_model(
+            "Request",
+            message_id=(A[str, Field(...), PathMarker()], ...),
+            attachment=(A[Union[members], Field(...), Body()], ...),  # type: ignore[valid-type]
+        )
 
-    class Request(BaseModel):
-        message_id: A[str, Field(...), PathMarker()]
-        attachment: A[Union[FileAttachment, ItemAttachment], Field(...), Body()]
+    def tool(schema: type) -> Any:
+        from charter import Tool
 
-    args = drift.tool_args(_tool("attachments_create", "me/messages/{message_id}", Request))
-    assert "attachment" not in args
-    assert {"contentbytes", "item"} <= set(args)
-    assert args["odatatype"].always_sent
+        return Tool(
+            name="attachments_create",
+            method="POST",
+            url_template="me/messages/{message_id}",
+            args_schema=schema,
+            base_url="https://x.test/v1.0/",
+            api_key_headers={"Authorization": "test"},
+        )
+
+    return member, request, tool
+
+
+def _compared(own: Any, spec: Any) -> Dict[str, List[str]]:
+    report = drift.Report("pack", None, None)
+    drift.compare_tools(report, [own], [spec])
+    return report.findings
+
+
+def test_two_union_bodies_are_compared_member_by_member():
+    """ElevenLabs' video request pooled seven models' resolutions: Seedance 2.5
+    refusing the `4k` its spec allows hid behind Seedance 2's, and a model the pack
+    lacked showed only as values. Paired, each member answers for itself, and one
+    only the spec has is named by its tag."""
+    member, request, tool = _union_bodies()
+    pack = tool(
+        request(
+            member("file", ("s", "m"), "content_bytes"), member("item", ("s", "m", "l"), "item")
+        )
+    )
+    spec = tool(
+        request(
+            member("file", ("s", "m", "l"), "content_bytes"),
+            member("item", ("s", "m", "l"), "item"),
+            member("reference", ("s", "m"), "url"),
+        )
+    )
+    findings = _compared(pack, spec)
+    assert findings[drift.SPEC_ONLY_VALUES] == [
+        "attachments_create.size: 'l'",
+        "attachments_create.@odata.type: 'reference'",
+    ]
+    assert drift.PACK_ONLY not in findings and drift.NEW_REQUIRED not in findings
+
+
+def test_a_union_body_against_one_flattened_compares_its_members_merged():
+    """Outlook's pack spreads a file attachment's fields out where the spec keeps
+    the union: compared with the members merged, not as a `body` the pack lacks."""
+    member, request, tool = _union_bodies()
+    union = tool(request(member("file", ("s",), "content_bytes"), member("item", ("s",), "item")))
+    flat = tool(request(member("file", ("s",), "content_bytes")))
+    findings = _compared(flat, union)
+    assert "attachments_create.body (body)" not in str(findings)
+    assert findings.get(drift.NEW) == ["attachments_create.item (body)"]
 
 
 # ------------------------------------------------------------------

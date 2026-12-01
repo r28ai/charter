@@ -289,6 +289,8 @@ class Arg:
     # call: Gmail's `userId` is `me`, and the spec requiring it is met. Not the
     # ServerDefault above, which the server applies to what is not sent.
     always_sent: bool = False
+    # The tool's whole body, one of ``models`` on the wire.
+    whole_body: bool = False
 
 
 def _arg(name: str, info: Any, where: str, required: bool) -> Arg:
@@ -368,10 +370,16 @@ def tool_args(tool: Tool) -> Dict[str, Arg]:
             and not marker.envelop
             and not marker.media_type
         ):
-            # A union is one of its members on the wire: Outlook's `attachment` is
-            # a file or an item attachment, compared with their fields merged.
-            members = (_fields_of(models[0]) if len(models) == 1 else _merged(models)).values()
-            for arg in members:
+            if len(models) > 1:
+                # A union is one of its members on the wire: kept whole, to be
+                # compared member by member with the other side's, or with its
+                # fields merged where that side spreads one shape out (Outlook's
+                # `attachment`, a file or an item attachment).
+                arg = _arg(name, info, "body", info.is_required())
+                arg.wire, arg.whole_body = "body", True
+                put(arg)
+                continue
+            for arg in _fields_of(models[0]).values():
                 arg.required = info.is_required() and arg.required
                 put(arg)
             continue
@@ -663,8 +671,29 @@ class Comparison:
                 self.seen.add(key)
                 self.fields(where, _merged(own.models), _merged(other.models), depth + 1)
         else:
-            for mine, theirs in _pairs(own.models, other.models):
-                self.models(where, mine, theirs, depth + 1)
+            self.union(where, own.models, other.models, depth + 1)
+
+    def union(self, where: str, mine: List[type], theirs: List[type], depth: int) -> None:
+        """Two unions member by member, each of the pack's with the spec's it stands
+        for. A member only one side has is named by the tags that would choose it:
+        ElevenLabs' `creatify-aurora-2`, a model the pack could not ask for."""
+        paired_own: Set[type] = set()
+        paired_other: Set[type] = set()
+        for own, other in _pairs(mine, theirs):
+            paired_own.add(own)
+            paired_other.add(other)
+            self.models(where, own, other, depth)
+        for members, paired, section in (
+            (theirs, paired_other, SPEC_ONLY_VALUES),
+            (mine, paired_own, PACK_ONLY_VALUES),
+        ):
+            for model in members:
+                if model in paired:
+                    continue
+                for name, info in model.model_fields.items():
+                    values, _ = _parts(info.annotation)
+                    if len(values) == 1 and not _withheld(info):
+                        self.report.add(section, f"{where}.{_wire(name, info)}: {_listed(values)}")
 
     def models(self, path: str, mine: type, theirs: type, depth: int) -> None:
         key = ((mine,), (theirs,))
@@ -789,6 +818,15 @@ def compare_tools(
         other = found[0]
         mine, theirs = tool_args(tool), tool_args(other)
         _pair_path_parameters(tool, other, mine, theirs)
+        own_body, their_body = mine.get("body"), theirs.get("body")
+        if own_body is not None and their_body is not None:
+            if own_body.whole_body and their_body.whole_body:
+                # Both bodies one of several shapes: each member with the one it
+                # stands for, as a nested union is. Merged, ElevenLabs' video
+                # request pooled seven models' resolutions, and Seedance 2.5
+                # refusing the `4k` its spec allows hid behind Seedance 2's.
+                del mine["body"], theirs["body"]
+                comparison.union(tool.name, own_body.models, their_body.models, 0)
         # A body that is a union stays one `body` field in a draft, where a pack may
         # have spread one shape's fields out (Notion's block update): compare those
         # with the members merged rather than report a `body` the pack lacks.
