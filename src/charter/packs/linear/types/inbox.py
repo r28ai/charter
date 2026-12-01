@@ -70,7 +70,6 @@ _FAVORITE_TARGETS = (
     "project_id",
     "document_id",
     "cycle_id",
-    "initiative_id",
     "custom_view_id",
     "customer_id",
     "label_id",
@@ -314,9 +313,6 @@ class FavoriteCreateInput(PackModel):
         None, description="The identifier of the document to favorite."
     )
     cycle_id: Optional[str] = Field(None, description="The identifier of the cycle to favorite.")
-    initiative_id: Optional[str] = Field(
-        None, description="The identifier of the initiative to favorite."
-    )
     custom_view_id: Optional[str] = Field(
         None, description="The identifier of the custom view to favorite."
     )

@@ -17,7 +17,7 @@ API Reference: https://linear.app/developers/graphql
 
 from __future__ import annotations
 
-from typing import Annotated, List, Optional
+from typing import Annotated, Optional
 
 from pydantic import Field, model_validator
 
@@ -147,9 +147,6 @@ class CommentCreateInput(PackModel):
         None,
         description=("The text that this comment references. Only defined for inline comments."),
     )
-    subscriber_ids: Optional[List[str]] = Field(
-        None, description="The identifiers of the users subscribing to this comment."
-    )
     do_not_subscribe_to_issue: Optional[bool] = Field(
         None,
         description=("Flag to prevent auto subscription to the issue the comment is created on."),
@@ -212,15 +209,6 @@ class CommentUpdateInput(PackModel):
 
     body: Optional[str] = Field(None, description="The comment content in markdown format.")
     quoted_text: Optional[str] = Field(None, description="The text that this comment references.")
-    resolving_user_id: Optional[str] = Field(
-        None, description="[INTERNAL] The user who resolved this thread."
-    )
-    resolving_comment_id: Optional[str] = Field(
-        None, description="[INTERNAL] The child comment that resolves this thread."
-    )
-    subscriber_ids: Optional[List[str]] = Field(
-        None, description="The identifiers of the users subscribing to this comment."
-    )
 
     @model_validator(mode="after")
     def _at_least_one_change(self) -> CommentUpdateInput:

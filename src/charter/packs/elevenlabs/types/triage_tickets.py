@@ -14,7 +14,6 @@ from typing import Annotated, List, Optional
 from pydantic import Field
 
 from charter.packs.elevenlabs.types.common import (
-    AgentConversationTicketIssueType,
     AgentConversationTicketPriority,
     AgentConversationTicketSortBy,
     AgentConversationTicketSource,
@@ -116,11 +115,6 @@ class TriageTicketsListForWorkspaceRequest(PackModel):
                 "Filter tickets by assignee. Use 'unassigned' for tickets with no assignee."
             ),
         ),
-        Query(),
-    ]
-    issue_type: Annotated[
-        Optional[AgentConversationTicketIssueType],
-        Field(None, description="Filter clusters by issue type."),
         Query(),
     ]
     label: Annotated[
@@ -294,11 +288,6 @@ class TriageTicketsListRequest(PackModel):
                 "Filter tickets by assignee. Use 'unassigned' for tickets with no assignee."
             ),
         ),
-        Query(),
-    ]
-    issue_type: Annotated[
-        Optional[AgentConversationTicketIssueType],
-        Field(None, description="Filter clusters by issue type."),
         Query(),
     ]
     label: Annotated[

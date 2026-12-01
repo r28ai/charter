@@ -17,14 +17,14 @@ result = asyncio.run(elevenlabs.invocations_resubmit.ainvoke({"testInvocationId"
 ```
 
 <Warning>
-  This tool's JSON schema is 256 KB, because it models the whole resource this endpoint writes.
+  This tool's JSON schema is 258 KB, because it models the whole resource this endpoint writes.
   That is more context than most tasks. Narrow it at the call site
   with [`Tool.derived`](/reference/tool#tool-derived):
 
   ```python
   narrowed = elevenlabs.invocations_resubmit.derived(
       name="invocations_resubmit_narrowed",
-      drop={"agent_config_override.workflow"},
+      drop={"agent_config_override.workflow", "agent_config_override.conversation_config", "agent_config_override.platform_settings"},
   )
   ```
 

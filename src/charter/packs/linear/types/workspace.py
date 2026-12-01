@@ -411,7 +411,6 @@ class TeamMembershipCreateInput(PackModel):
     user_id: str = Field(
         ..., description="The identifier of the user associated with the membership."
     )
-    owner: Optional[bool] = Field(None, description="Whether the user is the owner of the team.")
     sort_order: Optional[float] = Field(
         None, description="The position of the item in the users list."
     )
@@ -444,7 +443,6 @@ class TeamMembershipCreateRequest(PackModel):
 class TeamMembershipUpdateInput(PackModel):
     """The fields ``teamMembershipUpdate`` changes. All optional."""
 
-    owner: Optional[bool] = Field(None, description="Whether the user is the owner of the team.")
     sort_order: Optional[float] = Field(
         None, description="The position of the item in the users list."
     )
@@ -466,7 +464,7 @@ class TeamMembershipUpdateVariables(PackModel):
 
 
 class TeamMembershipUpdateRequest(PackModel):
-    """Change a team membership, such as making someone the team's owner."""
+    """Updates the team's position in the member's team list."""
 
     variables: Annotated[
         TeamMembershipUpdateVariables,

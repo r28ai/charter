@@ -639,9 +639,9 @@ def test_the_closed_sets_hold_every_value_elevenlabs_lists():
         "conversation_initiation_source"
     ].annotation
     values = set(get_args(next(a for a in get_args(source) if a is not type(None))))
-    # 27 on 2026-11-02: ElevenLabs adds integrations, and a redraft that moves
-    # this number is that, to be read and re-pinned.
-    assert len(values) == 27
+    # 31 on 2026-12-01, 27 on 2026-11-02: ElevenLabs adds integrations, and a
+    # redraft that moves this number is that, to be read and re-pinned.
+    assert len(values) == 31
     assert {"widget", "sip_trunk", "twilio", "whatsapp", "python_sdk", "unknown"} <= values
 
     permissions = elevenlabs.api_keys_create.args_schema.model_fields["permissions"].annotation

@@ -242,7 +242,6 @@ The input to ``customerNeedCreate``.
 | `customerExternalId` | `string` | The external system ID of the customer this need belongs to. Cannot be used together with customerId. |
 | `body` | `string` | The body content of the need in Markdown format. Cannot be used together with bodyData. |
 | `issueId` | `string` | The issue to link this need to. Accepts a UUID or issue identifier (e.g., 'LIN-123'). Either issueId or projectId must be provided. |
-| `projectId` | `string` | [INTERNAL] The project to link this need to. Accepts a UUID or project identifier (e.g., 'P-LIN-123'). Either issueId or projectId must be provided. |
 | `attachmentId` | `string` | The UUID of an existing attachment to associate with this need as its source. |
 | `attachmentUrl` | `string` | A URL to create an attachment from and associate with this customer need as its source. |
 | `commentId` | `string` | The UUID of an existing comment to associate with this need for additional context. |
@@ -275,7 +274,6 @@ The fields ``customerNeedUpdate`` changes. All optional.
 | --- | --- | --- |
 | `body` | `string` | The updated body content of the need in Markdown format. Set to null to clear the body. Cannot be used together with bodyData. |
 | `issueId` | `string` | The issue to move this need to. Accepts a UUID or issue identifier (e.g., 'LIN-123'). The need's attachment will also be moved to the target issue. |
-| `projectId` | `string` | [INTERNAL] The project to move this need to. Accepts a UUID or project identifier (e.g., 'P-LIN-123'). |
 | `priority` | `number` | The priority of the need. |
 | `customerId` | `string` | The UUID of the customer to reassign this need to. Cannot be used together with customerExternalId. |
 | `customerExternalId` | `string` | The external system ID of the customer to reassign this need to. Cannot be used together with customerId. |

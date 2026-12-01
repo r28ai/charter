@@ -136,7 +136,6 @@ __all__ = [
     "RequiredConstraints",
     "ObjectJsonSchemaPropertyInput",
     "PromptAgentApiModelWorkflowOverrideInputToolsItemsClient",
-    "PromptAgentApiModelWorkflowOverrideInputToolsItemsMcp",
     "PromptAgentApiModelWorkflowOverrideInputToolsItemsSmb",
     "PromptAgentApiModelWorkflowOverrideInputToolsItemsSystem",
     "QueryParamsJsonSchemaInput",
@@ -200,6 +199,7 @@ __all__ = [
     "AgentWorkflowRequestModelNodesSay",
     "AgentWorkflowRequestModelNodesStandaloneAgent",
     "AgentWorkflowRequestModelNodesStart",
+    "AgentWorkflowRequestModelNodesStartProcedure",
     "WorkflowToolLocatorSchemaOverrides",
     "WorkflowToolLocator",
     "AgentWorkflowRequestModelNodesTool",
@@ -579,6 +579,8 @@ __all__ = [
     "VideoGenerationRequestBytedanceSeedanceV25",
     "VideoGenerationRequestDiscriminatorMappingCreatifyAuroraResolution",
     "VideoGenerationRequestCreatifyAurora",
+    "VideoGenerationRequestCreatifyAurora2",
+    "VideoGenerationRequestDiscriminatorMappingCreatifyAurora2Resolution",
     "VeoImageReferenceRole",
     "VeoImageReference",
     "VideoGenerationRequestDiscriminatorMappingVeo31FastGenerate001AspectRatio",
@@ -689,7 +691,6 @@ __all__ = [
     "AgentConversationTicketSource",
     "AgentConversationTicketPriority",
     "AgentConversationTicketSortBy",
-    "AgentConversationTicketIssueType",
     "UsersSortBy",
     "ToolTypeFilter",
     "ToolSortBy",
@@ -867,7 +868,13 @@ ASRInputFormat = Literal[
 ]
 
 
-ASRProvider = Literal["elevenlabs", "scribe_realtime", "scribe_v2_turbo"]
+ASRProvider = Literal[
+    "elevenlabs",
+    "scribe_realtime",
+    "scribe_v2_turbo",
+    "scribe_v3_live",
+    "scribe_v3_live_medical",
+]
 
 
 ASRQuality = Literal["high"]
@@ -1951,6 +1958,8 @@ LLM = Literal[
     "gpt-6-luna",
     "gpt-6.1-sol",
     "gpt-6.1-terra",
+    "gpt-6.2-astra",
+    "gpt-6.2-sol",
     "gpt-5-mini",
     "gpt-5-nano",
     "gpt-3.5-turbo",
@@ -1971,6 +1980,8 @@ LLM = Literal[
     "gemini-3.7-flash",
     "gemini-3.8-flash",
     "gemini-4-argon",
+    "gemini-4-hydrogen",
+    "gemini-4-neon",
     "claude-sonnet-4-5",
     "claude-opus-4-6",
     "claude-opus-4-7",
@@ -1987,7 +1998,6 @@ LLM = Literal[
     "claude-3-5-sonnet",
     "claude-3-5-sonnet-v1",
     "claude-3-haiku",
-    "grok-beta",
     "custom-llm",
     "qwen3-4b",
     "qwen3-30b-a3b",
@@ -2849,15 +2859,6 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsClient(PackModel):
     ]
 
 
-class PromptAgentApiModelWorkflowOverrideInputToolsItemsMcp(PackModel):
-    """mcp variant"""
-
-    type: Annotated[
-        Literal["mcp"],
-        Field(..., description="Discriminator value: mcp"),
-    ]
-
-
 class PromptAgentApiModelWorkflowOverrideInputToolsItemsSmb(PackModel):
     """smb variant"""
 
@@ -3351,7 +3352,6 @@ class PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook(PackModel):
 PromptAgentApiModelWorkflowOverrideInputToolsItems = Union[
     PromptAgentApiModelWorkflowOverrideInputToolsItemsApiIntegrationWebhook,
     PromptAgentApiModelWorkflowOverrideInputToolsItemsClient,
-    PromptAgentApiModelWorkflowOverrideInputToolsItemsMcp,
     PromptAgentApiModelWorkflowOverrideInputToolsItemsSmb,
     PromptAgentApiModelWorkflowOverrideInputToolsItemsSystem,
     PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook,
@@ -3738,6 +3738,7 @@ ClientEvent = Literal[
     "dtmf_request",
     "agent_response_complete",
     "context_usage",
+    "agent_speaker",
     "internal_turn_probability",
     "internal_tentative_agent_response",
 ]
@@ -5111,6 +5112,37 @@ class AgentWorkflowRequestModelNodesStart(PackModel):
     ]
 
 
+class AgentWorkflowRequestModelNodesStartProcedure(PackModel):
+    """Starts one procedure when the workflow reaches it.
+
+    A freeform procedure is injected and traversal continues along the node's
+    outgoing edges in the same turn. A structured procedure transfers into its
+    compiled island with this node as the return node; when it ends, the
+    workflow runner hosts this node and evaluates its outgoing edges.
+    """
+
+    type: Annotated[
+        Literal["start_procedure"],
+        Field(...),
+    ]
+    position: Annotated[
+        Optional[PositionInput],
+        Field(None, description="Position of the node in the workflow."),
+    ]
+    edge_order: Annotated[
+        Optional[List[str]],
+        Field(None, description="The ids of outgoing edges in the order they should be evaluated."),
+    ]
+    procedure_id: Annotated[
+        str,
+        Field(
+            ...,
+            min_length=1,
+            description="ID of the procedure to start when the workflow reaches this node.",
+        ),
+    ]
+
+
 WorkflowToolLocatorSchemaOverrides = Union[
     ApiIntegrationWebhookOverridesSchemaOverridesConstant,
     ApiIntegrationWebhookOverridesSchemaOverridesDynamicVariable,
@@ -5555,6 +5587,7 @@ AgentWorkflowRequestModelNodes = Union[
     AgentWorkflowRequestModelNodesPhoneNumber,
     AgentWorkflowRequestModelNodesStandaloneAgent,
     AgentWorkflowRequestModelNodesStart,
+    AgentWorkflowRequestModelNodesStartProcedure,
     AgentWorkflowRequestModelNodesTool,
     AgentWorkflowRequestModelNodesSay,
     AgentWorkflowRequestModelNodesUpdateState,
@@ -5810,7 +5843,7 @@ class ASRConversationalConfig(PackModel):
     provider: Annotated[
         Optional[ASRProvider],
         Field(None, description="The provider of the transcription service"),
-        ServerDefault("scribe_realtime"),
+        ServerDefault("scribe_v3_live"),
     ]
     user_input_audio_format: Annotated[
         Optional[ASRInputFormat],
@@ -5901,7 +5934,6 @@ PromptAgentApiModelInputBackupLlmConfig = Union[
 PromptAgentApiModelInputToolsItems = Union[
     PromptAgentApiModelWorkflowOverrideInputToolsItemsApiIntegrationWebhook,
     PromptAgentApiModelWorkflowOverrideInputToolsItemsClient,
-    PromptAgentApiModelWorkflowOverrideInputToolsItemsMcp,
     PromptAgentApiModelWorkflowOverrideInputToolsItemsSmb,
     PromptAgentApiModelWorkflowOverrideInputToolsItemsSystem,
     PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook,
@@ -8127,6 +8159,7 @@ ConfigEntityType = Literal[
     "occupation",
     "physical_attribute",
     "language",
+    "criminal_record",
     "username",
     "password",
     "url",
@@ -10577,7 +10610,11 @@ class RagRetrievalInfo(PackModel):
     ]
 
 
-TranscriptPlatformEvent = Literal["user_turn_timeout", "skip_turn_wait_elapsed"]
+TranscriptPlatformEvent = Literal[
+    "user_turn_timeout",
+    "skip_turn_wait_elapsed",
+    "turn_stopped",
+]
 
 
 GuardrailType = Literal[
@@ -10893,7 +10930,7 @@ class OpenAIAudioOutputConfigInput(PackModel):
     voice: Annotated[
         Optional[str],
         Field(None),
-        ServerDefault("brian"),
+        ServerDefault("default"),
     ]
 
 
@@ -11304,15 +11341,19 @@ ConversationInitiationSource = Literal[
     "whatsapp",
     "twilio_sms",
     "flutter_sdk",
+    "unity_sdk",
     "zendesk_integration",
     "slack_integration",
     "telegram_integration",
     "intercom_integration",
     "freshdesk_integration",
+    "plain_integration",
     "salesforce_integration",
     "template_preview",
     "genesys_bot_connector",
     "subagent_tool",
+    "agent_messages_api",
+    "websocket_api",
 ]
 
 
@@ -12103,16 +12144,33 @@ class AdhocAgentConfigOverrideForTestRequestModel(PackModel):
     """AdhocAgentConfigOverrideForTestRequestModel"""
 
     conversation_config: Annotated[
-        ConversationalConfigAPIModelInput,
-        Field(...),
+        Optional[ConversationalConfigAPIModelInput],
+        Field(
+            None,
+            description=(
+                "Conversation config fields to change for this run. Fields left out keep "
+                "the agent's values."
+            ),
+        ),
     ]
     platform_settings: Annotated[
-        AgentPlatformSettingsRequestModel,
-        Field(...),
+        Optional[AgentPlatformSettingsRequestModel],
+        Field(
+            None,
+            description=(
+                "Platform settings fields to change for this run. Fields left out keep "
+                "the agent's values."
+            ),
+        ),
     ]
     workflow: Annotated[
         Optional[AgentWorkflowRequestModel],
-        Field(None),
+        Field(
+            None,
+            description=(
+                "A workflow to run instead of the agent's. It replaces the agent's workflow whole."
+            ),
+        ),
     ]
 
 
@@ -14630,7 +14688,7 @@ VideoGenerationRequestDiscriminatorMappingBytedanceSeedanceV25AspectRatio = (
 
 
 VideoGenerationRequestDiscriminatorMappingBytedanceSeedanceV25Resolution = Literal[
-    "480p", "720p", "1080p"
+    "480p", "720p", "1080p", "4k"
 ]
 
 
@@ -14790,6 +14848,51 @@ class VideoGenerationRequestCreatifyAurora(PackModel):
                 "model's default."
             ),
         ),
+    ]
+
+
+VideoGenerationRequestDiscriminatorMappingCreatifyAurora2Resolution = Literal[
+    "480p", "720p", "1080p", "2K"
+]
+
+
+class VideoGenerationRequestCreatifyAurora2(PackModel):
+    """Request body for the Creatify Aurora 2.0 lipsync video model."""
+
+    model_id_: Annotated[
+        Literal["creatify-aurora-2"],
+        Field(..., description="Discriminator value: creatify-aurora-2"),
+        WireName("model_id"),
+    ]
+    webhook: Annotated[
+        Optional[WebhookTarget],
+        Field(
+            None,
+            description=(
+                "Include to send the generation's result to the workspace's configured "
+                "flows webhooks once it completes or fails. The webhook payload matches"
+                " the terminal response of the corresponding GET endpoint."
+            ),
+        ),
+    ]
+    image: Annotated[
+        ImageReference,
+        Field(..., description="The image of the character to animate."),
+    ]
+    audio: Annotated[
+        AudioReference,
+        Field(
+            ...,
+            description=(
+                "The speech audio to drive the character's lip movements. At most 59.7 "
+                "seconds, or 14.375 seconds at `2K`."
+            ),
+        ),
+    ]
+    resolution: Annotated[
+        Optional[VideoGenerationRequestDiscriminatorMappingCreatifyAurora2Resolution],
+        Field(None, description="The resolution of the output video."),
+        ServerDefault("720p"),
     ]
 
 
@@ -16817,19 +16920,6 @@ AgentConversationTicketPriority = Literal["low", "medium", "high", "urgent"]
 AgentConversationTicketSortBy = Literal["created_at", "priority", "last_reported"]
 
 
-AgentConversationTicketIssueType = Literal[
-    "knowledge_gap",
-    "incorrect_information",
-    "documentation_gap",
-    "product_feedback",
-    "platform_bug",
-    "tool_issue",
-    "missing_tool",
-    "unnecessary_escalation",
-    "wrong_action",
-]
-
-
 UsersSortBy = Literal["last_contact_unix_secs", "conversation_count", "average_sentiment_score"]
 
 
@@ -16841,7 +16931,6 @@ ToolSortBy = Literal["name", "created_at"]
 
 ToolRequestModelToolConfig = Union[
     PromptAgentApiModelWorkflowOverrideInputToolsItemsClient,
-    PromptAgentApiModelWorkflowOverrideInputToolsItemsMcp,
     PromptAgentApiModelWorkflowOverrideInputToolsItemsSystem,
     PromptAgentApiModelWorkflowOverrideInputToolsItemsWebhook,
 ]
@@ -17205,6 +17294,7 @@ VideoGenerationRequest = Union[
     VideoGenerationRequestBytedanceSeedanceV2Mini,
     VideoGenerationRequestBytedanceSeedanceV25,
     VideoGenerationRequestCreatifyAurora,
+    VideoGenerationRequestCreatifyAurora2,
     VideoGenerationRequestVeo31FastGenerate001,
     VideoGenerationRequestVeo31Generate001,
 ]
@@ -17371,6 +17461,7 @@ PermissionType = Literal[
     "convai_read",
     "convai_write",
     "agents_architect",
+    "agents_environment_variables_write",
     "music_generation",
     "image_video_generation",
     "flows",
@@ -17393,6 +17484,7 @@ PermissionType = Literal[
     "conversation_privacy_manage",
     "copy_resources_cross_workspace",
     "synthid_detector",
+    "watermark",
 ]
 
 AuditClassName = Literal[
@@ -17405,6 +17497,8 @@ AuditClassName = Literal[
 
 AuditActivityName = Literal[
     "Account Security Change",
+    "Agents User Deleted",
+    "Agents User Exported",
     "Agents User Memory Entity Deleted",
     "Agents User Memory Erased",
     "Agents User Memory Exported",
@@ -17462,6 +17556,9 @@ AuditActivityName = Literal[
     "Notification Preference Deletion",
     "Notification Preference Management",
     "Notification Preference Update",
+    "OAuth App Authorization Grant",
+    "OAuth App Authorization Management",
+    "OAuth App Authorization Revocation",
     "Password Reset Email Request",
     "Password Reset Link Generation",
     "Reporting Workspace SSO Inheritance Update",
@@ -17518,6 +17615,14 @@ AuditActivityName = Literal[
     "Webhook Deletion",
     "Webhook Management",
     "Webhook Update",
+    "Workload Identity Federation Assignment Creation",
+    "Workload Identity Federation Assignment Deletion",
+    "Workload Identity Federation Assignment Management",
+    "Workload Identity Federation Pool Creation",
+    "Workload Identity Federation Pool Deletion",
+    "Workload Identity Federation Pool Management",
+    "Workload Identity Federation Pool Update",
+    "Workload Identity Federation Token Exchange",
     "Workspace Creation",
     "Workspace Deletion",
     "Workspace Deletion Cancellation",
@@ -17720,7 +17825,11 @@ BodyShareWorkspaceResourceV1WorkspaceResourcesResourceIdSharePostRole = V1Pronun
 
 
 WorkspaceWebhookEventType = Literal[
-    "voice_library_removal_notice", "speech_to_text", "agent_qa", "flows"
+    "voice_library_removal_notice",
+    "speech_to_text",
+    "agent_qa",
+    "flows",
+    "support_ticket",
 ]
 
 

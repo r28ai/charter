@@ -36,7 +36,7 @@ ASRConversationalConfig
 | Field | Type | Description |
 | --- | --- | --- |
 | `quality` | `string` | The quality of the transcription Defaults to `high` when omitted. |
-| `provider` | [ASRProvider](/packs/elevenlabs/branches/objects#asrprovider) | The provider of the transcription service Defaults to `scribe_realtime` when omitted. |
+| `provider` | [ASRProvider](/packs/elevenlabs/branches/objects#asrprovider) | The provider of the transcription service Defaults to `scribe_v3_live` when omitted. |
 | `userInputAudioFormat` | [ASRInputFormat](/packs/elevenlabs/branches/objects#asrinputformat) | The format of the audio to be transcribed Defaults to `pcm_16000` when omitted. |
 | `keywords` | `string`[] | Keywords to boost prediction probability for |
 
@@ -1239,9 +1239,9 @@ AdhocAgentConfigOverrideForTestRequestModel
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `conversationConfig` <span className="required" title="required">*</span> | [ConversationalConfigAPIModelInput](#conversationalconfigapimodelinput) | — |
-| `platformSettings` <span className="required" title="required">*</span> | [AgentPlatformSettingsRequestModel](#agentplatformsettingsrequestmodel) | — |
-| `workflow` | [AgentWorkflowRequestModel](/packs/elevenlabs/branches/objects#agentworkflowrequestmodel) | — |
+| `conversationConfig` | [ConversationalConfigAPIModelInput](#conversationalconfigapimodelinput) | Conversation config fields to change for this run. Fields left out keep the agent's values. |
+| `platformSettings` | [AgentPlatformSettingsRequestModel](#agentplatformsettingsrequestmodel) | Platform settings fields to change for this run. Fields left out keep the agent's values. |
+| `workflow` | [AgentWorkflowRequestModel](/packs/elevenlabs/branches/objects#agentworkflowrequestmodel) | A workflow to run instead of the agent's. It replaces the agent's workflow whole. |
 
 </div>
 
@@ -1355,6 +1355,7 @@ AdhocAgentConfigOverrideForTestRequestModel
 | `occupation` |
 | `physical_attribute` |
 | `language` |
+| `criminal_record` |
 | `username` |
 | `password` |
 | `url` |

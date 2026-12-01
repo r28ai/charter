@@ -453,6 +453,28 @@ bytes. Built on httpx's own multipart encoding: no new dependency.
 
 ### Fixed
 
+- **The weekly drift check passes.** By its own rule it had been failing since
+  Outlook's baseline was recorded: 51 lines that can make a call fail had no
+  reason. Each now has one, written from the operation's reference page. Graph's
+  spec requires `@odata.type` on every type, and the pages' requests send it only
+  to name a subtype (a custom time zone, a file attachment, a search folder).
+  The fields only the pack has are a subtype's (`contentBytes`, a search folder's
+  `filterQuery`), a MIME body the pages document, or `next_link`, which is never
+  sent as a parameter. The vendors' own changes are caught up:
+  - Linear removed 17 input fields from its schema, and the pack drops them: a
+    comment's subscribers and resolution, a document's team, cycle, initiative and
+    subscribers, a customer need's project, a favorite's initiative, and a team
+    membership's `owner`. `team_membership_update` now only reorders a
+    member's teams, in Linear's words.
+  - ElevenLabs: four new models in every `llm` list and no `grok-beta`, two
+    `scribe_v3_live` speech engines and the new default, `agent_speaker` events,
+    `criminal_record` redaction, two API key permissions, thirteen audit
+    activities, four conversation sources, `turn_stopped`, `support_ticket`
+    webhooks, a `start_procedure` workflow node, Creatify Aurora 2.0 at up to
+    `2K`, and `4k` for Seedance 2.5. No `mcp` tool where its spec has none, and no
+    `issue_type` on a ticket list. A test run's config override no longer
+    requires its conversation config or platform settings.
+  - Luma: the `lights`, `glow-dark` and `glow-light` themes.
 - **A cycle of models too deep for Python's default stack builds.** Pydantic builds
   a cycle depth-first, some seven frames a model, and Elasticsearch's 156
   mutually referring query models need more than the 1,000 Python allows: the

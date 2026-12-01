@@ -139,7 +139,6 @@ The input to ``commentCreate``.
 | `postId` | `string` | The post to associate the comment with. |
 | `parentId` | `string` | The parent comment under which to nest a current comment. |
 | `quotedText` | `string` | The text that this comment references. Only defined for inline comments. |
-| `subscriberIds` | `string`[] | The identifiers of the users subscribing to this comment. |
 | `doNotSubscribeToIssue` | `boolean` | Flag to prevent auto subscription to the issue the comment is created on. |
 | `createOnSyncedSlackThread` | `boolean` | Flag to indicate this comment should be created on the issue's synced Slack comment thread. If no synced Slack comment thread exists, the mutation will fail. If there are multiple synced Slack threads on the issue, the oldest one will be targeted. |
 | `createdAt` | `string` | The time at which the comment was created (e.g. if importing from another system). Must be a time in the past. If none is provided, the backend will generate the time as now. |
@@ -170,9 +169,6 @@ The fields ``commentUpdate`` changes. All optional.
 | --- | --- | --- |
 | `body` | `string` | The comment content in markdown format. |
 | `quotedText` | `string` | The text that this comment references. |
-| `resolvingUserId` | `string` | [INTERNAL] The user who resolved this thread. |
-| `resolvingCommentId` | `string` | [INTERNAL] The child comment that resolves this thread. |
-| `subscriberIds` | `string`[] | The identifiers of the users subscribing to this comment. |
 
 </div>
 

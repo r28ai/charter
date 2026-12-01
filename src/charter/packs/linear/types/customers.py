@@ -307,14 +307,6 @@ class CustomerNeedCreateInput(PackModel):
             "(e.g., 'LIN-123'). Either issueId or projectId must be provided."
         ),
     )
-    project_id: Optional[str] = Field(
-        None,
-        description=(
-            "[INTERNAL] The project to link this need to. Accepts a UUID or project"
-            " identifier (e.g., 'P-LIN-123'). Either issueId or projectId must be "
-            "provided."
-        ),
-    )
     attachment_id: Optional[str] = Field(
         None,
         description=(
@@ -392,13 +384,6 @@ class CustomerNeedUpdateInput(PackModel):
             "The issue to move this need to. Accepts a UUID or issue identifier "
             "(e.g., 'LIN-123'). The need's attachment will also be moved to the "
             "target issue."
-        ),
-    )
-    project_id: Optional[str] = Field(
-        None,
-        description=(
-            "[INTERNAL] The project to move this need to. Accepts a UUID or project"
-            " identifier (e.g., 'P-LIN-123')."
         ),
     )
     priority: Optional[float] = Field(None, description="The priority of the need.")

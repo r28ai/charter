@@ -433,7 +433,7 @@ team_membership_update = _mutation(
     types.TeamMembershipUpdateRequest,
     queries.TEAM_MEMBERSHIP_UPDATE,
     "teamMembershipUpdate",
-    "Change a team membership — chiefly to make someone the team's owner.",
+    "Update the team's position in the member's team list.",
     "Updates a Linear team membership.",
 )
 

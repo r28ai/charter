@@ -13,7 +13,7 @@ API Reference: https://linear.app/developers/graphql
 
 from __future__ import annotations
 
-from typing import Annotated, List, Optional
+from typing import Annotated, Optional
 
 from pydantic import Field, model_validator
 
@@ -84,14 +84,8 @@ class DocumentCreateInput(PackModel):
     title: str = Field(..., description="The title of the document.")
     content: Optional[str] = Field(None, description="The document content as markdown.")
     project_id: Optional[str] = Field(None, description="Related project for the document.")
-    initiative_id: Optional[str] = Field(None, description="Related initiative for the document.")
     issue_id: Optional[str] = Field(None, description="Related issue for the document.")
-    cycle_id: Optional[str] = Field(None, description="Related cycle for the document.")
-    team_id: Optional[str] = Field(None, description="Related team for the document.")
     owner_id: Optional[str] = Field(None, description="The owner of the document.")
-    subscriber_ids: Optional[List[str]] = Field(
-        None, description="The identifiers of the users subscribing to this document."
-    )
     icon: Optional[str] = Field(None, description="The icon of the document.")
     color: Optional[str] = Field(None, description="The color of the icon.")
     last_applied_template_id: Optional[str] = Field(
@@ -135,14 +129,8 @@ class DocumentUpdateInput(PackModel):
         Gloss("Replaces the existing content."),
     ] = None
     project_id: Optional[str] = Field(None, description="Related project for the document.")
-    initiative_id: Optional[str] = Field(None, description="Related initiative for the document.")
     issue_id: Optional[str] = Field(None, description="Related issue for the document.")
-    cycle_id: Optional[str] = Field(None, description="Related cycle for the document.")
-    team_id: Optional[str] = Field(None, description="Related team for the document.")
     owner_id: Optional[str] = Field(None, description="The owner of the document.")
-    subscriber_ids: Optional[List[str]] = Field(
-        None, description="The identifiers of the users subscribing to this document."
-    )
     icon: Optional[str] = Field(None, description="The icon of the document.")
     color: Optional[str] = Field(None, description="The color of the icon.")
     trashed: Optional[bool] = Field(None, description="Whether the document has been trashed.")

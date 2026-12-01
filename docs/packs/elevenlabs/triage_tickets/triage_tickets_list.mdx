@@ -44,7 +44,6 @@ result = asyncio.run(elevenlabs.triage_tickets_list.ainvoke({"agentId": ...}))
 | `sortBy` | [AgentConversationTicketSortBy](/packs/elevenlabs/triage_tickets/objects#agentconversationticketsortby) | Order by most recently created, or by priority (most urgent first, then most recently created). |
 | `ownerUserId` | `string` | Filter tickets by creator. Use 'agent' for agent-raised tickets. |
 | `assigneeUserId` | `string` | Filter tickets by assignee. Use 'unassigned' for tickets with no assignee. |
-| `issueType` | [AgentConversationTicketIssueType](/packs/elevenlabs/triage_tickets/objects#agentconversationticketissuetype) | Filter clusters by issue type. |
 | `label` | `string` | Filter tickets by an exact label. |
 | `mergedIntoTicketId` | `string` | Filter tickets merged into this ticket. |
 | `search` | `string` | Case-insensitive free-text search across the ticket's title, description, comments, and turn comments. <span className="field-constraints">max length 200</span> |
