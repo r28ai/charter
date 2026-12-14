@@ -1,6 +1,6 @@
 # Charter
 
-> Charter is an open-source Python library for agents that act in your customers' accounts through APIs. Each tool is a Pydantic model that mirrors the API field by field, with your rules on top, and every call is checked against it before it's sent. Your app says whose account each call is for, and the model can't change it. The same declarations list everything each tool can reach, for code review and for your customer's security team. It works for any HTTP API, public or private.
+> Charter is an open-source Python library that handles the ugly parts of shipping reliable agents to production, from OAuth to the tools themselves, so you own them without the complexity, for free. Your rules are checked on every call before it's sent, every tool's input is typed, and your agent sees only the fields you choose. Tools can be drafted from an OpenAPI or GraphQL spec, and it works with any HTTP API, public or private.
 
 ## For coding agents
 
@@ -22,12 +22,12 @@
 <!-- generated: pages start -->
 ## Get started
 
-- [Charter Overview](https://docs.r28.ai/charter/index.md): Charter is an open-source Python library for agents that act in your customers' accounts through APIs. Every call is checked field by field before it's sent, and your app says whose account it is for.
+- [Charter Overview](https://docs.r28.ai/charter/index.md): Charter is an open-source Python library that handles the ugly parts of shipping reliable agents to production, from OAuth to the tools themselves.
 - [Installation](https://docs.r28.ai/charter/start/installation.md): Two dependencies, one command.
 - [Quickstart](https://docs.r28.ai/charter/start/quickstart.md): Declare a tool for any API, put your own rules on it, watch one refuse a call before anything is sent, pin a value, print what the model can reach, then act for one customer.
 - [Coding agents](https://docs.r28.ai/charter/start/coding-agents.md): Set your coding agent up for Charter: the skill that teaches it to declare tools for any API, these docs as a source, and the server that hands it tools.
 - [Setup prompt](https://docs.r28.ai/charter/agent-setup/prompt.md): The instructions an agent follows to install Charter, the skill for declaring tools, and these docs as a source. Written to be fetched, not read.
-- [Why Charter](https://docs.r28.ai/charter/why-charter.md): Why the rules for an agent acting in your customers' accounts belong on each call rather than in the prompt, what that gives a security review, and what it takes off your hands.
+- [Why Charter](https://docs.r28.ai/charter/why-charter.md): Why a library for the ugly parts of production agents, rather than a stack of services or a layer built in-house; why rules belong on each call rather than in the prompt; and what that gives a security review.
 
 ## Declaring a tool
 

@@ -1,10 +1,10 @@
 ---
 title: "Why Charter"
 sidebarTitle: "Why Charter"
-description: "Why the rules for an agent acting in your customers' accounts belong on each call rather than in the prompt, what that gives a security review, and what it takes off your hands."
+description: "Why a library for the ugly parts of production agents, rather than a stack of services or a layer built in-house; why rules belong on each call rather than in the prompt; and what that gives a security review."
 ---
 
-An agent that acts in your customers' accounts, in their mail, their payments, their CRM, gets asked one question before it gets any further: what can it see and do in there? The question comes from the customer's security team, and the honest answer today is usually a system prompt and a document. Charter's answer is the code that makes the calls.
+Charter is the layer most teams either stitch together from several services or spend months building themselves, and it's open source, so you own it without the complexity.
 
 ## A rule in the prompt depends on who reads it
 
@@ -21,6 +21,8 @@ OAuth decides which account a token reaches and with which scopes. Identity and 
 Charter works one level down, inside each call. Each tool mirrors the API field by field, and the rules go on the fields: which query the agent may send, which fields it can set or never sees, which values are [pinned](/tools/projections#pin). Whose account the call is for comes from your app through [`FromContext()`](/reference/markers#fromcontext), not from the model, so "only this customer's orders" holds even when the model is talked into naming someone else. The two layers stack: the token layer narrows the grant, and Charter narrows each call made with it.
 
 ## What a reviewer gets
+
+An agent that acts in your customers' accounts, in their mail, their payments, their CRM, gets asked one question before it gets any further: what can it see and do in there? The question comes from the customer's security team, and the honest answer today is usually a system prompt and a document. Charter's answer is the code that makes the calls.
 
 Because the declarations are the code that runs, they are also the list a reviewer asks for. [`egress_map`](/boundary/egress-control) prints, for each tool, every field the model can set, every field it never sees and why, and every pinned value. Commit it, and a change to what your agent can reach is a diff in review: a new tool, a widened field, a dropped pin. [`scopes_for`](/auth/permissions) works out the OAuth scopes the tools you hand out need, so an agent that only sends mail does not ask for the whole mailbox.
 

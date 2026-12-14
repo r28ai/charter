@@ -2,9 +2,7 @@
 
 <img src="https://raw.githubusercontent.com/r28ai/charter/main/docs/images/charter-mark-144.png" alt="" width="72" height="72">
 
-<h3>Your agent's access to customer accounts, enforced per field, diffed in review.</h3>
-
-<p>Answer "what can your agent access?" straight from the code that runs.</p>
+<h3>A library for shipping agents to production, built for the parts that break.</h3>
 
 <p>
 <a href="https://docs.r28.ai/charter/start/quickstart">Quickstart</a> ·
@@ -24,17 +22,13 @@
 
 </div>
 
-> **Design partners:** Building something complex? Get your feature requests prioritized.
-> DM [@NathanQueme](https://x.com/NathanQueme) or email [nathan@r28.ai](mailto:nathan@r28.ai).
-
 # Charter
 
-Charter is an open-source Python library for agents that act in your customers' accounts
-through APIs. Each tool is a Pydantic model that mirrors the API field by field, with your
-rules on top, and every call is checked against it before it's sent. Your app says whose
-account each call is for, and the model can't change it. The same declarations list
-everything each tool can reach, for code review and for your customer's security team. It
-works for any HTTP API, public or private.
+Charter is an open-source Python library that handles the ugly parts of shipping reliable
+agents to production, from OAuth to the tools themselves, so you own them without the
+complexity, for free. Your rules are checked on every call before it's sent, every tool's
+input is typed, and your agent sees only the fields you choose. Tools can be drafted from an
+OpenAPI or GraphQL spec, and it works with any HTTP API, public or private.
 
 A library, not a service.
 Runs in your process. No proxy, no per-call pricing, no telemetry.
@@ -197,11 +191,10 @@ It can fix the call or stop; Charter never improvises.
 
 | If you're... | Charter gives you |
 |---|---|
-| Facing a security review | What the agent can see and send, enforced in code and diffed in review: whose account a call acts in, set by your app per call ([`FromContext`](https://docs.r28.ai/charter/reference/markers#fromcontext)), values it can't see or change ([`pin`](https://docs.r28.ai/charter/tools/projections#pin)), fields per pricing tier or region ([`Mode`](https://docs.r28.ai/charter/boundary/mode-system)), OAuth scopes worked out from the tools you hand out ([`scopes_for`](https://docs.r28.ai/charter/auth/permissions)), and a list of everything each tool can reach ([`egress_map`](https://docs.r28.ai/charter/reference/observability#egress_map)) |
 | A SaaS adding an agent that works in your users' Gmail, Stripe or Notion | [Per-user OAuth](https://docs.r28.ai/charter/auth/your-users) with your app's name on the consent screen, and [ready-made tools](https://docs.r28.ai/charter/packs/overview) |
-| On Composio or Zapier | Tools you own, and your users' tokens and data stay on your servers ([how it compares](#how-charter-compares)) |
-| Writing tool glue by hand | Catches the bugs hand-written glue lets through: a bad argument is [refused before it's sent](#your-rules-on-any-field), and an [`Envelope`](https://docs.r28.ai/charter/reference/envelopes-and-pagination#envelope) raises when a `200` is really a failure |
+| Stitching services together, like a tool platform and an OAuth service | One library in your own code: tools you own, OAuth that runs in your process, and your users' tokens and data stay on your servers ([how it compares](#how-charter-compares)) |
 | Running a small or open model | Tools cut down to the fields the job needs ([`derived`](https://docs.r28.ai/charter/tools/projections)), and a one-line hint on the exact field it keeps getting wrong ([`Gloss`](https://docs.r28.ai/charter/reference/markers#gloss)) |
+| Facing a security review | What the agent can see and send, enforced in code and diffed in review: whose account a call acts in, set by your app per call ([`FromContext`](https://docs.r28.ai/charter/reference/markers#fromcontext)), values it can't see or change ([`pin`](https://docs.r28.ai/charter/tools/projections#pin)), fields per pricing tier or region ([`Mode`](https://docs.r28.ai/charter/boundary/mode-system)), OAuth scopes worked out from the tools you hand out ([`scopes_for`](https://docs.r28.ai/charter/auth/permissions)), and a list of everything each tool can reach ([`egress_map`](https://docs.r28.ai/charter/reference/observability#egress_map)) |
 
 ## Examples
 
@@ -380,7 +373,7 @@ loop, and Charter is the tools it calls.
 ## Limitations
 
 Charter describes one request; loops, retries and multi-step flows belong in your agent.
-Multipart upload, request signing and streaming are not supported yet. A session applies
+Request signing and streaming are not supported yet. A session applies
 one `Mode` label at a time, and `Mode` controls what a tool exposes, not who may call it.
 See [limitations](https://docs.r28.ai/charter/guarantees/limitations).
 
@@ -415,4 +408,5 @@ the codebase rules.
 
 Apache 2.0. See [LICENSE](https://github.com/r28ai/charter/blob/main/LICENSE) and [NOTICE](https://github.com/r28ai/charter/blob/main/NOTICE).
 
-Charter is built by [R28](https://r28.ai).
+Charter is built by [R28](https://r28.ai). Using it for something real? DM
+[@NathanQueme](https://x.com/NathanQueme) or email [nathan@r28.ai](mailto:nathan@r28.ai).

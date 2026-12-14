@@ -18,9 +18,7 @@ These are orchestration, and orchestration belongs in your agent where you can d
 
 Real gaps, named rather than hidden.
 
-- **Multipart bodies and file upload.** `body_format` covers JSON and form encoding; `multipart/form-data` (Slack `files.upload`, Drive, OpenAI files) is not there yet.
 - **Request signing.** AWS SigV4 and HMAC-signed payment APIs need to sign the serialised body, which needs a hook further down than the per-call header channel. Static headers, bearer tokens and per-call headers are covered.
-- **Pagination markers in response headers.** `Pagination` reads the body, in either the cursor or the page-number style. GitHub also advertises its next page in a `Link` header (RFC 8288); Charter hands back the parsed body, so that marker is not reachable. The page number is, which is why the GitHub pack declares it.
 - **Arbitrary GraphQL.** The document is a constant declared in `static_body`, and the variables are a typed schema — see the [Linear and Shopify packs](/packs/overview). What is not expressible is a *dynamic* selection set: each tool asks for the fields its document names. That is deliberate, since a model-authored query against a GraphQL endpoint is not a boundary, but it does mean one tool per operation.
 - **Streaming and long-polling responses.** Every call is a single request/response.
 
