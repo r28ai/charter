@@ -106,7 +106,7 @@ from charter.types import (
     WireName,
 )
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 # The public surface, deliberately.
 #
