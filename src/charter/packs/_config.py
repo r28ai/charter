@@ -17,6 +17,7 @@ before configuration keeps working after it.
 
 from __future__ import annotations
 
+import asyncio
 import os
 from typing import Dict, Optional, Protocol
 
@@ -28,10 +29,48 @@ __all__ = [
     "DeferredCredentialProvider",
     "DeferredApiKeyHeaders",
     "EnvGrant",
+    "StoredCredentials",
     "configure_key_or_provider",
+    "read_stored_credentials",
+    "stored_setting",
 ]
 
 _UNSET = "CHARTER_UNCONFIGURED"
+
+
+class StoredCredentials(Protocol):
+    """What ``charter login`` stored, as the packs read it (:mod:`charter.cli.store`)."""
+
+    def provider(self, credentials: DeferredCredentialProvider) -> Optional[CredentialProvider]:
+        """The provider for what is stored for this pack, or ``None``."""
+        ...
+
+    def setting(self, account: str, name: str) -> Optional[str]:
+        """A value stored beside the credential that is not one: Shopify's store."""
+        ...
+
+
+# Unset in a library: importing a pack reads what its docstring names and nothing
+# else, so a process that never ran `charter` is not reading a keychain, nor
+# waiting on the prompt a keychain can raise. The `charter` and `charter-mcp`
+# commands set it, from charter.cli.store.
+_stored: Optional[StoredCredentials] = None
+
+
+def read_stored_credentials(store: Optional[StoredCredentials]) -> None:
+    """Have every pack fall back to ``store`` after the environment, or stop.
+
+    Process-wide, as the environment is: it is the commands' way to reach what
+    ``charter login`` stored, and not a credential seam for an application, which
+    passes a provider to the pack's ``configure()``.
+    """
+    global _stored
+    _stored = store
+
+
+def stored_setting(account: str, name: str) -> Optional[str]:
+    """``name`` as stored for ``account`` by ``charter login``, when the commands read it."""
+    return _stored.setting(account, name) if _stored is not None else None
 
 
 class EnvGrant(Protocol):
@@ -106,6 +145,7 @@ class DeferredCredentialProvider:
             self._provider is not None
             or bool(self._env_grant and self._env_grant.is_set())
             or bool(self._env_var and os.environ.get(self._env_var))
+            or (_stored is not None and _stored.provider(self) is not None)
         )
 
     def invalidate(self, credentials: Credentials) -> None:
@@ -118,6 +158,10 @@ class DeferredCredentialProvider:
             except CredentialError:
                 # A grant that cannot be built now cannot be holding the token.
                 pass
+        elif not (self._env_var and os.environ.get(self._env_var)) and _stored is not None:
+            stored = _stored.provider(self)
+            if stored is not None:
+                invalidate(stored, credentials)
 
     async def get_credentials(self, provider: str) -> Credentials:
         if self._provider is not None:
@@ -132,6 +176,13 @@ class DeferredCredentialProvider:
             token = os.environ.get(self._env_var)
             if token:
                 return Credentials(token=token)
+        # What `charter login` stored, after the environment as `gh` reads
+        # GH_TOKEN before its keychain: a variable set for one run is meant.
+        if _stored is not None:
+            # On a worker thread: a keychain can wait on a prompt to the user.
+            stored = await asyncio.to_thread(_stored.provider, self)
+            if stored is not None:
+                return await stored.get_credentials(provider)
 
         # The slug is the pack's own page, which is where the three credential
         # shapes for this pack are written out. Two raise sites, twelve packs,
@@ -140,6 +191,14 @@ class DeferredCredentialProvider:
         variables = f"${self._env_var}"
         if self._env_grant is not None:
             variables = f"{self._env_grant.variables}, or {variables}"
+        if _stored is not None:
+            # Read by whoever runs the command, who has no configure() to call.
+            raise CredentialError(
+                f"{self._pack} has no credentials. Run `charter login {self._pack}`, "
+                f"or set {variables}.",
+                provider=provider,
+                docs=self._docs,
+            )
         raise CredentialError(
             f"{self._module} has no credentials. Either call "
             f"{self._module}.configure(credential_provider=...) or set "

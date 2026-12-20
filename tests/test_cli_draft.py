@@ -14,12 +14,14 @@ from __future__ import annotations
 
 import ast
 import importlib
+import io
 import json
 import sys
 from pathlib import Path
 from typing import List
 
 import httpx
+import keyring
 import pytest
 import respx
 
@@ -76,7 +78,7 @@ def test_a_draft_lands_in_the_folder_as_the_drafters_own_package(project, capsys
     assert _draft(project) == 0
     out = capsys.readouterr().out
     assert "Wrote 1 tools" in out
-    assert "charter gizmos lists its tools" in out
+    assert "charter login gizmos, and charter gizmos to list its tools" in out
 
     written = {p.relative_to(project): p.read_text() for p in (project / "gizmos").rglob("*.py")}
     assert Path("gizmos/__init__.py") in written
@@ -103,6 +105,28 @@ def test_the_draft_is_a_command_at_once(project, monkeypatch, capsys):
     request = route.calls.last.request
     assert request.url.params["limit"] == "2"
     assert request.headers["Authorization"] == "Bearer gz_test"
+
+
+def test_a_drafted_pack_reads_what_charter_login_stored(project, monkeypatch):
+    from tests.test_cli_login import MemoryKeyring
+
+    _draft(project)
+    monkeypatch.delenv("GIZMOS_API_KEY", raising=False)
+    previous = keyring.get_keyring()
+    keyring.set_keyring(MemoryKeyring())
+    try:
+        # From the folder that holds it, `charter login` knows the pack.
+        monkeypatch.setattr("sys.stdin", io.StringIO("gz_stored\n"))
+        assert main(["login", "gizmos"]) == 0
+        assert keyring.get_password("charter-ai", "gizmos") == "gz_stored"
+        with respx.mock:
+            route = respx.get("https://api.gizmos.test/v1/gizmos").mock(
+                return_value=httpx.Response(200, json=[])
+            )
+            assert main(["gizmos", "list_gizmos"]) == 0
+    finally:
+        keyring.set_keyring(previous)
+    assert route.calls.last.request.headers["Authorization"] == "Bearer gz_stored"
 
 
 def test_a_second_draft_will_not_erase_the_review(project, capsys):
@@ -151,7 +175,7 @@ def test_a_graphql_schema_is_drafted_by_the_graphql_drafter(project, monkeypatch
     (project / "gizmos.graphql").write_text(SCHEMA)
     argv = ["draft", "--pack", "qlgizmos", "gizmos.graphql", "--no-format"]
     assert main([*argv, "--endpoint", "https://api.gizmos.test/graphql"]) == 0
-    assert "charter qlgizmos lists its tools" in capsys.readouterr().out
+    assert "charter login qlgizmos, and charter qlgizmos" in capsys.readouterr().out
     for path in (project / "qlgizmos").rglob("*.py"):
         assert "SPDX" not in path.read_text(), path
 

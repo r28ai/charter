@@ -149,7 +149,7 @@ agent = LlmAgent(name="assistant", model="gemini-2.5-flash", tools=[charter])
 
 **Reads run without asking.** Each tool is annotated from its method: a `GET` is marked read-only, a `DELETE` destructive, and anything else as not read-only. Codex runs a read-only tool without an approval prompt and asks before the rest; `codex exec`, which cannot ask, refuses the rest unless you set `default_tools_approval_mode` on the server.
 
-A pack you have no credential for is inert rather than broken: the tool is listed, and calling it raises a [`CredentialError`](/reference/errors#credentialerror) naming the variable to set.
+A pack you have no credential for is inert rather than broken: the tool is listed, and calling it raises a [`CredentialError`](/reference/errors#credentialerror) naming the variable to set and the `charter login` to run.
 
 Restart the client after adding the server.
 
@@ -172,6 +172,13 @@ The entry point reads them from the environment — the same [environment fallba
 | `outlook` | `MICROSOFT_ACCESS_TOKEN` |
 | `luma` | `LUMA_API_KEY` |
 | `elevenlabs` | `ELEVENLABS_API_KEY` |
+
+**Or store the credential once.** Where a pack finds no variable, the server reads
+what `charter login <pack>` stored in the OS keychain, so neither the client's
+config nor the server's environment holds the key, and an agent reading either
+finds none. Install the `keychain` extra beside `mcp`
+(`uvx --from 'charter-ai[mcp,keychain]' charter-mcp ...`). The variable wins when
+both are there. See [where the credential is kept](/reference/cli#where-the-credential-is-kept).
 
 Shopify always needs `SHOPIFY_SHOP`, since the host is a property of the store.
 Give it the app's client ID and secret rather than a token: a token minted from

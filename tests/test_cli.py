@@ -206,7 +206,7 @@ def test_the_usage_names_every_command_and_pack(capsys):
     assert main([]) == 0
     usage = capsys.readouterr().out
     assert usage.startswith("usage: charter <pack>")
-    for word in ("draft", "mcp", *PACKS):
+    for word in ("login", "logout", "packs", "draft", "mcp", *PACKS):
         assert word in usage
 
 

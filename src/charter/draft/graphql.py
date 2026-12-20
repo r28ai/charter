@@ -584,6 +584,7 @@ def render_init(drafter: Drafter, args: argparse.Namespace) -> str:
     path = parts.path.lstrip("/")
     env = args.env_var or f"{args.pack.upper()}_API_KEY"
     repo = getattr(args, "repo", True)
+    login = "" if repo else f" On the command line, ``charter login {args.pack}`` stores the key."
     lines = [
         *([HEADER] if repo else []),
         f'"""\nThe {args.pack} pack: {len(drafter.tools)} tools over a GraphQL API.\n\n'
@@ -591,7 +592,7 @@ def render_init(drafter: Drafter, args: argparse.Namespace) -> str:
         "document and the model fills its variables. Review the selection sets in\n"
         "``queries.py``, the descriptions, and whether the API reports failure inside\n"
         "``data`` as well as in ``errors``: then declare it on the ``Envelope``.\n\n"
-        f'``configure()`` is optional if ``${env}`` is set.\n"""\n',
+        f'``configure()`` is optional if ``${env}`` is set.{login}\n"""\n',
         "from __future__ import annotations\n",
         "from typing import Optional\n",
         "from charter.auth import CredentialProvider",
@@ -742,7 +743,7 @@ def main(argv: Optional[List[str]] = None, *, repo: bool = True, prog: Optional[
             "\n  kinds of credential, then add it to PACK_NAMES and write its tests."
             if repo
             else "\n  kinds of credential. Then call it from here:"
-            f"\n  charter {args.pack} lists its tools."
+            f"\n  charter login {args.pack}, and charter {args.pack} to list its tools."
         )
     )
     return 0

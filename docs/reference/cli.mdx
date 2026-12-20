@@ -3,13 +3,14 @@ title: "Command line"
 description: "charter and charter-mcp: every command, its flags, and what it exits with."
 ---
 
-Charter installs two commands. `charter` calls any pack's tools from a shell and
-drafts a pack from an API's spec. `charter-mcp` serves packs over the Model
-Context Protocol on stdio.
+Charter installs two commands. `charter` calls any pack's tools from a shell, keeps
+their credentials in the OS keychain, and drafts a pack from an API's spec.
+`charter-mcp` serves packs over the Model Context Protocol on stdio.
 
 ```bash
-pip install charter-ai
-charter stripe customers_list --limit 3    # reads $STRIPE_API_KEY
+pip install 'charter-ai[keychain]'
+charter login stripe                       # once: the key goes to the OS keychain
+charter stripe customers_list --limit 3
 ```
 
 `python -m charter.cli` is the same as `charter`, and `python -m charter.mcp` the
@@ -19,7 +20,7 @@ same as `charter-mcp`.
 
 ```text
 usage: charter <pack> [<tool> [--ARGUMENT VALUE ...]]
-       charter {draft,mcp} ...
+       charter {login,logout,packs,draft,mcp} ...
 ```
 
 One command for every pack, the way `charter-mcp` serves every pack: a pack has its
@@ -88,6 +89,162 @@ A pack drafted into the current folder with [`charter draft`](#charter-draft) is
 called the same way, `charter <name> <tool>`. Nothing else is imported by name:
 `charter os` is an unknown command, not an import of the standard library.
 
+### `charter login`
+
+```text
+usage: charter login [-h] [--client FILE] [--shop STORE] [--insecure-storage]
+                     pack
+```
+
+Stores a pack's credential in the OS keychain, where every `charter` and
+`charter-mcp` command finds it.
+
+```bash
+charter login stripe                       # prompts, without echoing what you paste
+echo "$KEY" | charter login stripe         # or reads stdin
+charter login gmail --client client_secret.json   # Google's consent page, in the browser
+charter login shopify --shop my-store      # the store goes with its credential
+```
+
+The credential is read from stdin or from a prompt that does not show it, and
+never from the command line, which the shell keeps in its history and `ps` shows
+to every user. A key passed as an argument is refused with exit status `2`, and so
+is a pack name no pack reads, which a typo would otherwise store a key under.
+
+<ParamField path="pack" type="str" required>
+  The pack, such as `stripe`, or `google` for the six Google packs. A pack drafted
+  into the current folder is stored under its own name.
+</ParamField>
+
+<ParamField path="--client" type="FILE">
+  Google only: your Desktop app client's JSON. Signs in through Google's consent
+  page; see [Google in the browser](#google-in-the-browser).
+</ParamField>
+
+<ParamField path="--shop" type="STORE">
+  Shopify only, and required unless `SHOPIFY_SHOP` is set: the store, `my-store` or
+  its domain, stored beside the credential. A Shopify token belongs to the store
+  that issued it.
+</ParamField>
+
+<ParamField path="--insecure-storage" type="flag">
+  Keep it in a plain-text file instead of the keychain. Use it on a machine with no
+  keychain, such as a container.
+</ParamField>
+
+#### Google in the browser
+
+Charter ships no Google client. Gmail's and Drive's scopes are restricted, which
+means a yearly security assessment for whoever owns the client, so each user brings
+their own: a Desktop app client from Google Cloud Console (APIs & Services,
+Credentials, OAuth client ID, Desktop app), whose JSON is `--client`.
+
+```bash
+charter login gmail --client client_secret.json
+```
+
+It opens Google's consent page in your browser, asking for the fewest scopes that
+run every tool in the pack, with `include_granted_scopes`, so logging in for
+`gcalendar` afterwards adds Calendar's scopes to the same grant; `charter login
+google --client ...` asks for all six packs' at once. The redirect comes back to a
+listener on `127.0.0.1` for this one request, its `state` is checked, and the code
+is traded for the refresh token, with PKCE. The client ID, the client secret and
+the refresh token go to the keychain, and no `token.json` is written. A scope you
+untick on the consent page is reported, and the tools that need it are refused,
+naming it. A Web application client is refused: Google sends its consent only to
+the redirect URLs registered for one.
+
+A grant you already hold works too, given on stdin: the `token.json` google-auth
+writes, Hermes Agent's `google_token.json`, or gcloud's
+`application_default_credentials.json`, checked as
+[`GOOGLE_TOKEN_FILE`](/reference/configuration#environment-fallbacks) is.
+
+```bash
+charter login gmail < token.json
+```
+
+Either way, one grant serves all six Google packs and every call renews from it.
+
+#### Shopify
+
+```bash
+charter login shopify --shop my-store                     # then paste the token
+echo '{"client_id": "...", "client_secret": "..."}' | charter login shopify --shop my-store
+```
+
+The credential is a store's access token, or a Dev Dashboard app's client ID and
+secret, which the pack trades for a token that lasts a day and renews, as
+[`SHOPIFY_CLIENT_ID`](/using/mcp#credentials) does.
+
+### Where the credential is kept
+
+In the OS keychain: the macOS Keychain, Windows Credential Manager, or the Secret
+Service (GNOME Keyring, KWallet) on Linux, whichever
+[keyring](https://pypi.org/project/keyring/) finds. Each item has the service
+`charter-ai` and is named for its account: `stripe`, or `google`. The keychain needs
+the `keychain` extra. Without it, or on a machine with no keychain, `charter login`
+stores nothing and says how to get one or how to choose the file instead.
+
+With `--insecure-storage`, in `credentials.json` in Charter's config directory:
+`$XDG_CONFIG_HOME/charter`, `~/.config/charter`, or `%APPDATA%\charter` on
+Windows. The file is readable by its owner alone (mode `600`, in a directory of
+mode `700`), and a later `charter login` to the keychain removes its copy there.
+This is the shape of `gh auth login`, which keeps its token in the OS keychain
+and falls back to a plain-text file only when told to. Either login removes the
+copy the other kept, so the two never disagree. Without a keychain, `charter
+login` says so before it prompts or opens a consent page.
+
+A call finds the credential in this order:
+
+1. The pack's [environment variable](/reference/configuration#environment-fallbacks),
+   which wins while it is set: a variable set for one run is meant.
+2. The keychain.
+3. The file.
+
+It is read on every call, so a `charter login` reaches an MCP server that is
+already running.
+
+Only the two commands read what is stored. In your own program,
+`from charter.packs import stripe` reads its environment variable and whatever
+`configure()` is given, never the keychain, so a process that never ran `charter`
+does not wait on a keychain prompt. To read the keychain from your own code, pass
+the provider:
+
+```python
+from charter.adapters.keychain import KeychainProvider
+from charter.packs import stripe
+
+stripe.configure(credential_provider=KeychainProvider("stripe"))
+```
+
+**What this protects against.** A key in a `.env` file or in an MCP client's
+config sits in the folder an agent works in, and an agent with a shell reads
+files while it debugs: the key lands in its context and its logs by accident. A
+key in the keychain is in no file it would read and no variable `env` would print,
+and no command prints a stored credential back. It is not a wall against code
+running as you that sets out to read the keychain, and nothing on one machine is.
+macOS does ask before a program other than the one that stored an item reads it.
+
+### `charter logout`
+
+```text
+usage: charter logout [-h] pack
+```
+
+Removes a pack's stored credential from the keychain and from the file, and says
+where it was. It exits `1` when nothing was stored. It does not revoke the key or
+grant: that stays valid at the provider until you revoke it there.
+
+### `charter packs`
+
+```text
+usage: charter packs [-h]
+```
+
+Lists the shipped packs, how many tools each has, and where its credential would
+come from on the next call: the environment variable, the keychain, the file, or
+`-` for none.
+
 ### `charter draft`
 
 ```text
@@ -117,8 +274,8 @@ charter draft schema.graphql --pack linearish --endpoint https://api.linear.app/
 The draft is written to `./<pack>` (or `--out`), a package you import as `<pack>`
 from that folder: it imports its own modules relatively, so it can be moved, and
 from Charter it imports only public names, so it keeps working as Charter's
-internals change. It reads its key from `$<PACK>_API_KEY` (or `--env-var`). What
-the drafter cannot decide it prints for
+internals change. It reads its key from `$<PACK>_API_KEY` (or `--env-var`) or from
+what `charter login <pack>` stored. What the drafter cannot decide it prints for
 review, and the review is done by editing the draft. It refuses to write over a
 pack that exists, which would erase that review, unless given `--force`. A spec
 published as YAML needs the `yaml` extra. A draft named as a shipped pack is
@@ -189,7 +346,8 @@ Serve Charter packs over the Model Context Protocol (stdio).
 
 The tools come from each pack's `TOOLS`, and the credential from
 [the environment](/reference/configuration) — the packs read their documented
-variable on first use, so no `configure()` call is needed here.
+variable on first use, so no `configure()` call is needed here — or, where none
+is set, from what [`charter login`](#charter-login) stored.
 
 Every schema is in `tools/list` from the first request. With `--progressive`
 the server holds a [`ToolSession`](/reference/tool-discovery#toolsession) instead:
@@ -216,6 +374,19 @@ Then it serves until the client disconnects. Missing the `mcp` extra raises
       "command": "uvx",
       "args": ["--from", "charter-ai[mcp]", "charter-mcp", "--pack", "gmail,gdrive"],
       "env": { "GOOGLE_TOKEN_FILE": "/path/to/token.json" }
+    }
+  }
+}
+```
+
+Or store the credential once with `charter login` and give the config none:
+
+```json
+{
+  "mcpServers": {
+    "charter": {
+      "command": "uvx",
+      "args": ["--from", "charter-ai[mcp,keychain]", "charter-mcp", "--pack", "stripe"]
     }
   }
 }

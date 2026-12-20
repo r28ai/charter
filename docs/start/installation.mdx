@@ -23,11 +23,12 @@ Declaring tools, calling them, [OAuth refresh](/auth/authorization-servers), [eg
 
 ## Extras
 
-Three things need a library of their own. None is a dependency of the core.
+Four things need a library of their own. None is a dependency of the core.
 
 ```bash
 pip install 'charter-ai[langchain]'   # the LangChain adapter
 pip install 'charter-ai[mcp]'         # the MCP server
+pip install 'charter-ai[keychain]'    # charter login, which keeps a key in the OS keychain
 pip install 'charter-ai[yaml]'        # charter draft, for a spec published as YAML
 ```
 

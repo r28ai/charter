@@ -89,6 +89,7 @@ from typing import Any, Callable, Optional, Union
 
 from charter.auth import AnyOf, CredentialProvider, ScopeRefusal, StaticTokenProvider, scopes_for
 from charter.factories import oauth_tool_factory
+from charter.packs import _config
 from charter.packs._config import DeferredCredentialProvider
 from charter.packs.shopify import queries
 from charter.packs.shopify._grant import ShopifyClientCredentials, ShopifyEnvGrant
@@ -229,7 +230,8 @@ class _DeferredShopUrl:
 
     @property
     def shop(self) -> Optional[str]:
-        """The store's subdomain: what configure() set, else ``$SHOPIFY_SHOP`` now."""
+        """The store's subdomain: what configure() set, else ``$SHOPIFY_SHOP`` now,
+        else, under the ``charter`` commands, what ``charter login shopify`` stored."""
         if self._resolve is not None:
             return self.normalize(self._resolve())
         if self._shop is not None:
@@ -238,7 +240,10 @@ class _DeferredShopUrl:
         # Shopify's admin shows and what most .env files hold, and taken raw it
         # became https://my-store.myshopify.com.myshopify.com/.
         from_env = os.environ.get(self.env_var, "").strip()
-        return self.normalize(from_env) if from_env else None
+        if from_env:
+            return self.normalize(from_env)
+        stored = _config.stored_setting("shopify", "shop")
+        return self.normalize(stored) if stored else None
 
     @staticmethod
     def normalize(shop: str) -> str:
@@ -269,6 +274,13 @@ class _DeferredShopUrl:
     def __call__(self) -> str:
         shop = self.shop
         if shop is None:
+            if _config._stored is not None:
+                # Read by whoever runs the command, who has no configure() to call.
+                raise CredentialError(
+                    "shopify has no store. Run `charter login shopify --shop <store>`, "
+                    "or set $SHOPIFY_SHOP.",
+                    provider="shopify",
+                )
             raise CredentialError(
                 "charter.packs.shopify has no store. Call "
                 "charter.packs.shopify.configure(shop=...) or set $SHOPIFY_SHOP.",

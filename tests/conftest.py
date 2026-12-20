@@ -129,3 +129,14 @@ def _no_shopify_grant_from_the_machine(monkeypatch):
     ENV_GRANT.reset()
     yield
     ENV_GRANT.reset()
+
+
+# And what `charter login` stored on the machine. Running the `charter` command
+# switches the packs' fallback to it on for the whole process, so a test that runs
+# it would leave every later test in the worker reading the developer's keychain,
+# and on macOS waiting on its prompt.
+@pytest.fixture(autouse=True)
+def _no_stored_credentials_from_the_machine(monkeypatch):
+    from charter.packs import _config
+
+    monkeypatch.setattr(_config, "_stored", None)

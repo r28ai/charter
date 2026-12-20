@@ -125,6 +125,11 @@ first use.
 
 Every variable is read per call, so one set after import is still found.
 
+The [`charter` and `charter-mcp` commands](/reference/cli#where-the-credential-is-kept)
+fall back once more, after the variable, to what `charter login` stored in the OS
+keychain. A program of your own does not: it reads the variable, and what its
+`configure()` is given.
+
 **The Google packs take a renewable grant.** A raw access token expires in about
 an hour and nothing renews it, so the six Google packs also look for a grant,
 tried first:

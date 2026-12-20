@@ -234,6 +234,17 @@ def _grant_from_file(value: str) -> _Grant:
         raise CredentialError(
             f"{where}, which is not JSON.", provider="google", docs=_DOCS
         ) from None
+    grant = grant_from_data(data, where)
+    _warn_if_others_can_read(path)
+    return grant
+
+
+def grant_from_data(data: object, where: str) -> _Grant:
+    """The client id, secret and refresh token of an authorized-user file's contents.
+
+    ``where`` begins each error: what the contents came from, such as the variable
+    that named the file, or what ``charter login`` was given.
+    """
     if not isinstance(data, dict):
         raise CredentialError(
             f"{where}, which is not a JSON object.", provider="google", docs=_DOCS
@@ -265,7 +276,6 @@ def _grant_from_file(value: str) -> _Grant:
             provider="google",
             docs=_DOCS,
         )
-    _warn_if_others_can_read(path)
     return str(data["client_id"]), str(data["client_secret"]), str(data["refresh_token"])
 
 

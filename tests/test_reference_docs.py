@@ -329,7 +329,7 @@ def test_the_cli_page_shows_the_usage_the_parser_prints(capsys):
     assert usage in (REFERENCE / "cli.mdx").read_text().splitlines()
 
 
-@pytest.mark.parametrize("command", [[]])
+@pytest.mark.parametrize("command", [[], ["login"], ["logout"], ["packs"]])
 def test_the_cli_page_shows_the_usage_each_charter_command_prints(command, capsys):
     from charter.cli import main
 

@@ -3693,7 +3693,8 @@ def _draft_docstring(
         f'    {args.pack}.configure(api_key="...")',
         f"    result = await {args.pack}.{example_tool.name}.ainvoke({example_args})",
         "",
-        f"``configure()`` is optional if ``${env_var}`` is set.",
+        f"``configure()`` is optional if ``${env_var}`` is set."
+        + ("" if repo else f" On the command line, ``charter login {args.pack}`` stores the key."),
         "",
         f"Source: {args.source}",
         "",
@@ -4215,7 +4216,7 @@ def main(argv: Optional[List[str]] = None, *, repo: bool = True, prog: Optional[
             "\n  and write its tests."
             if repo
             else "\n  Make the review's changes in the pack itself, then call it from here:"
-            f"\n  charter {args.pack} lists its tools."
+            f"\n  charter login {args.pack}, and charter {args.pack} to list its tools."
         )
     )
     return 0

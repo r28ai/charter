@@ -20,6 +20,20 @@ here, with the migration in the same entry.
   header, `-F key=path` a file the tool takes from its context (ElevenLabs'
   uploads), `-C key=value` any other context value. A pack drafted into the
   current folder is called the same way. `charter mcp` is `charter-mcp`.
+- **`charter login <pack>` keeps a credential in the OS keychain**: the macOS
+  Keychain, Windows Credential Manager or the Secret Service, through the new
+  `keychain` extra. It is read from stdin or a hidden prompt, never from the
+  command line, and kept in a plain-text file (`~/.config/charter/credentials.json`,
+  mode 600) only with `--insecure-storage`. `charter` and `charter-mcp` read it
+  after a pack's environment variable, which still wins, so an MCP client's config
+  needs no key in it. For Google, `--client client_secret.json` signs in through
+  Google's consent page with your own Desktop app client and stores the grant with
+  no `token.json` on disk; an authorized-user file on stdin works too. One grant
+  serves the six Google packs, and a login for another adds its scopes. For
+  Shopify, `--shop` stores the store beside a token or an app's client ID and
+  secret. `charter logout` removes a credential, and `charter packs` says where
+  each pack's comes from. A program of your own reads none of this unless given
+  `charter.adapters.keychain.KeychainProvider`.
 - **`charter draft <source> --pack <name>`**: both drafters ship in the package
   (`charter.draft`), so drafting a pack takes `pip install charter-ai` and not a
   clone. An OpenAPI, Swagger 2.0 or Google discovery document drafts one tool per

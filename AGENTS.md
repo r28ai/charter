@@ -64,11 +64,13 @@ src/charter/
   types/pagination.py  Pagination — where an API keeps its cursor
   text.py      decode_base64url / html_to_text, for response handlers
   mcp.py       the `charter-mcp` command
-  cli/         the `charter` command: a pack's tools as commands (tools.py)
+  cli/         the `charter` command: a pack's tools as commands (tools.py),
+               `charter login`'s store (store.py), Google's consent (consent.py)
   draft/       `charter draft`: openapi.py and graphql.py (with graphql_schema.py),
                chosen by the source; scripts/openapi_to_pack.py and
                scripts/graphql_to_pack.py run them with this repo's defaults
-  adapters/    openai, langchain, mcp, yaml_spec (`charter draft` on YAML)  (extras)
+  adapters/    openai, langchain, mcp, keychain (`charter login`), yaml_spec
+               (`charter draft` on YAML)  (extras)
   packs/       gmail, gcalendar, gsheets, gdocs, gdrive, gforms, slack, github,
                stripe, linear, shopify, firecrawl, notion, granola, tavily,
                outlook, luma, elevenlabs (generated: scripts/openapi_to_pack.py)
@@ -434,7 +436,10 @@ inside a walk reaches back into a `Tool`.
 - Do not add orchestration — pagination loops, retries, multi-call compositions.
   They belong in the calling agent. See "What this can't express" in the README.
 - Do not add a global config object or read ambient state. Everything the runtime
-  needs arrives as an argument.
+  needs arrives as an argument. The packs' fallbacks are the exception, and only in
+  `packs/_config.py`: the documented environment variables, and what `charter login`
+  stored, which `charter` and `charter-mcp` switch on (`read_stored_credentials`)
+  and a library never does.
 - Do not swallow a transform or validation failure. A silently untransformed value
   reaches the API as a confusing 400 that nobody can trace.
 - Do not keep a pack's rules, glosses or descriptions in a separate layer that is

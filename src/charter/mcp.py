@@ -41,9 +41,13 @@ Credentials come from the environment, so nothing has to be written down:
 - tavily reads ``$TAVILY_API_KEY``
 - outlook reads ``$MICROSOFT_ACCESS_TOKEN``, which lasts about an hour
 
+and otherwise what ``charter login <pack>`` stored, in the OS keychain or, with
+``--insecure-storage``, in a plain-text file. Stored, a credential is in neither the
+client's config nor the server's environment, both of which an agent can read.
+
 A pack you have no credential for is inert rather than broken, so combining
 packs costs nothing: the tool is listed, and calling it raises a
-``CredentialError`` naming the variable to set.
+``CredentialError`` naming the variable to set and the login to run.
 """
 
 from __future__ import annotations
@@ -160,7 +164,10 @@ def main(argv: List[str] | None = None, *, prog: str = "charter-mcp") -> int:
     tools = [tool for name in packs for tool in load_pack(name)]
 
     from charter.adapters.mcp import serve
+    from charter.cli.store import install
     from charter.session import ToolSession
+
+    install()
 
     session = ToolSession(tools, progressive=args.progressive)
     how = " (schemas on demand via ToolSearch)" if session.progressive else ""

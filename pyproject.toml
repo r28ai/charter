@@ -67,14 +67,18 @@ Changelog = "https://github.com/r28ai/charter/blob/main/CHANGELOG.md"
 # Python has Charter installed: `uvx --from 'charter-ai[mcp]' charter-mcp`.
 # Without the extra it is still installed, and stops with an ImportError that
 # names the extra, exactly as `python -m charter.mcp` does. `charter` calls any
-# pack's tools and drafts a pack from a spec (`charter draft`); `charter mcp` is
-# the server again.
+# pack's tools, keeps their credentials (`charter login`) and drafts a pack from
+# a spec (`charter draft`); `charter mcp` is the server again.
 [project.scripts]
 charter = "charter.cli:main"
 charter-mcp = "charter.mcp:main"
 
 [project.optional-dependencies]
 langchain = ["langchain-core>=0.3"]
+# Where `charter login` keeps a credential: the macOS Keychain, Windows Credential
+# Manager or the Secret Service, whichever keyring finds. Without it, login stores
+# nothing unless told to use a plain-text file (`--insecure-storage`).
+keychain = ["keyring>=25"]
 # `charter draft` reads a spec published as YAML (Microsoft Graph's, Zendesk's).
 yaml = ["pyyaml>=6.0"]
 # The adapter targets the mcp 2.x server API (MCPServer); 1.x had a
@@ -129,6 +133,9 @@ dev = [
     # `charter draft` reads specs published as YAML (Microsoft Graph's, Zendesk's),
     # as the `yaml` extra does. It came in only through langchain before.
     "pyyaml>=6.0",
+    # tests/test_cli_login.py stores into an in-memory keyring backend, through
+    # the real library, as the `keychain` extra would.
+    "keyring>=25",
     "ruff>=0.6",
     "pyright>=1.1.380",
     # tests/test_landing_docs.py reads pyproject.toml; tomllib is 3.11+ and
