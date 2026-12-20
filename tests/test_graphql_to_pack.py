@@ -1,4 +1,4 @@
-"""``scripts/graphql_to_pack.py`` — a GraphQL schema drafted into a pack.
+"""``charter draft`` on a GraphQL schema (:mod:`charter.draft.graphql`) — drafted into a pack.
 
 One small schema carries each construct the drafter decides something about. The
 property the rest stand on is the same as the OpenAPI drafter's: a draft compared
@@ -20,6 +20,8 @@ from pydantic import ValidationError
 from tests._wire_sample import selected_paths
 
 import charter.packs
+from charter.draft import graphql as drafter
+from charter.draft import graphql_schema as gql
 
 _SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
@@ -33,8 +35,6 @@ def _load(name: str):
     return module
 
 
-gql = sys.modules.get("graphql_schema") or _load("graphql_schema")
-drafter = sys.modules.get("graphql_to_pack") or _load("graphql_to_pack")
 drift = sys.modules.get("compare_pack_to_spec") or _load("compare_pack_to_spec")
 
 SCHEMA = """

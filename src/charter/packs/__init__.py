@@ -1,13 +1,22 @@
 # SPDX-FileCopyrightText: 2026 R28 AI, Inc.
 # SPDX-License-Identifier: Apache-2.0
 
-"""The shipped packs, one module each: ``charter.packs.<name>``."""
+"""The shipped packs, one module each: ``charter.packs.<name>``.
+
+Also what a pack of your own is built on, which ``charter draft`` writes:
+:class:`DeferredCredentialProvider`, the credential a pack holds from import and
+``configure()`` fills, and :func:`configure_key_or_provider`, the body of an API-key
+pack's ``configure()``. A draft imports these from here and nothing private, so
+it keeps working as Charter's internals move.
+"""
 
 from __future__ import annotations
 
 import importlib
 
-__all__ = ["is_configured"]
+from charter.packs._config import DeferredCredentialProvider, configure_key_or_provider
+
+__all__ = ["DeferredCredentialProvider", "configure_key_or_provider", "is_configured"]
 
 
 def is_configured(pack: str) -> bool:

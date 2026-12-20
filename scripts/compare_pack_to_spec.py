@@ -92,6 +92,8 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from pydantic import BaseModel
 
 import charter.packs
+from charter.draft import graphql_schema
+from charter.draft import openapi as openapi_to_pack
 from charter.tool import Tool
 from charter.types import (
     Body,
@@ -105,10 +107,6 @@ from charter.types import (
 )
 from charter.types import Path as PathMarker
 from charter.types.markers import locations as field_locations
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import graphql_schema  # noqa: E402
-import openapi_to_pack  # noqa: E402
 
 
 def _graphql_literal(text: str) -> Any:

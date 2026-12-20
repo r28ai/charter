@@ -50,7 +50,13 @@ class EnvGrant(Protocol):
 
 
 class DeferredCredentialProvider:
-    """A ``CredentialProvider`` whose real provider is supplied after import."""
+    """A ``CredentialProvider`` whose real provider is supplied after import.
+
+    Public as ``charter.packs.DeferredCredentialProvider``, because a pack drafted
+    with ``charter draft`` is built on it. ``module`` is the pack's module, which
+    its errors name: ``charter.packs.<pack>`` unless given, and a drafted pack
+    passes its own ``__name__``.
+    """
 
     def __init__(
         self,
@@ -58,10 +64,12 @@ class DeferredCredentialProvider:
         env_var: Optional[str] = None,
         *,
         env_grant: Optional[EnvGrant] = None,
+        module: Optional[str] = None,
     ) -> None:
         self._pack = pack
         self._env_var = env_var
         self._env_grant = env_grant
+        self._module = module or f"charter.packs.{pack}"
         self._provider: Optional[CredentialProvider] = None
 
     def configure(self, provider: CredentialProvider) -> None:
@@ -71,6 +79,16 @@ class DeferredCredentialProvider:
     def pack(self) -> str:
         """The pack this provider serves, for its error messages."""
         return self._pack
+
+    @property
+    def module(self) -> str:
+        """The pack's module, as its errors name it."""
+        return self._module
+
+    @property
+    def _docs(self) -> Optional[str]:
+        # A shipped pack's own page; a pack drafted elsewhere has none.
+        return f"packs/{self._pack}" if self._module == f"charter.packs.{self._pack}" else None
 
     @property
     def env_var(self) -> Optional[str]:
@@ -123,11 +141,11 @@ class DeferredCredentialProvider:
         if self._env_grant is not None:
             variables = f"{self._env_grant.variables}, or {variables}"
         raise CredentialError(
-            f"charter.packs.{self._pack} has no credentials. Either call "
-            f"charter.packs.{self._pack}.configure(credential_provider=...) or set "
+            f"{self._module} has no credentials. Either call "
+            f"{self._module}.configure(credential_provider=...) or set "
             f"{variables}.",
             provider=provider,
-            docs=f"packs/{self._pack}",
+            docs=self._docs,
         )
 
 
@@ -223,20 +241,19 @@ def configure_key_or_provider(
     :class:`~charter.auth.SubjectProvider` in its place serves each user their
     own key, or their own OAuth token where the API issues one.
     """
-    pack = credentials.pack
+    module = credentials.module
     if api_key is not None and credential_provider is not None:
         raise TypeError(
-            f"charter.packs.{pack}.configure() takes one credential: api_key or "
-            "credential_provider, not both."
+            f"{module}.configure() takes one credential: api_key or credential_provider, not both."
         )
     if credential_provider is not None:
         credentials.configure(credential_provider)
         return
     if api_key is None:
         raise TypeError(
-            f"charter.packs.{pack}.configure() needs a credential: api_key=... for "
+            f"{module}.configure() needs a credential: api_key=... for "
             "one account, or credential_provider=... for many."
         )
     if not api_key:
-        raise CredentialError(f"charter.packs.{pack} was given an empty API key")
+        raise CredentialError(f"{module} was given an empty API key")
     credentials.configure(StaticTokenProvider(api_key))

@@ -1,10 +1,138 @@
 ---
 title: "Command line"
-description: "charter-mcp: the one command, its flags, and what it exits with."
+description: "charter and charter-mcp: every command, its flags, and what it exits with."
 ---
 
-Charter installs one command, `charter-mcp`, and it serves shipped packs over
-the Model Context Protocol on stdio.
+Charter installs two commands. `charter` calls any pack's tools from a shell and
+drafts a pack from an API's spec. `charter-mcp` serves packs over the Model
+Context Protocol on stdio.
+
+```bash
+pip install charter-ai
+charter stripe customers_list --limit 3    # reads $STRIPE_API_KEY
+```
+
+`python -m charter.cli` is the same as `charter`, and `python -m charter.mcp` the
+same as `charter-mcp`.
+
+## `charter`
+
+```text
+usage: charter <pack> [<tool> [--ARGUMENT VALUE ...]]
+       charter {draft,mcp} ...
+```
+
+One command for every pack, the way `charter-mcp` serves every pack: a pack has its
+commands as soon as it has its tools, including a pack you drafted yourself.
+
+### Calling a tool
+
+```bash
+charter stripe                                     # the pack's tools
+charter stripe customers_list --help               # one tool's arguments
+charter stripe customers_list --email ada@example.com --limit 3
+charter stripe refunds_create --charge ch_123 -H 'Idempotency-Key: refund-order-42'
+charter elevenlabs speech_to_text_convert --model-id scribe_v1 -F file=call.mp3
+```
+
+A command's arguments are the tool's as the model sees them: the same names, the
+same validation, and no flag for a field the pack withholds from the model. So a
+command an agent runs from a shell is held to the same contract as the tool it
+would call over MCP. The tool is named as the pack lists it, `customers_list`, or
+in full, `stripe_customers_list`.
+
+Each flag is one top-level argument:
+
+- A string is taken as written: `--zip-code 02134` stays `"02134"`.
+- Anything else is read as JSON: `--limit 3`, `--metadata '{"plan": "pro"}'`.
+- A list takes the flag once per item (`--labels bug --labels p1`), or one JSON
+  list.
+- A boolean given no value is `true`: `--include-deleted`.
+- `-` and `_` are interchangeable and case does not matter, so
+  `--starting-after` finds `startingAfter`. `--help` lists each name as the
+  schema spells it.
+- A tool whose arguments are one object takes that object's fields as flags and
+  sends them under it. Every GraphQL tool is one: Linear's
+  `charter linear issues_list --first 5` sends `{"variables": {"first": 5}}`.
+
+<ParamField path="--json" type="JSON object">
+  The whole argument object, for anything nested. `--json -` reads it from stdin.
+  A flag overrides its key, wherever each is given.
+</ParamField>
+
+<ParamField path="-H" type="'Name: value'">
+  A header the host decides for this one call, such as `Idempotency-Key` or
+  `Stripe-Account`. Repeat it for several. It is not a tool argument: see
+  [the wire contract](/tools/wire-contract).
+</ParamField>
+
+<ParamField path="-F" type="key=PATH">
+  A file the tool takes from the host rather than the model: an upload, which a
+  model cannot hold. It is read from `PATH` and sent under its own name, with the
+  media type its extension implies. Repeat it for a tool that takes several.
+</ParamField>
+
+<ParamField path="-C" type="key=VALUE">
+  Any other value the tool takes from the host's
+  [`context`](/tools/wire-contract), read as JSON where it is JSON. At the command
+  line you are the host. `--help` lists the keys a tool reads, and which are files.
+</ParamField>
+
+The result is printed as JSON on stdout, after the pack's response handler has
+run: what you see is what the model would read. The exit status is `0` on success,
+`1` when the call fails (the error on stderr is the one a model would read), and
+`2` for a command line that names no tool or a flag the tool does not take, with a
+suggestion when one is close.
+
+A pack drafted into the current folder with [`charter draft`](#charter-draft) is
+called the same way, `charter <name> <tool>`. Nothing else is imported by name:
+`charter os` is an unknown command, not an import of the standard library.
+
+### `charter draft`
+
+```text
+usage: charter draft [-h] --pack PACK [--out OUT] [--env-var ENV_VAR] ...
+```
+
+Drafts a pack from an API's own description, given as a path or a URL, word for
+word: every parameter, enum member, constraint and description. It uses no model,
+and fetching the source is its only network call. Two kinds of source:
+
+- An OpenAPI 3.0 or 3.1, Swagger 2.0 or Google discovery document: one tool per
+  operation.
+- A GraphQL schema: a `.graphql` file or its URL, a saved introspection result
+  (`.json`), or the endpoint itself, which is sent the introspection query. One tool
+  per root field, each sending a fixed document whose variables are all the model
+  fills. `--endpoint` names where the tools send it, for a schema given as a file,
+  and `--only` the root fields to draft. An endpoint is recognised by `graphql`
+  in its path; `--graphql` drafts one whose URL does not say so.
+
+```bash
+charter draft https://public-api.luma.com/openapi.json --pack luma
+charter luma                                # the draft is a command at once
+
+charter draft schema.graphql --pack linearish --endpoint https://api.linear.app/graphql
+```
+
+The draft is written to `./<pack>` (or `--out`), a package you import as `<pack>`
+from that folder: it imports its own modules relatively, so it can be moved, and
+from Charter it imports only public names, so it keeps working as Charter's
+internals change. It reads its key from `$<PACK>_API_KEY` (or `--env-var`). What
+the drafter cannot decide it prints for
+review, and the review is done by editing the draft. It refuses to write over a
+pack that exists, which would erase that review, unless given `--force`. A spec
+published as YAML needs the `yaml` extra. A draft named as a shipped pack is
+warned about: `charter <name>` calls the shipped one.
+
+The flags are the drafter's: `charter draft --help` lists the OpenAPI drafter's,
+`charter draft <schema> --help` the GraphQL one's, and
+[the wire contract](/tools/wire-contract) says what each decides.
+
+### `charter mcp`
+
+The same as `charter-mcp`, with the same flags.
+
+## `charter-mcp`
 
 ```bash
 uvx --from 'charter-ai[mcp]' charter-mcp --pack gmail
@@ -18,10 +146,6 @@ anything into a Python of yours, so a client config does not depend on which
 pip install 'charter-ai[mcp]'
 charter-mcp --pack gmail
 ```
-
-`python -m charter.mcp` is the same entry point, with the same flags.
-
-## `charter-mcp`
 
 ```text
 usage: charter-mcp [-h] --pack PACK [--name NAME] [--progressive]
@@ -99,9 +223,9 @@ Then it serves until the client disconnects. Missing the `mcp` extra raises
 
 ## Using it as a function
 
-`main` and `load_pack` are importable, but `charter.mcp` is not part of the
-public surface: it is the entry point, and the supported way to reach a pack's
-tools from your own code is the pack itself.
+`main` and `load_pack` are importable, but `charter.mcp` and `charter.cli` are
+not part of the public surface: they are the entry points, and the supported way
+to reach a pack's tools from your own code is the pack itself.
 
 ```python
 from charter.packs import gmail
@@ -115,3 +239,4 @@ assert tools
 - [MCP server](/using/mcp) — every client's config, what each does with `--progressive`, and why a long-lived server needs a grant rather than a raw token
 - [Adapters](/using/adapters) — the same tools as LangChain or OpenAI functions
 - [Configuration](/reference/configuration) — the environment variables
+- [The wire contract](/tools/wire-contract) — what `charter draft`'s flags decide

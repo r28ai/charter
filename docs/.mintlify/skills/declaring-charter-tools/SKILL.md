@@ -23,11 +23,13 @@ vendor, and the trap in each, is
 it is the difference between an afternoon and a week.
 
 **If there is a spec, generate the draft instead of typing it.**
-[`scripts/openapi_to_pack.py`](https://github.com/r28ai/charter/blob/main/scripts/openapi_to_pack.py)
-reads OpenAPI 3.0, 3.1, Swagger 2.0 and Google discovery documents, given as a path
-or a URL. A GraphQL schema is
-[`scripts/graphql_to_pack.py`](https://github.com/r28ai/charter/blob/main/scripts/graphql_to_pack.py)'s,
-which drafts one tool per root field with a fixed document. It writes the whole pack: every parameter,
+`charter draft <spec> --pack <name>`
+([`charter/draft/`](https://github.com/r28ai/charter/tree/main/src/charter/draft),
+which `pip install charter-ai` installs; in Charter's repository,
+`scripts/openapi_to_pack.py` and `scripts/graphql_to_pack.py` run it into
+`src/charter/packs/`) reads OpenAPI 3.0, 3.1, Swagger 2.0 and Google discovery
+documents, and GraphQL schemas, given as a path or a URL. A GraphQL schema is
+drafted one tool per root field, each with a fixed document. It writes the whole pack: every parameter,
 enum member, constraint and description, word for word, with the mechanical
 rules below already applied (`Optional[...] = None` for anything not required, no
 documented default copied onto a field, `WireName` where casing cannot reach a

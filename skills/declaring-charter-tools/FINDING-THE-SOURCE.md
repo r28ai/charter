@@ -194,7 +194,7 @@ Where the schema is, in order:
    ```
 
    A `data.__schema` in the answer means introspection is open, and
-   `scripts/graphql_to_pack.py <endpoint>` sends the full introspection query
+   `charter draft <endpoint> --pack <name>` sends the full introspection query
    itself. Linear's answers without a key. Many need the token any call needs, and
    some turn introspection off in production; then look for the file.
 3. **The endpoint the docs' own explorer queries.** An interactive explorer has to
@@ -207,16 +207,13 @@ fetch the schema of the version the pack pins.
 
 A full introspection result can be large and slow. Shopify's is 6.7MB, and one request
 answered in about a minute while another on the same day timed out after fifteen. Save
-it once and pass the file, a `.json` holding the answer as returned. This runs from a
-Charter checkout; elsewhere, fetch
-[`scripts/graphql_schema.py`](https://github.com/r28ai/charter/blob/main/scripts/graphql_schema.py)
-into `scripts/` first (it needs only the standard library):
+it once and pass the file, a `.json` holding the answer as returned. This needs
+`charter-ai` installed, for the query:
 
 ```
 python3 - <<'PY'
-import json, sys, urllib.request
-sys.path.insert(0, "scripts")
-from graphql_schema import INTROSPECTION_QUERY
+import json, urllib.request
+from charter.draft.graphql_schema import INTROSPECTION_QUERY
 url = "https://shopify.dev/admin-graphql-direct-proxy/2026-07"
 body = json.dumps({"query": INTROSPECTION_QUERY}).encode()
 request = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
@@ -224,7 +221,7 @@ open("shopify.json", "wb").write(urllib.request.urlopen(request, timeout=1800).r
 PY
 ```
 
-`scripts/graphql_to_pack.py` drafts a pack from a schema file, a saved introspection
+`charter draft` drafts a pack from a schema file, a saved introspection
 result or the endpoint: one tool per root field, each sending a fixed document whose
 variables are the only thing the model fills. The selection set is the choice the
 schema does not make: the draft takes up to fifteen fields of each type, leads with

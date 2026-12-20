@@ -116,9 +116,9 @@ def resolve_packs(values: List[str]) -> List[str]:
     return names
 
 
-def main(argv: List[str] | None = None) -> int:
+def main(argv: List[str] | None = None, *, prog: str = "charter-mcp") -> int:
     parser = argparse.ArgumentParser(
-        prog="charter-mcp",
+        prog=prog,
         description="Serve Charter packs over the Model Context Protocol (stdio).",
     )
     parser.add_argument(

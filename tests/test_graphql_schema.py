@@ -1,4 +1,4 @@
-"""``scripts/graphql_schema.py`` — a GraphQL schema, and a pack's documents, read.
+"""``charter.draft.graphql_schema`` — a GraphQL schema, and a pack's documents, read.
 
 The same small schema is written in the definition language and as an
 introspection result, and both must read the same: Linear publishes the first,
@@ -7,25 +7,9 @@ Shopify answers the second.
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-from pathlib import Path
-
 import pytest
 
-_SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
-
-
-def _load(name: str):
-    spec = importlib.util.spec_from_file_location(name, _SCRIPTS / f"{name}.py")
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-gql = sys.modules.get("graphql_schema") or _load("graphql_schema")
+from charter.draft import graphql_schema as gql
 
 SDL = '''
 schema { query: Query mutation: Mutation }

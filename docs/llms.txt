@@ -100,5 +100,5 @@
 - [Observability and egress](https://docs.r28.ai/charter/reference/observability.md): ToolCall, CallSink, CallCollector, format_call_line, format_call_summary, egress_map and format_egress_map.
 - [Errors](https://docs.r28.ai/charter/reference/errors.md): CharterError and its subclasses: what raises each, what each carries, and which of them link to a page.
 - [Configuration](https://docs.r28.ai/charter/reference/configuration.md): A pack's configure(), the settings that tune runtime behaviour, the environment variables, and the logger.
-- [Command line](https://docs.r28.ai/charter/reference/cli.md): charter-mcp: the one command, its flags, and what it exits with.
+- [Command line](https://docs.r28.ai/charter/reference/cli.md): charter and charter-mcp: every command, its flags, and what it exits with.
 <!-- generated: pages end -->

@@ -80,13 +80,13 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT))
 
 import compare_pack_to_spec as drift  # noqa: E402
-import graphql_schema  # noqa: E402
-import graphql_to_pack  # noqa: E402
-import openapi_to_pack  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 from tests._wire_sample import call_everything, selected_paths  # noqa: E402
 
 import charter.packs  # noqa: E402
+from charter.draft import graphql as graphql_to_pack  # noqa: E402
+from charter.draft import graphql_schema  # noqa: E402
+from charter.draft import openapi as openapi_to_pack  # noqa: E402
 
 # Google's discovery documents, by the name each draft is given. The shipped
 # Google packs' own APIs, and a spread of the rest: the largest (Vertex AI), the

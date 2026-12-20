@@ -1,4 +1,6 @@
-#!/usr/bin/env python
+# SPDX-FileCopyrightText: 2026 R28 AI, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
 """Read a GraphQL schema, and the documents a pack sends against it.
 
 A GraphQL API publishes its schema in one of two forms: the schema definition
@@ -9,11 +11,11 @@ Both are read into the same :class:`Schema`. A pack's tools send fixed documents
 into the operation it runs: its variables, its root field, the arguments it
 passes, and what it selects.
 
-Stdlib only, like the rest of ``scripts/``: the lexer and the two parsers follow
-the GraphQL specification (October 2021) closely enough for the schemas and
-documents shipped here, and refuse what they do not understand rather than
-guess. Used by ``compare_pack_to_spec.py`` to check a GraphQL pack for drift and
-by ``graphql_to_pack.py`` to draft one.
+Stdlib only: the lexer and the two parsers follow the GraphQL specification
+(October 2021) closely enough for the schemas and documents shipped here, and
+refuse what they do not understand rather than guess. Used by
+:mod:`charter.draft.graphql` to draft a pack, and by ``scripts/compare_pack_to_spec.py``
+in Charter's repository to check one for drift.
 """
 
 from __future__ import annotations
@@ -549,7 +551,7 @@ def introspect(
             endpoint,
             data=json.dumps({"query": query}).encode(),
             headers={
-                "User-Agent": "graphql_schema",
+                "User-Agent": "charter-draft",
                 "Content-Type": "application/json",
                 **(headers or {}),
             },
@@ -653,7 +655,7 @@ def load_schema(source: str, timeout: int = 900) -> Schema:
         if source.endswith(".json"):
             return from_introspection(json.loads(text))
         return parse_sdl(text)
-    headers = {"User-Agent": "graphql_schema", "Content-Type": "application/json"}
+    headers = {"User-Agent": "charter-draft", "Content-Type": "application/json"}
     lowered = source.lower().split("?")[0]
     if lowered.endswith((".graphql", ".gql", ".graphqls", ".json")):
         request = urllib.request.Request(source, headers=headers)

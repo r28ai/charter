@@ -63,15 +63,20 @@ Repository = "https://github.com/r28ai/charter"
 Issues = "https://github.com/r28ai/charter/issues"
 Changelog = "https://github.com/r28ai/charter/blob/main/CHANGELOG.md"
 
-# The one command, so a client config can launch the server without knowing
-# which Python has Charter installed: `uvx --from 'charter-ai[mcp]' charter-mcp`.
+# `charter-mcp`, so a client config can launch the server without knowing which
+# Python has Charter installed: `uvx --from 'charter-ai[mcp]' charter-mcp`.
 # Without the extra it is still installed, and stops with an ImportError that
-# names the extra, exactly as `python -m charter.mcp` does.
+# names the extra, exactly as `python -m charter.mcp` does. `charter` calls any
+# pack's tools and drafts a pack from a spec (`charter draft`); `charter mcp` is
+# the server again.
 [project.scripts]
+charter = "charter.cli:main"
 charter-mcp = "charter.mcp:main"
 
 [project.optional-dependencies]
 langchain = ["langchain-core>=0.3"]
+# `charter draft` reads a spec published as YAML (Microsoft Graph's, Zendesk's).
+yaml = ["pyyaml>=6.0"]
 # The adapter targets the mcp 2.x server API (MCPServer); 1.x had a
 # different low-level surface.
 mcp = [
@@ -121,8 +126,8 @@ dev = [
     # LangChain's run.
     "pytest-xdist>=3.6",
     "respx>=0.21",
-    # scripts/openapi_to_pack.py reads specs published as YAML (Microsoft Graph's,
-    # Zendesk's). It came in only through langchain before.
+    # `charter draft` reads specs published as YAML (Microsoft Graph's, Zendesk's),
+    # as the `yaml` extra does. It came in only through langchain before.
     "pyyaml>=6.0",
     "ruff>=0.6",
     "pyright>=1.1.380",

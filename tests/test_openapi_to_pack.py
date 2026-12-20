@@ -1,4 +1,4 @@
-"""``scripts/openapi_to_pack.py`` — a pack transcribed from a spec, checked on the wire.
+"""``charter draft`` (:mod:`charter.draft`) — a pack transcribed from a spec, checked on the wire.
 
 The Luma pack is one output of the generator; these tests are about the
 generator, on small specs written to exercise one construct each, in the two
@@ -8,8 +8,9 @@ not that the script writes Python but that the Python it writes sends what the
 spec describes.
 
 The generated packs are written to a temporary directory added to
-``charter.packs.__path__``, so they import under their real module names (the
-generated code imports itself absolutely) without touching the source tree.
+``charter.packs.__path__``, so they import as shipped packs would without touching
+the source tree. A draft imports its own modules relatively, so the same files also
+import as a package of the drafter's own: see ``tests/test_cli_draft.py``.
 """
 
 from __future__ import annotations
@@ -29,20 +30,9 @@ import pytest
 import respx
 
 import charter.packs
+from charter.draft import openapi as generator
 
-_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "openapi_to_pack.py"
-
-
-def _load_script():
-    spec = importlib.util.spec_from_file_location("openapi_to_pack", _SCRIPT)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["openapi_to_pack"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-generator = _load_script()
+_SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
 
 @pytest.fixture
@@ -1913,7 +1903,7 @@ def test_the_stress_script_holds_a_draft_to_its_three_checks(
     """`scripts/stress_generator.py` runs on the vendors' specs, which needs the
     network; its check runs here on one of ours, so the script cannot rot unseen."""
     spec = importlib.util.spec_from_file_location(
-        "stress_generator", _SCRIPT.parent / "stress_generator.py"
+        "stress_generator", _SCRIPTS / "stress_generator.py"
     )
     assert spec and spec.loader
     stress = importlib.util.module_from_spec(spec)

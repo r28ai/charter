@@ -9,6 +9,30 @@ here, with the migration in the same entry.
 
 ## [Unreleased]
 
+### Added
+
+- **`charter`, a command for every pack's tools.** `charter stripe` lists the
+  pack's tools, `charter stripe customers_list --limit 3` calls one and prints the
+  result as JSON, and `--help` shows a tool's arguments. The flags are the tool's
+  schema as the model sees it, so a command run from a shell is held to the same
+  contract and validation as the tool over MCP; a GraphQL tool's `variables` are
+  flags of their own. What the host decides goes beside the arguments: `-H` a
+  header, `-F key=path` a file the tool takes from its context (ElevenLabs'
+  uploads), `-C key=value` any other context value. A pack drafted into the
+  current folder is called the same way. `charter mcp` is `charter-mcp`.
+- **`charter draft <source> --pack <name>`**: both drafters ship in the package
+  (`charter.draft`), so drafting a pack takes `pip install charter-ai` and not a
+  clone. An OpenAPI, Swagger 2.0 or Google discovery document drafts one tool per
+  operation; a GraphQL schema, its introspection or its endpoint, one per root
+  field. The draft lands in `./<name>`, imports its own modules relatively and
+  only public names from Charter, and carries no Charter copyright header. A spec
+  published as YAML needs the new `yaml` extra. In this repository
+  `scripts/openapi_to_pack.py` and `scripts/graphql_to_pack.py` run the same
+  drafters with the old defaults.
+- **`charter.packs.DeferredCredentialProvider` and `configure_key_or_provider` are
+  public**, as what a drafted pack is built on. The provider takes `module=`, the
+  pack's module, which its errors name.
+
 ## [0.7.0] — 2026-12-14
 
 ### Changed

@@ -21,6 +21,7 @@ import pytest
 from pydantic import BaseModel, create_model
 
 import charter.packs
+from charter.draft import openapi as generator
 
 _SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
@@ -34,7 +35,6 @@ def _load(name: str):
     return module
 
 
-generator = sys.modules.get("openapi_to_pack") or _load("openapi_to_pack")
 drift = _load("compare_pack_to_spec")
 
 
@@ -857,7 +857,8 @@ def _graphql_tools():
 
 
 def _graphql_report(schema_text: str):
-    gql = sys.modules.get("graphql_schema") or _load("graphql_schema")
+    from charter.draft import graphql_schema as gql
+
     report = drift.Report("gengraphql", "schema.graphql", None)
     drift.compare_graphql(report, _graphql_tools(), gql.parse_sdl(schema_text))
     return report
@@ -991,4 +992,6 @@ def test_a_graphql_field_the_pack_describes_or_defaults_is_checked_against_the_s
 
 
 def gql_module():
-    return sys.modules.get("graphql_schema") or _load("graphql_schema")
+    from charter.draft import graphql_schema
+
+    return graphql_schema

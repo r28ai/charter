@@ -9,7 +9,7 @@ goes on the wire (`Path`/`Query`/`Body`), how it is encoded (`Format`), who may 
 it (`Mode`), how its key is spelled (`Case`), and what the model is told about it
 beyond the API's own description (`Gloss`). A deterministic runtime does the
 rest. There is no LLM inside Charter and no network call except the one the schema
-describes.
+describes, and the spec URL `charter draft` is handed.
 
 The packs under `src/charter/packs/` are examples of the result: any HTTP API is
 declared the same way, with [the skill](skills/declaring-charter-tools/SKILL.md).
@@ -63,7 +63,12 @@ src/charter/
   types/envelope.py    Envelope — how an API reports failure inside a 200
   types/pagination.py  Pagination — where an API keeps its cursor
   text.py      decode_base64url / html_to_text, for response handlers
-  adapters/    openai, langchain, mcp  (extras)
+  mcp.py       the `charter-mcp` command
+  cli/         the `charter` command: a pack's tools as commands (tools.py)
+  draft/       `charter draft`: openapi.py and graphql.py (with graphql_schema.py),
+               chosen by the source; scripts/openapi_to_pack.py and
+               scripts/graphql_to_pack.py run them with this repo's defaults
+  adapters/    openai, langchain, mcp, yaml_spec (`charter draft` on YAML)  (extras)
   packs/       gmail, gcalendar, gsheets, gdocs, gdrive, gforms, slack, github,
                stripe, linear, shopify, firecrawl, notion, granola, tavily,
                outlook, luma, elevenlabs (generated: scripts/openapi_to_pack.py)
@@ -207,7 +212,14 @@ apply to it automatically.
 
 **A pack from a spec.** Draft it with `scripts/openapi_to_pack.py` rather than
 transcribing fields: it reads OpenAPI, Swagger 2.0 and Google discovery documents,
-given as a path or a URL. Then review the draft by editing it like any other pack,
+given as a path or a URL. The generator is `src/charter/draft/openapi.py`, shipped
+as `charter draft` so a user drafts a pack of their own into `./<pack>`; the script
+runs it with this repo's defaults (`src/charter/packs/<pack>`, the SPDX header, a
+docstring importing from `charter.packs`). A draft imports its own modules
+relatively, which is what lets one file layout serve both, and from Charter only
+public names (`charter.packs` exports `DeferredCredentialProvider` and
+`configure_key_or_provider` for it), since a user's draft breaks when an internal
+it imports moves. Keep both: `tests/test_cli_draft.py` checks them. Then review the draft by editing it like any other pack,
 starting from the list the script prints; the script refuses to write over one. Luma
 and ElevenLabs were built this way. Finding the spec is not the script's job:
 [`FINDING-THE-SOURCE.md`](skills/declaring-charter-tools/FINDING-THE-SOURCE.md) is
@@ -225,12 +237,13 @@ kind to the script's `REGRESSIONS`. `--corpus scripts/stress_corpus_graphql.json
 is the same for `graphql_to_pack.py`: 52 schemas, published files and public
 endpoints.
 
-**A pack from a GraphQL schema.** Draft it with `scripts/graphql_to_pack.py`: one tool
+**A pack from a GraphQL schema.** Draft it with `scripts/graphql_to_pack.py`
+(`src/charter/draft/graphql.py`, which `charter draft` runs for a GraphQL source): one tool
 per root field, each sending a fixed document (`static_body`) whose variables are
 all the model fills, as the Linear and Shopify packs do. Review the selection sets
 first: they are the one thing the schema does not decide, and an API that prices
 queries by complexity charges for every field. `compare_pack_to_spec.py` reads the
-schema through `scripts/graphql_schema.py`, so a GraphQL pack is checked for drift
+schema through `charter.draft.graphql_schema`, so a GraphQL pack is checked for drift
 like any other.
 
 **A pack's version, and checking it for drift.** Every pack declares `API_VERSION`

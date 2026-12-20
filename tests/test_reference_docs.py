@@ -327,3 +327,16 @@ def test_the_cli_page_shows_the_usage_the_parser_prints(capsys):
     usage = capsys.readouterr().out.splitlines()[0]
     assert usage.startswith("usage: charter-mcp ")
     assert usage in (REFERENCE / "cli.mdx").read_text().splitlines()
+
+
+@pytest.mark.parametrize("command", [[]])
+def test_the_cli_page_shows_the_usage_each_charter_command_prints(command, capsys):
+    from charter.cli import main
+
+    try:
+        main([*command, "--help"] if command else [])
+    except SystemExit:
+        pass
+    usage = capsys.readouterr().out.splitlines()[0]
+    assert usage.startswith(" ".join(["usage: charter", *command]))
+    assert usage in (REFERENCE / "cli.mdx").read_text().splitlines()

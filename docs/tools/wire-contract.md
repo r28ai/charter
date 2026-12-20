@@ -103,7 +103,7 @@ hash order and a string's hash changes from one process to the next: the same
 call would otherwise send different bytes on each run. A header takes one value, and a list declared as one is refused when it is
 called.
 
-`scripts/openapi_to_pack.py` sets `array_format` from the `style` the spec
+[`charter draft`](/reference/cli#charter-draft) sets `array_format` from the `style` the spec
 declares, and `scripts/compare_pack_to_spec.py` reports a pack whose tools send a
 list the spec spells another way.
 
@@ -283,7 +283,7 @@ class ReplaceVariable(BaseModel):
         return self
 ```
 
-[`openapi_to_pack.py`](https://github.com/r28ai/charter/blob/main/scripts/openapi_to_pack.py)
+[`charter draft`](/reference/cli#charter-draft)
 cannot read which one an API means, because no spec says. It drafts a Google
 discovery document's path parameter and body field of one name as one value, which
 Google's design implies and all 92 such pairs across fourteen Google APIs were, and
