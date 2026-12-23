@@ -13,6 +13,8 @@ That is the whole install: [uvx](https://docs.astral.sh/uv/guides/tools/) fetche
 
 `--pack` takes one pack name or several, repeated or comma-separated; `--name` overrides the server name, which defaults to `charter` and [not to the pack](/reference/naming), so the name a host composes reads `mcp__charter__gmail_messages_send` rather than spelling the pack twice. Every flag is listed under [`charter-mcp`](/reference/cli#charter-mcp).
 
+An API you drafted with [`charter draft`](/reference/cli#charter-draft) is served the same way, by name, from the folder it is in: `uvx --directory /path/to/folder --from 'charter-ai[mcp]' charter-mcp --pack resend`.
+
 <Note>
 **One command, every platform** — including the three where it used to need a second one. The extra reaches `cryptography` three levels down, `mcp` → `pyjwt[crypto]` → `cryptography`, and that is a Rust extension whose wheels have been retired platform by platform. Where a wheel is missing, pip and uv fall through to a source build that needs a Rust toolchain, and the install fails in `cargo metadata` before Charter is reached — with an error that names maturin and `Cargo.lock` and reads like nothing to do with an MCP server.
 

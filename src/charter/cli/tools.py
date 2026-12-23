@@ -39,7 +39,7 @@ from charter.types.errors import CharterError
 from charter.types.markers import context_fields
 from charter.types.upload import Upload
 
-__all__ = ["Call", "load_tools", "parse_arguments", "run"]
+__all__ = ["Call", "drafted_pack", "load_tools", "parse_arguments", "run"]
 
 
 class Call(NamedTuple):
@@ -57,29 +57,43 @@ class UsageError(Exception):
     """A command line that does not say what to call. Exit status 2."""
 
 
-def load_tools(name: str) -> List[Tool]:
-    """A shipped pack's tools, or those of a pack in this folder.
+def drafted_pack(name: str) -> Optional[Path]:
+    """The directory of a pack in this folder, or None where there is none.
 
     A pack in this folder is a package directory (``./wise/__init__.py``, or a dotted
     path to one) with a ``TOOLS`` list, as ``charter draft`` writes. Nothing
-    installed elsewhere is imported by name: ``charter os`` is an unknown command,
+    installed elsewhere is found by name: ``charter os`` is an unknown command,
     not an import of the standard library.
     """
+    if not _MODULE.match(name):
+        return None
+    directory = Path.cwd().joinpath(*name.split("."))
+    return directory if (directory / "__init__.py").is_file() else None
+
+
+def load_tools(name: str) -> List[Tool]:
+    """A shipped pack's tools, or those of a :func:`drafted_pack`."""
     from charter.mcp import PACKS, load_pack
 
     if name in PACKS:
         return load_pack(name)
-    local = Path.cwd().joinpath(*name.split(".")) / "__init__.py"
-    if not (_MODULE.match(name) and local.is_file()):
+    directory = drafted_pack(name)
+    if directory is None:
         raise UsageError(
             f"Unknown command or pack {name!r}. Packs: {', '.join(PACKS)}, or a pack "
             "drafted into this folder. Run `charter --help` for the commands."
         )
-    sys.path.insert(0, str(Path.cwd()))
-    module = importlib.import_module(name)
+    # Only while the pack is imported: a server goes on to import its own libraries,
+    # and a project's `mcp/` or `email/` package would be found before them.
+    here = str(Path.cwd())
+    sys.path.insert(0, here)
+    try:
+        module = importlib.import_module(name)
+    finally:
+        sys.path.remove(here)
     tools = getattr(module, "TOOLS", None)
     if not tools:
-        raise UsageError(f"{local.parent} is not a Charter pack: it has no TOOLS.")
+        raise UsageError(f"{directory} is not a Charter pack: it has no TOOLS.")
     return list(tools)
 
 

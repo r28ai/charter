@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-``charter-mcp --pack gmail`` — serve shipped packs over MCP.
+``charter-mcp --pack gmail`` — serve packs over MCP: the shipped ones, and any
+drafted into the folder it runs in.
 
 The console script and ``python -m charter.mcp`` are the same entry point. The
 script is what a client config should name, because it does not depend on which
@@ -96,6 +97,9 @@ def load_pack(name: str) -> List[Tool]:
 def resolve_packs(values: List[str]) -> List[str]:
     """``["gmail", "gsheets,stripe"]`` -> ``["gmail", "gsheets", "stripe"]``.
 
+    A name is a shipped pack's or that of a pack drafted into this folder, as it is
+    for ``charter <name>``.
+
     Repeated and comma-separated both work, because a client config is written
     by hand and neither spelling should be the wrong one. Order is the order
     given, and a pack named twice is loaded once.
@@ -105,14 +109,19 @@ def resolve_packs(values: List[str]) -> List[str]:
     usage line — which is what ``choices=PACKS`` gave before this took over the
     validation.
     """
+    from charter.cli.tools import drafted_pack
+
     names: List[str] = []
     for value in values:
         for name in value.split(","):
             name = name.strip()
             if not name:
                 continue
-            if name not in PACKS:
-                raise ValueError(f"invalid pack: {name!r} (choose from {', '.join(PACKS)})")
+            if name not in PACKS and drafted_pack(name) is None:
+                raise ValueError(
+                    f"invalid pack: {name!r} (choose from {', '.join(PACKS)}, or a pack "
+                    "drafted into the folder this runs in)"
+                )
             if name not in names:
                 names.append(name)
     if not names:
@@ -131,7 +140,8 @@ def main(argv: List[str] | None = None, *, prog: str = "charter-mcp") -> int:
         required=True,
         metavar="PACK",
         help=(
-            "Which pack to serve, one of: " + ", ".join(PACKS) + ". Repeat it, or "
+            "Which pack to serve, one of: " + ", ".join(PACKS) + ", or a pack drafted "
+            "into the folder this runs in. Repeat it, or "
             "comma-separate, to serve several from one server — which is worth "
             "doing: one server is one entry in your client config, one process, "
             "and a ToolSearch that spans the lot, and it keeps the pack out of "
@@ -157,11 +167,18 @@ def main(argv: List[str] | None = None, *, prog: str = "charter-mcp") -> int:
     )
     args = parser.parse_args(argv)
 
+    from charter.cli.tools import UsageError, load_tools
+
     try:
         packs = resolve_packs(args.pack)
     except ValueError as exc:
         parser.error(f"argument --pack: {exc}")
-    tools = [tool for name in packs for tool in load_pack(name)]
+    # Apart from the above: a ValueError raised while a drafted pack is imported is a
+    # mistake in the pack, and its traceback says where.
+    try:
+        tools = [tool for name in packs for tool in load_tools(name)]
+    except UsageError as exc:
+        parser.error(f"argument --pack: {exc}")
 
     from charter.adapters.mcp import serve
     from charter.cli.store import install

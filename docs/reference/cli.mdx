@@ -265,8 +265,9 @@ and fetching the source is its only network call. Two kinds of source:
   in its path; `--graphql` drafts one whose URL does not say so.
 
 ```bash
-charter draft https://public-api.luma.com/openapi.json --pack luma
-charter luma                                # the draft is a command at once
+charter draft https://resend.com/openapi.json --pack resend
+charter resend                              # the draft is a command at once
+charter mcp --pack resend                   # and an MCP server
 
 charter draft schema.graphql --pack linearish --endpoint https://api.linear.app/graphql
 ```
@@ -316,7 +317,12 @@ Serve Charter packs over the Model Context Protocol (stdio).
   `notion`, `granola`, `tavily`, `outlook`, `luma`, `elevenlabs`. Repeat the flag or comma-separate the names to serve
   several from one server — `--pack gmail --pack slack` and `--pack gmail,slack` are
   the same thing, order is the order you give, and a pack named twice is loaded once.
-  Anything else is rejected by the argument parser, which exits 2.
+
+  A pack drafted with [`charter draft`](#charter-draft) is served by its name too, from
+  the folder it was drafted into. A client starts the server in a folder of its own
+  choosing, so name yours: `uvx --directory /path/to/folder --from 'charter-ai[mcp]'
+  charter-mcp --pack resend`. Anything else is rejected by the argument parser, which
+  exits 2.
 
   Prefer one server over several: the key you configure it under is what a host
   prefixes to every tool name, so one entry keeps the pack out of that prefix. See

@@ -49,7 +49,8 @@ Call an API's tools, keep their credentials, or draft a pack from a spec.
   charter mcp --pack PACK       Serve packs over MCP (the same as charter-mcp)
 
 Packs: {packs}.
-A pack drafted into this folder works the same way: charter <name> <tool>.
+A pack drafted into this folder works the same way: charter <name> <tool>, and
+charter mcp --pack <name>.
 An environment variable a pack reads wins over what `charter login` stored.
 """
 

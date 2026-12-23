@@ -20,6 +20,8 @@ here, with the migration in the same entry.
   header, `-F key=path` a file the tool takes from its context (ElevenLabs'
   uploads), `-C key=value` any other context value. A pack drafted into the
   current folder is called the same way. `charter mcp` is `charter-mcp`.
+- **`charter-mcp --pack` serves a drafted pack**, by its name, from the folder it was
+  drafted into, alone or beside shipped ones.
 - **`charter login <pack>` keeps a credential in the OS keychain**: the macOS
   Keychain, Windows Credential Manager or the Secret Service, through the new
   `keychain` extra. It is read from stdin or a hidden prompt, never from the

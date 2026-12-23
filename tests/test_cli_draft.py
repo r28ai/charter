@@ -64,7 +64,7 @@ def project(tmp_path, monkeypatch):
     before = set(sys.modules)
     yield tmp_path
     for name in set(sys.modules) - before:
-        if name.split(".")[0] in ("gizmos", "yamlgizmos", "qlgizmos"):
+        if name.split(".")[0] in ("gizmos", "yamlgizmos", "qlgizmos", "tools"):
             del sys.modules[name]
 
 
@@ -127,6 +127,39 @@ def test_a_drafted_pack_reads_what_charter_login_stored(project, monkeypatch):
     finally:
         keyring.set_keyring(previous)
     assert route.calls.last.request.headers["Authorization"] == "Bearer gz_stored"
+
+
+def test_the_draft_is_an_mcp_server_too(project, monkeypatch, capsys):
+    import charter.adapters.mcp
+
+    _draft(project)
+    served = {}
+    monkeypatch.setattr(
+        charter.adapters.mcp, "serve", lambda session, name: served.update(tools=session.tools)
+    )
+    assert main(["mcp", "--pack", "gizmos,tavily"]) == 0
+    assert "gizmos_list_gizmos" in served["tools"]
+    assert len(served["tools"]) > 1  # beside a shipped pack's
+    assert "from gizmos, tavily over MCP" in capsys.readouterr().err
+    # The folder is a place to find the pack, not one the server's own imports are
+    # looked for in: a project with an `mcp/` package would otherwise be served by it.
+    assert str(project) not in sys.path
+
+
+def test_a_server_is_refused_a_folder_that_is_no_pack(project, capsys):
+    (project / "notes").mkdir()
+    (project / "tools").mkdir()
+    (project / "tools" / "__init__.py").write_text("")
+    # No package, a package with no TOOLS, and an installed module.
+    for name, said in (
+        ("notes", "invalid pack: 'notes'"),
+        ("tools", "it has no TOOLS"),
+        ("os", "invalid pack: 'os'"),
+    ):
+        with pytest.raises(SystemExit) as refused:
+            main(["mcp", "--pack", name])
+        assert refused.value.code == 2
+        assert said in capsys.readouterr().err
 
 
 def test_a_second_draft_will_not_erase_the_review(project, capsys):
