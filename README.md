@@ -5,6 +5,7 @@
 <h3>A library for shipping agents to production, built for the parts that break.</h3>
 
 <p>
+<a href="#try-it">Try it</a> ·
 <a href="https://docs.r28.ai/charter/start/quickstart">Quickstart</a> ·
 <a href="https://github.com/r28ai/charter/tree/main/examples">Examples</a> ·
 <a href="https://docs.r28.ai/charter">Documentation</a> ·
@@ -33,13 +34,44 @@ OpenAPI or GraphQL spec, and it works with any HTTP API, public or private.
 A library, not a service.
 Runs in your process. No proxy, no per-call pricing, no telemetry.
 
+## Try it
+
+You can draft your own tools from any OpenAPI file using `charter draft`, or test the
+ones already built.
+
+**Draft your own**, from a spec's URL or a file:
+
+```bash
+pip install charter-ai
+charter draft https://resend.com/openapi.json --pack resend
+charter resend
+```
+
+`charter draft` also reads Swagger 2.0, Google discovery documents and GraphQL schemas; a YAML
+spec needs `charter-ai[yaml]`.
+
+**Charter makes your tools usable in all the ways you use them**: as a CLI, as an MCP, or in your
+agent harness (Claude Code, Hermes, [LangChain](#use-with-your-framework)...).
+
+**Test the ones already built**: 1061 tools across eighteen APIs, from Gmail and Slack to
+Stripe and Linear. Looking around needs no account:
+
+```bash
+charter github                        # lists its tools
+charter github issues_create --help   # shows what one takes
+```
+
+To run one, [connect your account](https://docs.r28.ai/charter/reference/cli#charter-login).
+
 ## Installation
 
 ```bash
 pip install charter-ai
 ```
 
-Requires Python 3.10+. The only dependencies are `pydantic` and `httpx`.
+Requires Python 3.10+. The library alone: `pydantic` and `httpx`, and nothing else. The LangChain adapter,
+the MCP server, `charter login`, and YAML specs for `charter draft` are
+[extras](https://docs.r28.ai/charter/start/installation#extras).
 
 ## Quickstart
 
