@@ -232,6 +232,7 @@ _IMPORT = re.compile(r"^\s*from (charter[\w.]*) import ([^\n(]+)$", re.M)
 def test_every_import_an_agent_is_taught_actually_imports(relative):
     """A name taught from the wrong namespace is an ImportError for the reader."""
     import importlib
+    import importlib.util
 
     source = ROOT / relative
     problems = []
@@ -242,8 +243,15 @@ def test_every_import_an_agent_is_taught_actually_imports(relative):
             problems.append(f"no module {module_name}")
             continue
         for name in (n.strip() for n in names.split(",")):
-            if name and not hasattr(module, name):
-                problems.append(f"{module_name} has no {name!r}")
+            # `from package import submodule` imports it, so a submodule nothing has
+            # loaded yet is not missing: asking `hasattr` alone passed or failed with
+            # the tests that had run before this one.
+            if not name or hasattr(module, name):
+                continue
+            submodule = f"{module_name}.{name}"
+            if hasattr(module, "__path__") and importlib.util.find_spec(submodule):
+                continue
+            problems.append(f"{module_name} has no {name!r}")
     assert not problems, f"{relative}: {problems}"
 
 
